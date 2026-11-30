@@ -1,6 +1,9 @@
-# Nabd 1.0.77 — the big update
+# Nabd 1.0.81 — the big update
 
 ### Textures
+- Nether wood as one matching set: crimson and warped stems with winding veins that glow softly, calmer stripped stems.
+- Leaves of every tree rebuilt from layered little leaves with real gaps, so canopies read as foliage.
+- Logs: original bark kept, oak evened out, birch with evenly spread marks, ridges a touch clearer.
 - Lanterns (normal, soul, copper) redrawn on the game's lantern layout: a full pane of glass with a flickering flame, iron bands and a raised cap.
 - Light blocks redrawn: sea lantern, ochre/verdant/pearlescent froglights, shroomlight, redstone lamp (on/off), jack o'lantern and both campfire flames.
 - Campfire logs: proper ash-and-coal bed under the fire, charred glowing logs when lit (normal and soul).
