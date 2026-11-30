@@ -222,8 +222,8 @@ def head_band(paint, y0, y1, col, faces=("east", "west", "south"), lines_col=Non
         for y in range(max(0, a), min(h, b)):
             for x in range(w):
                 c = col
-                if lines_col and (x + y) % 6 == 0:
-                    c = lines_col
+                if lines_col and y % 3 == 0:
+                    c = lines_col                      # bandage wraps: clean horizontal lines
                 px[x, y] = c + (255,)
     return p
 
@@ -662,7 +662,7 @@ def _bandage_mouth(F):  # white bandages over his nose and mouth
     B, L = (238, 236, 228), (204, 200, 192)
     for y in range(23, 32):
         for x in range(32):
-            F.put(x, y, L if (x + 2 * y) % 9 == 0 or y == 23 else B)
+            F.put(x, y, L if y in (23, 26, 29) else B)
 
 
 @mark("sanemi_face")
@@ -2914,8 +2914,8 @@ def endeavor(m, form):
 def shigaraki_hair(m, col):
     hp = M.hair_paint(col)
     shell(m, col, hairline=30.4, sideburn=True, teeth=0.9)
-    for x, tilt in ((-2.8, -0.4), (-1.2, -0.1), (0.6, 0.1), (2.4, 0.3)):
-        m.strand([x, 31.6, -4.2], [tilt, -1, -0.4], 4.2, 2.0, hp, bone="hair", thick=0.6)
+    for x, tilt in ((-2.8, -0.4), (-1.2, -0.1), (0.6, 0.1), (2.4, 0.3)):  # bangs kept close so Father's fingers lie over them
+        m.strand([x, 31.6, -4.2], [tilt, -1, -0.12], 3.4, 2.0, hp, bone="hair", thick=0.6)
     for s_ in (1, -1):
         m.strand([s_ * 4.2, 30.6, -1.6], [s_ * 0.3, -1, 0.0], 6.0, 2.2, hp, bone="hair", thick=0.6)
         m.strand([s_ * 3.6, 31.4, 2.4], [s_ * 0.6, -0.8, 0.6], 6.4, 2.4, hp, bone="hair", thick=0.6)
@@ -2953,6 +2953,15 @@ def shigaraki(m, form):
             m.box("body", [s_ * 4.3 - 0.3, 2.4, -2.6], [0.6, 21.8, 5.2], coat)
         both_arms(m, [3.6, 12.6, -2.4], [4.8, 11.6, 4.8], coat)
         return
+    # 'Father': the severed hand gripping his face — palm over his mouth and chin, the thumb along his jaw, the fingers
+    # spread up over his face with his red eyes staring out between them
+    fc = (222, 214, 212)
+    sw, sh = SC.swatch(fc), SC.swatch(dark(fc, 0.82))
+    SC.box_at(m, "head", [0.0, 25.7, -4.5], [3.4, 2.6, 0.6], sw)                       # palm
+    for x, lean in ((-2.75, -0.35), (-0.5, -0.05), (0.5, 0.05), (2.75, 0.35)):            # four fingers
+        SC.box_at(m, "head", [x, 28.7, -4.95], [0.7, 3.6, 0.45], sh if abs(x) < 1 else sw, rot=[0, 0, lean * 20])
+    SC.box_at(m, "head", [-2.6, 24.9, -4.3], [1.6, 0.6, 0.45], sw)                       # thumb along the jaw
+    SC.box_at(m, "head", [0.0, 24.1, -4.15], [1.2, 0.7, 0.4], sh)                        # the wrist stump under the chin
     hand_on(m, "rightArm", [6.0, 15.0, -2.25])                    # hands gripping his forearms
     hand_on(m, "leftArm", [-6.0, 15.0, -2.25])
     hand_on(m, "body", [-2.0, 18.4, -2.25], size=1.1)              # one on his chest
@@ -3001,7 +3010,7 @@ def _netero_face(F):  # an old face: forehead lines, narrow smiling eyes, a long
         F.both(10, y, W); F.both(11, y, Wd)
     for x in range(12, 20):                                 # the beard from the chin
         for y in range(28, 32):
-            F.put(x, y, W if (x + y) % 4 else Wd)
+            F.put(x, y, Wd if x in (12, 19) else W)
 
 
 @mark("meruem_face")
@@ -3281,7 +3290,7 @@ def _bomb_head(F):  # the Bomb Devil's head: rough cast iron, narrow glowing sli
     I, I2 = (70, 72, 80), (56, 58, 66)
     for y in range(32):
         for x in range(32):
-            F.put(x, y, I2 if (x * 3 + y * 5) % 7 == 0 else I)
+            F.put(x, y, I)
     for x in range(6, 14):
         F.both(x, 17, (255, 240, 160) if F.open else (30, 30, 34))
         F.both(x, 18, (250, 170, 60) if F.open else (30, 30, 34))

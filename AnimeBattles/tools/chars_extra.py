@@ -175,7 +175,7 @@ def face32(px, W, H, spec, hair, iris, skin):
     if "v2" in marks:  # Version 2: the face lost under the boiling chakra: white ringed eyes, a white jagged mouth
         for y in range(8, 32):
             for x in range(32):
-                put(x, y, (92, 10, 12) if (x * 3 + y * 7) % 11 else (70, 6, 10))
+                put(x, y, (92, 10, 12))
         for cx in (10, 21):
             for a in range(24):
                 t = a / 24 * math.pi * 2
@@ -329,23 +329,22 @@ def face32(px, W, H, spec, hair, iris, skin):
     if "temple_mark" in marks:  # the third flame, from the right side of his head down to the brow
         for x, y in ((4, 9), (5, 10), (6, 11), (6, 12), (7, 13), (8, 14), (5, 11), (7, 12)):
             put(x, y, (170, 30, 34))
-    if "brow_scales" in marks:  # Muzan's final form: dark red scales over the forehead
-        for y in range(9, 14):
-            for x in range(6, 26):
-                if (x + y) % 3:
-                    put(x, y, (110, 14, 24) if (x * y) % 4 else (150, 24, 34))
+    if "brow_scales" in marks:  # Muzan's final form: dark red veins forking up from his brows (clean lines, no dither)
+        for x, y in ((7, 14), (8, 13), (9, 13), (10, 12), (11, 11), (12, 11), (9, 12), (8, 11), (7, 10)):
+            put(x, y, (150, 20, 30)); put(31 - x, y, (150, 20, 30))
     if "face_veins" in marks:
-        for y in range(15, 30):
-            put(3 + (y % 3 == 0), y, (150, 20, 30)); put(28 - (y % 3 == 0), y, (150, 20, 30))
-    if "hollow_mask" in marks:  # the white Hollow mask with the red stripes on the left
+        for y in range(15, 30):  # one unbroken vein down each side of the face, bending in towards the jaw
+            x = 3 + (y >= 24) + (y >= 28)
+            put(x, y, (150, 20, 30)); put(31 - x, y, (150, 20, 30))
+    if "hollow_mask" in marks:  # the white Hollow mask with the red stripes over his own left side (x >= 16)
         for y in range(10, 32):
             for x in range(0, 32):
                 if not (8 <= x <= 12 and 17 <= y <= 20) and not (19 <= x <= 23 and 17 <= y <= 20):
-                    put(x, y, (238, 236, 228) if (x + y) % 11 else (220, 218, 210))
+                    put(x, y, (238, 236, 228))
         for x in range(1, 9):
-            put(x, 12 + x // 2, (190, 20, 24)); put(x, 13 + x // 2, (190, 20, 24))
+            put(31 - x, 12 + x // 2, (190, 20, 24)); put(31 - x, 13 + x // 2, (190, 20, 24))
         for y in range(22, 31):
-            put(3, y, (190, 20, 24)); put(4, y, (190, 20, 24))
+            put(28, y, (190, 20, 24)); put(27, y, (190, 20, 24))
         for x in range(10, 22):  # teeth
             put(x, 27, (40, 30, 30))
             if x % 2:
@@ -627,13 +626,13 @@ def naruto(m, char, form):
     naruto_hair(m, N_HAIR, "adult")
     if not baryon:  # the white Hokage cloak with its red lining and the kanji down the back
         def kanji(face, px, w, h, base):
-            if face == "south":
-                for i in range(5):
-                    y0 = int(h * (0.12 + i * 0.15))
-                    for x in range(w // 2 - 3, w // 2 + 4):
-                        _put(px, w, h, x, y0, (196, 30, 30))
-                    for y in range(y0, y0 + int(h * 0.09)):
-                        _put(px, w, h, w // 2 + (2 if i % 2 else -2), y, (196, 30, 30))
+            if face == "south":  # 七代目火影, "Seventh Hokage", in red down the back
+                gw, gh = len(SEVENTH[0]), len(SEVENTH)
+                x0, y0 = w // 2 - gw // 2, int(h * 0.42) - gh // 2
+                for r, row in enumerate(SEVENTH):
+                    for c, ch in enumerate(row):
+                        if ch == "#":
+                            _put(px, w, h, x0 + c, y0 + r, (196, 30, 30))
             if face == "north":
                 for y in range(h):
                     for x in range(w):
@@ -672,6 +671,13 @@ def naruto(m, char, form):
         for k in range(5):  # five from the hem
             a = math.radians(-60 + 30 * k)
             tail([math.sin(a) * 2, 12.6, 2.6], [[math.sin(a) * 5, 11, 6], [math.sin(a) * 8, 9, 8.5], [math.sin(a) * 9.5, 8, 11]])
+
+
+SEVENTH = ["..#.....", "..#..##.", "####....", "..#.....", "..#....#", "...####.",          # 七
+           "........", ".#.###..", "#..#.#..", ".#.##...", ".#.#..#.", ".#.#..#.",           # 代
+           "........", "..####..", "..#..#..", "..####..", "..#..#..", "..####..",           # 目
+           "........", "#..#..#.", ".#.#.#..", "...#....", "..#.#...", "##...##.",          # 火
+           "........", "###.#.#.", "###..#..", "#.#.#.#.", "###...#.", "#.#.##.."]          # 影
 
 
 # ------------------------------------------------------------------ Sasuke (Part I, Shippuden, War, Adult)
@@ -826,8 +832,17 @@ def sasuke(m, char, form):
         head = skin_swap(head, CS2_SKIN)
     if kid:  # Part I: navy high-collared short-sleeved shirt, white shorts, white arm warmers, the Leaf headband
         navy = (44, 62, 138)
-        torso = layered(navy, [uchiha_crest(0.18, 0.16)] + ([lambda f, px, w, h, b: [_put(px, w, h, x, y, (20, 16, 22)) for y in range(h) for x in range(w)
-                                                                                         if f == "north" and x > w * 0.6 and (x * 3 + y * 5) % 7 == 0]] if form == "cs1" else []))
+        def cs1_flames(face, px, w, h, base):  # the Cursed Seal's black flame tongues running down his left side
+            if face != "north":
+                return
+            for cx, ln, lean in ((0.62, 0.34, -0.12), (0.74, 0.56, 0.0), (0.87, 0.42, 0.1)):
+                n = int(ln * h)
+                for y in range(n):
+                    half = 1.6 * (1 - y / n) + 0.4
+                    xc = cx * w + lean * y
+                    for x in range(int(xc - half), int(xc + half) + 1):
+                        _put(px, w, h, x, y, (18, 14, 22))
+        torso = layered(navy, [uchiha_crest(0.18, 0.16)] + ([cs1_flames] if form == "cs1" else []))
         base_body(m, torso, layered(skin, [region((0, 0, 1, 0.28), navy), region((0, 0.45, 1, 0.85), WHITE)]),
                   layered(skin, [region((0, 0, 1, 0.5), (226, 226, 216)), region((0, 0.86, 1, 1), navy), region((0, 0.55, 1, 0.75), WHITE)]), head)
         m.box("body", [-4.0, 22.2, -2.6], [8.0, 3.0, 5.2], layered(navy, [uchiha_crest(0.45, 0.2)]))           # the big collar
@@ -1039,7 +1054,7 @@ def ichigo(m, form):
         both_legs(m, [-0.6, 1.6, -2.6], [4.9, 10.4, 5.2], layered(SHIHAK, [tatters]))                           # torn hakama
         m.box("body", [-4.5, 11.6, -2.6], [9.0, 1.4, 5.2], solid(WHITE))                                       # white sash and its knot
         m.box("body", [-1.0, 8.4, -3.2], [2.0, 3.6, 0.6], solid(WHITE))
-        fur = layered(FUR, [lambda f, px, w, h, b: [_put(px, w, h, x, y, dark(FUR, 0.75)) for y in range(h) for x in range(w) if (x * 5 + y * 3) % 7 == 0]])
+        fur = solid(FUR)
         F1, F2 = SC.swatch(FUR), SC.swatch(dark(FUR, 0.78))
         for ring, (y, rx, rz, up) in enumerate(((23.0, 4.6, 3.0, 0.9), (24.2, 4.0, 2.6, 1.3))):   # the red fur ruff round his neck
             for k in range(16):
@@ -1153,7 +1168,7 @@ def tanjiro_demon(m, form):
             for y in range(h):
                 for x in range(w):
                     dx, dy = (x + 0.5 - cx) / r, (y + 0.5 - cy) / (r * 1.5)
-                    if dx * dx + dy * dy < 1 - 0.25 * (((x * 3 + y) % 4) == 0):
+                    if dx * dx + dy * dy < 1:
                         _put(px, w, h, x, y, blood)
     base_body(m, layered(uni, [stains, region((0.47, 0, 0.53, 1), dark(uni, 0.8), faces=("north",))]),
               arm_paint(uni, sleeve_to=0.88),
@@ -1240,25 +1255,31 @@ def muzan(m, form):
     # bone-bladed whips from his arms, nine red spine-whips from his back
     scale_c = (112, 14, 24)
 
-    def mouths(face, px, w, h, base):
-        if face in ("up", "down"):
+    def mouths(face, px, w, h, base):  # a few whole mouths (lips, solid rows of teeth, dark gap), not rows of dots
+        if face in ("up", "down") or w < 8:
             return
-        for k in range(2):
-            y0 = int(h * (0.25 + 0.4 * k))
-            for x in range(1, w - 1):
-                _put(px, w, h, x, y0, (50, 4, 10)); _put(px, w, h, x, y0 + 1, (90, 10, 20))
-                if x % 2:
-                    _put(px, w, h, x, y0 - 1, (246, 242, 230)); _put(px, w, h, x, y0 + 2, (246, 242, 230))
+        mw = max(6, int(w * 0.6))
+        seed = {"north": 0, "south": 1, "east": 2, "west": 3}[face]
+        for k, fy in enumerate((0.28, 0.66)):
+            x0 = (w - mw) // 2 + ((1 if (k + seed) % 2 else -1) * max(1, w // 10))
+            y0 = int(h * fy)
+            for x in range(x0, x0 + mw):
+                end = x in (x0, x0 + mw - 1)
+                if not end:
+                    _put(px, w, h, x, y0 - 1, (120, 16, 28))                       # upper lip
+                    _put(px, w, h, x, y0 + 3, (120, 16, 28))                       # lower lip
+                _put(px, w, h, x, y0, (120, 16, 28) if end else (238, 232, 218))     # upper teeth
+                _put(px, w, h, x, y0 + 1, (40, 4, 10))                              # the dark gap
+                _put(px, w, h, x, y0 + 2, (120, 16, 28) if end else (238, 232, 218)) # lower teeth
 
-    def scales(face, px, w, h, base):  # rows of overlapping flesh plates: clean arcs, not a checker of dots
+    def scales(face, px, w, h, base):  # the flesh mass: long dark sinews running down it, clean 1-px lines
         if face not in SIDES:
             return
-        for y0 in range(3, h, 5):
-            for x in range(w):
-                k = (x + (y0 // 5) * 3) % 6
-                _put(px, w, h, x, y0 + (1 if k in (0, 5) else 0), (150, 26, 36))
+        for x in range(1, w, 4):
+            for y in range(h):
+                _put(px, w, h, x, y, (84, 8, 18))
     torso = layered(MUZAN_SKIN, [lines((("north",), [[(0.5, 0.1), (0.5, 0.9)], [(0.2, 0.3), (0.8, 0.3)]]), (196, 170, 170)), region((0, 0.8, 1, 1), scale_c)])
-    base_body(m, torso, layered(MUZAN_SKIN, [mouths, region((0, 0.92, 1, 1), (120, 160, 210))]), layered(scale_c, [scales]),
+    base_body(m, torso, layered(MUZAN_SKIN, [mouths, region((0, 0.92, 1, 1), (214, 200, 200))]), layered(scale_c, [scales]),
               skin_swap(head_paint((236, 236, 240), (214, 24, 34), True, "muzan_final"), MUZAN_SKIN))
     both_legs(m, [-0.6, 0.0, -2.6], [4.9, 12.2, 5.2], layered(scale_c, [scales, mouths]))
     muzan_hair(m, (236, 236, 240), long_=True)
@@ -1472,7 +1493,7 @@ def face32_more(px, W, H, spec, hair, iris, skin):
         navy = (40, 44, 66)
         for y in range(22, 32):
             for x in range(32):
-                put(x, y, navy if (x + y) % 9 else (34, 38, 58))
+                put(x, y, navy)
         for x in range(13, 19):  # the ridge of the nose under the cloth
             put(x, 22, (56, 60, 86))
         put(15, 23, (56, 60, 86)); put(16, 23, (56, 60, 86))
@@ -1666,7 +1687,7 @@ def face32_new5(px, W, H, spec, hair, iris, skin):
     if "dark_mask" in marks:  # the cloth over his mouth and nose, Dark Deku
         for y in range(23, 32):
             for x in range(32):
-                put(x, y, (36, 40, 38) if (x + y) % 7 else (28, 32, 30))
+                put(x, y, (36, 40, 38))
     if "cat_mouth" in marks:  # Killua's cat-like smirk
         for x, y in ((14, 26), (15, 27), (16, 26), (17, 27), (18, 26)):
             put(x, y, (110, 60, 60))
@@ -2795,10 +2816,8 @@ def _long_hair_paint(col):
                 if face in SIDES and y >= h - cut:
                     continue
                 c = col
-                if (x * 3 + y // 9) % 7 == 0:
+                if x % 4 == 0:
                     c = sh
-                elif (x * 5 + y // 6) % 11 == 0:
-                    c = hi
                 px[x, y] = c + (255,)
     return p
 
@@ -2873,12 +2892,6 @@ def aizen(m, form):
                 if abs(x + 0.5 - w / 2) < half:
                     _put(px, w, h, x, y, SKIN)
 
-    def side_shade(face, px, w, h, base):
-        if face in ("east", "west"):
-            for y in range(h):
-                for x in range(w):
-                    if (x + y) % 3 == 0:
-                        _put(px, w, h, x, y, (205, 210, 224))
     if final:
         suit = (250, 250, 252)
         torso = layered(suit, [vee, cross])

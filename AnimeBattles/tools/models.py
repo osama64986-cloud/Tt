@@ -1047,7 +1047,7 @@ def gi_front(face, px, w, h, base):
     for y in range(0, h // 3 + 1):  # V-neck
         half = max(0, (h // 3 - y) * 3 // 4)
         for x in range(cx - half, cx + half):
-            _put(px, w, h, x, y, blue[2 if (x + y) % 3 else 1])
+            _put(px, w, h, x, y, blue[2])
         _put(px, w, h, cx - half - 1, y, rp[0])
         _put(px, w, h, cx + half, y, rp[0])
     # symbol: 4x4 white disc with black glyph, on the character's left chest
@@ -1088,10 +1088,9 @@ def gi_back(face, px, w, h, base):
 def laces(face, px, w, h, base):
     if face != "north":
         return
-    for y in range(1, h - 2, 2):
-        for x in range(1, w - 1):
-            if (x + y) % 3 == 0:
-                _put(px, w, h, x, y, (200, 30, 30))
+    for y in range(2, int(h * 0.6), 3):
+        for x in range(w // 2 - 2, w // 2 + 2):
+            _put(px, w, h, x, y, (200, 30, 30))
 
 
 def band(faces, y0, y1, colour):
@@ -1132,7 +1131,7 @@ def armor_chest(face, px, w, h, base):
     if face in SIDES:
         for y in range(top, h):
             for x in range(w):
-                c = gr[3] if y == top else gr[2 if (x + y) % 5 else 1]
+                c = gr[3] if y == top else gr[2]
                 if x % 4 == 0 and face == "north":
                     c = gr[0]
                 _put(px, w, h, x, y, c)
@@ -1265,7 +1264,7 @@ def spike_paint(base, spikes, core, w, h, cut_below=None, place=None):
                 if edge:
                     c = ink
                 else:
-                    k = 1.0 + 3.0 * t + (0.5 if (x + 2 * y) % 5 == 0 else 0) - (0.7 if (2 * x + y) % 7 == 0 else 0)
+                    k = 1.0 + 3.0 * t
                     c = rp[max(0, min(4, int(k)))]
                 px[x, y] = c + (255,)
     return p
@@ -1807,7 +1806,7 @@ def yuji_shell(m, c):
                 if 26.5 < yy < 29.6:
                     for x in range(W):
                         if px[x, y][3] > 0:
-                            px[x, y] = ur[2 if (x + y) % 3 else 1] + (255,)
+                            px[x, y] = ur[2] + (255,)
     m.box("hair", [-4, 24, -4], [8, 8, 8], p, inflate=0.45)
 
 
@@ -1835,7 +1834,7 @@ def vest_front(face, px, w, h, base):
     sr = ramp(SKIN)
     for y in range(h):
         for x in range(w // 2 - 3, w // 2 + 3):
-            _put(px, w, h, x, y, sr[2] if (x + y) % 5 else sr[1])
+            _put(px, w, h, x, y, sr[2])
     for y in range(3, h, 6):
         _put(px, w, h, w // 2 - 4, y, SASH)
     cx, cy = w // 2, h // 4
@@ -2185,7 +2184,7 @@ def face32(px, W, H, spec, hair, iris, skin):
             for y in range(12, 30):
                 for x in range(1, 11):
                     if (x - 5) ** 2 / 30 + (y - 20) ** 2 / 90 < 1:
-                        put(x, y, bone if (x + y) % 6 else (196, 184, 168))
+                        put(x, y, bone)
             for x in range(4, 8):
                 put(x, 18, ink); put(x, 19, (210, 30, 40) if 4 < x < 7 else ink)
             for x in range(3, 9):
@@ -2230,7 +2229,7 @@ def head_paint(hair, iris, brows=True, style="goku", blindfold=False):  # noqa: 
                 # the second face on the right side of the head
                 for y in range(h * 6 // 16, h * 15 // 16):
                     for x in range(w // 4, w):
-                        px[x, y] = (220, 208, 190, 255) if (x + y) % 7 else (190, 178, 160, 255)
+                        px[x, y] = (220, 208, 190, 255)
                 for x in range(w // 3, w * 2 // 3):
                     px[x, h // 2] = (20, 12, 14, 255)
                     px[x, h // 2 + 1] = (210, 30, 40, 255)
@@ -2368,7 +2367,7 @@ def luffy_outfit(m, vest, shorts, sash, aw):
         sr = ramp(SKIN)
         for y in range(h):  # open front: chest with the X scar
             for x in range(w // 2 - 5, w // 2 + 5):
-                px[x, y] = (sr[2] if (x + y) % 7 else sr[1]) + (255,)
+                px[x, y] = sr[2] + (255,)
         cx, cy = w // 2, h // 4
         for d in range(-4, 5):
             _put(px, w, h, cx + d, cy + d, (186, 104, 92)); _put(px, w, h, cx + d, cy - d, (186, 104, 92))
@@ -2630,8 +2629,6 @@ def shell_paint(base, **kw):  # noqa: F811
                 if px[x, y][3] == 0:
                     continue
                 k = main
-                if face == "up" and (x + y) % 9 == 0:
-                    k = 4
                 below_empty = y + 1 >= h or px[x, y + 1][3] == 0
                 if face != "up" and below_empty:
                     k = 0                           # dark line along the hairline / lock tips
@@ -2857,7 +2854,7 @@ def face32(px, W, H, spec, hair, iris, skin):  # noqa: F811
         for y in range(12, 31):
             for x in range(0, 12):
                 if (x - 5) ** 2 / 36 + (y - 21) ** 2 / 100 < 1:
-                    put(x, y, bone if (x * 2 + y) % 9 else bone_sh)
+                    put(x, y, bone)
         for x in range(3, 9):
             put(x, 18, ink)
         for x in (5, 6):
@@ -3409,7 +3406,7 @@ def face32(px, W, H, spec, hair, iris, skin):  # noqa: F811
     if "mask" in marks:
         for y in range(21, 32):
             for x in range(2, 30):
-                put(x, y, (26, 26, 32) if (x + y) % 9 else (40, 40, 48))
+                put(x, y, (26, 26, 32))
         for x in range(4, 28):
             put(x, 21, (54, 54, 64))
 
@@ -3418,8 +3415,7 @@ def silver_jacket(face, px, w, h, base):
     t = tones(SILVER)
     for y in range(h):  # reflective sheen bands
         for x in range(w):
-            if (x + y) % 11 in (0, 1) and face in ("north", "west"):
-                _put(px, w, h, x, y, t[4])
+            pass
     if face == "north":
         for y in range(h):
             _put(px, w, h, w // 2, y, (90, 92, 104))       # zipper
@@ -3691,7 +3687,7 @@ def kimono_front(face, px, w, h, base):
     if face in ("east", "west", "south"):
         for y in range(int(h * 0.3), h, 7):
             for x in range(w):
-                _put(px, w, h, x, y, t[1]) if (x + y) % 3 else None
+                _put(px, w, h, x, y, t[1])
 
 
 def scarf_ring(m, y=22.0, rx=4.3, rz=3.1, n=10, s=2.3):
@@ -4484,7 +4480,7 @@ def torn_undershirt(face, img):
                 px[x, y] = c + (255,)
                 continue
             hole = False
-            n2 = ((x * 5 + y * 3) % 7 - 3) * 0.09 + (n - 2) * 0.1
+            n2 = 0.22 * math.sin(u * 23 + v * 7) * math.cos(v * 17 - u * 5)
             if face == "north":  # a diagonal rip from the left shoulder across the chest
                 ru, rv = u - 0.46, v - 0.42
                 a1 = ru * 0.87 + rv * 0.5
@@ -4498,7 +4494,7 @@ def torn_undershirt(face, img):
                 hole = (a1 / 0.32) ** 2 + (b1 / 0.12) ** 2 < 1 + n2
             else:
                 hole = ((u - 0.5) / 0.22) ** 2 + ((v - 0.25) / 0.1) ** 2 < 1 + n2
-            if v > 0.9 - (n % 3) * 0.05:  # ragged hem
+            if v > 0.86 + 0.05 * math.sin(u * 30):  # ragged hem
                 hole = True
             if hole:
                 c = st[2] if face != "east" else st[1]
@@ -4769,9 +4765,7 @@ def haki_glow(face, img):  # noqa: F811
         for x in range(w):
             k = 2 if face in ("north", "west", "up") else 1
             c = t[k]
-            if face == "up" and (x + y) % 5 == 0:
-                c = sheen
-            elif face != "down" and y == 0:
+            if face != "down" and y == 0:
                 c = sheen
             px[x, y] = c + (255,)
     if face in ("north", "west", "east", "south") and w >= 6 and h >= 8:
@@ -5633,3 +5627,61 @@ def build(char, form):  # noqa: F811
     if char == "frieza" and form == "black":
         return black_frieza()
     return _build_bf_prev(char, form)
+
+
+# ---------------------------------------------------------------- no z-fighting
+# Two boxes whose faces lie in the same plane, facing the same way and overlapping (a coat panel flush with the body,
+# a collar flush with the shoulders, legs touching in the middle) flicker in game as diagonal hatching. After export,
+# every such pair is resolved: the later box (the overlay) is inflated a hair so its face sits just in front.
+_export_zf_prev = export
+_ZF_STEP = 0.02
+
+
+def _zf_faces(c):
+    o, s, inf = c["origin"], c["size"], c.get("inflate", 0) or 0
+    lo = [o[i] - inf for i in range(3)]
+    hi = [o[i] + s[i] + inf for i in range(3)]
+    out = []
+    for ax in range(3):
+        a, b = [i for i in range(3) if i != ax]
+        if hi[a] - lo[a] <= 0 or hi[b] - lo[b] <= 0:
+            continue
+        rect = (lo[a], hi[a], lo[b], hi[b])
+        out.append((ax, -1, lo[ax], rect))
+        out.append((ax, 1, hi[ax], rect))
+    return out
+
+
+def unfight(geo):
+    g = geo["minecraft:geometry"][0]
+    cubes = []
+    for b in g["bones"]:
+        if b.get("rotation") and any(b["rotation"]):
+            continue
+        for c in b.get("cubes", []):
+            if not (c.get("rotation") and any(c["rotation"])):
+                cubes.append(c)
+    for _ in range(6):
+        planes = {}
+        for i, c in enumerate(cubes):
+            for ax, d, p, rect in _zf_faces(c):
+                planes.setdefault((ax, d, int(round(p / _ZF_STEP))), []).append((i, p, rect))
+        bump = set()
+        for (ax, d, k), lst in planes.items():
+            near = lst + planes.get((ax, d, k + 1), [])
+            for i, p, r in lst:
+                for j, p2, r2 in near:
+                    if j <= i or abs(p - p2) > _ZF_STEP * 0.75:
+                        continue
+                    if min(r[1], r2[1]) - max(r[0], r2[0]) > 0.05 and min(r[3], r2[3]) - max(r[2], r2[2]) > 0.05:
+                        bump.add(j)
+        if not bump:
+            break
+        for j in bump:
+            cubes[j]["inflate"] = round((cubes[j].get("inflate", 0) or 0) + _ZF_STEP, 4)
+    return geo
+
+
+def export(m, identifier):  # noqa: F811
+    geo, img, head = _export_zf_prev(m, identifier)
+    return unfight(geo), img, head

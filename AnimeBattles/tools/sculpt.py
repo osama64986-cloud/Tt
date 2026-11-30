@@ -166,7 +166,7 @@ def smooth(base, details=()):
         k = FACE_TONE[face]
         for y in range(h):
             for x in range(w):
-                kk = k + (1 if (x * 5 + y * 3) % 23 == 0 else -1 if (x * 3 + y * 7) % 29 == 0 else 0)
+                kk = k
                 px[x, y] = t[max(0, min(4, kk))] + (255,)
         for f in details:
             f(face, px, w, h, base)
