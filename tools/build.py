@@ -26,11 +26,11 @@ from nabd import blocks_terrain  # noqa: E402
 from nabd import blocks_wood, blocks_build, blocks_plants, blocks_village  # noqa: E402
 from nabd import blocks_nether_end, blocks_more, blocks_fluids, blocks_minerals, blocks_rest  # noqa: E402
 from nabd import blocks_final  # noqa: E402
-from nabd import blocks_badlands, blocks_refresh, blocks_refresh2, blocks_refresh3, blocks_refresh4, blocks_lights, blocks_refresh5, blocks_refresh6, blocks_bark, blocks_nether_wood, blocks_leaves  # noqa: E402
+from nabd import blocks_badlands, blocks_refresh, blocks_refresh2, blocks_refresh3, blocks_refresh4, blocks_lights, blocks_refresh5, blocks_refresh6, blocks_bark, blocks_nether_wood, blocks_leaves, blocks_fixes7  # noqa: E402
 from nabd import items  # noqa: E402
 
 EXTRA = [blocks_wood, blocks_build, blocks_plants, blocks_village, blocks_nether_end, blocks_more, blocks_fluids,
-         blocks_minerals, blocks_rest, blocks_final, blocks_badlands, blocks_refresh, blocks_refresh2, blocks_refresh3, blocks_refresh4, blocks_lights, blocks_refresh5, blocks_refresh6, blocks_bark, blocks_nether_wood, blocks_leaves]
+         blocks_minerals, blocks_rest, blocks_final, blocks_badlands, blocks_refresh, blocks_refresh2, blocks_refresh3, blocks_refresh4, blocks_lights, blocks_refresh5, blocks_refresh6, blocks_bark, blocks_nether_wood, blocks_leaves, blocks_fixes7]
 
 PACK = os.path.join(ROOT, "pack")
 SRC = os.path.join(ROOT, "pack_src")
@@ -337,8 +337,8 @@ def main():
             for f in os.listdir(DIST):
                 if f.startswith("Nabd_v") and f.endswith(".mcaddon"):
                     os.remove(os.path.join(DIST, f))
-            shutil.copy(az, os.path.join(DIST, f"Nabd_v{ver}.mcaddon"))
-            print("wrote", bz, "and", az, "and", f"Nabd_v{ver}.mcaddon")
+            # one add-on file, named plainly Nabd.mcaddon (the version lives inside the manifests)
+            print("wrote", bz, "and", az, f"(version {ver})")
 
 
 if __name__ == "__main__":

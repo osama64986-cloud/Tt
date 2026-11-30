@@ -39,7 +39,7 @@ Clear nights with a toggle: run `/nabd:settings` to switch it on or off.
 Nabd replaces only the standard player animations. If another add-on replaces the same animations, pick a "no animations" option and the rest of the pack still works.
 
 ## 📦 Install
-1. Download `Nabd_vX.mcaddon` and open it — Minecraft imports both packs.
+1. Download `Nabd.mcaddon` and open it — Minecraft imports both packs.
 2. Activate **Nabd** in *Global Resources* (or in the world's resource packs).
 3. For night sight, also turn on the **Nabd** behaviour pack in the world.
 
