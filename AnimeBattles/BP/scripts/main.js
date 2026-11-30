@@ -16,9 +16,16 @@ const UNBREAKABLE = new Set([
 const IGNORE_TYPES = new Set(["ab:vfx", "ab:summon", "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
   "minecraft:leash_knot", "minecraft:fishing_hook", "minecraft:falling_block", "minecraft:tnt", "minecraft:boat", "minecraft:minecart"]);
 
+// Settings are read from the world at most once per tick: fxLevel() alone is asked hundreds of times a second.
+const settingCache = new Map();
 function setting(key, fallback) {
-  const v = world.getDynamicProperty(key);
-  return v === undefined ? fallback : v;
+  const t = system.currentTick;
+  const c = settingCache.get(key);
+  if (c && c.t === t) return c.v;
+  let v = world.getDynamicProperty(key);
+  if (v === undefined) v = fallback;
+  settingCache.set(key, { t, v });
+  return v;
 }
 const griefing = () => setting("ab:griefing", true);
 const fxLevel = () => setting("ab:fx", 1); // 1 = full, 0.5 = low (for weaker phones)
@@ -381,13 +388,44 @@ const VFX_SCALE = 1.3;  // every technique drawn bigger and clearer
 // ...but never so big that it walls off the camera: the glowing, camera-facing particles are capped (blocks, before
 // VFX_SCALE). Flat ground rings may stay wide; a white star or orb the size of a house hides the whole fight.
 const FX_MAX = { flash: 3.2, orb: 2.2, orb_solid: 2.4, shock_v: 4, burst: 0.6, aura: 2.4, streak: 2.6, shock: 16 };
+// Particle budget (phones): at most FX_CAP emitters a tick (half on low effects). The big readable accents (flashes,
+// shock rings) are kept first; once several techniques pile up the small decorative particles are thinned, and when
+// the load stays high for a while (a team war) every emitter sheds part of its particles. The look of a single duel
+// is untouched: its average load sits well under the budget.
+const FX_KEY = new Set(["flash", "shock", "shock_v"]);
+const FX_CAP = 56;
+let fxTickAt = -1, fxN = 0, fxLoad = 0, fxThin = 1;
+function fxBudget(kind) {
+  const t = system.currentTick;
+  if (t !== fxTickAt) {
+    const dt = fxTickAt < 0 ? 1 : t - fxTickAt;
+    fxLoad = (fxLoad * 0.92 + fxN * 0.08) * Math.pow(0.92, Math.min(60, Math.max(0, dt - 1)));  // emitters a tick, ~1 s memory
+    fxTickAt = t; fxN = 0;
+    const lvl = fxLevel();
+    fxThin = clamp((FX_CAP * 0.45 * lvl) / Math.max(1, fxLoad), lvl < 1 ? 0.3 : 0.4, 1);
+  }
+  const cap = FX_CAP * (fxLevel() < 1 ? 0.5 : 1);
+  if (++fxN > cap * 1.4) return 0;
+  const key = FX_KEY.has(kind);
+  if (fxN > cap && !key) return 0;
+  if (key) return 1;
+  if (fxN > cap * 0.6 && (fxN & 1)) return 0;  // a burst of many emitters in one tick: every other small one
+  return fxThin;
+}
 function fx(dim, kind, loc, color, size, life, extra) {
+  const keep = fxBudget(kind);
+  if (keep <= 0) return;
+  let count = extra?.count ?? 1;
+  if (keep < 1) {
+    if (count > 1.5) count = Math.max(1, Math.round(count * keep));  // a cloud of particles: fewer of them
+    else if (Math.random() > keep) return;                         // a single orb: drop some of them
+  }
   try {
     const m = new MolangVariableMap();
     m.setColorRGB("variable.color", color);
     m.setFloat("variable.size", Math.min(size, FX_MAX[kind] ?? size) * VFX_SCALE);
     m.setFloat("variable.life", life);
-    m.setFloat("variable.count", extra?.count ?? 1);
+    m.setFloat("variable.count", count);
     m.setFloat("variable.speed", extra?.speed ?? 0);
     m.setFloat("variable.radius", extra?.radius ?? 0);
     dim.spawnParticle(`ab:${kind}`, loc, m);
@@ -395,6 +433,9 @@ function fx(dim, kind, loc, color, size, life, extra) {
 }
 // Alpha-blended smoke: unlike the glowing (additive) effects, dark colours such as black actually show.
 function smoke(dim, loc, color, size, life, count, alpha = 0.85, radius = 0, speed = 0.6) {
+  const keep = fxBudget("smoke");
+  if (keep <= 0) return;
+  count *= keep;
   try {
     const m = new MolangVariableMap();
     m.setColorRGB("variable.color", color);
@@ -603,6 +644,31 @@ function hitArea(src, center, radius, dmg, hitSet, opt = {}) {
   }
   return n;
 }
+// Everyone within `radius` of the segment a-b (a beam's new stretch), knocked away from the nearest point on it.
+function hitSegment(src, a, b, radius, dmg, hitSet, opt = {}) {
+  const ab = V.sub(b, a), L2 = ab.x * ab.x + ab.y * ab.y + ab.z * ab.z;
+  const mid = V.add(a, V.mul(ab, 0.5));
+  const team = teamOf(src);
+  let list = [];
+  try { list = src.dimension.getEntities({ location: mid, maxDistance: Math.sqrt(L2) / 2 + radius + 1 }); } catch (e) { return 0; }
+  let n = 0;
+  for (const o of list) {
+    if (hitSet && hitSet.has(o.id)) continue;
+    if (!canHit(src, team, o)) continue;
+    const ol = o.location;
+    const k = L2 > 0 ? clamp(((ol.x - a.x) * ab.x + (ol.y - a.y) * ab.y + (ol.z - a.z) * ab.z) / L2, 0, 1) : 0;
+    const near = V.add(a, V.mul(ab, k));
+    if (V.dist(ol, near) > radius) continue;
+    hitSet?.add(o.id);
+    deal(src, o, dmg, opt.sureHit);
+    if (opt.knock) {
+      const d = V.norm(V.sub(ol, near));
+      try { o.applyKnockback({ x: d.x * opt.knock, z: d.z * opt.knock }, lowLift(opt.lift ?? 0.4)); } catch (e) { /* ignore */ }
+    }
+    n++;
+  }
+  return n;
+}
 // The arena does not fall apart: inside it, blows CRACK the floor, wall and stands instead of digging them out.
 let ARENA_AT = undefined;
 function arenaAt() {
@@ -657,17 +723,28 @@ function healArenaSoon(ticks = 60) { lastScar = Math.min(lastScar, now() - 600 +
 system.runInterval(() => {
   if (!SCARS.length || !regenOn()) return;
   if (now() - lastScar < 600) return;  // only once the ground has been left alone for 30 s (or a team has won)
+  // one entity query per tick around the blocks being restored (not one per block)
+  let near = null, nearAt = null, nearDim = null;
+  const blocked = (dim, c) => {
+    if (!near || nearDim !== dim || V.dist(nearAt, c) > 20) {
+      nearDim = dim; nearAt = c;
+      try { near = dim.getEntities({ location: c, maxDistance: 22 }).filter((o) => !IGNORE_TYPES.has(o.typeId)); } catch (e) { near = []; }
+    }
+    return near.some((o) => { try { return o.isValid && V.dist(o.location, c) <= 1.2; } catch (e) { return false; } });
+  };
+  const deferred = [];
   for (let k = 0; k < 48 && SCARS.length; k++) {
     const sc = SCARS.pop();
     try {
       const b = sc.dim.getBlock(sc.loc);
       if (!b || !b.isAir) continue;  // something else is there now: leave it
       const c = { x: sc.loc.x + 0.5, y: sc.loc.y + 0.5, z: sc.loc.z + 0.5 };
-      if (sc.dim.getEntities({ location: c, maxDistance: 1.2 }).some((o) => !IGNORE_TYPES.has(o.typeId))) { SCARS.unshift(sc); continue; }
+      if (blocked(sc.dim, c)) { deferred.push(sc); continue; }
       b.setPermutation(sc.perm);
       if (k % 6 === 0) fx(sc.dim, "aura", c, DUST, 0.6, 0.5, { count: 3, speed: 1 });
     } catch (e) { /* chunk unloaded: drop it */ }
   }
+  if (deferred.length) SCARS.unshift(...deferred);  // someone stands there: try again later
 }, 1);
 // A trench torn along the ground under a fighter sliding back from a hit.
 function groundTear(dim, loc, r = 1.1) {
@@ -935,7 +1012,7 @@ function beam(src, target, o) {
   const len = o.length ?? 45, steps = o.ticks ?? 8, grow = len / steps;
   let reach = 0, ended = false, carved = 0;
   sound(dim, o.sound ?? "mob.wither.shoot", start, 2, o.pitch ?? 0.8);
-  const spacing = 0.5 / fxLevel();
+  const spacing = 0.7 / fxLevel();  // the 3D shaft carries the look; the spiral of particles only dresses it
   const side = sideOf(dir);
   const up2 = V.norm({ x: dir.y * side.z - dir.z * side.y, y: dir.z * side.x - dir.x * side.z, z: dir.x * side.y - dir.y * side.x });
   const bsize = o.width * 0.85;
@@ -960,10 +1037,10 @@ function beam(src, target, o) {
       fx(dim, "orb", start, C.white, o.width * 1.2, 0.15);
       fx(dim, "orb", V.add(start, V.mul(dir, reach)), o.color, o.width * 2.2, 0.2);
       fx(dim, "streak", V.add(start, V.mul(dir, reach)), o.color, 1.2 + o.width * 0.4, 0.3, { count: 4 * fxLevel(), speed: 6 });
-      for (let s = prev; s <= reach; s += 1) {
-        const p = V.add(start, V.mul(dir, s));
-        hitArea(src, p, o.width * 0.8 + 0.7, o.dmg, hit, { knock: 0.8, lift: 0.2 });
-        if (o.carve && carved < 600 && Math.floor(s) % 2 === 0) { carve(dim, p, o.carve, 40); carved += 20; }
+      // one entity query for the whole new stretch of the beam (it used to be one query per block)
+      hitSegment(src, V.add(start, V.mul(dir, prev)), V.add(start, V.mul(dir, reach)), o.width * 0.8 + 0.7, o.dmg, hit, { knock: 0.8, lift: 0.2 });
+      if (o.carve) for (let s = prev; s <= reach; s += 1) {
+        if (carved < 600 && Math.floor(s) % 2 === 0) { carve(dim, V.add(start, V.mul(dir, s)), o.carve, 40); carved += 20; }
       }
       if (reach >= len || ended) {
         ended = true;
@@ -5735,6 +5812,10 @@ function abilityScore(a, e, s, target, ctx, tick) {
   if (isHealAb(a)) sc *= ctx.hp < 0.4 ? 1 + 0.4 * iq : Math.max(0.05, 1 - 0.11 * iq);  // heal when it matters
   if (a.cost >= 300 && (ctx.hp < 0.6 || ctx.tPower >= ctx.power)) sc *= 1.6;
   if (ctx.tDomain && /domain|shrine/.test(a.id)) sc *= 1 + 0.5 * iq;  // answer a domain with a domain
+  // A fight builds up: the trump cards wait out the first exchanges (about eight seconds) unless the fight
+  // turns early — someone badly hurt — or a domain must be answered.
+  const age = tick - (s.combatSince ?? tick);
+  if (a.cost >= 300 && !isHealAb(a) && age < 160 && ctx.hp > 0.55 && ctx.tHp > 0.55 && !ctx.tDomain) sc *= 0.08 + 0.92 * (age / 160);
   return Math.max(0.01, sc);
 }
 
@@ -6037,7 +6118,7 @@ function updateFighter(e, tick) {
     if (!on && e.hasTag("ab_infinity")) e.removeTag("ab_infinity");
     if (on && team) s.energy -= 1.5;
   }
-  if (s.kaiokenUntil > tick && tick % 20 === 0) deal(undefined, e, 2);
+  if (s.kaiokenUntil > tick && onBeat(20)) deal(undefined, e, 2);
   if (e.typeId === "ab:gohan" && !s.enraged && team && hpPct(e) < 0.25) {  // his hidden power, unleashed by anger
     s.enraged = true;
     const h = health(e); if (h) try { h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + h.effectiveMax * 0.06)); } catch (err) { /* ignore */ }
@@ -6052,7 +6133,7 @@ function updateFighter(e, tick) {
     sound(e.dimension, "mob.blaze.shoot", e.location, 1, 0.6);
   }
   aura(e, s, def);
-  if (e.typeId === "ab:whis" && team && tick % 10 === 0) {  // Whis remembers the last three seconds, for his Temporal Do-Over
+  if (e.typeId === "ab:whis" && team && onBeat(10)) {  // Whis remembers the last three seconds, for his Temporal Do-Over
     const pos = [];
     try { for (const x of e.dimension.getEntities({ location: e.location, maxDistance: 40 })) if (isFighter(x) && canHit(e, team, x)) pos.push([x.id, { ...x.location }]); } catch (err) { /* ignore */ }
     const h = health(e);
@@ -6073,25 +6154,28 @@ function updateFighter(e, tick) {
     s.expr = 0;
     try { e.setProperty("ab:expr", 0); } catch (e2) { /* ignore */ }
   }
-  if (e.typeId === "ab:gojo" && formOf(e) === 1 && team && tick % 50 === 0) {  // the Six Eyes glint
+  if (e.typeId === "ab:gojo" && formOf(e) === 1 && team && onBeat(50)) {  // the Six Eyes glint
     try {
       const hp = e.getHeadLocation(), vd = e.getViewDirection();
       fx(e.dimension, "flash", { x: hp.x + vd.x * 0.32, y: hp.y + 0.05, z: hp.z + vd.z * 0.32 }, C.blue, 0.35, 0.2);
     } catch (err) { /* ignore */ }
   }
-  if (!s.expr && tick % 70 === 0 && team) {  // worn out: below 20% health the fighter winces and staggers now and then
+  if (!s.expr && onBeat(70) && team) {  // worn out: below 20% health the fighter winces and staggers now and then
     const hh = health(e);
     if (hh && hh.currentValue < hh.effectiveMax * 0.2) setExpr(e, 2, 10);
   }
 
   if (!team) return;
   if (tick < s.stunUntil) {
-    if (tick % 10 === 0) ring(e.dimension, V.up(e.location, 2.2), 0.5, C.white, 6, 0.15);
+    if (onBeat(10)) ring(e.dimension, V.up(e.location, 2.2), 0.5, C.white, 6, 0.15);
     return;
   }
   const target = nearestEnemy(e, team, 48);
-  if (!target) return;
-  if (tick - s.lastCombat > 100) s.combatSince = tick;
+  if (!target) {  // nobody in sight: an enemy further off (knocked away, lost behind blocks) is hunted down
+    if (onBeat(40) && tick >= s.busyUntil) seekFarEnemy(e, team);
+    return;
+  }
+  if (tick - s.lastCombat > 100) { s.combatSince = tick; s.nearSince = tick; }
   s.lastCombat = tick;
   const ctx = { dist: V.dist(e.location, target.location), power: powerOf(e), tPower: powerOf(target), hp: hpPct(e),
     targetType: target.typeId, adaptTotal: Object.values(s.adapt ?? {}).reduce((a, b) => a + b, 0) };
@@ -6105,7 +6189,8 @@ function updateFighter(e, tick) {
   // first ten seconds. Against a far stronger opponent the answer comes at once.
   const pMine = potentialOf(e), pTheirs = isFighter(target) ? potentialOf(target) : ctx.tPower;
   const nearEqual = Math.max(pMine, pTheirs) / Math.max(1, Math.min(pMine, pTheirs)) < 1.3;
-  const hold = outmatched ? (nearEqual ? 80 : 20) : 100;
+  // ...but a starting form far below the opponent's (Denji before the cord, Gon before the Vow) is answered at once
+  const hold = outmatched ? (nearEqual && ctx.tPower < ctx.power * 1.6 ? 60 : 20) : 100;
   if (!s.cloneUntil && form < def.forms.length - 1 && def.thresholds[form] !== undefined && tick >= s.transformUntil &&
       tick - s.combatSince > (outmatched ? 20 : 40) && inForm >= hold && (outmatched || tick >= s.nextTransform) &&
       (outmatched || ctx.hp < def.thresholds[form] || (inForm > 400 && ctx.tPower > ctx.power * 0.8))) {
@@ -6115,6 +6200,9 @@ function updateFighter(e, tick) {
       const match = def.forms.findIndex((f, i) => i > form && f.power * (def.ego && i === def.ego ? 1.05 : 1) >= ctx.tPower * 1.05);
       const last = def.forms.length - 1;
       next = Math.min(match >= 0 ? match : last, Math.max(form + 1, last - 1));
+      // between near-equals every form is shown, one step at a time (each with its own techniques), instead of
+      // leaping over the middle forms; the answer to each step comes quicker to make up for it
+      if (nearEqual && !def.nextForm) next = form + 1;
     }
     s.formSince = tick;
     const nf = def.forms[next];
@@ -6122,6 +6210,16 @@ function updateFighter(e, tick) {
     return;
   }
   if (tick < s.busyUntil) return;
+  // Never stuck at a distance: a fighter that has not got within reach for a few seconds (lost its path, walled
+  // off, knocked far away) closes the gap in a flash.
+  if (ctx.dist <= 12 || s.nearSince === undefined) s.nearSince = tick;
+  else if (tick - s.nearSince > 70 && !inGiantNow(e)) {
+    s.nearSince = tick;
+    afterimage(e);
+    teleportNear(e, target, Math.random() < 0.3, 2.5 + Math.random() * 2);
+    busy(s, 4);
+    return;
+  }
   // Dragon Ball fighters stop to power up when their ki runs low: crouch, yell, aura surging
   if (KI_CHARGERS.has(e.typeId) && s.energy < def.energy * 0.2 && tick >= (s.nextCharge ?? 0)) {
     s.nextCharge = tick + 400;
@@ -6176,9 +6274,17 @@ function updateFighter(e, tick) {
   if (!ok.length) return;
   // the technique that fits the moment; the smarter the fighter, the more surely it picks the best one
   const sharp = 1 + iq / 3;
-  const wt = (a) => Math.pow(abilityScore(a, e, s, target, ctx, tick), sharp);
-  let r = Math.random() * ok.reduce((n, a) => n + wt(a), 0);
-  const pick = ok.find((a) => (r -= wt(a)) <= 0) ?? ok[0];
+  // Variety: a technique among the last few picks loses ground to the rest of the kit (applied after the IQ
+  // sharpening, so even the sharpest reader mixes in their other signature moves instead of repeating one).
+  const recent = (s.recent ??= []);
+  const W = new Map(ok.map((a) => {
+    const rep = recent.reduce((n, id) => n + (id === a.id ? 1 : 0), 0);
+    const fresh = s.lastUsed?.[a.id] === undefined ? 2.5 : 1;  // a signature move not yet shown in this fight comes forward
+    return [a, Math.pow(abilityScore(a, e, s, target, ctx, tick), sharp) * Math.pow(0.4, rep) * fresh];
+  }));
+  let r = Math.random() * ok.reduce((n, a) => n + W.get(a), 0);
+  const pick = ok.find((a) => (r -= W.get(a)) <= 0) ?? ok[0];
+  recent.push(pick.id); if (recent.length > 4) recent.shift();
   (s.lastUsed ??= {})[pick.id] = tick;
   s.curAb = pick.id; s.curAbAt = now();  // what it is hitting with (Mahoraga adapts to each technique)
   s.energy -= pick.cost;
@@ -6191,6 +6297,16 @@ function updateFighter(e, tick) {
     return;
   }
   pick.run(e, s, target, ctx);
+}
+
+const inGiantNow = (e) => (SASUKES.has(e.typeId) || e.typeId === "ab:madara" || e.typeId === "ab:itachi" || e.typeId === "ab:kakashi") && susanooLift(susanooStage(e)) > 2.5;
+function seekFarEnemy(e, team) {
+  const far = nearestEnemy(e, team, 128);
+  if (!far) return;
+  const d = V.dist(e.location, far.location);
+  const dir = V.norm({ x: far.location.x - e.location.x, y: 0, z: far.location.z - e.location.z });
+  afterimage(e);
+  try { e.tryTeleport(V.add(e.location, V.mul(dir, Math.min(16, d - 8))), { checkForBlocks: true, facingLocation: aim(far) }); } catch (err) { /* ignore */ }
 }
 
 // Vanilla mobs put on a team get a simple fighting brain: walk at the nearest enemy and hit it.
@@ -6253,7 +6369,12 @@ function updateTag(e) {
 }
 
 // ------------------------------------------------------------------ main loop
+// The loop runs every 5 ticks. Its periodic jobs count loop beats, not world ticks: after a /reload the world tick
+// is no longer a multiple of 5 and `tick % 10 === 0` would never come round (no health bars, no vfx cleanup).
+let BEAT = 0;
+const onBeat = (ticks) => (BEAT * 5) % ticks === 0;
 system.runInterval(() => {
+  BEAT++;
   const tick = now();
   for (const id of DIMENSIONS) {
     let dim;
@@ -6264,15 +6385,17 @@ system.runInterval(() => {
       try {
         if (!alive(f)) continue;
         updateFighter(f, tick);
-        if (tick % 10 === 0) updateTag(f);
+        if (onBeat(10)) updateTag(f);
       } catch (e) { warn("fighter", e); }
     }
-    if (tick % 20 === 0) {
+    // effect entities past their time are removed every second while any are tracked, and a slow sweep every
+    // 10 s also catches strays left from before a reload
+    if ((vfxAlive.size && onBeat(20)) || onBeat(200)) {
       let vs = [];
       try { vs = [...dim.getEntities({ type: "ab:vfx" }), ...dim.getEntities({ type: "ab:summon" })]; } catch (e) { /* ignore */ }
       for (const v of vs) { const exp = vfxAlive.get(v.id); if (exp === undefined || exp < tick) { vfxAlive.delete(v.id); try { v.remove(); } catch (e) { /* ignore */ } } }
     }
-    if (tick % 10 === 0) {
+    if (onBeat(10)) {
       for (const tag of [RED, BLUE]) {
         let list = [];
         try { list = dim.getEntities({ tags: [tag], excludeFamilies: [FIGHTER_FAMILY] }); } catch (e) { continue; }
@@ -6285,6 +6408,12 @@ system.runInterval(() => {
         }
       }
     }
+  }
+  if (onBeat(200)) {  // forget what belongs to entities that are gone (ids are never reused)
+    for (const [k, exp] of vfxAlive) if (exp < tick - 200) vfxAlive.delete(k);
+    for (const [k, b] of activeBeams) if (b.until < tick) activeBeams.delete(k);
+    for (const [k, t] of lastWhoosh) if (t < tick - 100) lastWhoosh.delete(k);
+    for (const [k, t] of camBusy) if (t < tick) camBusy.delete(k);
   }
 }, 5);
 
@@ -6756,7 +6885,10 @@ world.afterEvents.entityDie.subscribe((ev) => {
     }
   } catch (err) { /* ignore */ }
 });
-world.afterEvents.entityRemove.subscribe((ev) => { states.delete(ev.removedEntityId); });
+world.afterEvents.entityRemove.subscribe((ev) => {
+  const id = ev.removedEntityId;
+  states.delete(id); lastWhoosh.delete(id); activeBeams.delete(id); vfxAlive.delete(id); nextTeam.delete(id);
+});
 // Victory screen: when one side has no fighters left standing, the winners' names and forms fill the screen.
 function checkWinner(dim, losingTeam) {
   try {
