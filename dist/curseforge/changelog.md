@@ -1,6 +1,9 @@
-# Nabd 1.0.83 — the big update
+# Nabd 1.0.85 — the big update
 
 ### Textures
+- Leather chestplate is grey again so dyes colour it properly; iron armour toned to iron grey.
+- Every spawn egg in its creature's own two colours; new enchanted book, filled map, nether sprouts and armour slot outlines.
+- Saplings as small bushy plants; blue bubble columns; lilac flowers on both halves; the trial chambers' vault redrawn.
 - Fixed from an audit: dried ghast (all stages), sculk shrieker, crimson and warped fungus, sculk sensor tendrils, calibrated sensor crystal, eyeblossom stem, bamboo and pale oak saplings, young beetroots, target, cartography table, cake, stonecutter blade, wildflowers.
 - Nether wood as one matching set: crimson and warped stems with winding veins that glow softly, calmer stripped stems.
 - Leaves of every tree rebuilt from layered little leaves with real gaps, so canopies read as foliage.

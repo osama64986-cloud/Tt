@@ -26,11 +26,11 @@ from nabd import blocks_terrain  # noqa: E402
 from nabd import blocks_wood, blocks_build, blocks_plants, blocks_village  # noqa: E402
 from nabd import blocks_nether_end, blocks_more, blocks_fluids, blocks_minerals, blocks_rest  # noqa: E402
 from nabd import blocks_final  # noqa: E402
-from nabd import blocks_badlands, blocks_refresh, blocks_refresh2, blocks_refresh3, blocks_refresh4, blocks_lights, blocks_refresh5, blocks_refresh6, blocks_bark, blocks_nether_wood, blocks_leaves, blocks_fixes7  # noqa: E402
+from nabd import blocks_badlands, blocks_refresh, blocks_refresh2, blocks_refresh3, blocks_refresh4, blocks_lights, blocks_refresh5, blocks_refresh6, blocks_bark, blocks_nether_wood, blocks_leaves, blocks_fixes7, blocks_fixes8  # noqa: E402
 from nabd import items  # noqa: E402
 
 EXTRA = [blocks_wood, blocks_build, blocks_plants, blocks_village, blocks_nether_end, blocks_more, blocks_fluids,
-         blocks_minerals, blocks_rest, blocks_final, blocks_badlands, blocks_refresh, blocks_refresh2, blocks_refresh3, blocks_refresh4, blocks_lights, blocks_refresh5, blocks_refresh6, blocks_bark, blocks_nether_wood, blocks_leaves, blocks_fixes7]
+         blocks_minerals, blocks_rest, blocks_final, blocks_badlands, blocks_refresh, blocks_refresh2, blocks_refresh3, blocks_refresh4, blocks_lights, blocks_refresh5, blocks_refresh6, blocks_bark, blocks_nether_wood, blocks_leaves, blocks_fixes7, blocks_fixes8]
 
 PACK = os.path.join(ROOT, "pack")
 SRC = os.path.join(ROOT, "pack_src")
@@ -257,13 +257,15 @@ def main():
         write_tex(name, tex)
     item_out = {}
     items.build(item_out)
+    from nabd import items_fix
+    items_fix.build(item_out)
     # dyeable items (leather armour, dyed wolf armour, firework star) are
     # coloured by the game at run time from a grey base: leave them to the game
     for name in [n for n in item_out if "tga" in items.ISTATS[n]["ext"]]:
         del item_out[name]
     tools = ("_pickaxe", "_axe", "_shovel", "_hoe", "_sword", "_spear", "_helmet", "_chestplate", "_leggings", "_boots")
     for name, tex in item_out.items():
-        if not name.endswith(tools) and not name.endswith("_atlas"):     # animated dials keep their own colours
+        if not name.endswith(tools) and not name.endswith("_atlas") and not name.startswith("spawn_eggs/"):   # dials and eggs keep their colours
             calibrate(tex, items.ISTATS[name]["mean"])
     for name, tex in item_out.items():
         st = items.ISTATS[name]
