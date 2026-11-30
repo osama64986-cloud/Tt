@@ -6111,6 +6111,14 @@ function updateFighter(e, tick) {
   if (SASUKES.has(e.typeId) || e.typeId === "ab:madara" || e.typeId === "ab:itachi" || e.typeId === "ab:kakashi") updateSusanoo(e, s);
   s.energy = Math.min(def.energy, s.energy + def.regen / 4);
   const team = teamOf(e);
+  if (team && inCountdown()) {  // waiting for the countdown: stand ready, facing the enemy, no moves yet
+    const foe = nearestEnemy(e, team, 64);
+    if (foe) face(e, foe.location);
+    slow(e, 6, 255);
+    s.busyUntil = Math.max(s.busyUntil, FIGHT_HOLD_UNTIL);
+    return;
+  }
+  if (team) LAST_FIGHT_ACTION = now();
 
   if (def.infinity) {
     const on = s.energy > 60 && tick >= s.burnoutUntil && tick >= s.infinityBrokenUntil;
@@ -6428,6 +6436,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
     if (killing.has(v.id)) return;
     const src = ev.damageSource.damagingEntity;
     const cause = ev.damageSource.cause;
+    if (inCountdown() && isFighter(v)) { ev.cancel = true; return; }  // nobody gets hurt before FIGHT!
     if (src && src.typeId === "minecraft:player") {
       const item = heldItem(src);
       if (item === "ab:team_stick" || item === "ab:kill_stick") { ev.cancel = true; return; }
@@ -6764,7 +6773,27 @@ world.afterEvents.entityHitEntity.subscribe((ev) => {
 
 // ------------------------------------------------------------------ sticks
 const nextTeam = new Map();
+// ------------------------------------------------------------------ pre-fight countdown
+// When a new fight starts (fighters given a team after a quiet spell), everyone freezes and a big 3, 2, 1, FIGHT! plays.
+let FIGHT_HOLD_UNTIL = 0, LAST_FIGHT_ACTION = -9999;
+function startCountdown(dim, loc) {
+  FIGHT_HOLD_UNTIL = now() + 70;
+  const sel = `@a[x=${Math.floor(loc.x)},y=${Math.floor(loc.y)},z=${Math.floor(loc.z)},r=96]`;
+  const cmd = (c) => { try { dim.runCommand(c); } catch (err) { /* ignore */ } };
+  cmd(`title ${sel} times 2 14 4`);
+  [["§c§l3", 0.8], ["§6§l2", 0.9], ["§e§l1", 1.0]].forEach(([t, pitch], i) => later(5 + i * 20, () => {
+    cmd(`title ${sel} title ${t}`);
+    sound(dim, "note.pling", loc, 1.2, pitch);
+  }));
+  later(65, () => {
+    cmd(`title ${sel} title §c§lFIGHT!`);
+    sound(dim, "random.explode", loc, 0.6, 1.4); sound(dim, "note.bass", loc, 1.2, 0.6);
+    ring(dim, V.up(loc, 0.2), 6, C.white, 40, 0.5);
+  });
+}
+const inCountdown = () => now() < FIGHT_HOLD_UNTIL;
 function setTeam(e, team) {
+  if (isFighter(e) && !inCountdown() && now() - LAST_FIGHT_ACTION > 200) startCountdown(e.dimension, e.location);
   e.removeTag(RED);
   e.removeTag(BLUE);
   e.addTag(team);
