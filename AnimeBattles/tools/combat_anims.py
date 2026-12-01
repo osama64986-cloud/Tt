@@ -654,12 +654,14 @@ def two_fingers():
 
 
 def rasengan():
-    """Pose 36: Rasengan - the ball held out in the right palm, the left hand shaping it, then driven forward."""
-    shape = P(root=(0, 20, 0), body=(6, 14, 0), rightArm=(-72, -10, 0), leftArm=(-70, 50, 0))
-    drive = P(root=(2, -12, 0), body=(14, -22, 0), rightArm=(-90, 24, 0), leftArm=(10, 0, -30),
-              leftLeg=(-32, 0, -4), rightLeg=(28, 0, 4), step=(0, 1.2), scale={"rightArm": SMEAR})
-    hold = P(drive, body=(12, -18, 0), scale={})
-    return strike([(0.0, shape, "lin"), (0.06, drive, "in"), (0.12, hold, "out"), (0.25, hold, "lin")], 0.25)
+    """Pose 36: forming the Rasengan (held) - the right palm cupped out in front of the hip with the ball on it,
+    the left hand circling over it to shape the spin, knees sunk, the body leaning over the ball. The drive
+    into the target is the palm strike (pose 41)."""
+    base = P(root=(2, 20, 0), body=(14, 14, 0), rightArm=(-56, -14, 0), leftArm=(-74, 52, 0),
+             rightLeg=(24, 0, 7), leftLeg=(-26, 0, -7), look=(-10, 0, 0))
+    return strike([(0.0, G, "lin"), (0.1, base, "out3"), (0.2, base, "lin")], 0.2,
+                  hold_molang={("leftArm", "rotation"): ["math.sin(query.life_time * 1100.0) * 8", "math.cos(query.life_time * 1100.0) * 8", None],
+                               **tremble(0.12)})
 
 
 def prayer():
@@ -994,41 +996,37 @@ def big_slash():
 
 
 def leap_cleave():
-    """Leaping overhead smash (Thunder Bagua, Kamusari, Nozarashi): crouch, spring up with the weapon raised in both
-    hands high over the head, hang at the apex, then drive it down into the ground (contact at 0.3 s), crouched
-    deep over the impact."""
-    crouch = P(READY2H, root=(4, 4, 0), body=(16, 4, 0), rightArm=(-120, -14, 0), leftArm=(-120, 18, 0),
-               rightLeg=(26, 0, 7), leftLeg=(-30, 0, -7), look=(-6, 0, 0))
-    rise = P(crouch, root=(0, 4, 0), body=(-6, 4, 0), rightArm=(-176, -8, 0), leftArm=(-176, 10, 0),
-             rightLeg=(18, 0, 4), leftLeg=(-36, 0, -4), air=9.0, step=(0, 2.0), look=(-14, 0, 0))
-    apex = P(rise, body=(-10, 4, 0), rightArm=(-194, -6, 0), leftArm=(-194, 8, 0), rightLeg=(20, 0, 4), leftLeg=(-30, 0, -4), air=12.0, step=(0, 4.0))
-    drive = P(apex, root=(2, 4, 0), body=(10, 2, 0), rightArm=(-120, -16, 0), leftArm=(-120, 20, 0), air=7.0, step=(0, 6.0),
+    """Leaping overhead smash (Thunder Bagua, Nozarashi): he appears at the top of a leap, the weapon raised in
+    both hands high over the head, and drives it straight down into the ground (contact at 0.05 s), then hangs
+    crouched over the crater."""
+    apex = P(READY2H, root=(-2, 4, 0), body=(-10, 4, 0), rightArm=(-194, -6, 0), leftArm=(-194, 8, 0),
+             rightLeg=(22, 0, 4), leftLeg=(-34, 0, -4), air=12.0, step=(0, 1.0), look=(-12, 0, 0))
+    drive = P(apex, root=(2, 4, 0), body=(10, 2, 0), rightArm=(-120, -16, 0), leftArm=(-120, 20, 0), air=6.0, step=(0, 2.4),
               scale={"rightArm": (1, 1.14, 1), "leftArm": (1, 1.14, 1)})
     hit = P(READY2H, root=(4, 2, 0), body=(36, 0, 0), rightArm=(-46, -24, 0), leftArm=(-46, 30, 0),
-            rightLeg=(34, 0, 8), leftLeg=(-38, 0, -8), air=0, step=(0, 7.0), look=(12, 0, 0),
+            rightLeg=(34, 0, 8), leftLeg=(-38, 0, -8), air=0, step=(0, 3.0), look=(12, 0, 0),
             scale={"rightArm": (1, 1.05, 1), "leftArm": (1, 1.05, 1)})
-    crush = P(hit, body=(40, 0, 0), rightArm=(-40, -24, 0), leftArm=(-40, 30, 0), scale={})
-    return strike([(0.0, crouch, "lin"), (0.1, rise, "out"), (0.2, apex, "out"), (0.27, drive, "in"), (0.3, hit, "in"),
-                   (0.36, crush, "out"), (0.55, crush, "lin"), (0.75, P(READY2H, step=(0, 6.0)), "io")], 0.75)
+    crush = P(hit, body=(40, 0, 0), rightArm=(-40, -24, 0), leftArm=(-40, 30, 0), rightLeg=(38, 0, 8), leftLeg=(-42, 0, -8), scale={})
+    return strike([(0.0, apex, "lin"), (0.025, drive, "in"), (0.05, hit, "in3"), (0.1, crush, "out"), (0.3, crush, "lin"),
+                   (0.5, P(READY2H, step=(0, 2.6)), "io")], 0.5)
 
 
 def vspin():
-    """Water Wheel / Fire Wheel: a forward somersault in the air with the blade held out, the cut coming down in
-    front at the end of the turn (contact at 0.25 s), landing in a low crouch. The root turns about the hips."""
-    tuck = dict(rightArm=(-110, -10, 0), leftArm=(-70, 20, -20), rightLeg=(-60, 0, 6), leftLeg=(-70, 0, -6))
-    start = P(READY1H, root=(0, 0, 0), body=(14, 0, 0), rightArm=(-160, -10, 10), leftArm=(-80, 20, -20), look=(-4, 0, 0))
-    fr = [(0.0, start, "lin")]
-    for i, (t, a, h) in enumerate([(0.06, 80, 10.0), (0.12, 170, 15.0), (0.18, 260, 13.0), (0.235, 340, 5.0)]):
-        fr.append((t, P(start, root=(a, 0, 0), body=(18, 0, 0), air=h, step=(0, 2 + i * 2.5), head=(-10, 0, 0), **tuck), "lin"))
+    """Water Wheel / Fire Wheel: he arrives upside-down in the middle of a forward somersault, the blade held out
+    at arm's length; the turn brings it down through the target (contact at 0.05 s) and he lands in a low crouch.
+    The root turns about the hips."""
+    tuck = dict(rightArm=(-120, -10, 0), leftArm=(-70, 20, -20), rightLeg=(-60, 0, 6), leftLeg=(-70, 0, -6))
+    top = P(READY1H, root=(190, 0, 0), body=(18, 0, 0), air=14.0, step=(0, 0.0), head=(-10, 0, 0), **tuck)
+    mid = P(top, root=(285, 0, 0), air=10.0, step=(0, 2.0))
     hit = P(READY1H, root=(360, 0, 0), body=(28, 0, 0), rightArm=(-46, -14, 0), leftArm=(-40, 10, -30), rightLeg=(-10, 0, 7), leftLeg=(-30, 0, -7),
-            air=0.0, step=(0, 12), head=(-24, 0, 0), scale={"rightArm": (1, 1.08, 1)})
-    fr.append((0.26, hit, "out"))
-    flip = bake(fr, 0.26, pivot=10.0)
+            air=0.0, step=(0, 4.0), head=(-24, 0, 0), scale={"rightArm": (1, 1.08, 1)})
+    flip = bake([(0.0, top, "lin"), (0.025, mid, "lin"), (0.05, hit, "in")], 0.05, pivot=10.0)
     land = P(READY1H, body=(28, 0, 0), rightArm=(-46, -14, 0), leftArm=(-40, 10, -30), rightLeg=(30, 0, 7), leftLeg=(-36, 0, -7),
-             step=(0, 12), look=(8, 0, 0), scale={"rightArm": (1, 1.08, 1)})
-    rest = bake([(0.0, land, "lin"), (0.14, P(land, body=(22, 0, 0), scale={}), "out"), (0.32, P(READY1H, step=(0, 11)), "io")], 0.32)
-    return {"loop": "hold_on_last_frame", "animation_length": 0.58, "override_previous_animation": True,
-            "bones": _concat(flip, rest, 0.26)}
+             step=(0, 4.0), look=(8, 0, 0), scale={"rightArm": (1, 1.08, 1)})
+    rest = bake([(0.0, land, "lin"), (0.08, P(land, body=(32, 0, 0), scale={}), "out"), (0.2, P(land, body=(26, 0, 0), scale={}), "lin"),
+                 (0.4, P(READY1H, step=(0, 3.5)), "io")], 0.4)
+    return {"loop": "hold_on_last_frame", "animation_length": 0.45, "override_previous_animation": True,
+            "bones": _concat(flip, rest, 0.05)}
 
 
 def _concat(a, b, t0):

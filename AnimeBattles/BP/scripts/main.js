@@ -509,6 +509,11 @@ function face(e, loc) {
 // 37 two-handed cleave, 38 thrust, 39 prayer, 40 tail strike, 41 palm, 42 beam firing, 43 rising cut,
 // 44 sword flurry, 45 horizontal sweep, 46 palm on the ground.
 const POSE = { CLEAVE: 37, THRUST: 38, PRAYER: 39, TAIL: 40, PALM: 41, BEAM_FIRE: 42, RISING: 43, BLADE_RUSH: 44, SWEEP: 45, GROUND: 46, CUT: 19 };
+// signature techniques, guard and knockback (combat_anims.SIG_POSES, poses 47..77)
+Object.assign(POSE, { FF_FIRE: 47, GALICK: 48, GALICK_FIRE: 49, BIGBANG: 50, HURL: 51, MASENKO: 52, HURL_ONE: 53, PURPLE_SPLIT: 54,
+  PURPLE_JOIN: 55, SHRINE: 56, FLICK_R: 57, FLICK_L: 58, SHINRA: 59, BIG_SLASH: 60, LEAP_CLEAVE: 61, VSPIN: 62, HAKAI: 63, WINDUP: 64,
+  HAYMAKER: 65, VOLLEY: 66, FINGER: 67, FIRE_BREATH: 68, CHIDORI: 69, CHIDORI_THRUST: 70, ONIGIRI: 71, BLAZE: 72, THUMB: 73, MASK: 74,
+  BLOCK: 75, GUARD_BREAK: 76, KNOCKED: 77, RASENGAN: 36, SEAL: 35, HANDSIGN: 21, POWERUP: 22, FINGER_UP: 23, VOID: 26, RAISE: 3 });
 // How a generic pose reads on a fighter's own body: Kaido's "uppercut" is his kanabo coming down,
 // Meruem's is his tail, Mahito's aim is a hand laid on the soul.
 const POSE_STYLE = {
@@ -1193,10 +1198,10 @@ function transform(e, s, to, label, color, extraSound) {
   s.transformUntil = now() + 32;
   s.nextTransform = now() + (def.transformCd ?? 160);
   // DB-style power-up; Luffy has a move per gear: pump (G2), thumb/arm to the mouth and blow (G3, G4), laugh arms wide (G5)
-  setPose(e, e.typeId === "ab:luffy" ? (to === 1 ? 30 : to === 6 ? 27 : 25)
+  setPose(e, e.typeId === "ab:luffy" ? (to === 1 ? 30 : to === 6 ? 27 : POSE.THUMB)
     : e.typeId === "ab:zoro" ? 32      // ties the bandana on
-    : e.typeId === "ab:gojo" ? 25      // pulls the blindfold off
-    : (e.typeId === "ab:ichigo" && to === 3) ? 25   // drags the Hollow mask down over his face
+    : e.typeId === "ab:gojo" ? POSE.MASK      // pulls the blindfold off
+    : (e.typeId === "ab:ichigo" && to === 3) ? POSE.MASK   // drags the Hollow mask down over his face
     : (e.typeId === "ab:naruto_teen" && to === 3) || (e.typeId === "ab:naruto_war" && to === 2) || (e.typeId === "ab:naruto_adult" && to === 1) ? 35   // still, hands in a seal, gathering nature energy
     : calm ? 0
     : 22);
@@ -1298,6 +1303,7 @@ const SIG = {
       later(20, () => {
         killVfx(ball);
         if (!e.isValid) return;
+        setPose(e, POSE.HURL_ONE);
         const start = V.up(e.location, 5);
         const tgt = alive(t) ? aim(t) : V.add(e.location, V.mul(e.getViewDirection(), 10));
         projectile(e, start, V.norm(V.sub(tgt, start)), { speed: 0.9, maxDist: 50, radius: 2.4, size: o.size ?? 3, color: o.color,
@@ -1409,7 +1415,7 @@ const GOKU = {
   formSound: [null, "mob.enderdragon.growl", "mob.enderdragon.growl", "mob.enderdragon.growl", "beacon.power", "beacon.power", "beacon.activate"],
   abilities: [
     SIG.wave("kiai", "Kiai", { say: "§e§lHAA! §7— a shout that blows everything away", color: C.white, radius: 6, dmg: 12, cd: 200 }),
-    SIG.ball("kivolley", "Ki Barrage", { say: "§e§lHaa-haa-haa-haa! §7— a storm of ki blasts", color: C.kiYellow, count: 8, size: 0.8, dmg: 7, spread: 2, cd: 180 }),
+    SIG.ball("kivolley", "Ki Barrage", { say: "§e§lHaa-haa-haa-haa! §7— a storm of ki blasts", color: C.kiYellow, count: 8, size: 0.8, dmg: 7, spread: 2, cd: 180, pose: POSE.VOLLEY }),
     SIG.beam("godkame", "God Kamehameha", { cond: (e) => formOf(e) === 4, say: "§c§lThe power of a god... §4§lKAMEHAMEHA!", color: C.red, aura: C.red, width: 2.4, dmg: 120, charge: 16, cd: 520 }),
     SIG.beam("uikame", "Ultra Instinct Kamehameha", { cond: (e) => formOf(e) === 6, say: "§f§l(silent) §7— a silver Kamehameha", color: C.silver, aura: C.silver, width: 3.0, dmg: 190, charge: 12, cd: 600, cost: 500 }),
     { id: "dragonthrow", label: "Dragon Throw", cd: 220, cost: 80, min: 0, max: 6, weight: 4,
@@ -1440,7 +1446,7 @@ const GOKU = {
     {
       id: "ki", label: "Ki Blast", cd: 60, cost: 40, min: 3, max: 32, weight: 3,
       run(e, s, t) {
-        busy(s, 12); setPose(e, 4);
+        busy(s, 12); setPose(e, POSE.VOLLEY);
         every(2, 5, () => {
           if (!alive(t) || !e.isValid) return false;
           face(e, aim(t));
@@ -1516,7 +1522,7 @@ const GOKU = {
       id: "dragonfist", label: "Dragon Fist", cd: 500, cost: 320, min: 2, max: 14, weight: 3,
       cond: () => true,
       run(e, s, t) {
-        busy(s, 22); setPose(e, 5);  // a full-body punch, not an open palm
+        busy(s, 22); setPose(e, POSE.HAYMAKER);  // a full-body punch, not an open palm
         announce(e, "§6§lDragon Fist!");
         sound(e.dimension, "mob.enderdragon.growl", e.location, 2, 0.8);
         every(1, 6, (i) => {
@@ -1563,7 +1569,7 @@ const GOKU = {
         });
         later(ticks, () => {
           if (!e.isValid) return;
-          setPose(e, 1);
+          setPose(e, POSE.HURL);  // both arms hurl the Spirit Bomb down
           const c = V.up(e.location, 7.4);
           const tgt = alive(t) ? aim(t) : V.add(e.location, V.mul(e.getViewDirection(), 10));
           projectile(e, c, V.norm(V.sub(tgt, c)), { speed: 0.55, maxDist: 60, radius: 2.5, size: 6, color: C.kameBlue, core: C.white,
@@ -1592,28 +1598,28 @@ const VEGETA = {
   transformCd: 80,
   formSound: [null, "mob.enderdragon.growl", "mob.enderdragon.growl", "beacon.power", "beacon.power", "mob.wither.spawn"],
   abilities: [
-    SIG.beam("finalgalick", "Final Galick Cannon", { cond: (e) => formOf(e) >= 4, say: "§9§lFINAL GALICK CANNON!", color: C.galick, aura: C.ssbBlue, width: 2.8, dmg: 150, charge: 18, pose: 1, cd: 600, cost: 480 }),
-    SIG.beam("atomic", "Atomic Blast", { cond: (e) => formOf(e) >= 1, say: "§e§lAtomic Blast!", color: C.kiYellow, width: 1.8, dmg: 70, charge: 10, pose: 1, cd: 300 }),
+    SIG.beam("finalgalick", "Final Galick Cannon", { cond: (e) => formOf(e) >= 4, say: "§9§lFINAL GALICK CANNON!", color: C.galick, aura: C.ssbBlue, width: 2.8, dmg: 150, charge: 18, pose: POSE.GALICK, fire: POSE.GALICK_FIRE, cd: 600, cost: 480 }),
+    SIG.beam("atomic", "Atomic Blast", { cond: (e) => formOf(e) >= 1, say: "§e§lAtomic Blast!", color: C.kiYellow, width: 1.8, dmg: 70, charge: 10, pose: POSE.BIGBANG, fire: POSE.BIGBANG, cd: 300 }),
     SIG.drop("galaxy", "Galaxy Breaker", { cond: (e) => formOf(e) >= 4, say: "§9§lGALAXY BREAKER!", color: C.ssbBlue, dmg: 140, cd: 700, cost: 480 }),
     SIG.wave("barrier", "Energy Barrier", { say: "§e§lHaaa! §7— a dome of ki bursts out of him", color: C.kiYellow, radius: 5, dmg: 16, cd: 240 }),
     { id: "finalimpact", label: "Final Impact", cd: 300, cost: 200, min: 0, max: 16, weight: 5, cond: (e) => formOf(e) >= 4,
       run(e, s, t) {  // all his ki packed into one punch
-        busy(s, 18); setPose(e, 22); announce(e, "§9§lFINAL IMPACT!");
-        chargeOrb(e, t, 8, C.ssbBlue, 0.4, 1.4, 22);
+        busy(s, 18); setPose(e, POSE.WINDUP); announce(e, "§9§lFINAL IMPACT!");
+        chargeOrb(e, t, 8, C.ssbBlue, 0.4, 1.4, POSE.WINDUP);
         later(8, () => {
           if (!e.isValid || !alive(t)) return;
-          afterimage(e); teleportNear(e, t, false, 1.3); setPose(e, 5);
+          afterimage(e); teleportNear(e, t, false, 1.3); setPose(e, POSE.HAYMAKER);
           deal(e, t, 60 * powerOf(e) / 100);
           explosion(e, aim(t), { radius: 3.5, dmg: 20 * powerOf(e) / 100, color: C.ssbBlue, knock: 2.8 });
           later(8, () => { if (e.isValid) setPose(e, 0); });
         });
       } },
-    SIG.beam("gammaburst", "Gamma Burst Flash", { cond: (e) => formOf(e) >= 4, say: "§e§lGamma Burst Flash!", color: C.flash, aura: C.ssbBlue, width: 2.6, dmg: 140, charge: 16, pose: 1, cd: 600, cost: 460 }),
+    SIG.beam("gammaburst", "Gamma Burst Flash", { cond: (e) => formOf(e) >= 4, say: "§e§lGamma Burst Flash!", color: C.flash, aura: C.ssbBlue, width: 2.6, dmg: 140, charge: 16, pose: POSE.MASENKO, fire: POSE.BEAM_FIRE, cd: 600, cost: 460 }),
     SIG.rush("egorush", "Ultra Ego: Destruction Barrage", { cond: (e) => formOf(e) === 5, say: "§5§lThe more you hit me, the stronger I get!", color: C.ego, dmg: 12, finisher: 40, hits: 6, poses: [5, 6, 5, 6, 9, 10] }),
     {
       id: "barrage", label: "Ki Barrage", cd: 80, cost: 60, min: 3, max: 32, weight: 3,
       run(e, s, t) {
-        busy(s, 18); setPose(e, 11);  // alternating palms, one blast per hand
+        busy(s, 18); setPose(e, POSE.VOLLEY);  // alternating palms, one blast per hand
         every(2, 8, () => {
           if (!alive(t) || !e.isValid) return false;
           face(e, aim(t));
@@ -1631,11 +1637,11 @@ const VEGETA = {
       run(e, s, t) {
         busy(s, 44); face(e, aim(t));
         announce(e, "§dGalick...");
-        chargeOrb(e, t, 22, C.galick, 0.3, 1.2, 2);
+        chargeOrb(e, t, 22, C.galick, 0.3, 1.2, POSE.GALICK);  // twisted side-on, both palms back past the hip
         later(22, () => {
           if (!e.isValid) return;
           if (alive(t)) face(e, aim(t));
-          setPose(e, 1);
+          setPose(e, POSE.GALICK_FIRE);
           announce(e, "§d§lGUN!! FIRE!!");
           beam(e, alive(t) ? t : e, { color: C.galick, width: 1.1 + 0.2 * formOf(e), dmg: 62 * powerOf(e) / 100, carve: 1, blast: 3 });
           later(18, () => setPose(e, 0));
@@ -1645,9 +1651,9 @@ const VEGETA = {
     {
       id: "bigbang", label: "Big Bang Attack", cd: 260, cost: 240, min: 4, max: 40, weight: 3,
       run(e, s, t) {
-        busy(s, 20); face(e, aim(t)); setPose(e, 4);
+        busy(s, 20); face(e, aim(t)); setPose(e, POSE.BIGBANG);
         announce(e, "§b§lBig Bang Attack!");
-        chargeOrb(e, t, 10, C.bigBang, 0.4, 1.2, 4);
+        chargeOrb(e, t, 10, C.bigBang, 0.4, 1.2, POSE.BIGBANG);
         later(10, () => {
           if (!e.isValid) return;
           const tt = alive(t) ? t : e;
@@ -1668,7 +1674,7 @@ const VEGETA = {
         sound(e.dimension, "beacon.activate", e.location, 2, 0.8);
         chargeOrb(e, t, 45, C.flash, 0.4, 2.0, 1);
         setPose(e, 27);                                      // arms thrown wide while the ki gathers
-        later(32, () => { if (e.isValid) setPose(e, 1); });   // ...then the palms snap together in front
+        later(32, () => { if (e.isValid) setPose(e, POSE.FF_FIRE); });   // ...then the arms clap shut in front, palms stacked
         later(45, () => {
           if (!e.isValid) return;
           if (alive(t)) face(e, aim(t));
@@ -1683,7 +1689,7 @@ const VEGETA = {
       id: "hakai", label: "Hakai", cd: 700, cost: 320, min: 0, max: 12, weight: 6,
       cond: (e) => formOf(e) === 5,
       run(e, s, t) {
-        busy(s, 24); face(e, aim(t)); setPose(e, 4);
+        busy(s, 24); face(e, aim(t)); setPose(e, POSE.HAKAI);
         announce(e, "§5§lHakai!");
         sound(e.dimension, "mob.wither.ambient", e.location, 1.5, 0.6);
         later(8, () => {
@@ -1826,7 +1832,7 @@ const GOJO = {
     SIG.rush("infinityrush", "Infinity Barrage", { say: "§b§lUntouchable. §7— he hits; nothing touches him", color: C.blue, dmg: 8, finisher: 30, hits: 6, poses: [5, 6, 7, 5, 6, 9] }),
     { id: "maxblue", label: "Lapse Blue: Maximum Output", cd: 360, cost: 240, min: 0, max: 20, weight: 5, cond: G(1),
       run(e, s, t) {  // everything nearby is dragged into one point and crushed
-        busy(s, 26); setPose(e, 4); announce(e, "§9§lCursed Technique Lapse: §1§lBlue — Maximum Output");
+        busy(s, 26); setPose(e, POSE.HAKAI); announce(e, "§9§lCursed Technique Lapse: §1§lBlue — Maximum Output");
         const dim = e.dimension;
         const c = alive(t) ? V.up(t.location, 1.5) : V.add(e.location, V.mul(e.getViewDirection(), 6));
         const ball = spawnVfx(dim, 1, c, { slot: 5, size: 1.2, life: 40 });
@@ -1841,7 +1847,7 @@ const GOJO = {
     {
       id: "blue", label: "Blue", cd: 160, cost: 140, min: 3, max: 30, weight: 4, technique: true,
       run(e, s, t) {
-        busy(s, 14); face(e, aim(t)); setPose(e, 4);
+        busy(s, 14); face(e, aim(t)); setPose(e, POSE.FINGER);
         announce(e, "§9§lCursed Technique Lapse: Blue");
         const dim = e.dimension;
         const center = V.up(t.location, 1.2);
@@ -1877,9 +1883,9 @@ const GOJO = {
     {
       id: "red", label: "Red", cd: 200, cost: 180, min: 3, max: 28, weight: 4, technique: true,
       run(e, s, t) {
-        busy(s, 18); face(e, aim(t)); setPose(e, 4);
+        busy(s, 18); face(e, aim(t)); setPose(e, POSE.FINGER);
         announce(e, "§c§lReversed Cursed Technique: Red");
-        chargeOrb(e, t, 10, C.red, 0.2, 0.7, 4);
+        chargeOrb(e, t, 10, C.red, 0.2, 0.7, POSE.FINGER);
         later(10, () => {
           if (!e.isValid) return;
           const tt = alive(t) ? t : e;
@@ -1897,10 +1903,11 @@ const GOJO = {
       cond: (e) => formOf(e) === 1,
       run(e, s, t) {
         const dim = e.dimension;
-        busy(s, 64); face(e, aim(t)); setPose(e, 26); slow(e, 60, 8);
+        busy(s, 64); face(e, aim(t)); setPose(e, POSE.PURPLE_SPLIT); slow(e, 60, 8);
         ["§d§oNine ropes, polarized light...", "§d§o...crow and declaration...", "§d§o...between front and back.", "§5§lHollow Technique: Purple §d§l(200%)"]
           .forEach((txt, i) => later(i * 12, () => { if (e.isValid) announce(e, txt); }));
-        chargeOrb(e, t, 44, C.purple, 0.4, 3.2, 4);
+        chargeOrb(e, t, 44, C.purple, 0.4, 3.2, POSE.PURPLE_SPLIT);  // Blue in one hand, Red in the other
+        later(44, () => { if (e.isValid) setPose(e, POSE.PURPLE_JOIN); });  // ...the hands meet and send it
         later(48, () => {
           if (!e.isValid) return;
           const tt = alive(t) ? t : e;
@@ -1918,7 +1925,8 @@ const GOJO = {
       cond: () => true,
       run(e, s, t) {
         const dim = e.dimension;
-        busy(s, 50); face(e, aim(t)); setPose(e, 4); slow(e, 38, 8);  // one hand forward, as in the anime
+        busy(s, 50); face(e, aim(t)); setPose(e, POSE.PURPLE_SPLIT); slow(e, 38, 8);  // Blue on one side, Red on the other
+        later(32, () => { if (e.isValid) setPose(e, POSE.PURPLE_JOIN); });  // the hands swing together, then one sends it
         announce(e, "§5§lHollow Technique: Purple");
         sound(dim, "beacon.activate", e.location, 2, 0.5);
         const bb = spawnVfx(dim, 1, e.location, { slot: 5, size: 0.7, life: 50 });
@@ -2096,7 +2104,7 @@ function conqueror(e, s) {
 const yujiCommon = (bf) => ({
   id: "blackflash", label: "Black Flash", cd: 260, cost: 120, min: 0, max: 8, weight: 4,
   run(e, s, t) {
-    busy(s, 12); setPose(e, 5);
+    busy(s, 12); setPose(e, POSE.HAYMAKER);
     if (V.dist(e.location, t.location) > 2.2) teleportNear(e, t, false, 1.3);
     later(3, () => {
       if (!alive(t)) return;
@@ -2117,7 +2125,7 @@ const yujiCommon = (bf) => ({
 const divergent = {
   id: "divergent", label: "Divergent Fist", cd: 120, cost: 50, min: 0, max: 5, weight: 4,
   run(e, s, t) {
-    busy(s, 14); setPose(e, 5);
+    busy(s, 14); setPose(e, POSE.HAYMAKER);
     if (V.dist(e.location, t.location) > 2.2) { afterimage(e); teleportNear(e, t, false, 1.4); }
     later(2, () => { if (!alive(t)) return; deal(e, t, 10 * powerOf(e) / 100); impact(e, t, false, C.ce); });
     later(8, () => {  // the delayed cursed-energy impact
@@ -2169,14 +2177,14 @@ const YUJI_FINAL = {
   }, {
     id: "dismantle", label: "Dismantle", cd: 120, cost: 120, min: 3, max: 24, weight: 4, technique: true,
     run(e, s, t) {
-      busy(s, 14); setPose(e, 19); announce(e, "§c§lDismantle");
+      busy(s, 14); setPose(e, POSE.FLICK_R); announce(e, "§c§lDismantle");
       every(3, 3, (i) => { if (!alive(t) || !e.isValid) return false; face(e, aim(t)); flyingSlash(e, t, { color: C.white, dmg: 16 * powerOf(e) / 100, range: 22, roll: 20 + i * 70, carve: true }); });
       later(12, () => setPose(e, 0));
     },
   }, {
     id: "cleave", label: "Cleave", cd: 220, cost: 160, min: 0, max: 4, weight: 4, technique: true,
     run(e, s, t) {
-      busy(s, 16); setPose(e, 19); announce(e, "§c§lCleave");
+      busy(s, 16); setPose(e, POSE.FLICK_L); announce(e, "§c§lCleave");
       const h = health(t); const extra = h ? Math.min(8, h.effectiveMax * 0.01) : 0;  // Cleave adjusts to the target's toughness (capped)
       slashMarks(e, t, C.white, 5, (6 * powerOf(e) / 100) + extra);
       later(12, () => setPose(e, 0));
@@ -2248,12 +2256,12 @@ function mahoragaWheel(e) {
   sound(e.dimension, "block.bell.hit", c, 0.8, 0.6);
 }
 function worldSlash(e, s, t) {
-  busy(s, 34); setPose(e, 21); slow(e, 30, 8);
+  busy(s, 34); setPose(e, POSE.SHRINE); slow(e, 30, 8);
   announce(e, "§f§lSukuna: §c§lWorld-Cutting Slash");
   const dim = e.dimension;
   later(18, () => {
     if (!e.isValid || !alive(t)) return;
-    setPose(e, 19);
+    setPose(e, POSE.BIG_SLASH);
     const c = aim(t);
     const dir = V.norm(V.sub(c, aim(e)));
     for (let k = -3; k <= 3; k++) {
@@ -2279,9 +2287,9 @@ const SUKUNA = {
   thresholds: [0.7, 0.4], transformCd: 120,
   formSound: [null, "mob.wither.spawn", "mob.enderdragon.growl"],
   abilities: [
-    SIG.slash("web", "Dismantle: Web", { say: "§c§lDismantle: Web §7— the ground is cut in a net", color: C.red, count: 4, dmg: 14, size: 2.2, roll: 20, cd: 300, cost: 200 }),
+    SIG.slash("web", "Dismantle: Web", { say: "§c§lDismantle: Web §7— the ground is cut in a net", color: C.red, count: 4, dmg: 14, size: 2.2, roll: 20, cd: 300, cost: 200, poses: [POSE.FLICK_R, POSE.FLICK_L] }),
     SIG.wave("maxelephant", "Max Elephant", { cond: G(1), say: "§9§lTen Shadows: Max Elephant! §7— a flood pours down", color: C.blue, radius: 6, dmg: 30, cd: 400, cost: 220 }),
-    SIG.slash("dismantlebarrage", "Dismantle Barrage", { say: "§c§lDismantle. §7— cut after cut after cut", color: C.red, count: 6, dmg: 7, size: 1.6, cd: 240 }),
+    SIG.slash("dismantlebarrage", "Dismantle Barrage", { say: "§c§lDismantle. §7— cut after cut after cut", color: C.red, count: 6, dmg: 7, size: 1.6, cd: 240, poses: [POSE.FLICK_R, POSE.FLICK_L] }),
     { id: "mahoraga", label: "Ten Shadows: Mahoraga", cd: 1200, cost: 600, min: 0, max: 26, weight: 7, cond: G(1, 2),
       run(e, s, t) {  // the strongest shikigami of the Ten Shadows: it ADAPTS — every turn of its wheel, one technique stops working
         busy(s, 34); setPose(e, 21); announce(e, "§f§lWith this treasure I summon... §lEight-Handled Sword Divergent Sila Divine General MAHORAGA!");
@@ -2325,13 +2333,13 @@ const SUKUNA = {
     SIG.rush("dogs", "Divine Dogs", { cond: G(1), say: "§8§lDivine Dogs! §7— the black and white wolves tear in", color: C.white, dmg: 7, finisher: 20, hits: 4, poses: [34, 34, 34, 34] }),yujiCommon(0.2), {
     id: "dismantle", label: "Dismantle", cd: 120, cost: 100, min: 3, max: 26, weight: 5, technique: true,
     run(e, s, t) {
-      busy(s, 16); setPose(e, 19); announce(e, formOf(e) === 2 ? "§4§lDismantle §7(four arms)" : "§4§lDismantle");
+      busy(s, 16); setPose(e, POSE.FLICK_R); announce(e, formOf(e) === 2 ? "§4§lDismantle §7(four arms)" : "§4§lDismantle");
       every(2, 5 + formOf(e) * 3, (i) => { if (!alive(t) || !e.isValid) return false; face(e, aim(t)); flyingSlash(e, t, { color: C.white, dmg: 15 * powerOf(e) / 100, range: 24, roll: i * 37, carve: true }); });
       later(12, () => setPose(e, 0));
     },
   }, {
     id: "cleave", label: "Cleave", cd: 180, cost: 140, min: 0, max: 4, weight: 4, technique: true,
-    run(e, s, t) { busy(s, 16); setPose(e, 19); announce(e, "§4§lCleave"); const h = health(t); slashMarks(e, t, C.red, 6, 6 * powerOf(e) / 100 + (h ? Math.min(9, h.effectiveMax * 0.012) : 0)); later(12, () => setPose(e, 0)); },
+    run(e, s, t) { busy(s, 16); setPose(e, POSE.FLICK_L); announce(e, "§4§lCleave"); const h = health(t); slashMarks(e, t, C.red, 6, 6 * powerOf(e) / 100 + (h ? Math.min(9, h.effectiveMax * 0.012) : 0)); later(12, () => setPose(e, 0)); },
   }, {
     id: "fuga", label: "Fuga", cd: 600, cost: 380, min: 3, max: 40, weight: 6, technique: true,
     cond: () => true,
@@ -2378,7 +2386,7 @@ const SUKUNA = {
     id: "shrine", label: "Malevolent Shrine", cd: 1800, cost: 800, min: 0, max: 14, weight: 7, technique: true,
     cond: () => true,
     run(e, s) {
-      busy(s, 24); setPose(e, 21);
+      busy(s, 24); setPose(e, POSE.SHRINE);
       announce(e, "§4§lDomain Expansion: §c§lMalevolent Shrine");
       const dim = e.dimension, center = V.up(e.location, 1), R = 13;
       sound(dim, "mob.warden.sonic_boom", center, 2, 0.4);
@@ -2595,7 +2603,7 @@ const ZORO = {
       } },
     { id: "onigiri", label: "Oni Giri", cd: 120, cost: 60, min: 0, max: 8, weight: 4,
       run(e, s, t) {
-        busy(s, 12); announce(e, "§a§lSantoryu: Oni Giri!"); setPose(e, 1); afterimage(e);
+        busy(s, 12); announce(e, "§a§lSantoryu: Oni Giri!"); setPose(e, POSE.ONIGIRI); afterimage(e);
         teleportNear(e, t, true, 1.6);
         later(2, () => { if (alive(t)) slashMarks(e, t, formOf(e) ? C.haki : C.zoro, 3, 9 * powerOf(e) / 100); });
         later(10, () => setPose(e, 0));
@@ -2649,7 +2657,7 @@ const ZORO = {
         });
         later(16, () => {
           if (!e.isValid || !alive(t)) return;
-          afterimage(e); teleportNear(e, t, true, 2); setPose(e, 1);
+          afterimage(e); teleportNear(e, t, true, 2); setPose(e, POSE.ONIGIRI);
           slashMarks(e, t, C.zoro, 9, 10 * powerOf(e) / 100);
           later(16, () => setPose(e, 0));
         });
@@ -2674,7 +2682,7 @@ const ZORO = {
         later(10, () => {
           if (!e.isValid || !alive(t)) return;
           const dir = V.norm(V.sub(aim(t), aim(e)));
-          afterimage(e); teleportNear(e, t, true, 2.2); setPose(e, 19);  // the cut lands as he dashes through
+          afterimage(e); teleportNear(e, t, true, 2.2); setPose(e, POSE.ONIGIRI);  // the cut lands as he dashes through
           for (let k = -2; k <= 2; k++) { const v = slashVfx(dim, V.add(aim(t), V.mul(dir, k * 1.2)), dir, C.haki, 2.6, 30 + k * 25); later(8, () => killVfx(v)); }
           deal(e, t, 120 * powerOf(e) / 100);
           fx(dim, "flash", aim(t), C.white, 5, 0.25);
@@ -2698,10 +2706,10 @@ const FRIEZA = {
   thresholds: [0.6, 0.4], transformCd: 100,
   formSound: [null, "beacon.power", "mob.wither.spawn"],
   abilities: [
-    SIG.beam("blackbeam", "Black Death Beam", { say: "§0§lDeath Beam. §7— black lightning", color: C.void, dmg: 70, width: 0.8, length: 48, charge: 4, cd: 160, cost: 120, cond: G(2), pose: 4 }),
+    SIG.beam("blackbeam", "Black Death Beam", { say: "§0§lDeath Beam. §7— black lightning", color: C.void, dmg: 70, width: 0.8, length: 48, charge: 4, cd: 160, cost: 120, cond: G(2), pose: POSE.FINGER, fire: POSE.FINGER }),
     SIG.strike("blackchop", "Black Frieza: One Blow", { say: "§0§l...", color: C.void, blast: true, hits: 1, dmg: 80, cd: 220, cost: 150, poses: [19], launch: 1.2, cond: G(2), weight: 7 }),
     SIG.wave("blackwave", "Black Frieza: Black Storm", { say: "§0§lDeath Storm. §7— the ground blackens", color: C.void, radius: 8, dmg: 60, cd: 360, cost: 220, cond: G(2) }),
-    SIG.slash("deathwave", "Death Wave", { say: "§5§lDeath Wave. §7— a flick of the finger", color: C.death, count: 2, dmg: 24, size: 2.0, pose: 4 }),
+    SIG.slash("deathwave", "Death Wave", { say: "§5§lDeath Wave. §7— a flick of the finger", color: C.death, count: 2, dmg: 24, size: 2.0, poses: [POSE.FLICK_R, POSE.FLICK_L] }),
     SIG.wave("deathstorm", "Death Storm", { say: "§5§lDeath Storm! §7— the ground explodes all round him", color: C.death, radius: 6, dmg: 26, cd: 300 }),
     SIG.ball("deathchaser", "Death Chaser", { say: "§5§lYou can run... §7— a homing ball of death", color: C.death, count: 2, size: 1.2, dmg: 24, homing: true, cd: 240 }),
     { id: "supernova", label: "Supernova", cd: 700, cost: 500, min: 0, max: 40, weight: 6, cond: G(1),
@@ -2713,6 +2721,7 @@ const FRIEZA = {
         later(22, () => {
           killVfx(ball);
           if (!e.isValid) return;
+          setPose(e, POSE.HURL_ONE);  // the sun is flicked down off one finger
           const start = V.up(e.location, 5);
           const tgt = alive(t) ? aim(t) : V.add(e.location, V.mul(e.getViewDirection(), 12));
           projectile(e, start, V.norm(V.sub(tgt, start)), { speed: 0.8, maxDist: 50, radius: 2.6, size: 3.6, color: C.fire, slot: 11,
@@ -2729,13 +2738,13 @@ const FRIEZA = {
       } },
     { id: "deathbeam", label: "Death Beam", cd: 60, cost: 40, min: 0, max: 40, weight: 4,
       run(e, s, t) {
-        busy(s, 10); face(e, aim(t)); setPose(e, 4);
+        busy(s, 10); face(e, aim(t)); setPose(e, POSE.FINGER);
         beam(e, t, { color: C.death, width: 0.22 + formOf(e) * 0.1, length: 40, dmg: 28 * powerOf(e) / 100, ticks: 2, blast: 1.2, pitch: 2 });
         later(6, () => setPose(e, 0));
       } },
     { id: "barrage", label: "Death Beam Barrage", cd: 160, cost: 120, min: 0, max: 40, weight: 3,
       run(e, s, t) {
-        busy(s, 16); setPose(e, 4); announce(e, "§5§lDeath Beam!");
+        busy(s, 16); setPose(e, POSE.FINGER); announce(e, "§5§lDeath Beam!");
         every(3, 5, () => { if (!alive(t) || !e.isValid) return false; face(e, aim(t)); beam(e, t, { color: C.death, width: 0.2, length: 40, dmg: 14 * powerOf(e) / 100, ticks: 2, blast: 0.8, pitch: 2.2 }); });
         later(15, () => setPose(e, 0));
       } },
@@ -2748,7 +2757,7 @@ const FRIEZA = {
         later(40, () => {
           killVfx(ball);
           if (!e.isValid) return;
-          setPose(e, 4);
+          setPose(e, POSE.HURL_ONE);  // the Death Ball is flicked down off one finger
           const c = V.up(e.location, 4.8);
           const tgt = alive(t) ? aim(t) : V.add(e.location, V.mul(e.getViewDirection(), 10));
           projectile(e, c, V.norm(V.sub(tgt, c)), { speed: 0.6, maxDist: 50, radius: 2.4, size: 5.6, color: C.fire, slot: 11, homing: t, homingStrength: 0.05,
@@ -2759,7 +2768,7 @@ const FRIEZA = {
     { id: "saucer", label: "Death Saucer", cd: 220, cost: 120, min: 0, max: 30, weight: 3,
       run(e, s, t) {
         busy(s, 14); setPose(e, 23); announce(e, "§d§lDeath Saucer!");
-        later(6, () => { if (!e.isValid) return; setPose(e, 4);
+        later(6, () => { if (!e.isValid) return; setPose(e, POSE.HURL_ONE);
           flyingSlash(e, t, { color: C.death, dmg: 40 * powerOf(e) / 100, range: 30, roll: 0, size: 1.3, carve: true });
           later(4, () => { if (e.isValid) flyingSlash(e, t, { color: C.death, dmg: 40 * powerOf(e) / 100, range: 30, roll: 0, size: 1.3 }); setPose(e, 0); }); });
       } },
@@ -2790,8 +2799,8 @@ const FRIEZA = {
       } },
     { id: "goldbeam", label: "Golden Death Beam", cd: 300, cost: 250, min: 0, max: 45, weight: 5, cond: (e) => formOf(e) === 1,
       run(e, s, t) {
-        busy(s, 22); face(e, aim(t)); setPose(e, 4); announce(e, "§6§lGolden Frieza: §5§lDeath Beam!");
-        chargeOrb(e, t, 8, C.death, 0.2, 0.6, 4);
+        busy(s, 22); face(e, aim(t)); setPose(e, POSE.FINGER); announce(e, "§6§lGolden Frieza: §5§lDeath Beam!");
+        chargeOrb(e, t, 8, C.death, 0.2, 0.6, POSE.FINGER);
         later(8, () => { if (!e.isValid) return; beam(e, alive(t) ? t : e, { color: C.death, width: 0.8, length: 45, dmg: 120 * powerOf(e) / 100, ticks: 3, blast: 4, carve: 1, pitch: 1.6 }); later(8, () => setPose(e, 0)); });
       } },
   ],
@@ -2846,15 +2855,15 @@ function rasenganVsChidori(n, sk, o) {
   const ns = state(n), ss = state(sk);
   busy(ns, 30); busy(ss, 30);
   announce(n, "§b§lRASENGAN! §f§l— §b§lCHIDORI!");
-  chargeOrb(n, sk, 12, C.blue, 0.3, o.size, 36);
-  chargeOrb(sk, n, 12, C.kameBlue, 0.4, 1.1, 4);
+  chargeOrb(n, sk, 12, C.blue, 0.3, o.size, POSE.RASENGAN);
+  chargeOrb(sk, n, 12, C.kameBlue, 0.4, 1.1, POSE.CHIDORI);
   later(12, () => {
     if (!alive(n) || !alive(sk)) return;
     const a = n.location, b = sk.location;
     const mid = V.add(a, V.mul(V.sub(b, a), 0.5));
     try { n.teleport(V.add(a, V.mul(V.sub(b, a), 0.38)), { facingLocation: aim(sk) }); } catch (err) { /* ignore */ }
     try { sk.teleport(V.add(b, V.mul(V.sub(a, b), 0.38)), { facingLocation: aim(n) }); } catch (err) { /* ignore */ }
-    setPose(n, 5); setPose(sk, 5);
+    setPose(n, POSE.PALM); setPose(sk, POSE.CHIDORI_THRUST);
     const dim = n.dimension, c = V.up(mid, 1.2);
     every(2, 8, (i) => {
       fx(dim, "flash", c, C.white, 3 + i * 0.4, 0.2);
@@ -2886,7 +2895,7 @@ function rasengan(e, s, t, o) {
   later(12, () => {
     if (!e.isValid) return;
     if (!alive(t)) { setPose(e, 0); return; }
-    afterimage(e); teleportNear(e, t, false, 1.3); face(e, aim(t)); setPose(e, 5);
+    afterimage(e); teleportNear(e, t, false, 1.3); face(e, aim(t)); setPose(e, POSE.PALM);  // the sphere is driven in
     const c = aim(t), dim = e.dimension, pw = powerOf(e) / 100;
     deal(e, t, o.dmg * pw);
     const n = V.norm(V.sub(t.location, e.location));
@@ -2917,7 +2926,7 @@ function rasenshuriken(e, s, t, o) {
   });
   later(18, () => {
     if (!e.isValid) return;
-    setPose(e, 4);
+    setPose(e, POSE.HURL_ONE);
     const start = V.up(e.location, 3.3), pw = powerOf(e) / 100;
     const tgt = alive(t) ? aim(t) : V.add(e.location, V.mul(e.getViewDirection(), 12));
     projectile(e, start, V.norm(V.sub(tgt, start)), {
@@ -2979,6 +2988,7 @@ const summonToad = (cond) => ({ id: "gamabunta", label: "Summoning: Gamabunta", 
       const c = alive(t) ? t.location : e.location;
       const toDir = V.norm({ x: c.x - e.location.x, y: 0, z: c.z - e.location.z });
       const toadAt = V.sub(c, V.mul(toDir, 6));  // it lands a few blocks short of the target, not on top of the fight
+      setPose(e, POSE.GROUND);  // the palm slammed on the ground: Kuchiyose
       fx(dim, "aura", V.up(toadAt, 2), C.white, 2.4, 1.0, { count: 30 * fxLevel(), speed: 3 });   // the summoning smoke
       const toad = summonGiant(e, 2, t, { at: toadAt, size: 4, life: 64, pose: 3 });
       later(18, () => {  // the dosu comes down
@@ -3007,7 +3017,7 @@ const rasenRendan = (cond, o = {}) => ({ id: o.id ?? "rendan2", label: o.label ?
     shadowClones(e, s, 3, 80);
     every(6, 4, (i) => {
       if (!alive(t) || !e.isValid) return false;
-      afterimage(e); teleportNear(e, t, i % 2 === 0, 1.3); setPose(e, 36);
+      afterimage(e); teleportNear(e, t, i % 2 === 0, 1.3); setPose(e, POSE.PALM);
       deal(e, t, (o.dmg ?? 16) * powerOf(e) / 100);
       const c = aim(t);
       for (let k = 0; k < 14; k++) { const a = (k / 14) * Math.PI * 4; fx(e.dimension, "orb", V.add(c, { x: Math.cos(a) * 0.7, y: 0, z: Math.sin(a) * 0.7 }), o.color ?? C.blue, 0.5, 0.3); }
@@ -3270,11 +3280,11 @@ const SAS = {
       const col = o.color ?? C.kameBlue;
       busy(s, o.teleport ? 22 : 34); face(e, aim(t)); announce(e, o.say ?? "§b§lChidori!");
       later(8, () => susanooPose(e, 5, 14));      // his Susanoo swings with him
-      chargeOrb(e, t, 10, col, 0.4, 1.1, 4);
+      chargeOrb(e, t, 10, col, 0.4, 1.1, POSE.CHIDORI);  // crouched, the lightning hand held low, gripped at the wrist
       every(2, 5, () => { if (e.isValid) fx(e.dimension, "streak", handPos(e, alive(t) ? t : e).pos, C.white, 0.8, 0.2, { count: 4, speed: 6 }); });
       const strike = () => {
         if (!e.isValid || !alive(t)) return;
-        setPose(e, 5);
+        setPose(e, POSE.CHIDORI_THRUST);
         const c = aim(t);
         // can the target slip it? quick, clever fighters can (their own dodge, sharper eyes); a far stronger attacker can't be dodged
         const td = FIGHTERS[t.typeId];
@@ -3314,7 +3324,7 @@ const SAS = {
     } }),
   fireball: (o = {}) => ({ id: "fireball", label: "Great Fireball", cd: 160, cost: 90, min: 0, max: 30, weight: 4, cond: o.cond,
     run(e, s, t) {
-      busy(s, 16); face(e, aim(t)); setPose(e, 21); announce(e, "§6§lFire Style: Great Fireball Technique!");
+      busy(s, 16); face(e, aim(t)); setPose(e, POSE.SEAL); announce(e, "§6§lFire Style: Great Fireball Technique!");
       later(8, () => {
         if (!e.isValid) return;
         setPose(e, 4);
@@ -3327,7 +3337,7 @@ const SAS = {
     } }),
   phoenix: () => ({ id: "phoenix", label: "Phoenix Flower", cd: 150, cost: 70, min: 0, max: 26, weight: 4,
     run(e, s, t) {
-      busy(s, 16); face(e, aim(t)); setPose(e, 21); announce(e, "§6§lFire Style: Phoenix Flower Technique!");
+      busy(s, 16); face(e, aim(t)); setPose(e, POSE.SEAL); announce(e, "§6§lFire Style: Phoenix Flower Technique!");
       later(6, () => {
         if (!e.isValid) return;
         setPose(e, 4);
@@ -3508,10 +3518,10 @@ const SAS = {
   blackChidori: () => ({ id: "blackChidori", label: "Chidori (Cursed Seal)", cd: 160, cost: 110, min: 0, max: 20, weight: 6, cond: (e) => formOf(e) >= 1,
     run(e, s, t) {
       busy(s, 24); face(e, aim(t)); announce(e, "§0§lChidori! §5§l— blackened by the Cursed Seal");
-      chargeOrb(e, t, 12, C.hakai, 0.4, 1.4, 4);
+      chargeOrb(e, t, 12, C.hakai, 0.4, 1.4, POSE.CHIDORI);
       later(12, () => {
         if (!e.isValid || !alive(t)) return;
-        afterimage(e); teleportNear(e, t, false, 1.2); setPose(e, 5);
+        afterimage(e); teleportNear(e, t, false, 1.2); setPose(e, POSE.CHIDORI_THRUST);
         const c = aim(t);
         deal(e, t, 44 * powerOf(e) / 100);
         if (isFighter(t)) { const ts2 = state(t); ts2.stunUntil = Math.max(ts2.stunUntil, now() + 10); }
@@ -3523,7 +3533,7 @@ const SAS = {
 };
 SAS.dragonFlame = () => ({ id: "dragonflame", label: "Dragon Flame Jutsu", cd: 220, cost: 110, min: 0, max: 22, weight: 4,
   run(e, s, t) {  // a stream of fire racing along a line to the target
-    busy(s, 18); face(e, aim(t)); setPose(e, 21); announce(e, "§6§lFire Style: Dragon Flame Jutsu!");
+    busy(s, 18); face(e, aim(t)); setPose(e, POSE.SEAL); announce(e, "§6§lFire Style: Dragon Flame Jutsu!");
     later(6, () => {
       if (!e.isValid) return;
       setPose(e, 4);
@@ -3607,7 +3617,7 @@ const ITACHI = {
     SIG.ball("shuriken", "Shuriken Jutsu", { say: "§7§l(shuriken — every one finds its mark)", color: C.silver, count: 6, size: 0.35, dmg: 5, spread: 1.5, cd: 100, cost: 40, charge: 2, speed: 2.2 }),
     { id: "crows", label: "Crow Clone", cd: 200, cost: 90, min: 0, max: 30, weight: 4,
       run(e, s, t) {  // a flock of real crows bursts out of him and dives at the target
-        busy(s, 12); face(e, aim(t)); setPose(e, 21); announce(e, "§0§lCrow Clone!");
+        busy(s, 12); face(e, aim(t)); setPose(e, POSE.SEAL); announce(e, "§0§lCrow Clone!");
         crowFlock(e, t, 5, 7);
         later(10, () => { if (e.isValid) setPose(e, 0); });
       } },
@@ -3715,7 +3725,7 @@ const ICHIGO = {
     SIG.slash("cerogetsuga", "Cero Getsuga", { cond: G(3, 4), say: "§4§lA Getsuga Tensho soaked in Cero!", color: C.red, count: 1, dmg: 60, size: 3.2, cd: 320, cost: 220 }),
     { id: "getsuga", label: "Getsuga Tensho", cd: 110, cost: 70, min: 0, max: 30, weight: 5, cond: G(0, 1, 2, 3, 6),
       run(e, s, t) {
-        busy(s, 14); setPose(e, 19); announce(e, formOf(e) === 3 ? "§4§lGetsuga... TENSHO! §7(the mask's red reiatsu)" : "§b§lGetsuga... TENSHO!");
+        busy(s, 14); setPose(e, POSE.BIG_SLASH); announce(e, formOf(e) === 3 ? "§4§lGetsuga... TENSHO! §7(the mask's red reiatsu)" : "§b§lGetsuga... TENSHO!");
         const f = formOf(e), col = ICH_GETSUGA[f];
         flyingSlash(e, t, { color: col, dmg: 30 * powerOf(e) / 100, range: 28, roll: 20, carve: true, size: 1.6 + f * 0.2 });
         if (f >= 2) flyingSlash(e, t, { color: C.white, dmg: 0, range: 28, roll: 20, size: 1.1 + f * 0.15 });  // the bright edge
@@ -3887,7 +3897,7 @@ const TANJIRO = {
     { id: "wheel", label: "Water Wheel", cd: 130, cost: 60, min: 0, max: 10, weight: 4, cond: G(0),
       run(e, s, t) {
         busy(s, 14); announce(e, "§b§lSecond Form: Water Wheel!");
-        afterimage(e); teleportNear(e, t, false, 1.5); setPose(e, 24);
+        afterimage(e); teleportNear(e, t, false, 1.5); setPose(e, POSE.VSPIN);
         for (let k = 0; k < 4; k++) { const v = slashVfx(e.dimension, aim(t), { x: 0, y: 1, z: 0 }, C.kameBlue, 1.4, k * 45); later(5, () => killVfx(v)); }
         deal(e, t, 24 * powerOf(e) / 100);
         try { t.applyKnockback({ x: 0, z: 0 }, lowLift(0.9)); } catch (err) { /* ignore */ }
@@ -4000,7 +4010,7 @@ const TANJIRO = {
       run(e, s, t) {
         busy(s, 14); announce(e, "§6§lHinokami Kagura: Fire Wheel!");
         if (alive(t)) { try { e.teleport(V.up(t.location, 2.6), { facingLocation: aim(t) }); } catch (err) { /* ignore */ } }
-        setPose(e, 24);
+        setPose(e, POSE.VSPIN);
         for (let k = 0; k < 4; k++) { const v = slashVfx(e.dimension, V.up(e.location, 1), { x: 1, y: 0, z: 0 }, C.fire, 1.6, k * 45); later(5, () => killVfx(v)); }
         later(4, () => {
           if (!e.isValid || !alive(t)) return;
@@ -4297,7 +4307,7 @@ const MADARA = {
     { label: "Ten-Tails Jinchuriki — Six Paths", power: 260, aura: C.white }],
   thresholds: [0.65, 0.4], transformCd: 140, formSound: [null, "mob.wither.spawn", "beacon.activate"],
   abilities: [
-    SIG.ball("annihilation", "Great Fire Annihilation", { say: "§6§lFire Style: Great Fire Annihilation! §7— a sea of flame", color: C.fire, count: 9, size: 1.8, dmg: 14, spread: 6, radius: 3, cd: 260, cost: 200, pose: 21 }),
+    SIG.ball("annihilation", "Great Fire Annihilation", { say: "§6§lFire Style: Great Fire Annihilation! §7— a sea of flame", color: C.fire, count: 9, size: 1.8, dmg: 14, spread: 6, radius: 3, cd: 260, cost: 200, pose: POSE.FIRE_BREATH }),
     SIG.beam("destroyer", "Majestic Destroyer Flame", { say: "§6§lFire Style: Majestic Destroyer Flame!", color: C.fire, width: 2.6, dmg: 90, charge: 10, pose: 21, cd: 340, cost: 240 }),
     { id: "deepforest", label: "Wood Release: Deep Forest Emergence", cd: 280, cost: 200, min: 0, max: 30, weight: 5,
       run(e, s, t) {  // trees and thorned roots erupt round the target and pin it
@@ -4329,7 +4339,7 @@ const MADARA = {
         });
         later(36, () => { if (e.isValid) setPose(e, 0); });
       } },
-    SIG.wave("shinra", "Shinra Tensei", { say: "§5§lShinra Tensei! §7— everything is repelled", color: C.purple, radius: 7, dmg: 22, knock: 3.4, cd: 260 }),
+    SIG.wave("shinra", "Shinra Tensei", { say: "§5§lShinra Tensei! §7— everything is repelled", color: C.purple, radius: 7, dmg: 22, knock: 3.4, cd: 260, pose: POSE.SHINRA }),
     { id: "uchihareturn", label: "Uchiha Return", cd: 320, cost: 120, min: 0, max: 10, weight: 4, cond: G(0, 1),
       run(e, s, t) {  // the gunbai catches the blow and sends it straight back
         busy(s, 30); setPose(e, 19); announce(e, "§c§lUchiha Return! §7— the war fan turns every blow back");
@@ -4424,15 +4434,15 @@ const DEKU = {
     { label: "Dark Deku — every quirk", power: 105, aura: C.whip }],
   thresholds: [0.75, 0.45], transformCd: 110, formSound: [null, "ambient.weather.thunder", "mob.wither.ambient"],
   abilities: [
-    SIG.ball("airforce", "Air Force", { say: "§a§lAir Force!", color: C.white, count: 3, size: 0.7, dmg: 12, speed: 2.6, cd: 130, cost: 60, charge: 3, pose: 5 }),
+    SIG.ball("airforce", "Air Force", { say: "§a§lAir Force!", color: C.white, count: 3, size: 0.7, dmg: 12, speed: 2.6, cd: 130, cost: 60, charge: 3, pose: POSE.FLICK_R }),
     SIG.rush("fajin", "Fa Jin: Kinetic Smash", { say: "§a§lFa Jin!", color: C.ofa, hits: 3, dmg: 10, finisher: 40, cd: 220, cost: 100, slam: true, cond: G(2) }),
     SIG.ball("delaware", "Delaware Smash", { say: "§a§lDelaware Smash! §7— a flick of air", color: C.white, count: 1, size: 1.4, dmg: 22, speed: 2.4, cd: 110, cost: 60, charge: 4, radius: 2.2, knock: 2.4 }),
     { id: "detroit", label: "Detroit Smash", cd: 200, cost: 110, min: 0, max: 18, weight: 9,
       run(e, s, t) {  // in close, a full-power punch — and the wind of it becomes a giant green fist
-        busy(s, 18); announce(e, "§a§lDETROIT... SMASH!"); setPose(e, 22);
+        busy(s, 18); announce(e, "§a§lDETROIT... SMASH!"); setPose(e, POSE.WINDUP);
         later(6, () => {
           if (!e.isValid || !alive(t)) return;
-          afterimage(e); teleportNear(e, t, false, 1.6); face(e, aim(t)); setPose(e, 5);
+          afterimage(e); teleportNear(e, t, false, 1.6); face(e, aim(t)); setPose(e, POSE.HAYMAKER);
           heldFist(e, t, 60 * powerOf(e) / 100, KIND_OFA_FIST, C.ofa);  // the punch lands, then its wind roars on past the target
           later(10, () => { if (!e.isValid) return; const d = e.getViewDirection(); for (let k = 2; k < 14; k++) fx(e.dimension, "streak", V.add(V.up(e.location, 1.3), V.mul(d, k * 1.2)), C.ofa, 1.4, 0.3, { count: 6, speed: 8 }); });
           later(10, () => { if (e.isValid) setPose(e, 0); });
@@ -4622,9 +4632,9 @@ const ACE = {
     SIG.beam("shiranui", "Shinka: Shiranui", { say: "§6§lShinka: Shiranui!", color: C.ember, dmg: 34, width: 0.9, length: 34, charge: 8, cd: 240, cost: 110 }),
     { id: "hiken", label: "Fire Fist", cd: 190, cost: 100, min: 2, max: 34, weight: 9,
       run(e, s, t) {  // his fist bursts into a giant fist of flame and flies at the enemy
-        busy(s, 20); face(e, aim(t)); setPose(e, 4); announce(e, "§6§lFIRE FIST! §7— Hiken");
+        busy(s, 20); face(e, aim(t)); setPose(e, POSE.WINDUP); announce(e, "§6§lFIRE FIST! §7— Hiken");
         chargeOrb(e, t, 6, C.fire, 0.4, 1.2, 4);
-        later(6, () => { if (e.isValid) { setPose(e, 5); fireFist(e, t, 50 * powerOf(e) / 100); } });
+        later(6, () => { if (e.isValid) { setPose(e, POSE.HAYMAKER); fireFist(e, t, 50 * powerOf(e) / 100); } });
         later(18, () => { if (e.isValid) setPose(e, 0); });
       } },
     SIG.ball("higan", "Fire Gun", { say: "§6§lFire Gun! §7— Higan", color: C.ember, count: 8, size: 0.5, dmg: 6, spread: 2.5, speed: 2.4, cd: 140, cost: 70, charge: 3, pose: 4 }),
@@ -4645,8 +4655,8 @@ const GOHAN = {
     { label: "Ultimate (Mystic)", power: 560, aura: C.white }, { label: "Beast", power: 780, aura: C.silver }],
   thresholds: [0.9, 0.72, 0.5, 0.3], transformCd: 80, formSound: [null, "mob.blaze.shoot", "mob.enderdragon.growl", "beacon.power", "beacon.activate"],
   abilities: [
-    SIG.ball("kiblast", "Ki Barrage", { say: "§e§lKi barrage", color: C.kiYellow, count: 8, size: 0.5, dmg: 6, spread: 3, speed: 2.4, cd: 120, cost: 60, charge: 3 }),
-    SIG.beam("masenko", "Masenko", { say: "§e§lMasenko... HA!", color: C.kiYellow, dmg: 42, width: 1.4, charge: 10, cd: 220, cost: 140, pose: 23 }),
+    SIG.ball("kiblast", "Ki Barrage", { say: "§e§lKi barrage", color: C.kiYellow, count: 8, size: 0.5, dmg: 6, spread: 3, speed: 2.4, cd: 120, cost: 60, charge: 3, pose: POSE.VOLLEY }),
+    SIG.beam("masenko", "Masenko", { say: "§e§lMasenko... HA!", color: C.kiYellow, dmg: 42, width: 1.4, charge: 10, cd: 220, cost: 140, pose: POSE.MASENKO, fire: POSE.BEAM_FIRE }),
     SIG.beam("kame", "Kamehameha", { say: "§b§lKa... me... ha... me... HA!", color: C.kameBlue, dmg: 55, width: 1.8, charge: 14, cd: 300, cost: 180 }),
     SIG.wave("rage", "Rage Burst", { say: "§e§lRAAAAH!", color: C.gold, radius: 5, dmg: 24, cd: 220, cost: 100, cond: G(1, 2, 3, 4) }),
     SIG.rush("ultrush", "Ultimate Rush", { say: "§f§lUltimate rush", color: C.white, hits: 6, dmg: 8, finisher: 30, cd: 180, cost: 100, cond: G(3, 4) }),
@@ -4660,7 +4670,7 @@ const GOHAN = {
           fx(e.dimension, "orb", p, C.gold, 0.5, 0.4);
         }
       });
-    } }))(SIG.beam("sbc", "Special Beam Cannon", { say: "§e§lSpecial Beam Cannon! §7— Makankosappo", color: C.kiYellow, dmg: 70, width: 0.6, length: 48, charge: 16, cd: 360, cost: 220, cond: G(4), pose: 4 })),
+    } }))(SIG.beam("sbc", "Special Beam Cannon", { say: "§e§lSpecial Beam Cannon! §7— Makankosappo", color: C.kiYellow, dmg: 70, width: 0.6, length: 48, charge: 16, cd: 360, cost: 220, cond: G(4), pose: 25, fire: POSE.FINGER })),
     SIG.beam("beastkame", "Beast Kamehameha", { say: "§f§lKAMEHAMEHA! §7— Beast", color: C.white, dmg: 95, width: 2.6, charge: 18, cd: 600, cost: 400, cond: G(4), carve: 2 }),
   ],
 };
@@ -4692,17 +4702,17 @@ const GON = {
   abilities: [
     SIG.ball("rod", "Fishing Rod Cast", { say: "§a§lFishing rod!", color: C.white, count: 1, size: 0.6, dmg: 12, speed: 2.6, cd: 180, cost: 40, charge: 2, pose: 5 }),
     SIG.rush("wild", "Wild Rush", { say: "§a§lHyaa!", color: C.white, hits: 4, dmg: 7, finisher: 18, cd: 150, cost: 60 }),
-    SIG.rush("rock", "Jajanken: Rock", { say: "§e§lFirst comes rock... ROCK!", color: C.kiYellow, hits: 2, dmg: 8, finisher: 40, cd: 200, cost: 70, slam: true, weight: 8 }),
+    SIG.rush("rock", "Jajanken: Rock", { say: "§e§lFirst comes rock... ROCK!", color: C.kiYellow, hits: 2, dmg: 8, finisher: 40, cd: 200, cost: 70, slam: true, weight: 8, poses: [5, POSE.HAYMAKER] }),
     SIG.ball("paper", "Jajanken: Paper", { say: "§e§lPaper!", color: C.kiYellow, count: 1, size: 1.8, dmg: 30, speed: 1.8, cd: 220, cost: 80, charge: 8, cond: G(1, 2, 3), weight: 6 }),
     SIG.strike("scissors", "Jajanken: Scissors", { say: "§e§lScissors! §7— a blade of nen from his two fingers", color: C.kiYellow, blade: true, dmg: 28, cd: 180, cost: 90, size: 2.0, poses: [19], cond: G(1, 2, 3) }),
     SIG.wave("nenburst", "Nen Burst", { say: "§8§l(a crushing, dark nen fills the air)", color: C.void, radius: 6, dmg: 34, cd: 300, cost: 150, cond: G(3) }),
     { id: "adultrock", label: "Adult Gon: Jajanken Rock", cd: 480, cost: 260, min: 0, max: 18, weight: 7, cond: G(3),
       run(e, s, t) {  // "First comes rock..." — the nen gathers in his fist, then a giant fist of yellow nen
-        busy(s, 26); announce(e, "§e§lFirst comes rock... JAJANKEN... ROCK!"); setPose(e, 22);
+        busy(s, 26); announce(e, "§e§lFirst comes rock... JAJANKEN... ROCK!"); setPose(e, POSE.WINDUP);
         fx(e.dimension, "aura", e.location, C.kiYellow, 2, 1.0, { count: 40, speed: 3 });
         later(12, () => {
           if (!e.isValid || !alive(t)) return;
-          afterimage(e); teleportNear(e, t, false, 1.6); face(e, aim(t)); setPose(e, 5);
+          afterimage(e); teleportNear(e, t, false, 1.6); face(e, aim(t)); setPose(e, POSE.HAYMAKER);
           heldFist(e, t, 90 * powerOf(e) / 100, KIND_NEN_FIST, C.kiYellow);
           later(10, () => { if (e.isValid) setPose(e, 0); });
         });
@@ -4857,7 +4867,7 @@ const MAKIMA = {
   abilities: [
     { id: "bang", label: "Bang", cd: 140, cost: 90, min: 0, max: 40, weight: 6,
       run(e, s, t) {  // a finger gun... and the target is crushed where it stands
-        busy(s, 12); face(e, aim(t)); setPose(e, 4); announce(e, "§6§lBang.");
+        busy(s, 12); face(e, aim(t)); setPose(e, POSE.FINGER); announce(e, "§6§lBang.");
         later(6, () => {
           if (!alive(t) || !e.isValid) return;
           deal(e, t, 36 * powerOf(e) / 100);
@@ -4902,13 +4912,13 @@ const ALLMIGHT = {
   forms: [{ label: "Symbol of Peace", power: 95, aura: C.white }, { label: "United States of Smash", power: 110, aura: C.ofa }],
   thresholds: [0.45], transformCd: 120, formSound: [null, "ambient.weather.thunder"],
   abilities: [
-    SIG.ball("texas", "Texas Smash", { say: "§9§lTEXAS SMASH!", color: C.white, count: 1, size: 1.8, dmg: 26, speed: 2.6, cd: 140, cost: 70, charge: 3, pose: 5, radius: 3 }),
+    SIG.ball("texas", "Texas Smash", { say: "§9§lTEXAS SMASH!", color: C.white, count: 1, size: 1.8, dmg: 26, speed: 2.6, cd: 140, cost: 70, charge: 3, pose: POSE.HAYMAKER, radius: 3 }),
     { id: "detroit", label: "Detroit Smash", cd: 200, cost: 110, min: 0, max: 18, weight: 9,
       run(e, s, t) {  // a single punch that changes the weather
-        busy(s, 18); announce(e, "§9§lDETROIT... SMASH!"); setPose(e, 22);
+        busy(s, 18); announce(e, "§9§lDETROIT... SMASH!"); setPose(e, POSE.WINDUP);
         later(6, () => {
           if (!e.isValid || !alive(t)) return;
-          afterimage(e); teleportNear(e, t, false, 1.6); face(e, aim(t)); setPose(e, 5);
+          afterimage(e); teleportNear(e, t, false, 1.6); face(e, aim(t)); setPose(e, POSE.HAYMAKER);
           heldFist(e, t, 70 * powerOf(e) / 100, KIND_OFA_FIST, C.white);
           later(10, () => { if (!e.isValid) return; const d = e.getViewDirection(); for (let k = 2; k < 16; k++) fx(e.dimension, "streak", V.add(V.up(e.location, 1.3), V.mul(d, k * 1.2)), C.white, 1.6, 0.3, { count: 6, speed: 8 }); });
           later(10, () => { if (e.isValid) setPose(e, 0); });
@@ -4923,7 +4933,7 @@ const ALLMIGHT = {
         fx(e.dimension, "aura", e.location, C.ofa, 2, 1.0, { count: 50, speed: 4 });
         later(12, () => {
           if (!e.isValid || !alive(t)) return;
-          afterimage(e); teleportNear(e, t, false, 1.6); face(e, aim(t)); setPose(e, 5);
+          afterimage(e); teleportNear(e, t, false, 1.6); face(e, aim(t)); setPose(e, POSE.HAYMAKER);
           heldFist(e, t, 140 * powerOf(e) / 100, KIND_OFA_FIST, C.ofa);
           later(10, () => { if (e.isValid) { setPose(e, 0); fx(e.dimension, "shock", e.location, C.white, 14, 0.8); } });
         });
@@ -4941,7 +4951,7 @@ const TODOROKI = {
     SIG.ball("icespikes", "Ice Spikes", { say: "§b§lIce!", color: C.kameBlue, count: 4, size: 0.7, dmg: 9, spread: 3, speed: 2.4, cd: 120, cost: 60, charge: 3 }),
     { id: "icewall", label: "Heaven-Piercing Ice Wall", cd: 260, cost: 130, min: 0, max: 26, weight: 6,
       run(e, s, t) {  // a glacier racing along the ground, freezing whatever it reaches
-        busy(s, 16); face(e, aim(t)); setPose(e, 10); announce(e, "§b§lHeaven-Piercing Ice Wall!");
+        busy(s, 16); face(e, aim(t)); setPose(e, POSE.GROUND); announce(e, "§b§lHeaven-Piercing Ice Wall!");
         const dim = e.dimension, from = e.location, d = V.norm(V.sub(t.location, from));
         const hit = new Set();
         every(1, 12, (i) => {
@@ -5044,7 +5054,7 @@ const BEERUS = {
   abilities: [
     { id: "hakai", label: "Hakai", cd: 900, cost: 500, min: 0, max: 16, weight: 6, cond: G(1, 2),
       run(e, s, t) {  // an open palm — the target glows purple-white and crumbles into rising motes. No projectile.
-        busy(s, 28); face(e, aim(t)); setPose(e, 4); announce(e, "§5§lHakai.");
+        busy(s, 28); face(e, aim(t)); setPose(e, POSE.HAKAI); announce(e, "§5§lHakai.");
         sound(e.dimension, "mob.wither.ambient", e.location, 1.2, 0.5);
         if (!alive(t)) return;
         every(3, 6, () => { if (alive(t)) { sphereFx(t.dimension, aim(t), 1.4, C.ego, 14, 0.35, "orb", 0.4); fx(t.dimension, "aura", t.location, C.white, 1, 0.4, { count: 8, speed: 0.5 }); } });
@@ -5077,7 +5087,7 @@ const BEERUS = {
         hitArea(e, c, 9, 30 * powerOf(e) / 100, new Set(), { knock: 3, lift: 0.4 });
         shake(dim, c, 0.6, 0.8); sound(dim, "random.explode", c, 1.2, 0.5);
       });
-    } }))(SIG.strike("godfist", "God's Fist", { say: "§5§lA god's fist.", color: C.ego, blast: true, hits: 1, dmg: 55, cd: 300, cost: 180, poses: [5], cond: G(1, 2) })),
+    } }))(SIG.strike("godfist", "God's Fist", { say: "§5§lA god's fist.", color: C.ego, blast: true, hits: 1, dmg: 55, cd: 300, cost: 180, poses: [POSE.HAYMAKER], cond: G(1, 2) })),
     SIG.ball("orbs", "Destruction Spheres", { say: "§5§lDestruction spheres", color: C.hakai, count: 4, size: 0.7, dmg: 22, spread: 3, homing: true, speed: 1.6, carve: 2, cd: 220, cost: 120 }),
     SIG.beam("godbeam", "Destruction Beam", { say: "§5§lBe gone.", color: C.ego, dmg: 80, width: 1.6, charge: 8, cd: 360, cost: 220, cond: G(2), pose: 4 }),
   ],
@@ -5183,7 +5193,7 @@ const GIYU = {
     breath("surface", "First Form: Water Surface Slash", N22.water, { say: "§9§lWater Breathing, First Form: Water Surface Slash", dmg: 16, launch: 1.1, poses: [POSE.SWEEP] }),
     breath("tide", "Fourth Form: Striking Tide", N22.water, { say: "§9§lFourth Form: Striking Tide", hits: 4, dmg: 6, finisher: 12, poses: [POSE.CUT, POSE.RISING, POSE.CUT, POSE.CLEAVE] }),
     SIG.wave("whirlpool", "Sixth Form: Whirlpool", { say: "§9§lSixth Form: Whirlpool", color: N22.water, radius: 5.5, dmg: 18, cd: 240, pose: 24 }),
-    SIG.slash("waterwheel", "Second Form: Water Wheel", { say: "§9§lSecond Form: Water Wheel", color: N22.water, count: 1, dmg: 18, size: 2.2, cd: 200, poses: [POSE.CLEAVE] }),
+    SIG.slash("waterwheel", "Second Form: Water Wheel", { say: "§9§lSecond Form: Water Wheel", color: N22.water, count: 1, dmg: 18, size: 2.2, cd: 200, poses: [POSE.VSPIN] }),
     deadCalm("deadcalm", "Eleventh Form: Dead Calm", "§9§lEleventh Form: Dead Calm. §7— the water is still"),
   ],
 };
@@ -5303,7 +5313,7 @@ const PICCOLO = {
         const from = V.up(e.location, 1.4), d = V.norm(V.sub(aim(t), from)), side = sideOf(d), up = { x: 0, y: 1, z: 0 };
         for (let k = 0; k < 40 * fxLevel(); k++) { const a = k * 0.7; fx(e.dimension, "orb", V.add(V.add(from, V.mul(d, k * 0.9)), V.add(V.mul(side, Math.cos(a) * 0.9), V.mul(up, Math.sin(a) * 0.9))), C.kiYellow, 0.5, 0.4); }
       });
-    } }))(SIG.beam("sbc", "Special Beam Cannon", { say: "§e§lSpecial Beam Cannon! §7— Makankosappo", color: C.kiYellow, dmg: 70, width: 0.6, length: 48, charge: 16, cd: 320, cost: 200, pose: 25, fire: 4 })),
+    } }))(SIG.beam("sbc", "Special Beam Cannon", { say: "§e§lSpecial Beam Cannon! §7— Makankosappo", color: C.kiYellow, dmg: 70, width: 0.6, length: 48, charge: 16, cd: 320, cost: 200, pose: 25, fire: POSE.FINGER })),
     SIG.ball("hellzone", "Hellzone Grenade", { say: "§a§lHellzone Grenade!", color: C.kiYellow, count: 10, size: 0.6, dmg: 6, spread: 6, homing: true, speed: 1.4, cd: 280, cost: 160, charge: 6 }),
     SIG.ball("lightgrenade", "Light Grenade", { say: "§a§lLight Grenade!", color: C.ofa, count: 1, size: 1.6, dmg: 34, speed: 1.4, radius: 3.5, cd: 240, cost: 140, charge: 8 }),
     SIG.strike("giantfist", "Giant Fist", { say: "§6§lHe stretches into a giant!", color: C.fire, blast: true, hits: 1, dmg: 40, launch: 1.6, cd: 260, cost: 140, poses: [16], cond: G(2) }),
@@ -5318,7 +5328,7 @@ const CELL = {
     SIG.beam("cellkame", "Kamehameha", { say: "§b§lKa... me... ha... me... HA!", color: C.kameBlue, dmg: 60, width: 1.8, charge: 14, cd: 280, cost: 180 }),
     SIG.beam("solarkame", "Solar Kamehameha", { say: "§b§lSOLAR KAMEHAMEHA! §7— it could wipe out the solar system", color: C.kameBlue, aura: C.gold, dmg: 110, width: 2.8, charge: 18, cd: 600, cost: 400, cond: G(1), carve: 2 }),
     SIG.wave("barrier", "Perfect Barrier", { say: "§a§lPerfect Barrier", color: C.ofa, radius: 6, dmg: 22, cd: 260 }),
-    SIG.ball("cellbeam", "Death Beam Barrage", { say: "§a§lYou can't escape", color: C.death, count: 5, size: 0.4, dmg: 8, spread: 3, speed: 2.6, cd: 160, cost: 80, charge: 4 }),
+    SIG.ball("cellbeam", "Death Beam Barrage", { say: "§a§lYou can't escape", color: C.death, count: 5, size: 0.4, dmg: 8, spread: 3, speed: 2.6, cd: 160, cost: 80, charge: 4, pose: POSE.FINGER }),
     regenAbility("Namekian Regeneration", "§a§lHe regenerates from a single cell", 0.15, null, 700),
   ],
 };
@@ -5371,8 +5381,8 @@ const KAIDO = {
   forms: [{ label: "Strongest Creature", power: 140 }, { label: "Hybrid Form", power: 160, aura: C.haki }],
   thresholds: [0.5], transformCd: 140, formSound: [null, "mob.enderdragon.growl"],
   abilities: [
-    SIG.strike("bagua", "Thunder Bagua", { say: "§5§lThunder Bagua!", color: C.haki, blast: true, hits: 1, dmg: 46, launch: 2.0, cd: 240, cost: 140, poses: [9] }),
-    SIG.beam("blastbreath", "Blast Breath", { say: "§6§lBlast Breath! §7— fire from the dragon's mouth", color: C.fire, dmg: 60, width: 2.2, charge: 12, cd: 300, cost: 180, carve: 2 }),
+    SIG.strike("bagua", "Thunder Bagua", { say: "§5§lThunder Bagua!", color: C.haki, blast: true, hits: 1, dmg: 46, launch: 2.0, cd: 240, cost: 140, poses: [POSE.LEAP_CLEAVE] }),
+    SIG.beam("blastbreath", "Blast Breath", { say: "§6§lBlast Breath! §7— fire from the dragon's mouth", color: C.fire, dmg: 60, width: 2.2, charge: 12, cd: 300, cost: 180, carve: 2, pose: POSE.FIRE_BREATH, fire: POSE.FIRE_BREATH }),
     { id: "dragon", label: "Azure Dragon", cd: 600, cost: 300, min: 0, max: 40, weight: 6,
       run(e, s, t) {  // he becomes the great azure dragon: it coils above the field and breathes down fire
         busy(s, 20); setPose(e, 22); announce(e, "§9§lThe Azure Dragon!");
@@ -5397,14 +5407,14 @@ const SHANKS = {
       run(e, s, t) {  // Kamusari: one stroke of Gryphon coated in Conqueror's haki — black-red lightning, no contact
         busy(s, 16); announce(e, "§4§lDivine Departure! §7— Kamusari");
         if (!alive(t)) return;
-        setPose(e, POSE.CUT);
+        setPose(e, POSE.BIG_SLASH);
         flyingSlash(e, t, { color: N22.conq, dmg: 44 * powerOf(e) / 100, range: 18, roll: 20, size: 3 });
         every(2, 5, () => { if (alive(t)) fx(t.dimension, "streak", aim(t), C.black, 1.2, 0.3, { count: 6, speed: 5 }); });
         later(12, () => { if (e.isValid) setPose(e, 0); });
       } },
     { id: "shankshaki", label: "Conqueror's Haki", cd: 420, cost: 160, min: 0, max: 30, weight: 6, run(e, s) { conqueror(e, s); } },
     breath("gryphon", "Gryphon", N22.conq, { say: "§c§lGryphon", hits: 3, dmg: 9, finisher: 14, poses: [POSE.CUT, POSE.RISING, POSE.SWEEP] }),
-    SIG.strike("hakipunch", "Armament Haki", { say: "§c§l...", color: C.haki, blast: true, hits: 1, dmg: 22, launch: 1.2, cd: 160, cost: 80, poses: [5] }),
+    SIG.strike("hakipunch", "Armament Haki", { say: "§c§l...", color: C.haki, blast: true, hits: 1, dmg: 22, launch: 1.2, cd: 160, cost: 80, poses: [POSE.HAYMAKER] }),
   ],
 };
 
@@ -5416,7 +5426,7 @@ const PAIN = {
   abilities: [
     { id: "shinra", label: "Shinra Tensei", cd: 260, cost: 140, min: 0, max: 8, weight: 8,
       run(e, s) {  // Almighty Push: everything round him is blown away
-        busy(s, 12); setPose(e, POSE.PALM); announce(e, "§5§lShinra Tensei.");
+        busy(s, 12); setPose(e, POSE.SHINRA); announce(e, "§5§lShinra Tensei.");
         const dim = e.dimension;
         fx(dim, "shock", e.location, C.white, 14, 0.5); ring(dim, V.up(e.location, 0.4), 7, C.white, 40, 0.5);
         hitArea(e, V.up(e.location, 1), 7.5, 22 * powerOf(e) / 100, new Set(), { knock: 4.5, lift: 0.5 });
@@ -5457,7 +5467,7 @@ const MINATO = {
         later(2, () => {
           if (!alive(t) || !teleportNear(e, t, true, 1.3)) return;
           fx(e.dimension, "flash", V.up(e.location, 1), C.kiYellow, 2, 0.15);
-          setPose(e, 36); deal(e, t, 18 * powerOf(e) / 100); explosion(e, aim(t), { radius: 1.8, dmg: 0, color: C.blue, knock: 2 });
+          setPose(e, POSE.PALM); deal(e, t, 18 * powerOf(e) / 100); explosion(e, aim(t), { radius: 1.8, dmg: 0, color: C.blue, knock: 2 });
         });
         later(10, () => { if (e.isValid) setPose(e, 0); });
       } },
@@ -5484,7 +5494,7 @@ const ULQUIORRA = {
   forms: [{ label: "Espada No. 4", power: 100 }, { label: "Murcielago", power: 118, aura: N22.cero }, { label: "Segunda Etapa", power: 132, aura: C.black }],  // Vasto Lorde Ichigo (140) beat the Segunda Etapa
   thresholds: [0.7, 0.4], transformCd: 140, formSound: [null, "mob.bat.takeoff", "mob.wither.spawn"],
   abilities: [
-    SIG.beam("cero", "Cero", { say: "§a§lCero.", color: N22.cero, dmg: 40, width: 1.2, charge: 6, cd: 180, cost: 100, pose: 4 }),
+    SIG.beam("cero", "Cero", { say: "§a§lCero.", color: N22.cero, dmg: 40, width: 1.2, charge: 6, cd: 180, cost: 100, pose: POSE.FINGER, fire: POSE.FINGER }),
     SIG.beam("oscuras", "Cero Oscuras", { say: "§2§lCero Oscuras.", color: C.black, dmg: 80, width: 2.2, charge: 12, cd: 360, cost: 220, cond: G(1, 2), pose: 4, carve: 2 }),
     SIG.drop("lanza", "Lanza del Relampago", { say: "§a§lLanza del Relampago.", color: N22.cero, size: 1.2, radius: 7, dmg: 110, grow: 0.06, cd: 600, cost: 360, cond: G(1, 2) }),
     SIG.strike("sonido", "Sonido", { say: "§a§l...", color: N22.cero, behind: true, hits: 2, dmg: 9, cd: 140, cost: 60, poses: [5, 6] }),
@@ -5498,7 +5508,7 @@ const ENDEAVOR = {
   forms: [{ label: "Flame Hero", power: 95 }, { label: "Prominence Burn", power: 108, aura: C.fire }],
   thresholds: [0.45], transformCd: 140, formSound: [null, "mob.blaze.shoot"],
   abilities: [
-    SIG.beam("prominence", "Prominence Burn", { say: "§6§lPROMINENCE BURN!", color: C.fire, dmg: 80, width: 2.4, charge: 14, cd: 420, cost: 260, cond: G(1), carve: 2, pose: 22, fire: 27 }),
+    SIG.beam("prominence", "Prominence Burn", { say: "§6§lPROMINENCE BURN!", color: C.fire, dmg: 80, width: 2.4, charge: 14, cd: 420, cost: 260, cond: G(1), carve: 2, pose: 22, fire: POSE.BLAZE }),
     { id: "hellspider", label: "Hell Spider", cd: 200, cost: 100, min: 0, max: 16, weight: 6,
       run(e, s, t) {  // thin threads of flame from his fingertips, slicing down like a net
         busy(s, 12); setPose(e, 4); announce(e, "§6§lHell Spider!");
@@ -5763,7 +5773,7 @@ const REZE = {
   forms: [{ label: "Reze", power: 55 }, { label: "Bomb Devil", power: 82, aura: N22.bomb }],  // Chainsaw Man still beat her
   thresholds: [0.7], transformCd: 100, formSound: [null, "random.explode"],
   abilities: [
-    SIG.strike("boom", "Explosive Punch", { say: "§6§lBoom.", color: N22.bomb, blast: true, hits: 1, dmg: 20, launch: 1.4, cd: 140, cost: 70, poses: [5] }),
+    SIG.strike("boom", "Explosive Punch", { say: "§6§lBoom.", color: N22.bomb, blast: true, hits: 1, dmg: 20, launch: 1.4, cd: 140, cost: 70, poses: [POSE.HAYMAKER] }),
     SIG.ball("torpedo", "Torpedo", { say: "§6§lTorpedo!", color: N22.bomb, count: 1, size: 0.8, dmg: 34, speed: 2.4, radius: 3.5, carve: 1, cd: 220, cost: 120, cond: G(1) }),
     SIG.ball("bombs", "Bomb Scatter", { say: "§6§lBoom, boom, boom", color: N22.bomb, count: 6, size: 0.5, dmg: 6, spread: 5, speed: 1.6, radius: 2.4, cd: 200, cost: 100, cond: G(1) }),
     SIG.wave("detonate", "Detonation", { say: "§6§lBOOM!", color: N22.bomb, radius: 5.5, dmg: 20, cd: 220, cond: G(1) }),
@@ -6595,6 +6605,10 @@ function launch(src, v, strength = 1) {
   fx(dim, "shock_v", aim(v), C.white, 2.4, 0.3);
   sound(dim, "random.explode", v.location, 0.5, 1.6);
   if (isFighter(v)) { const vs = state(v); vs.stunUntil = Math.max(vs.stunUntil, now() + 12); }
+  if (isFighter(v)) {  // hurled back: folded round the blow, then a skid with one hand on the ground
+    setPose(v, POSE.KNOCKED);
+    later(12, () => { try { if (v.isValid && v.getProperty("ab:pose") === POSE.KNOCKED) setPose(v, 0); } catch (err) { /* ignore */ } });
+  }
   if (isFighter(src) && Math.random() < 0.35) later(9, () => {  // vanish chase: reappear where they land and keep going
     if (!alive(v) || !alive(src) || now() < state(src).busyUntil) return;
     afterimage(src); teleportNear(src, v, Math.random() < 0.5, 1.4); face(src, aim(v)); setPose(src, [7, 10, 9][Math.floor(Math.random() * 3)]);
@@ -6627,7 +6641,7 @@ function launch(src, v, strength = 1) {
 function guardFx(v, src, broken) {
   if (!v.isValid) return;
   const s = state(v);
-  busy(s, 8); setPose(v, 31);
+  busy(s, 8); setPose(v, broken ? POSE.GUARD_BREAK : POSE.BLOCK);
   const c = V.up(v.location, 1.2);
   if (broken) {  // guard break: the arms are knocked apart, a burst of shards, a long stagger
     burst(v.dimension, c, C.white, 26, 5, 0.4, 0.5); fx(v.dimension, "shock_v", c, C.white, 3, 0.3);
