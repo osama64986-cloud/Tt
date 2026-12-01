@@ -26,11 +26,11 @@ from nabd import blocks_terrain  # noqa: E402
 from nabd import blocks_wood, blocks_build, blocks_plants, blocks_village  # noqa: E402
 from nabd import blocks_nether_end, blocks_more, blocks_fluids, blocks_minerals, blocks_rest  # noqa: E402
 from nabd import blocks_final  # noqa: E402
-from nabd import blocks_badlands, blocks_refresh, blocks_refresh2, blocks_refresh3, blocks_refresh4, blocks_lights, blocks_refresh5, blocks_refresh6, blocks_bark, blocks_nether_wood, blocks_leaves, blocks_fixes7, blocks_fixes8  # noqa: E402
+from nabd import blocks_badlands, blocks_refresh, blocks_refresh2, blocks_refresh3, blocks_refresh4, blocks_lights, blocks_refresh5, blocks_refresh6, blocks_bark, blocks_nether_wood, blocks_leaves, blocks_fixes7, blocks_fixes8, blocks_grass  # noqa: E402
 from nabd import items  # noqa: E402
 
 EXTRA = [blocks_wood, blocks_build, blocks_plants, blocks_village, blocks_nether_end, blocks_more, blocks_fluids,
-         blocks_minerals, blocks_rest, blocks_final, blocks_badlands, blocks_refresh, blocks_refresh2, blocks_refresh3, blocks_refresh4, blocks_lights, blocks_refresh5, blocks_refresh6, blocks_bark, blocks_nether_wood, blocks_leaves, blocks_fixes7, blocks_fixes8]
+         blocks_minerals, blocks_rest, blocks_final, blocks_badlands, blocks_refresh, blocks_refresh2, blocks_refresh3, blocks_refresh4, blocks_lights, blocks_refresh5, blocks_refresh6, blocks_bark, blocks_nether_wood, blocks_leaves, blocks_fixes7, blocks_fixes8, blocks_grass]
 
 PACK = os.path.join(ROOT, "pack")
 SRC = os.path.join(ROOT, "pack_src")
@@ -296,7 +296,12 @@ def main():
         os.makedirs(os.path.join(sp, dest, "animations"), exist_ok=True)
         json.dump({"format_version": "1.8.0", "animations": {}},
                   open(os.path.join(sp, dest, "animations", "nabd_motion.animation.json"), "w"))
-    make_icon(out).save(os.path.join(PACK, "pack_icon.png"))
+    # the pack icon is frozen (the grass block the player chose); it no longer follows texture changes
+    fixed = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pack_icon_fixed.png")
+    if os.path.exists(fixed):
+        shutil.copy(fixed, os.path.join(PACK, "pack_icon.png"))
+    else:
+        make_icon(out).save(os.path.join(PACK, "pack_icon.png"))
     validate(out)
     print(f"{len(out)} block textures, {len(item_out)} item textures, {len(variations)} variation groups, {len(fb)} flipbooks")
     if preview:
