@@ -2274,14 +2274,14 @@ const SUKUNA = {
   forms: [
     { label: "In Yuji's body", power: 90, aura: C.haki },
     { label: "In Megumi's body (Ten Shadows)", power: 120, aura: C.haki },
-    { label: "True Form (Heian)", power: 132, aura: C.blood },
+    { label: "True Form (Heian)", power: 145, aura: C.blood },  // the King of Curses at full power: above Yuji alone (138), who won only with everyone together
   ],
   thresholds: [0.7, 0.4], transformCd: 120,
   formSound: [null, "mob.wither.spawn", "mob.enderdragon.growl"],
   abilities: [
     SIG.slash("web", "Dismantle: Web", { say: "§c§lDismantle: Web §7— the ground is cut in a net", color: C.red, count: 4, dmg: 14, size: 2.2, roll: 20, cd: 300, cost: 200 }),
     SIG.wave("maxelephant", "Max Elephant", { cond: G(1), say: "§9§lTen Shadows: Max Elephant! §7— a flood pours down", color: C.blue, radius: 6, dmg: 30, cd: 400, cost: 220 }),
-    SIG.slash("dismantlebarrage", "Dismantle Barrage", { say: "§c§lDismantle. §7— cut after cut after cut", color: C.red, count: 6, dmg: 9, size: 1.6, cd: 240 }),
+    SIG.slash("dismantlebarrage", "Dismantle Barrage", { say: "§c§lDismantle. §7— cut after cut after cut", color: C.red, count: 6, dmg: 7, size: 1.6, cd: 240 }),
     { id: "mahoraga", label: "Ten Shadows: Mahoraga", cd: 1200, cost: 600, min: 0, max: 26, weight: 7, cond: G(1, 2),
       run(e, s, t) {  // the strongest shikigami of the Ten Shadows: it ADAPTS — every turn of its wheel, one technique stops working
         busy(s, 34); setPose(e, 21); announce(e, "§f§lWith this treasure I summon... §lEight-Handled Sword Divergent Sila Divine General MAHORAGA!");
@@ -2323,7 +2323,7 @@ const SUKUNA = {
         });
       } },
     SIG.rush("dogs", "Divine Dogs", { cond: G(1), say: "§8§lDivine Dogs! §7— the black and white wolves tear in", color: C.white, dmg: 7, finisher: 20, hits: 4, poses: [34, 34, 34, 34] }),yujiCommon(0.2), {
-    id: "dismantle", label: "Dismantle", cd: 90, cost: 100, min: 3, max: 26, weight: 5, technique: true,
+    id: "dismantle", label: "Dismantle", cd: 120, cost: 100, min: 3, max: 26, weight: 5, technique: true,
     run(e, s, t) {
       busy(s, 16); setPose(e, 19); announce(e, formOf(e) === 2 ? "§4§lDismantle §7(four arms)" : "§4§lDismantle");
       every(2, 5 + formOf(e) * 3, (i) => { if (!alive(t) || !e.isValid) return false; face(e, aim(t)); flyingSlash(e, t, { color: C.white, dmg: 15 * powerOf(e) / 100, range: 24, roll: i * 37, carve: true }); });
@@ -5470,7 +5470,7 @@ const MINATO = {
 // ---------------------------------------------------------------- Bleach
 const KENPACHI = {
   name: "Kenpachi", color: "§e", energy: 1200, regen: 22, energyName: "§eREIATSU", dodge: () => 0.04,
-  forms: [{ label: "Eyepatch On", power: 110 }, { label: "Shikai: Nozarashi", power: 160, aura: C.gold }, { label: "Bankai", power: 210, aura: C.blood }],
+  forms: [{ label: "Eyepatch On", power: 88 }, { label: "Shikai: Nozarashi", power: 160, aura: C.gold }, { label: "Bankai", power: 210, aura: C.blood }],  // Soul Society: Bankai Ichigo (90) outlasted the eyepatched Kenpachi
   thresholds: [0.7, 0.35], transformCd: 120, formSound: [null, "mob.enderdragon.growl", "mob.wither.spawn"],
   abilities: [
     breath("kendo", "Kendo", C.gold, { say: "§e§lKendo. §7— both hands on the hilt", dmg: 30, launch: 1.6, cd: 260, cost: 140, poses: [POSE.CLEAVE] }),
@@ -5760,7 +5760,7 @@ const AKI = {
 };
 const REZE = {
   name: "Reze", color: "§6", energy: 1000, regen: 20, energyName: "§6BOMB", dodge: () => 0.16,
-  forms: [{ label: "Reze", power: 55 }, { label: "Bomb Devil", power: 95, aura: N22.bomb }],
+  forms: [{ label: "Reze", power: 55 }, { label: "Bomb Devil", power: 82, aura: N22.bomb }],  // Chainsaw Man still beat her
   thresholds: [0.7], transformCd: 100, formSound: [null, "random.explode"],
   abilities: [
     SIG.strike("boom", "Explosive Punch", { say: "§6§lBoom.", color: N22.bomb, blast: true, hits: 1, dmg: 20, launch: 1.4, cd: 140, cost: 70, poses: [5] }),
