@@ -7366,10 +7366,10 @@ function tryFistClash(e, t, o, force = false) {
 function oneOnOne(dim, loc) {
   try { return dim.getEntities({ location: loc, maxDistance: 48, families: [FIGHTER_FAMILY] }).filter((x) => teamOf(x) && alive(x)).length <= 2; } catch (e) { return false; }
 }
-// Who wins a clash: power, the weight of the move, a little IQ — and luck (a 10% edge wins about 6 times in 10).
+// Who wins a clash: power, the weight of the move, a little IQ — and only a tiny bit of luck (a 10% edge wins ~9 in 10).
 function clashOdds(A, B) {
   const score = (S) => Math.max(1, powerOf(S.e)) * Math.pow(Math.max(4, S.dmg), 0.2) * (1 + 0.03 * iqOf(S.e)) * (isBoss(S.e) ? 1.2 : 1);
-  return 1 / (1 + Math.pow(score(B) / score(A), 5));
+  return 1 / (1 + Math.pow(score(B) / score(A), 25));
 }
 function startClash(A, B, opt = {}) {
   const a = A.e, b = B.e;
@@ -7383,7 +7383,7 @@ function startClash(A, B, opt = {}) {
   }
   const T = opt.ticks ?? (fist ? 24 + Math.floor(Math.random() * 8) : 40 + Math.floor(Math.random() * 16));
   const pA = clashOdds(A, B);
-  const draw = !fist && Math.abs(pA - 0.5) < 0.1 && Math.random() < 0.3;
+  const draw = !fist && Math.abs(pA - 0.5) < 0.03 && Math.random() < 0.3;
   const W = Math.random() < pA ? A : B, L = W === A ? B : A;
   const sgn = W === A ? 1 : -1;  // the knot moves toward b when A wins
   LAST_CLASH = { at: now(), a: a.typeId, b: b.typeId, kind: `${A.kind}/${B.kind}`, pA, winner: draw ? null : W.e.typeId, done: false };
