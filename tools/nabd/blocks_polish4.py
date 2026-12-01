@@ -187,8 +187,7 @@ def dust_cross(name):
 
 # ------------------------------------------------------------------ observer (small touches)
 def observer_touch(t, face):
-    """Keep our observer, add a crisp bevel; on the face, deeper eye sockets with
-    a glint, a nose ridge and a slotted mouth."""
+    """Keep our observer as it was, with only a soft lit/shaded rim (no new marks)."""
     rgb = t.rgb.astype(float)
     lum = rgb.mean(-1)
     lo = rgb.reshape(-1, 3)[lum.reshape(-1).argmin()]
@@ -198,19 +197,10 @@ def observer_touch(t, face):
     rgb[15, :] = rgb[15, :] * 0.8
     rgb[:, 15] = rgb[:, 15] * 0.8
     if face == "front":
+        # keep the face as it was; only let the eyes catch a little light on their upper edge
         eyes = lum < lum.mean() * 0.55
-        ys, xs = np.nonzero(eyes[3:12, 2:14])
-        for (y, x) in zip(ys + 3, xs + 2):
-            if y > 0 and not eyes[y - 1, x]:
-                rgb[y - 1, x] = lo * 1.2                        # a brow shadow over each eye
-        for y in range(N):
-            for x in range(N):
-                if eyes[y, x] and not eyes[y - 1, x] and not eyes[y, x - 1]:
-                    rgb[y, x] = (230, 240, 255)                 # glint in the eye
-        rgb[9, 7:9] = hi * 0.8                                  # nose ridge
-        rgb[10, 7:9] = lo * 1.3
-        for x in range(5, 11, 2):                               # mouth slots
-            rgb[12, x] = lo
+        top_edge = eyes & ~np.roll(eyes, 1, 0)
+        rgb[top_edge] = np.minimum(rgb[top_edge] + 18, 255)
     t.rgb = np.clip(rgb, 0, 255).astype(np.uint8)
     return t
 

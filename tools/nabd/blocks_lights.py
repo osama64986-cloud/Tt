@@ -221,7 +221,7 @@ def flames(name, cols, frames=8):
         b = np.roll(n2, -2 * f, axis=0)
         h = (N - 1 - yy) / (N - 1)                              # 0 bottom .. 1 top
         sway = (b - 0.5) * 3.0 * h
-        half = 5.6 * (1 - h) ** 0.65 + 0.6                      # flame half-width at this height
+        half = 4.4 * (1 - h) ** 0.65 + 0.6                      # flame half-width: the flames stay between the logs
         dx = np.abs(xx - 7.5 - sway)
         body = half - dx + (a - 0.5) * 3.2
         mask = (body > 0) & ~((h > 0.55) & (a < 0.42))          # wisps break off near the top
@@ -271,13 +271,17 @@ def campfire_log(name, lit, ember=None, frame=0):
     if lit:
         e = ember
         # charred bark with ember cracks
-        char = (rf.random((8, N)) < 0.35) | (g[:8] < 0.38)
+        # the bark outside stays sound wood; only its lower edge (row 3) is singed,
+        # the burning is underneath (rows 4-7) and in the bed
+        char = np.zeros((8, N), bool)
+        char[3] = rf.random(N) < 0.35
+        char[4:8] = True
         for y in range(0, 8):
             for x in range(N):
                 if y >= 4 or char[y, x]:
                     rgb[y, x] = ASH[int(rf.integers(0, 3))]
                     alpha[y, x] = 255
-                    if rf.random() < (0.22 if y >= 4 else 0.12):
+                    if rf.random() < (0.22 if y >= 4 else 0.0):
                         k = int(rf.integers(1, 4))
                         rgb[y, x] = e[k]
                         emis[y, x] = 150 + 30 * k
