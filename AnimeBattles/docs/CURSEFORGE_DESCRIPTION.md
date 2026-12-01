@@ -45,7 +45,7 @@ Every character has their real transformations, signature techniques and fightin
 **Dragon Ball**
 - **Goku**: The strongest fighter in the mod. Climbs from base form through Super Saiyan, Super Saiyan 3, God, Blue and finally Ultra Instinct, where his body dodges and counters on its own.
 - **Vegeta**: The proud Saiyan Prince. Galick Gun, Big Bang Attack and Final Flash, all the way up to Ultra Ego, where every blow he takes makes him stronger.
-- **Broly**: The Legendary Super Saiyan. The angrier he gets the stronger he becomes, an unstoppable rage that can overpower Vegeta.
+- **Broly**: The Legendary Super Saiyan. The angrier he gets the stronger he becomes, an unstoppable rage that pushes even Super Saiyan Blue to the limit.
 - **Frieza**: The Emperor of the Universe. Death Beams, the Death Ball and telekinesis, then Golden Frieza.
 - **Son Gohan**: The scholar who becomes a beast. Masenko and Kamehameha through Super Saiyan 2 and Ultimate, then Beast, with towering silver hair, Piccolo's Special Beam Cannon and the Beast Kamehameha.
 
