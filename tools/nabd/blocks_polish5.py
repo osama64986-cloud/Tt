@@ -525,7 +525,7 @@ def build(out, flip, variations):
     out["amethyst_block"] = amethyst(False)
     out["budding_amethyst"] = amethyst(True)
     rack = out["netherrack"]
-    out["quartz_ore"] = nether_ore("quartz", rack)
+    # quartz ore keeps its earlier dotted look (the player preferred it)
     out["nether_gold_ore"] = nether_ore("gold", rack)
     out["chorus_flower"] = chorus_flower(False)
     out["chorus_flower_dead"] = chorus_flower(True)
