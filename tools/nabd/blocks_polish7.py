@@ -4,7 +4,7 @@ amethyst.  House style: clean shapes, light from the upper left."""
 import numpy as np
 
 from .blocks_polish6 import T, cells
-from .blocks_refresh6 import vanilla_alpha
+from .blocks_refresh6 import vanilla_alpha, vanilla_image
 from .core import N, STATS, fbm, rng_of, stack_frames
 
 yy, xx = np.mgrid[0:N, 0:N]
@@ -299,13 +299,44 @@ def amethyst(budding):
     return T(rgb, 0.4 + 0.08 * idx, rough=40, sss=70)
 
 
+def simple_from_game(name, pal, cuts=None, keep_top=False):
+    """Keep the game's simple layout, redrawn in a few clean tones of our palette:
+    the game's light and dark become flat steps, lonely pixels are tidied away."""
+    v = np.array(vanilla_image(name).convert("RGB"))[:N, :N].astype(float)
+    lum = v @ [0.3, 0.59, 0.11]
+    lo, hi = np.percentile(lum, 3), np.percentile(lum, 97)
+    t = np.clip((lum - lo) / max(1, hi - lo), 0, 0.999)
+    k = len(pal)
+    idx = np.searchsorted(np.percentile(t, cuts), t) if cuts is not None else (t * k).astype(int)
+    for _ in range(2):                                          # tidy: a pixel unlike all four neighbours follows them
+        nb = np.stack([np.roll(idx, 1, 0), np.roll(idx, -1, 0), np.roll(idx, 1, 1), np.roll(idx, -1, 1)])
+        lone = (nb != idx).all(0) & ~(keep_top & (idx == k - 1))
+        med = np.sort(nb, 0)[1]
+        idx = np.where(lone, med, idx)
+    return pal[np.clip(idx, 0, k - 1)], idx
+
+
+def ancient_simple(top):
+    pal = C((52, 34, 36), (82, 56, 54), (112, 80, 72), (150, 116, 100), (206, 184, 166))
+    rgb, idx = simple_from_game("ancient_debris_top" if top else "ancient_debris_side", pal,
+                                [18, 42, 66, 86] if top else [15, 40, 65, 88])
+    return T(rgb, 0.3 + 0.12 * idx, rough=150, metal=np.where(idx >= 3, 90, 20))
+
+
+def amethyst_simple(budding):
+    pal = C((86, 50, 152), (118, 74, 196), (146, 102, 222), (182, 142, 240), (232, 204, 255))
+    rgb, idx = simple_from_game("budding_amethyst" if budding else "amethyst_block", pal,
+                                [15, 42, 70, 90], keep_top=True)
+    return T(rgb, 0.4 + 0.1 * idx, rough=50, sss=60)
+
+
 def build(out, flip, variations):
-    out["ancient_debris_side"] = ancient_debris(False)
-    out["ancient_debris_top"] = ancient_debris(True)
+    out["ancient_debris_side"] = ancient_simple(False)
+    out["ancient_debris_top"] = ancient_simple(True)
     out["magma"] = magma(STATS["magma"]["size"][1] // N)
     out["spore_blossom"] = spore_blossom()
     out["spore_blossom_base"] = spore_blossom_base()
     for face in ("front", "side", "top", "bottom"):
         out["smithing_table_" + face] = smithing(face)
-    out["amethyst_block"] = amethyst(False)
-    out["budding_amethyst"] = amethyst(True)
+    out["amethyst_block"] = amethyst_simple(False)
+    out["budding_amethyst"] = amethyst_simple(True)
