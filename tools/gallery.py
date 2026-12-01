@@ -38,6 +38,18 @@ def tex(name, tint=None, frame=0):
     raise FileNotFoundError(name)
 
 
+def water_tex(frame=0):
+    """Our water as the game shows it: the grey ripple texture tinted with the
+    biome's water colour, slightly see-through."""
+    t = np.array(tex("water_still_grey", WATER, frame)).astype(float)
+    t[..., 3] = 225
+    return Image.fromarray(t.astype(np.uint8))
+
+
+def lava_tex(frame=0):
+    return tex("lava_still", None, frame)
+
+
 class Scene(SC.Iso):
     """Cubes plus standing plant sprites, drawn back to front."""
 
@@ -119,10 +131,7 @@ def meadow_scene(L):
     sc = Scene(L)
     gt, gs, dirt, stone = tex("grass_top", GRASS), tex("grass_side_carried"), tex("dirt"), tex("stone")
     sand = tex("sand")
-    water = tex("water_still", (80, 140, 236))
-    wa = np.array(water)
-    wa[..., 3] = 215
-    water = Image.fromarray(wa)
+    water = water_tex()
     n = 14
     hgt = np.zeros((n, n), int)
     for x in range(n):
@@ -268,7 +277,10 @@ def underground_scene(L):
                 else:
                     t, tp = gs, gt
                 if y == top:
-                    sc.add(x, y, z, tp, t, t)
+                    if top == 3 and 8 <= x <= 10 and 8 <= z <= 10 and (x, z) != (8, 8):
+                        sc.add(x, y, z, lava_tex(), deep, deep)        # a lava pool down in the deepslate
+                    else:
+                        sc.add(x, y, z, tp, t, t)
                 else:
                     sc.add(x, y, z, t)
     return sc
@@ -398,10 +410,160 @@ def nether():
     return fit(nether_scene, sky((70, 14, 18), (150, 50, 36)))
 
 
+# ------------------------------------------------------------------ trees: every kind
+TREES = [
+    ("oak", "log_oak", "log_oak_top", "leaves_oak", FOLIAGE, "round"),
+    ("birch", "log_birch", "log_birch_top", "leaves_birch", BIRCH, "round"),
+    ("spruce", "log_spruce", "log_spruce_top", "leaves_spruce", SPRUCE, "cone"),
+    ("jungle", "log_jungle", "log_jungle_top", "leaves_jungle", (48, 181, 24), "tall"),
+    ("acacia", "log_acacia", "log_acacia_top", "leaves_acacia", (174, 164, 42), "flat"),
+    ("dark_oak", "log_big_oak", "log_big_oak_top", "leaves_big_oak", FOLIAGE, "wide"),
+    ("cherry", "cherry_log_side", "cherry_log_top", "cherry_leaves", None, "round"),
+    ("mangrove", "mangrove_log_side", "mangrove_log_top", "mangrove_leaves", (141, 177, 39), "round"),
+    ("pale_oak", "pale_oak_log_side", "pale_oak_log_top", "pale_oak_leaves", None, "wide"),
+]
+
+
+def grow(sc, tx, base, tz, log, logtop, lv, shape):
+    tall = {"round": 4, "cone": 6, "tall": 7, "flat": 4, "wide": 4}[shape]
+    for y in range(tall):
+        sc.add(tx, base + y, tz, logtop, log, log)
+        if shape == "wide":
+            for (dx, dz) in ((1, 0), (0, 1), (1, 1)):
+                sc.add(tx + dx, base + y, tz + dz, logtop, log, log)
+    top = base + tall
+    if shape == "cone":
+        for k, rad in enumerate((2, 2, 1, 1, 0)):
+            for dx in range(-rad, rad + 1):
+                for dz in range(-rad, rad + 1):
+                    if abs(dx) + abs(dz) <= rad + (1 if rad == 2 else 0) and not (dx == 0 and dz == 0 and k < 4):
+                        sc.add(tx + dx, top - 3 + k, tz + dz, lv)
+        sc.add(tx, top + 2, tz, lv)
+        return
+    if shape == "flat":
+        for dx in range(-2, 3):
+            for dz in range(-2, 3):
+                if abs(dx) + abs(dz) <= 3:
+                    sc.add(tx + dx, top, tz + dz, lv)
+        for dx in range(-1, 2):
+            for dz in range(-1, 2):
+                sc.add(tx + dx, top + 1, tz + dz, lv)
+        return
+    ext = 1 if shape == "wide" else 0
+    for dx in range(-2, 3 + ext):
+        for dz in range(-2, 3 + ext):
+            for dy in (-1, 0, 1):
+                rad = abs(dx - ext / 2) + abs(dz - ext / 2)
+                if dy == 1 and rad > 1.5 + ext:
+                    continue
+                if rad > 3.2 + ext:
+                    continue
+                if 0 <= dx <= ext and 0 <= dz <= ext and dy < 1:
+                    continue
+                sc.add(tx + dx, top + dy, tz + dz, lv)
+
+
+def forest_scene(L):
+    r = np.random.default_rng(21)
+    sc = Scene(L)
+    gt, gs, dirt = tex("grass_top", GRASS), tex("grass_side_carried"), tex("dirt")
+    n = 18
+    for x in range(n):
+        for z in range(n):
+            sc.add(x, 0, z, dirt)
+            sc.add(x, 1, z, gt, gs, gs)
+    spots = [(2 + (k % 3) * 6, 2 + (k // 3) * 6) for k in range(9)]
+    for (tx, tz), (_, log, logtop, leaves, tint, shape) in zip(spots, TREES):
+        grow(sc, tx, 2, tz, tex(log), tex(logtop), tex(leaves, tint), shape)
+    for x in range(n):
+        for z in range(n):
+            if all(abs(x - tx) > 2 or abs(z - tz) > 2 for (tx, tz) in spots) and r.random() < 0.25:
+                sc.plant(x, 2, z, tex("tallgrass", GRASS) if r.random() < 0.7 else tex("flower_dandelion"))
+    return sc
+
+
+def forest():
+    return fit(forest_scene, sky((126, 186, 250), (214, 236, 255)))
+
+
+# ------------------------------------------------------------------ winter
+def winter_scene(L):
+    r = np.random.default_rng(31)
+    sc = Scene(L)
+    snow, gsn, dirt, stone = tex("snow"), tex("grass_side_snowed"), tex("dirt"), tex("stone")
+    ice, packed, blue = tex("ice"), tex("ice_packed"), tex("blue_ice")
+    n = 14
+    hgt = np.zeros((n, n), int)
+    for x in range(n):
+        for z in range(n):
+            hgt[x, z] = 2 + int((x - 2) ** 2 + (z - 2) ** 2 < 12) + int((x - 2) ** 2 + (z - 2) ** 2 < 4)
+    lake = lambda x, z: (x - 9) ** 2 + (z - 9) ** 2 < 10
+    for x in range(n):
+        for z in range(n):
+            h = hgt[x, z]
+            if lake(x, z):
+                sc.add(x, 0, z, stone)
+                sc.add(x, 1, z, dirt)
+                sc.add(x, 2, z, blue if (x + z) % 5 == 0 else (packed if (x * z) % 3 == 0 else ice))
+                continue
+            for y in range(h):
+                sc.add(x, y, z, stone if y == 0 else dirt)
+            sc.add(x, h, z, snow, gsn, gsn)
+    for (tx, tz) in ((3, 9), (6, 3), (11, 3)):
+        grow(sc, tx, hgt[tx, tz] + 1, tz, tex("log_spruce"), tex("log_spruce_top"), tex("leaves_spruce", SPRUCE), "cone")
+    sc.add(1, hgt[1, 1] + 1, 1, tex("powder_snow"))
+    return sc
+
+
+def winter():
+    return fit(winter_scene, sky((170, 200, 230), (236, 244, 252)))
+
+
+# ------------------------------------------------------------------ desert and badlands
+def desert_scene(L):
+    r = np.random.default_rng(41)
+    sc = Scene(L)
+    sand, ss_top, ss = tex("sand"), tex("sandstone_top"), tex("sandstone_normal")
+    rsand = tex("red_sand")
+    bands = ["hardened_clay_stained_orange", "hardened_clay", "hardened_clay_stained_yellow",
+             "hardened_clay_stained_white", "hardened_clay_stained_brown", "hardened_clay_stained_red"]
+    n = 16
+    for x in range(n):
+        for z in range(n):
+            if x >= 9 and z <= 7:                                # badlands mesa at the back
+                top = 7 + (1 if x > 11 else 0)
+                for y in range(top):
+                    sc.add(x, y, z, tex(bands[y % len(bands)]))
+                sc.add(x, top, z, rsand)
+                continue
+            oasis = (x - 4) ** 2 + (z - 11) ** 2 < 7
+            for y in range(2):
+                sc.add(x, y, z, ss if y == 1 else ss_top)
+            sc.add(x, 2, z, water_tex() if oasis else sand, ss, ss)
+    for (cx, cz, h) in ((7, 4, 3), (2, 6, 2), (12, 12, 3)):
+        for y in range(h):
+            sc.add(cx, 3 + y, cz, tex("cactus_top"), tex("cactus_side"), tex("cactus_side"))
+    for x in range(n):
+        for z in range(n):
+            if not (x >= 9 and z <= 7) and r.random() < 0.06 and (x - 4) ** 2 + (z - 11) ** 2 >= 7:
+                sc.plant(x, 3, z, tex("deadbush"))
+    for (x, z) in ((3, 9), (6, 12)):
+        grow(sc, x, 3, z, tex("log_jungle"), tex("log_jungle_top"), tex("leaves_jungle", (48, 181, 24)), "round")
+    return sc
+
+
+def desert():
+    return fit(desert_scene, sky((120, 176, 240), (250, 232, 196)))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
-    for k, (name, fn) in enumerate((("meadow", meadow), ("garden", garden), ("underground", underground),
-                                     ("house", house), ("nether", nether)), 1):
+    for f in os.listdir(OUT):
+        if f.endswith(".png"):
+            os.remove(os.path.join(OUT, f))
+    for k, (name, fn) in enumerate((("meadow", meadow), ("forest", forest), ("garden", garden), ("winter", winter),
+                                     ("desert", desert), ("underground", underground), ("house", house),
+                                     ("nether", nether)), 1):
         fn().save(os.path.join(OUT, f"{k}_{name}.png"))
         print("wrote", name)
 
