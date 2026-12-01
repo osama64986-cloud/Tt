@@ -23,6 +23,44 @@ def tex(rgb, alpha=None, h=0.5, **kw):
     return Tex(rgb, hgt, alpha=alpha, **kw)
 
 
+# ------------------------------------------------------------------ bubbles
+def bubbles(t):
+    """Redraw every bubble where it already sits (same see-through layout, so the
+    animation lines up): a bright rim, a clear watery inside, a white glint at
+    the upper left and a soft shade on the lower right."""
+    rim, body, shade, glint = (150, 214, 255), (70, 150, 232), (40, 100, 190), (250, 254, 255)
+    a = t.alpha > 0
+    h, w = a.shape
+    lab = np.zeros((h, w), int)
+    n = 0
+    for y in range(h):
+        for x in range(w):
+            if a[y, x] and lab[y, x] == 0:
+                n += 1
+                st = [(y, x)]
+                while st:
+                    cy, cx = st.pop()
+                    if 0 <= cy < h and 0 <= cx < w and a[cy, cx] and lab[cy, cx] == 0:
+                        lab[cy, cx] = n
+                        st += [(cy + 1, cx), (cy - 1, cx), (cy, cx + 1), (cy, cx - 1)]
+    rgb = t.rgb.astype(float)
+    for k in range(1, n + 1):
+        ys, xs = np.nonzero(lab == k)
+        m = lab == k
+        inner = m & np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1)
+        rgb[m] = rim
+        rgb[inner] = body
+        y0, x0 = ys.min(), xs.min()
+        y1, x1 = ys.max(), xs.max()
+        for (y, x) in zip(ys, xs):
+            if (y - y0) + (x - x0) > (y1 - y0) + (x1 - x0) - 1 and not inner[y, x]:
+                rgb[y, x] = shade                               # shaded lower-right rim
+        gy, gx = y0 + (1 if y1 - y0 >= 2 else 0), x0 + (1 if x1 - x0 >= 2 else 0)
+        rgb[gy, gx] = glint
+    t.rgb = np.clip(rgb, 0, 255).astype(np.uint8)
+    return t
+
+
 # ------------------------------------------------------------------ saplings
 SAPLINGS = {
     "sapling_oak": ((72, 140, 40), (104, 78, 46), "round"),
@@ -37,63 +75,89 @@ SAPLINGS = {
 
 
 def sapling(name, leaf, bark, style):
-    r = rng_of(name + "_8")
-    lr = make_ramp(leaf, 4, 0.42)
-    br = make_ramp(bark, 3, 0.35)
+    """A young plant: a short trunk forking into two or three twigs, overlapping
+    leaf clusters (a darker back layer, then lit front leaves), a few loose
+    leaves.  Spruce grows in needle tiers, acacia in flat pads, cherry carries
+    pale blossom in its pink, birch has pale bark with dark marks."""
+    r = rng_of(name + "_9")
+    lr = make_ramp(leaf, 5, 0.48)
+    br = make_ramp(bark, 4, 0.4)
     rgb, a = np.zeros((N, N, 3)), np.zeros((N, N))
 
     def put(x, y, c):
         if 0 <= x < N and 0 <= y < N:
             rgb[y, x] = c
             a[y, x] = 255
-    top = 9 if style != "tiers" else 4
-    for y in range(top, 16):                                  # stem, two pixels
-        put(7, y, br[2])
-        put(8, y, br[1])
-        if "birch" in name and y % 3 == 0:
-            put(8, y, (50, 48, 44))                            # birch marks
-    tips = []
     if style == "tiers":
-        for k, (y, hw) in enumerate(((4, 2), (7, 4), (10, 5), (12, 6))):
+        for y in range(10, 16):
+            put(7, y, br[2])
+            put(8, y, br[1])
+        tiers = ((2, 1), (4, 2), (6, 3), (8, 4), (10, 5), (12, 6))
+        for (y, hw) in tiers:
             for x in range(8 - hw, 8 + hw):
                 put(x, y, lr[3] if x < 8 else lr[2])
-                if y + 1 < 16 and abs(x - 7.5) < hw - 1:
-                    put(x, y + 1, lr[1])
-        put(7, 2, lr[3])
-        put(8, 3, lr[2])
-        put(7, 3, lr[3])
+            for x in range(8 - hw + 1, 8 + hw - 1):
+                put(x, y + 1, lr[1] if (x + y) % 2 else lr[2])
+            put(8 - hw, y + 1, lr[0])
+            put(7 + hw, y + 1, lr[0])
+        put(7, 1, lr[4])
+        put(7, 0, lr[3])
+        return tex(rgb, a.astype(np.uint8), np.where(a > 0, 0.6, 0), rough=200, sss=120)
+    # trunk and forks
+    for y in range(11, 16):
+        put(7, y, br[3] if "birch" in name else br[2])
+        put(8, y, br[2] if "birch" in name else br[1])
+        if "birch" in name and y % 2 == 0:
+            put(8, y, (60, 56, 50))
+    forks = [(-1, 4), (1, 4), (0, 3)] if style != "flat" else [(-1, 5), (1, 5)]
+    tips = []
+    for dx, n in forks:
+        x, y = 7.5, 11.0
+        for k in range(n):
+            x += dx * (0.8 if k else 0.5)
+            y -= 1
+            put(int(round(x)), int(y), br[2] if dx <= 0 else br[1])
+        tips.append((int(round(x)), int(y)))
+    # leaf clusters: back layer then front layer
+    if style == "flat":
+        pads = [(4, 4), (8, 3), (12, 4), (6, 6), (10, 6)]
     else:
-        # twigs fork from the top of the stem
-        for dx, dy, n in ((-1, -1, 4), (1, -1, 4), (0, -1, 3)):
-            x, y = 7.5, float(top)
-            for _ in range(n):
-                x += dx * r.uniform(0.6, 1.0)
-                y += dy
-                put(int(round(x)), int(y), br[1])
-            tips.append((int(round(x)), int(y)))
-        clusters = tips + [(int(r.integers(3, 13)), int(r.integers(2, 9))) for _ in range(6)]
-        clusters += [(5, 11), (10, 12)]                      # a few leaves low on the stem
-        if style == "flat":
-            clusters = [(x, min(y, 5)) for (x, y) in clusters]
-        for (cx, cy) in clusters:                            # leaf clusters, lit upper-left
-            for (ox, oy) in ((0, 0), (1, 0), (-1, 0), (0, -1), (1, -1), (0, 1), (-1, 1), (1, 1)):
+        pads = tips + [(4, 5), (11, 5), (7, 2), (5, 8), (10, 8)]
+    for (cx, cy) in pads:                                      # back: dark, wider
+        for oy in range(-2, 2):
+            for ox in range(-2, 3):
                 if style == "flat" and oy > 0:
                     continue
-                k = 3 if (ox <= 0 and oy <= 0) else (2 if ox + oy <= 0 else 1)
-                put(cx + ox, cy + oy, lr[k])
+                if abs(ox) + abs(oy) <= 3 and r.random() < 0.85:
+                    put(cx + ox, cy + oy, lr[1])
+    for (cx, cy) in pads:                                      # front: lit leaves
+        for (ox, oy) in ((0, -1), (-1, -1), (0, 0), (-1, 0), (1, 0), (0, 1)):
+            if style == "flat" and oy > 0:
+                continue
+            k = 4 if (ox < 0 and oy < 0) else (3 if ox + oy <= 0 else 2)
+            put(cx + ox, cy + oy, lr[k])
+    for _ in range(4):                                         # loose leaves
+        put(int(r.integers(2, 14)), int(r.integers(1, 11)), lr[3])
+    if "cherry" in name:                                       # pale blossom dots
+        for (cx, cy) in pads[:5]:
+            put(cx, cy - 1, (255, 236, 246))
+    if style != "flat":
+        for y in range(11, 16):                                # keep the trunk in front
+            put(7, y, br[3] if "birch" in name else br[2])
     return tex(rgb, a.astype(np.uint8), np.where(a > 0, 0.6, 0), rough=200, sss=120)
 
 
 # ------------------------------------------------------------------ lilac
 def lilac_bottom(t):
     r = rng_of("lilac_bottom8")
-    petal = [(150, 90, 170), (196, 130, 210), (228, 176, 236)]
+    petal = [(124, 70, 150), (170, 104, 196), (210, 150, 228), (240, 206, 250)]
     rgb, a = t.rgb.astype(float), t.alpha.copy()
     stems = np.argwhere(a > 0)
     stems = stems[stems[:, 0] < 9]
-    for k in range(min(5, len(stems))):
+    for k in range(min(6, len(stems))):
         y, x = stems[int(r.integers(len(stems)))]
-        for (ox, oy, c) in ((0, 0, 1), (1, 0, 2), (0, -1, 2), (-1, 0, 1), (0, 1, 0), (1, 1, 0)):
+        for (ox, oy, c) in ((0, -2, 3), (0, -1, 2), (-1, -1, 2), (1, -1, 1), (0, 0, 2), (-1, 0, 1),
+                            (1, 0, 1), (0, 1, 0), (-1, 1, 0), (1, 1, 0)):
             xx_, yy_ = x + ox, y + oy
             if 0 <= xx_ < N and 0 <= yy_ < N:
                 rgb[yy_, xx_] = petal[c]
@@ -118,12 +182,19 @@ def vault(face, ominous, state):
     rgb[(xx == 15) | (yy == 15)] = stone[0]
     emis = np.zeros((N, N))
     inner = ~frame
+    for (bx, by) in ((1, 1), (14, 1), (1, 14), (14, 14)):        # corner bolts
+        rgb[by, bx] = (200, 204, 190) if not ominous else (190, 190, 150)
+        if bx + 1 < N and by + 1 < N:
+            rgb[min(15, by + 1), min(15, bx + 1)] = stone[0]
     if face == "top":
         if state == "ejecting":
             d = np.maximum(np.abs(xx - 7.5), np.abs(yy - 7.5))
-            rgb[inner] = (12, 10, 18)                           # open mouth
-            rgb[inner & (d > 4.5)] = steel[0]
-            rgb[inner & (d > 4.5) & ((xx + yy) < 15)] = steel[2]
+            depth = np.clip((5.5 - d) / 3.0, 0, 1)
+            rgb[inner] = (np.array(steel[0], float) * (1 - depth[..., None]) + np.array((8, 6, 14), float) * depth[..., None])[inner]
+            lip = inner & (d > 4.5)
+            rgb[lip] = steel[2]
+            rgb[lip & ((xx + yy) >= 15)] = steel[0]                # the far lip in shadow
+            rgb[lip & ((xx + yy) < 13)] = steel[3]                 # the near lip catching light
         else:
             rgb[inner] = steel[2]
             bars = inner & ((np.abs(xx - 7.5) < 1) | (np.abs(yy - 7.5) < 1))
@@ -131,6 +202,10 @@ def vault(face, ominous, state):
             rgb[inner & ((xx == 2) | (yy == 2))] = steel[3]
             rgb[inner & ((xx == 13) | (yy == 13))] = steel[0]
             rgb[7:9, 7:9] = steel[0]                            # the lid's lock
+            rgb[7, 7] = (230, 200, 120) if not ominous else (150, 210, 240)
+            for (rx, ry) in ((4, 4), (11, 4), (4, 11), (11, 11)):  # rivets on the lid
+                rgb[ry, rx] = steel[3]
+                rgb[ry + 1, rx + 1] = steel[0]
     elif face in ("front", "side"):
         for x in (3, 5, 10, 12):                                # vertical steel ribs
             rgb[2:12, x] = steel[3]
@@ -140,10 +215,15 @@ def vault(face, ominous, state):
             rgb[4, 7:9] = steel[3]
             rgb[6, 7] = (10, 10, 14)
         lit = state in ("on", "ejecting")
-        for x in range(2, 14):                                  # the light strip at the foot
-            rgb[12, x] = glow[0] if lit else steel[0]
-            rgb[13, x] = glow[1 if x % 2 else 2] if lit else steel[0]
-            emis[12:14, x] = 200 if lit else 0
+        for y in (2, 11):                                       # panel seams with rivets
+            rgb[y, 2:14] = steel[0]
+            for x in (2, 7, 13):
+                rgb[y, x] = steel[3]
+        for x in range(2, 14):                                  # the light strip at the foot, brightest in the middle
+            mid = 1 - abs(x - 7.5) / 6.5
+            rgb[12, x] = (glow[1] if mid > 0.5 else glow[0]) if lit else steel[0]
+            rgb[13, x] = (glow[2] if mid > 0.6 else glow[1]) if lit else steel[0]
+            emis[12:14, x] = (150 + 90 * mid) if lit else 0
         if face == "front" and lit:
             rgb[5, 7] = glow[2] if state == "ejecting" else glow[1]
             emis[5, 7] = 220
@@ -157,7 +237,7 @@ def vault(face, ominous, state):
 
 def build(out, flip, variations):
     for nm in [k for k in out if k.startswith("bubble_column")]:
-        out[nm] = recolour(out[nm], nm)
+        out[nm] = bubbles(recolour(out[nm], nm))
     for nm, (leaf, bark, style) in SAPLINGS.items():
         if nm in STATS:
             out[nm] = sapling(nm, leaf, bark, style)
