@@ -11,6 +11,12 @@
   "ab_arena_builder": {
    "textures": "textures/items/arena_builder"
   },
+  "ab_boss_crown": {
+   "textures": "textures/items/boss_crown"
+  },
+  "ab_tournament_trophy": {
+   "textures": "textures/items/tournament_trophy"
+  },
   "ab_egg_goku": {
    "textures": "textures/items/egg_goku"
   },

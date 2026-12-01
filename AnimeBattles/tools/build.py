@@ -107,6 +107,35 @@ def build_icons():
                     col = (220, 40, 40) if x < 8 else (40, 80, 230)
                 ar.putpixel((x, y), col + (255,))
     ar.save(os.path.join(idir, "arena_builder.png"))
+    # Boss Crown: a dark-red spiked crown with a gold rim; Tournament Trophy: a gold cup on a dark base
+    crown = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y in range(4, 14):
+        for x in range(2, 14):
+            spike = y < 9 and (abs(x - 2.5) <= (y - 3) * 0.45 or abs(x - 7.5) <= (y - 3) * 0.45 or abs(x - 12.5) <= (y - 3) * 0.45)
+            if y >= 9 or spike:
+                col = (250, 205, 70) if y >= 12 or y == 9 else (150, 20, 30) if y >= 9 else (200, 30, 40)
+                crown.putpixel((x, y), col + (255,))
+    for x in (2, 7, 12):
+        crown.putpixel((x, 3), (255, 240, 150, 255))
+    crown.putpixel((7, 10), (90, 200, 255, 255))
+    crown.save(os.path.join(idir, "boss_crown.png"))
+    cup = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(16):
+            col = None
+            if 2 <= y <= 7 and 3 + (y - 2) * 0.35 <= x <= 12 - (y - 2) * 0.35:
+                col = (255, 214, 80) if x < 9 else (214, 160, 40)
+            elif 2 <= y <= 5 and x in (1, 2, 13, 14):
+                col = (230, 180, 50)
+            elif 8 <= y <= 10 and 7 <= x <= 8:
+                col = (214, 160, 40)
+            elif 11 <= y <= 12 and 5 <= x <= 10:
+                col = (240, 190, 60)
+            elif 13 <= y <= 14 and 4 <= x <= 11:
+                col = (70, 50, 40)
+            if col:
+                cup.putpixel((x, y), col + (255,))
+    cup.save(os.path.join(idir, "tournament_trophy.png"))
 
     orb = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     px = orb.load()
@@ -374,6 +403,17 @@ def behavior_entity(name, cfg):
         events["ab:gigant_on"] = {"sequence": [{"remove": {"component_groups": ["ab:normal_size"]}}, {"add": {"component_groups": ["ab:gigant"]}}]}
         events["ab:gigant_off"] = {"sequence": [{"remove": {"component_groups": ["ab:gigant"]}}, {"add": {"component_groups": ["ab:normal_size"]}}]}
         comps_scale = {}
+    # Boss Raid (main.js startBossRaid / crownBoss): the boss towers over everyone, shows the boss health bar and is
+    # not pushed around. boss_on is a remove+add so it can be re-applied after a form change resets the scale.
+    tall = max(cfg.get("form_scale") or [cfg.get("scale", 1.0)])
+    groups["ab:boss"] = {"minecraft:scale": {"value": round(min(3.2, tall * 1.6), 2)},
+                         "minecraft:boss": {"hud_range": 64, "should_darken_sky": False},
+                         "minecraft:knockback_resistance": {"value": 1.0}}
+    groups["ab:unboss"] = {"minecraft:knockback_resistance": {"value": 0.75}}
+    if comps_scale:
+        groups["ab:unboss"]["minecraft:scale"] = {"value": cfg.get("scale", 1.0)}
+    events["ab:boss_on"] = {"sequence": [{"remove": {"component_groups": ["ab:boss", "ab:unboss"]}}, {"add": {"component_groups": ["ab:boss"]}}]}
+    events["ab:boss_off"] = {"sequence": [{"remove": {"component_groups": ["ab:boss"]}}, {"add": {"component_groups": ["ab:unboss"]}}]}
     return {
         "format_version": "1.21.60",
         "minecraft:entity": {
@@ -1197,7 +1237,9 @@ def build_egg_icons():
     import models
     data = {"ab_kill_stick": {"textures": "textures/items/kill_stick"},
             "ab_team_stick": {"textures": "textures/items/team_stick"},
-            "ab_arena_builder": {"textures": "textures/items/arena_builder"}}
+            "ab_arena_builder": {"textures": "textures/items/arena_builder"},
+            "ab_boss_crown": {"textures": "textures/items/boss_crown"},
+            "ab_tournament_trophy": {"textures": "textures/items/tournament_trophy"}}
     idir = os.path.join(RP, "textures", "items")
     for ch, forms in models.FORMS.items():
         src = HEADS[(ch, "eyes" if ch == "gojo" else forms[0])].convert("RGBA")

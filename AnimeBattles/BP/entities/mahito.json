@@ -108,6 +108,26 @@
     "minecraft:movement": {
      "value": 0.44
     }
+   },
+   "ab:boss": {
+    "minecraft:scale": {
+     "value": 1.6
+    },
+    "minecraft:boss": {
+     "hud_range": 64,
+     "should_darken_sky": false
+    },
+    "minecraft:knockback_resistance": {
+     "value": 1.0
+    }
+   },
+   "ab:unboss": {
+    "minecraft:knockback_resistance": {
+     "value": 0.75
+    },
+    "minecraft:scale": {
+     "value": 1.0
+    }
    }
   },
   "components": {
@@ -247,6 +267,43 @@
      {
       "set_property": {
        "ab:form": 1
+      }
+     }
+    ]
+   },
+   "ab:boss_on": {
+    "sequence": [
+     {
+      "remove": {
+       "component_groups": [
+        "ab:boss",
+        "ab:unboss"
+       ]
+      }
+     },
+     {
+      "add": {
+       "component_groups": [
+        "ab:boss"
+       ]
+      }
+     }
+    ]
+   },
+   "ab:boss_off": {
+    "sequence": [
+     {
+      "remove": {
+       "component_groups": [
+        "ab:boss"
+       ]
+      }
+     },
+     {
+      "add": {
+       "component_groups": [
+        "ab:unboss"
+       ]
       }
      }
     ]

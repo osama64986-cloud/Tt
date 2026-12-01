@@ -1,0 +1,17 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:item": {
+    "description": {
+      "identifier": "ab:tournament_trophy",
+      "menu_category": { "category": "equipment" }
+    },
+    "components": {
+      "minecraft:icon": { "textures": { "default": "ab_tournament_trophy" } },
+      "minecraft:display_name": { "value": "§6§lTournament Trophy" },
+      "minecraft:max_stack_size": 1,
+      "minecraft:hand_equipped": true,
+      "minecraft:glint": true,
+      "minecraft:use_modifiers": { "use_duration": 0.2, "movement_modifier": 1.0 }
+    }
+  }
+}

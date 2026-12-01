@@ -131,6 +131,7 @@ const SUMMON_COLOR = [C.purple, C.gold, C.white, C.purple, C.purple, C.blood, C.
 const KIND_CROW = 10, KIND_HOUND = 11, KIND_TIGER = 12, KIND_YOYO = 13, KIND_FIST = 14, KIND_OFA_FIST = 15, KIND_DOG_BLACK = 16, KIND_DOG_WHITE = 17, KIND_NEN_FIST = 18;
 // Deku's Detroit Smash: he closes in, punches, and a giant fist of green wind blasts out through the target.
 function detroitSmash(e, t, dmg, kind = KIND_OFA_FIST, col = C.ofa) {
+  if (tryFistClash(e, t, { color: col, dmg })) return;  // the enemy meets the blow with its own: a clash of fists
   const dim = e.dimension;
   const start = handPos(e, t).pos;
   const dir = V.norm(V.sub(aim(t), start));
@@ -691,27 +692,36 @@ function inArena(dim, x, y, z) {
   if (!a || a.dim !== dim.id) return false;
   return Math.hypot(x + 0.5 - a.x, z + 0.5 - a.z) <= ARENA.OUT + 1 && y >= a.y - 6 && y <= a.y + 14;
 }
-function carve(dim, center, r, budget = 160) {
+// `power` is the attacker's power: inside the arena only the biggest blows of very strong fighters blow blocks out
+// (a crater, see arenaBreakCore); every other blow only cracks them. Both heal after the fight.
+function carve(dim, center, r, budget = 160, power = 0) {
   if (!griefing() || r <= 0) return;
   if (r >= 1.5 && Math.random() < 0.4) rubble(dim, center, Math.round(4 + r * 3), 5 + r);
   const R = Math.ceil(r), r2 = r * r;
-  let n = 0;
-  for (let x = -R; x <= R; x++) for (let y = -R; y <= R; y++) for (let z = -R; z <= R; z++) {
-    if (x * x + y * y + z * z > r2) continue;
+  const core = arenaBreakCore(r, power), core2 = core * core;
+  let n = 0, broke = 0;
+  for (let x = -R; x <= R && n < budget; x++) for (let y = -R; y <= R && n < budget; y++) for (let z = -R; z <= R && n < budget; z++) {
+    const d2 = x * x + y * y + z * z;
+    if (d2 > r2) continue;
     try {
       const b = dim.getBlock({ x: Math.floor(center.x + x), y: Math.floor(center.y + y), z: Math.floor(center.z + z) });
       if (!b || b.isAir || b.isLiquid || UNBREAKABLE.has(b.typeId) || DOME_BLOCKS.has(b.typeId)) continue;
       if (b.getComponent("minecraft:inventory")) continue;  // never break chests and other containers
-      if (inArena(dim, b.location.x, b.location.y, b.location.z)) {  // the arena only cracks (and heals after the fight)
+      if (inArena(dim, b.location.x, b.location.y, b.location.z)) {  // the arena mostly cracks (and heals after the fight)
+        if (core > 0 && d2 <= core2 && arenaBreakOk(dim, b)) {  // the heart of a huge blast: the block is blown out
+          scar(dim, b); b.setType("minecraft:air"); broke++; n++;
+          continue;
+        }
         const cr = CRACKED[b.typeId];
-        if (cr && Math.random() < 0.6) { scar(dim, b); b.setType(cr); if (++n >= budget) return; }
+        if (cr && Math.random() < 0.6) { scar(dim, b, cr); b.setType(cr); n++; }
         continue;
       }
       scar(dim, b);
       b.setType("minecraft:air");
-      if (++n >= budget) return;
+      n++;
     } catch (e) { /* unloaded */ }
   }
+  if (broke) craterFx(dim, center, core, broke);
 }
 // ------------------------------------------------------------------ arena memory (Jujutsu Craft mob-battle style)
 // Fights tear the ground apart (trenches, craters, cut lines); every broken block is remembered and the arena
@@ -719,9 +729,9 @@ function carve(dim, center, r, budget = 160) {
 const SCARS = [];
 let lastScar = 0;
 const regenOn = () => setting("ab:regen", true);
-function scar(dim, b) {
+function scar(dim, b, cur = "minecraft:air") {  // cur: what the block is turned into (air, or its cracked form)
   if (SCARS.length >= 30000) return;
-  SCARS.push({ dim, loc: { x: b.location.x, y: b.location.y, z: b.location.z }, perm: b.permutation });
+  SCARS.push({ dim, loc: { x: b.location.x, y: b.location.y, z: b.location.z }, perm: b.permutation, cur });
   lastScar = now();
 }
 function healArenaSoon(ticks = 60) { lastScar = Math.min(lastScar, now() - 600 + ticks); }
@@ -742,7 +752,7 @@ system.runInterval(() => {
     const sc = SCARS.pop();
     try {
       const b = sc.dim.getBlock(sc.loc);
-      if (!b || !b.isAir) continue;  // something else is there now: leave it
+      if (!b || !(b.isAir || b.typeId === sc.cur)) continue;  // something else is there now: leave it (a cracked block heals too)
       const c = { x: sc.loc.x + 0.5, y: sc.loc.y + 0.5, z: sc.loc.z + 0.5 };
       if (blocked(sc.dim, c)) { deferred.push(sc); continue; }
       b.setPermutation(sc.perm);
@@ -956,61 +966,20 @@ function explosion(src, pos, o) {
   every(2, 5, (i) => ring(dim, V.up(pos, -o.radius * 0.3), o.radius * (0.4 + i * 0.35), o.color, 14 + o.radius * 2, 0.45));
   fx(dim, "aura", V.up(pos, -1), { red: 0.35, green: 0.33, blue: 0.3 }, 1.2, 1.2, { count: (10 + o.radius * 3) * fxLevel(), speed: 1 });
   hitArea(src, pos, o.radius, o.dmg, new Set(), { knock: o.knock ?? 1.2, lift: 0.45 });
-  carve(dim, pos, o.carve ?? 0);
+  carve(dim, pos, o.carve ?? 0, 160, carvePower(src));
 }
 
-// Beam struggle: two beams fired at each other meet in the middle; the stronger side pushes the clash
-// point onto the weaker one and it blows up there.
+// Beams in flight (for the clash of attacks, see startClash): caster id -> { target, until, side, stop }.
 const activeBeams = new Map();
-function beamClash(a, b, color) {
-  const dim = a.dimension;
-  announce(a, "§e§lBEAM STRUGGLE!");
-  const winner = powerOf(a) >= powerOf(b) ? a : b;
-  const loser = winner === a ? b : a;
-  every(2, 12, (i) => {
-    if (!a.isValid || !b.isValid) return false;
-    const pa = aim(a), pb = aim(b);
-    const t = 0.5 + (winner === a ? 1 : -1) * i * 0.03;
-    const mid = V.add(pa, V.mul(V.sub(pb, pa), t));
-    fx(dim, "flash", mid, C.white, 3 + (i % 3), 0.2);
-    fx(dim, "orb", mid, color, 4, 0.2);
-    fx(dim, "streak", mid, C.white, 1.6, 0.3, { count: 8, speed: 9 });
-    if (i % 3 === 0) shake(dim, mid, 0.3, 0.2);
-  });
-  later(26, () => {
-    if (winner.isValid && alive(loser)) explosion(winner, aim(loser), { radius: 3, dmg: 30 * powerOf(winner) / 100, color, knock: 2 });
-  });
-}
-
-// Fighters with a signature beam answer an incoming beam with their own — and the two collide.
+// Fighters whose signature beam is written by hand (not SIG.beam) answer an incoming beam with it.
 const COUNTER_BEAM = { "ab:goku": ["§b§lKAMEHAMEHA!", C.kameBlue], "ab:vegeta": ["§d§lGALICK GUN!", C.galick],
   "ab:frieza": ["§5§lDeath Beam!", C.death], "ab:ichigo": ["§4§lCero!", C.red] };
-function counterBeam(d, src) {
-  const cb = COUNTER_BEAM[d.typeId];
-  if (!cb || !alive(d) || !alive(src) || d.hasTag("ab_clone")) return;
-  if (d.typeId === "ab:ichigo" && formOf(d) !== 3 && formOf(d) !== 4) return;  // Cero needs the Hollow mask
-  const ds = state(d);
-  if (now() < ds.busyUntil || now() < (ds.cd.counterBeam ?? 0) || ds.energy < 150 || Math.random() > 0.5) return;
-  ds.cd.counterBeam = now() + 400;
-  ds.energy -= 150;
-  busy(ds, 26);
-  later(3, () => {
-    if (!alive(d) || !alive(src)) return;
-    face(d, aim(src)); setPose(d, 1); announce(d, cb[0]);
-    beam(d, src, { color: cb[1], width: 1.2, length: 40, dmg: 45 * powerOf(d) / 100, blast: 2.5, ticks: 6 });
-    later(18, () => { if (d.isValid) setPose(d, 0); });
-  });
-}
 
 // A beam that grows from the caster toward the target, hitting everything along it once.
 function beam(src, target, o) {
+  if (isFighter(src) && inClash(src)) return;  // a shot that was still charging when its caster got locked in a clash
+  if (target && target.isValid && target !== src && isFighter(src) && isFighter(target) && clashOn() && tryBeamClash(src, target, o)) return;
   setExpr(src, 1, 26);
-  if (target && target.isValid && target !== src) {
-    const other = activeBeams.get(target.id);
-    activeBeams.set(src.id, { target: target.id, until: now() + 30 });
-    if (other && other.target === src.id && now() < other.until && isFighter(target)) beamClash(src, target, o.color);
-    else counterBeam(target, src);
-  }
   const dim = src.dimension;
   const { pos: start, dir } = handPos(src, target);
   const hit = new Set();
@@ -1044,8 +1013,12 @@ function beam(src, target, o) {
       fx(dim, "streak", V.add(start, V.mul(dir, reach)), o.color, 1.2 + o.width * 0.4, 0.3, { count: 4 * fxLevel(), speed: 6 });
       // one entity query for the whole new stretch of the beam (it used to be one query per block)
       hitSegment(src, V.add(start, V.mul(dir, prev)), V.add(start, V.mul(dir, reach)), o.width * 0.8 + 0.7, o.dmg, hit, { knock: 0.8, lift: 0.2 });
+      if (mine && activeBalls.size && clashOn()) {  // an enemy energy ball in the beam's path: the two lock in a clash
+        const bl = ballOnSegment(src, start, V.add(start, V.mul(dir, reach)), o.width);
+        if (bl) { mine.stop(); bl.stop(); startClash(mine.side, bl.side, { at: bl.pos }); return; }
+      }
       if (o.carve) for (let s = prev; s <= reach; s += 1) {
-        if (carved < 600 && Math.floor(s) % 2 === 0) { carve(dim, V.add(start, V.mul(dir, s)), o.carve, 40); carved += 20; }
+        if (carved < 600 && Math.floor(s) % 2 === 0) { carve(dim, V.add(start, V.mul(dir, s)), o.carve, 40, carvePower(src)); carved += 20; }
       }
       if (reach >= len || ended) {
         ended = true;
@@ -1056,10 +1029,17 @@ function beam(src, target, o) {
       }
     } catch (e) { warn("beam", e); system.clearRun(id); }
   }, 1);
+  // a fighter's beam at a fighter is remembered while it flies: an answering beam meets it in a clash
+  const mine = isFighter(src) && target && target.isValid && target !== src && isFighter(target) ? {
+    target: target.id, until: now() + steps + 2, side: clashSide(src, "beam", o),
+    stop: () => { ended = true; system.clearRun(id); killVfx(shaft); if (activeBeams.get(src.id) === mine) activeBeams.delete(src.id); },
+  } : undefined;
+  if (mine) activeBeams.set(src.id, mine);
 }
 
 // A moving energy ball. Pierce = keeps going through everything (Hollow Purple).
 function projectile(src, start, dir, o) {
+  if (isFighter(src) && inClash(src)) return;  // released after its caster got locked in a clash: swallowed by it
   const dim = src.dimension;
   let pos = start, travelled = 0, done = false;
   const hit = new Set();
@@ -1067,9 +1047,13 @@ function projectile(src, start, dir, o) {
   const sub = Math.max(1, Math.ceil(o.speed));
   // the giant balls (Spirit Bomb, Hollow Purple, Supernova) stay big, but never big enough to swallow the arena
   const ball = o.size >= 0.7 ? spawnVfx(dim, 1, start, { slot: o.slot ?? slotOf(o.color), size: Math.min(o.size, 5) * 0.62, life: 400 }) : undefined;
+  // a big ball from a fighter can meet an enemy ball or beam head-on (a clash), or be answered by the target's own move
+  const entry = isFighter(src) && o.size >= 0.8 && team ? { src, team, pos, side: clashSide(src, "ball", { color: o.color, size: o.size, dmg: o.explode?.dmg ?? o.dmg, carve: o.explode?.carve ?? o.carve }),
+    stop: () => { done = true; system.clearRun(id); killVfx(ball); activeBalls.delete(entry); }, counter: undefined } : undefined;
+  if (entry) { activeBalls.add(entry); ballCounter(entry, o, dir); }
   const id = system.runInterval(() => {
     try {
-      if (done || !src.isValid) { system.clearRun(id); killVfx(ball); return; }
+      if (done || !src.isValid) { system.clearRun(id); killVfx(ball); if (entry) activeBalls.delete(entry); return; }
       if (o.homing && alive(o.homing)) dir = V.norm(V.add(dir, V.mul(V.norm(V.sub(aim(o.homing), pos)), o.homingStrength ?? 0.08)));
       for (let i = 0; i < sub && !done; i++) {
         pos = V.add(pos, V.mul(dir, o.speed / sub));
@@ -1079,7 +1063,7 @@ function projectile(src, start, dir, o) {
         if (o.trail && i === 0) fx(dim, "orb", pos, o.color, o.size * 0.6, 0.6);
         if (o.pierce) {
           hitArea(src, pos, o.radius, o.dmg, hit, { knock: 0.6 });
-          if (o.carve) carve(dim, pos, o.carve, 90);
+          if (o.carve) carve(dim, pos, o.carve, 90, carvePower(src));
         } else {
           let list = [];
           try { list = dim.getEntities({ location: pos, maxDistance: o.radius }); } catch (e) { /* ignore */ }
@@ -1089,9 +1073,11 @@ function projectile(src, start, dir, o) {
         if (travelled >= o.maxDist) done = true;
       }
       try { if (ball && ball.isValid) ball.teleport(pos); } catch (e) { /* ignore */ }
+      if (entry && !done && clashOn() && ballClashStep(entry, pos, travelled)) return;
       if (done) {
         system.clearRun(id);
         killVfx(ball);
+        if (entry) activeBalls.delete(entry);
         if (o.explode) explosion(src, pos, o.explode);
         o.onEnd?.(pos);
       }
@@ -1261,10 +1247,10 @@ function aura(e, s, def) {
 const G = (...f) => (e) => f.includes(formOf(e));
 // Signature-move helpers for the roster additions
 const SIG = {
-  beam: (id, label, o) => ({ id, label, cd: o.cd ?? 320, cost: o.cost ?? 220, min: 0, max: o.max ?? 42, weight: o.weight ?? 5, cond: o.cond,
+  beam: (id, label, o) => ({ id, label, cd: o.cd ?? 320, cost: o.cost ?? 220, min: 0, max: o.max ?? 42, weight: o.weight ?? 5, cond: o.cond, clash: { kind: "beam", o },
     run(e, s, t) {
       const ch = o.charge ?? 14;
-      busy(s, ch + 16); face(e, aim(t)); announce(e, o.say);
+      busy(s, ch + 16); face(e, aim(t)); announce(e, o.say); chargingAt(e, s, t, ch, "beam", o);
       chargeOrb(e, t, ch, o.color, 0.4, o.orb ?? 1.6, o.pose ?? 2);
       if (o.aura) every(2, Math.ceil(ch / 2), () => { if (e.isValid) fx(e.dimension, "aura", e.location, o.aura, 1.7, 0.6, { count: 16, speed: 2.5 }); });
       later(ch, () => {
@@ -1276,10 +1262,10 @@ const SIG = {
         later(14, () => { if (e.isValid) setPose(e, 0); });
       });
     } }),
-  ball: (id, label, o) => ({ id, label, cd: o.cd ?? 200, cost: o.cost ?? 120, min: 0, max: o.max ?? 36, weight: o.weight ?? 4, cond: o.cond,
+  ball: (id, label, o) => ({ id, label, cd: o.cd ?? 200, cost: o.cost ?? 120, min: 0, max: o.max ?? 36, weight: o.weight ?? 4, cond: o.cond, clash: { kind: "ball", o },
     run(e, s, t) {  // one or more energy balls, optionally homing
       const ch = o.charge ?? 8, n = o.count ?? 1;
-      busy(s, ch + n * 2 + 10); face(e, aim(t)); announce(e, o.say);
+      busy(s, ch + n * 2 + 10); face(e, aim(t)); announce(e, o.say); chargingAt(e, s, t, ch, "ball", o);
       chargeOrb(e, t, ch, o.color, 0.3, o.size ?? 1, o.pose ?? 4);
       later(ch, () => {
         if (!e.isValid) return;
@@ -1288,13 +1274,13 @@ const SIG = {
           const { pos } = handPos(e, alive(t) ? t : e);
           const tgt = alive(t) ? V.add(aim(t), { x: (Math.random() - 0.5) * (o.spread ?? 0), y: 0, z: (Math.random() - 0.5) * (o.spread ?? 0) }) : V.add(pos, e.getViewDirection());
           projectile(e, pos, V.norm(V.sub(tgt, pos)), { speed: o.speed ?? 1.3, maxDist: 40, radius: 1.3, size: o.size ?? 1, color: o.color, trail: true,
-            homing: o.homing && alive(t) ? t : undefined, homingStrength: 0.1,
+            homing: o.homing && alive(t) ? t : undefined, homingStrength: 0.1, target: alive(t) ? t : undefined,
             explode: { radius: o.radius ?? 2.4, dmg: o.dmg * powerOf(e) / 100, color: o.color, knock: o.knock ?? 1.6, carve: o.carve ?? 0 } });
         });
         later(n * 2 + 8, () => { if (e.isValid) setPose(e, 0); });
       });
     } }),
-  drop: (id, label, o) => ({ id, label, cd: o.cd ?? 500, cost: o.cost ?? 320, min: 0, max: o.max ?? 40, weight: o.weight ?? 5, cond: o.cond,
+  drop: (id, label, o) => ({ id, label, cd: o.cd ?? 500, cost: o.cost ?? 320, min: 0, max: o.max ?? 40, weight: o.weight ?? 5, cond: o.cond, clash: { kind: "ball", o: { ...o, size: o.size ?? 3 } },
     run(e, s, t) {  // a giant sphere raised overhead, then hurled down on the target
       busy(s, 30); setPose(e, 23); announce(e, o.say);
       const dim = e.dimension;
@@ -1306,7 +1292,7 @@ const SIG = {
         setPose(e, POSE.HURL_ONE);
         const start = V.up(e.location, 5);
         const tgt = alive(t) ? aim(t) : V.add(e.location, V.mul(e.getViewDirection(), 10));
-        projectile(e, start, V.norm(V.sub(tgt, start)), { speed: 0.9, maxDist: 50, radius: 2.4, size: o.size ?? 3, color: o.color,
+        projectile(e, start, V.norm(V.sub(tgt, start)), { speed: 0.9, maxDist: 50, radius: 2.4, size: o.size ?? 3, color: o.color, target: alive(t) ? t : undefined,
           explode: { radius: o.radius ?? 6, dmg: o.dmg * powerOf(e) / 100, color: o.color, carve: 3, knock: 3 } });
         later(10, () => { if (e.isValid) setPose(e, 0); });
       });
@@ -1352,6 +1338,7 @@ const SIG = {
 SIG.strike = (id, label, o) => ({ id, label, cd: o.cd ?? 160, cost: o.cost ?? 80, min: 0, max: o.max ?? 14, weight: o.weight ?? 5, cond: o.cond,
   run(e, s, t) {
     const n = o.hits ?? 1, poses = o.poses ?? [5];
+    if (bigStrike(o) && tryFistClash(e, t, { color: o.color, blade: o.blade, dmg: (o.finisher ?? o.dmg) * powerOf(e) / 100 })) return;  // met head-on: a clash of blows
     busy(s, 8 + n * 5); announce(e, o.say);
     afterimage(e); teleportNear(e, t, !!o.behind, 1.5); face(e, aim(t));
     every(5, n, (i) => {
@@ -1371,6 +1358,7 @@ SIG.strike = (id, label, o) => ({ id, label, cd: o.cd ?? 160, cost: o.cost ?? 80
   } });
 // A fist that swells with power ON the fighter's hand and is driven into the enemy (Adult Gon's Rock).
 function heldFist(e, t, dmg, kind, col) {
+  if (tryFistClash(e, t, { color: col, dmg })) return;
   const dim = e.dimension;
   let v;
   try {
@@ -6270,7 +6258,7 @@ function updateFighter(e, tick) {
   if (!inGiant && ctx.dist <= 6 && tick >= (s.cd.combo ?? 0) && Math.random() < comboChance) {
     s.cd.combo = tick + 50 + Math.floor(Math.random() * 40);
     const tst = isFighter(target) ? state(target) : undefined;
-    if (tst && !s.cloneUntil && now() < tst.busyUntil && (tst.lastCombo ?? 0) > now() - 6 && Math.random() < 0.5) { fistClash(e, target); return; }
+    if (tst && !s.cloneUntil && now() < tst.busyUntil && (tst.lastCombo ?? 0) > now() - 6 && Math.random() < 0.5) { if (!(Math.random() < 0.4 && tryFistClash(e, target, { color: HIT_COLOR[e.typeId] ?? C.white, dmg: 22 * powerOf(e) / 100 }, true))) fistClash(e, target); return; }
     s.lastCombo = now();
     combo(e, s, target);
     return;
@@ -6360,6 +6348,7 @@ function teamLabel(team) {
   return team === RED ? "§c[RED] " : team === BLUE ? "§9[BLUE] " : "";
 }
 function updateTag(e) {
+  if (isBoss(e)) { const bt = bossTag(e); if (e.nameTag !== bt) e.nameTag = bt; return; }  // the boss health bar shows this name
   const h = health(e);
   if (!h) return;
   const team = teamOf(e);
@@ -6448,7 +6437,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
     if (inCountdown() && isFighter(v)) { ev.cancel = true; return; }  // nobody gets hurt before FIGHT!
     if (src && src.typeId === "minecraft:player") {
       const item = heldItem(src);
-      if (item === "ab:team_stick" || item === "ab:kill_stick") { ev.cancel = true; return; }
+      if (item === "ab:team_stick" || item === "ab:kill_stick" || item === "ab:boss_crown" || item === "ab:tournament_trophy") { ev.cancel = true; return; }
     }
     const def = FIGHTERS[v.typeId];
     if (def && cause === EntityDamageCause.fall) { ev.cancel = true; return; }  // fighters land from any height unhurt (leaving a Susanoo)
@@ -6511,6 +6500,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
       const hb = health(v);
       if (hb) ev.damage = Math.min(ev.damage, hb.effectiveMax * (MAX_HIT + (MAX_HIT_MISMATCH - MAX_HIT) * (1 - closeness)));
     }
+    if (BOSS) ev.damage = bossDamage(src, v, ev.damage);  // boss raid: the boss hits harder and has a huge health pool
     if ((v.typeId === "ab:sasuke" && formOf(v) === 2) || v.typeId === "ab:sasuke_war" || (v.typeId === "ab:sasuke_adult" && formOf(v) === 1)) {  // Susanoo takes part of every blow
       ev.damage *= 0.85;
       system.run(() => { if (v.isValid) fx(v.dimension, "flash", V.up(v.location, 1.2), C.purple, 2.2, 0.2); });
@@ -6598,6 +6588,7 @@ const DUST = { red: 0.6, green: 0.55, blue: 0.48 };
 function lowLift(v) { return Math.min(v, 0.12); }
 function launch(src, v, strength = 1) {
   if (!alive(v) || !src || !src.isValid) return;
+  if (isBoss(v)) { impactFrame(src, v); return; }  // a boss is not knocked around
   const d = V.norm({ x: v.location.x - src.location.x, y: 0, z: v.location.z - src.location.z });
   const total = 7 * clamp(strength, 0.85, 1.2), steps = 8, tri = (steps * (steps + 1)) / 2;
   const dim = v.dimension;
@@ -6794,6 +6785,7 @@ function startCountdown(dim, loc) {
   const sel = `@a[x=${Math.floor(loc.x)},y=${Math.floor(loc.y)},z=${Math.floor(loc.z)},r=96]`;
   const cmd = (c) => { try { dim.runCommand(c); } catch (err) { /* ignore */ } };
   cmd(`title ${sel} times 2 14 4`);
+  later(3, () => { const sub = countdownSubtitle(dim, loc); if (sub) cmd(`title ${sel} subtitle ${sub}`); });  // rivals, tournament round, boss
   [["§c§l3", 0.8], ["§6§l2", 0.9], ["§e§l1", 1.0]].forEach(([t, pitch], i) => later(5 + i * 20, () => {
     cmd(`title ${sel} title ${t}`);
     sound(dim, "note.pling", loc, 1.2, pitch);
@@ -6911,7 +6903,7 @@ world.afterEvents.entityDie.subscribe((ev) => {
       burst(dim, V.up(at, 0.5), DUST, 40, 6, 0.5, 0.8);
       sound(dim, "ab.boom", at, 2, 0.85); shake(dim, at, 0.6, 0.6);
     }
-    if (def && teamOf(e)) later(10, () => checkWinner(e.dimension, teamOf(e)));
+    if (def && teamOf(e)) { const lt = teamOf(e), dim = e.dimension; later(10, () => checkWinner(dim, lt)); }  // team read now: the body may be gone by then
     // victory: the fighter who landed the last blow raises a fist with a shout
     const k = ev.damageSource && ev.damageSource.damagingEntity;
     if (k && k.isValid && FIGHTERS[k.typeId] && k.id !== e.id) {
@@ -6939,6 +6931,7 @@ function checkWinner(dim, losingTeam) {
     const winTeam = losingTeam === RED ? BLUE : RED;
     const winners = left(winTeam);
     if (!winners.length) return;
+    if (modeResult(dim, winTeam, winners)) return;  // a boss raid or a tournament match has its own ending
     const w = winners[0], wd = FIGHTERS[w.typeId];
     healArenaSoon(80);
     later(6, () => cinematic(w, 56, 6));
@@ -7170,9 +7163,10 @@ world.afterEvents.playerSpawn.subscribe((ev) => {
 
 function giveKit(p) {
     const inv = p.getComponent("minecraft:inventory")?.container;
-    for (const id of ["ab:team_stick", "ab:kill_stick", "ab:arena_builder"]) {
+    for (const id of ["ab:team_stick", "ab:kill_stick", "ab:arena_builder", ...MODE_ITEMS]) {
       try { inv?.addItem(new ItemStack(id, 1)); } catch (e) { warn("kit " + id, e); }
     }
+    try { p.setDynamicProperty("ab:kit2", true); } catch (e) { /* ignore */ }
 }
 function giveEggs(p) {  // every fighter's spawn egg: /scriptevent ab:eggs
     const inv = p.getComponent("minecraft:inventory")?.container;
@@ -7201,4 +7195,872 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
   if (ev.id === "ab:kit") {  // the sticks and the arena builder again: /scriptevent ab:kit
     for (const p of world.getPlayers()) giveKit(p);
   }
+});
+
+// ==================================================================================================================
+// SPECIAL FEATURES: clash of attacks, arena craters, rivalries, Boss Raid, Tournament
+// ==================================================================================================================
+
+// ------------------------------------------------------------------ arena craters (block breaking)
+// Inside the arena most blows only crack the stone. The biggest blasts (radius 2.5+) of very strong fighters
+// (power 140+) blow the blocks at their heart clean out: a crater. The bedrock layer under the floor is never touched
+// (it is UNBREAKABLE), so a crater is at most one block deep and the fight stays on the floor. A shared budget keeps
+// the arena readable during a team war, and every broken block regrows after the fight like the cracks.
+const BREAK_MIN_POWER = 140;
+let breakBudget = 0, breakBudgetAt = -999;
+function carvePower(src) {
+  try { return src && src.isValid && isFighter(src) ? powerOf(src) * (isBoss(src) ? 1.4 : 1) : 0; } catch (e) { return 0; }
+}
+function arenaBreakCore(r, power) {
+  if (power < BREAK_MIN_POWER || r < 2.5) return 0;
+  return r * clamp(0.3 + (power - BREAK_MIN_POWER) / 900, 0.3, 0.7);
+}
+function arenaBreakOk(dim, b) {
+  const t = now();
+  if (t - breakBudgetAt >= 100) { breakBudgetAt = t; breakBudget = 160; }  // at most 160 blocks blown out every 5 s
+  if (breakBudget <= 0) return false;
+  const a = arenaAt();
+  if (a && b.location.y > a.y + 9) return false;  // the top of the stands and the braziers stay
+  breakBudget--;
+  return true;
+}
+function craterFx(dim, center, core, n) {
+  rubble(dim, center, Math.min(30, 6 + n), 6 + core * 2);
+  fx(dim, "shock", center, DUST, Math.min(16, core * 4), 0.6);
+  if (n >= 6) { sound(dim, "ab.boom", center, 1.4, 0.7); shake(dim, center, 0.35, 0.4); }
+}
+
+// ------------------------------------------------------------------ clash of attacks
+// Two big attacks meeting head-on lock in a struggle: beam against beam (Kamehameha vs Galick Gun), ball against
+// ball or beam (Spirit Bomb vs Kamehameha), fist against fist / blade against blade. The two meet with a growing
+// knot of energy and sparks, the knot sways back and forth for about two seconds (the loser surges once), then the
+// stronger side (power, the weight of the move, a little IQ and luck) drives it home and blasts the loser.
+// Answers: a fighter targeted by a big beam or ball may answer with its own strongest beam/ball (SIG.beam, SIG.ball,
+// SIG.drop or COUNTER_BEAM), a fighter charging at the attacker lets fly early, and two balls or a beam and a ball
+// that meet in the air clash on their own. A fighter clashes at most once every ~11 s.  /scriptevent ab:clash off
+const clashOn = () => setting("ab:clash", true);
+const CLASH_REST = 220;
+const activeBalls = new Set();
+let LAST_CLASH = null;  // the latest clash (tests read it)
+let CLASH_COUNT = 0;
+function inClash(e) { const s = e && states.get(e.id); return !!s && now() < (s.clashUntil ?? 0); }
+function clashSide(e, kind, o) {
+  return { e, kind, color: o.color ?? C.white, w: clamp(o.width ?? o.size ?? 1.4, 0.4, 4), dmg: o.dmg ?? 30 * powerOf(e) / 100, carve: o.carve ?? 1, blade: !!o.blade };
+}
+// SIG.beam / SIG.ball: remember what a fighter is charging and at whom (an incoming beam meets it early)
+function chargingAt(e, s, t, ticks, kind, o) {
+  if (!t || !isFighter(e) || !isFighter(t)) return;
+  s.charging = { target: t.id, until: now() + ticks + 1, side: clashSide(e, kind, { ...o, dmg: o.dmg * powerOf(e) / 100 }) };
+}
+function clashReady(d) {  // free to answer an attack with its own move right now
+  if (!alive(d) || !isFighter(d) || d.hasTag("ab_clone") || inCountdown() || !teamOf(d)) return false;
+  const s = state(d);
+  return now() >= (s.clashUntil ?? 0) && now() >= (s.nextClash ?? 0) && now() >= s.stunUntil && now() >= s.busyUntil && !s.cloneUntil;
+}
+function answerChance(d, src) { return 0.22 + 0.03 * iqOf(d) + (areRivals(d, src) ? 0.25 : 0) + (isBoss(d) ? 0.15 : 0); }
+const CLASH_CTX = (d) => ({ dist: 10, power: powerOf(d), tPower: powerOf(d), hp: hpPct(d), tHp: 1, adaptTotal: 0, targetType: "", opening: false });
+// The fighter's strongest beam or ball that it could use right now.
+function clashMoveOf(d) {
+  const def = FIGHTERS[d.typeId], s = state(d), ctx = CLASH_CTX(d);
+  let best;
+  for (const a of def.abilities) {
+    if (!a.clash || s.energy < a.cost * 0.5) continue;
+    let ok;
+    try { ok = !a.cond || a.cond(d, s, ctx); } catch (e) { ok = false; }
+    if (ok && (!best || a.clash.o.dmg > best.clash.o.dmg)) best = a;
+  }
+  if (best) return { ab: best, side: clashSide(d, best.clash.kind, { ...best.clash.o, dmg: best.clash.o.dmg * powerOf(d) / 100 }) };
+  const cb = COUNTER_BEAM[d.typeId];
+  if (cb && !(d.typeId === "ab:ichigo" && formOf(d) !== 3 && formOf(d) !== 4) && s.energy >= 150) {
+    return { cost: 150, side: clashSide(d, "beam", { color: cb[1], width: 1.4, dmg: 50 * powerOf(d) / 100, carve: 1 }) };
+  }
+  return undefined;
+}
+function payAnswer(d, m) {
+  const s = state(d);
+  if (m.ab) { s.energy -= m.ab.cost * 0.6; s.cd[m.ab.id] = now() + m.ab.cd; } else s.energy -= m.cost ?? 100;
+}
+function tryBeamClash(src, target, o) {
+  if ((o.width ?? 1) < 0.75 || src.hasTag("ab_clone") || !alive(target) || !alive(src) || !teamOf(src)) return false;
+  const ss = state(src);
+  if (now() < (ss.nextClash ?? 0)) return false;
+  const A = clashSide(src, "beam", o);
+  const ob = activeBeams.get(target.id);  // 1) its own beam is already flying at us: the two meet
+  if (ob && ob.target === src.id && now() < ob.until && !inClash(target)) { ob.stop(); return startClash(ob.side, A); }
+  const ts = state(target), ch = ts.charging;  // 2) it is charging at us: it lets fly early, straight into our beam
+  if (ch && ch.target === src.id && now() < ch.until && !inClash(target) && now() >= (ts.nextClash ?? 0) && !target.hasTag("ab_clone")) {
+    ts.charging = undefined;
+    return startClash(A, ch.side);
+  }
+  if (!clashReady(target) || Math.random() > answerChance(target, src)) return false;  // 3) it answers with its own move
+  const m = clashMoveOf(target);
+  if (!m) return false;
+  payAnswer(target, m);
+  return startClash(A, m.side);
+}
+// The first enemy fighter roughly along a ball's path (for balls thrown without a named target).
+function guessTarget(src, pos, dir) {
+  let best, bestD = 40;
+  let list = [];
+  try { list = src.dimension.getEntities({ location: pos, maxDistance: 40, families: [FIGHTER_FAMILY] }); } catch (e) { return undefined; }
+  const team = teamOf(src);
+  for (const o of list) {
+    if (!canHit(src, team, o)) continue;
+    const to = V.sub(aim(o), pos), d = V.len(to);
+    if (d < bestD && (to.x * dir.x + to.y * dir.y + to.z * dir.z) / Math.max(0.01, d) > 0.95) { best = o; bestD = d; }
+  }
+  return best;
+}
+// A big ball flying at a fighter: it may answer with a beam or ball of its own, meeting the ball on its way.
+function ballCounter(entry, o, dir) {
+  if (entry.side.w < 1.1 || !clashOn() || now() < (state(entry.src).nextClash ?? 0)) return;
+  const t = o.target ?? o.homing ?? guessTarget(entry.src, entry.pos, dir);
+  if (!t || !isFighter(t) || !clashReady(t) || Math.random() > answerChance(t, entry.src)) return;
+  const m = clashMoveOf(t);
+  if (!m) return;
+  payAnswer(t, m);
+  const ts = state(t);
+  busy(ts, 30); ts.clashUntil = now() + 30;  // it braces and gathers power while the ball comes on
+  face(t, aim(entry.src)); setPose(t, m.side.kind === "beam" ? 2 : 4); setExpr(t, 1, 30);
+  entry.counter = { t, side: m.side, at: Math.min(8, V.dist(entry.pos, t.location) * 0.45) };
+}
+function ballClashStep(entry, pos, travelled) {
+  entry.pos = pos;
+  if (entry.counter) {
+    const c = entry.counter;
+    if (travelled < c.at) return false;
+    entry.counter = undefined;
+    if (!alive(c.t) || !alive(entry.src)) return false;
+    entry.stop();
+    return startClash(entry.side, c.side, { at: pos });
+  }
+  for (const other of activeBalls) {
+    if (other === entry || other.team === entry.team || !other.pos) continue;
+    if (V.dist(other.pos, pos) > (entry.side.w + other.side.w) * 0.7 + 1) continue;
+    if (!alive(other.src) || !alive(entry.src) || inClash(other.src) || inClash(entry.src)) continue;
+    entry.stop(); other.stop();
+    return startClash(entry.side, other.side, { at: V.mul(V.add(pos, other.pos), 0.5) });
+  }
+  return false;
+}
+function ballOnSegment(src, a, b, width) {
+  const team = teamOf(src);
+  const ab = V.sub(b, a), L2 = ab.x * ab.x + ab.y * ab.y + ab.z * ab.z;
+  for (const bl of activeBalls) {
+    if (bl.team === team || !bl.pos || !alive(bl.src) || inClash(bl.src)) continue;
+    const k = L2 > 0 ? clamp(((bl.pos.x - a.x) * ab.x + (bl.pos.y - a.y) * ab.y + (bl.pos.z - a.z) * ab.z) / L2, 0, 1) : 0;
+    if (V.dist(bl.pos, V.add(a, V.mul(ab, k))) <= width * 0.6 + bl.side.w * 0.6 + 0.6) return bl;
+  }
+  return undefined;
+}
+// Big blows (a launching / slamming / exploding strike, a giant fist) can be met by the enemy's own blow.
+function bigStrike(o) { return !!(o.launch || o.slam || o.blast || (o.finisher ?? 0) >= (o.dmg ?? 0) * 2); }
+function tryFistClash(e, t, o, force = false) {
+  if (!clashOn() || !isFighter(e) || !t || !isFighter(t) || !alive(t) || !alive(e) || e.hasTag("ab_clone") || t.hasTag("ab_clone")) return false;
+  if (inClash(e) || inClash(t) || !teamOf(e) || now() < (state(e).nextClash ?? 0) || V.dist(e.location, t.location) > 16) return false;
+  if (!force && (!clashReady(t) || Math.random() > answerChance(t, e) * 0.6)) return false;
+  if (force && now() < (state(t).nextClash ?? 0)) return false;
+  return startClash(clashSide(e, "fist", { color: o.color, dmg: o.dmg, blade: o.blade, width: 1 }),
+    clashSide(t, "fist", { color: HIT_COLOR[t.typeId] ?? C.white, dmg: 26 * powerOf(t) / 100, blade: SWORDSMEN.has(t.typeId), width: 1 }));
+}
+function oneOnOne(dim, loc) {
+  try { return dim.getEntities({ location: loc, maxDistance: 48, families: [FIGHTER_FAMILY] }).filter((x) => teamOf(x) && alive(x)).length <= 2; } catch (e) { return false; }
+}
+// Who wins a clash: power, the weight of the move, a little IQ — and luck (a 10% edge wins about 6 times in 10).
+function clashOdds(A, B) {
+  const score = (S) => Math.max(1, powerOf(S.e)) * Math.pow(Math.max(4, S.dmg), 0.2) * (1 + 0.03 * iqOf(S.e)) * (isBoss(S.e) ? 1.2 : 1);
+  return 1 / (1 + Math.pow(score(B) / score(A), 5));
+}
+function startClash(A, B, opt = {}) {
+  const a = A.e, b = B.e;
+  if (!alive(a) || !alive(b) || a.dimension.id !== b.dimension.id) return false;
+  const dim = a.dimension;
+  const fist = A.kind === "fist";
+  if (fist) {  // the two fighters meet face to face
+    afterimage(a);
+    const d = V.norm({ x: a.location.x - b.location.x, y: 0, z: a.location.z - b.location.z });
+    try { a.tryTeleport(V.add(b.location, V.mul(d, 2.4)), { checkForBlocks: true, facingLocation: aim(b) }); } catch (err) { /* ignore */ }
+  }
+  const T = opt.ticks ?? (fist ? 24 + Math.floor(Math.random() * 8) : 40 + Math.floor(Math.random() * 16));
+  const pA = clashOdds(A, B);
+  const draw = !fist && Math.abs(pA - 0.5) < 0.1 && Math.random() < 0.3;
+  const W = Math.random() < pA ? A : B, L = W === A ? B : A;
+  const sgn = W === A ? 1 : -1;  // the knot moves toward b when A wins
+  LAST_CLASH = { at: now(), a: a.typeId, b: b.typeId, kind: `${A.kind}/${B.kind}`, pA, winner: draw ? null : W.e.typeId, done: false };
+  CLASH_COUNT++;
+  for (const S of [A, B]) {
+    const s = state(S.e), o = S === A ? b : a;
+    s.clashUntil = now() + T + 6; s.nextClash = now() + T + CLASH_REST; s.charging = undefined;
+    busy(s, T + 8); slow(S.e, T + 8, 255);
+    face(S.e, aim(o));
+    setPose(S.e, S.kind === "beam" ? POSE.BEAM_FIRE : S.kind === "ball" ? 4 : S.blade ? POSE.CUT : 5);
+    setExpr(S.e, 1, T + 6);
+  }
+  const ends = () => {
+    if (!fist) return [handPos(a, b).pos, handPos(b, a).pos];
+    const d = V.norm(V.sub(aim(b), aim(a)));
+    return [V.add(aim(a), V.mul(d, 0.8)), V.sub(aim(b), V.mul(d, 0.8))];
+  };
+  let [ha, hb] = ends();
+  const knotAt = (k) => V.add(ha, V.mul(V.sub(hb, ha), k));
+  let k0 = 0.5;
+  if (opt.at) {
+    const ab = V.sub(hb, ha), L2 = Math.max(0.01, ab.x * ab.x + ab.y * ab.y + ab.z * ab.z);
+    k0 = clamp(((opt.at.x - ha.x) * ab.x + (opt.at.y - ha.y) * ab.y + (opt.at.z - ha.z) * ab.z) / L2, 0.15, 0.85);
+  }
+  let k = k0, knot = knotAt(k);
+  const vf = [A, B].map((S, j) => {
+    const h = j ? hb : ha;
+    if (S.kind === "beam") return spawnVfx(dim, 0, h, { slot: slotOf(S.color), size: S.w * 0.85, dir: V.norm(V.sub(knot, h)), life: T + 60 });
+    if (S.kind === "ball") return spawnVfx(dim, 1, knot, { slot: slotOf(S.color), size: Math.min(S.w, 4) * 0.5, life: T + 60 });
+    return undefined;
+  });
+  const core = spawnVfx(dim, 1, knot, { slot: 10, size: 0.3, life: T + 60 });
+  const floorY = Math.min(a.location.y, b.location.y);
+  sound(dim, fist ? "ab.impact" : "mob.wither.shoot", knot, 1.6, 0.6);
+  fx(dim, "flash", knot, C.white, 3, 0.2); fx(dim, "shock_v", knot, C.white, 4, 0.3);
+  if (!fist && opt.cinema !== false && oneOnOne(dim, knot) && Math.random() < 0.75) cinematicAt(dim, knot, T + 16, 9, knot);
+  const n = Math.ceil(T / 2), ph = Math.random() * 6;
+  const release = () => {
+    killVfx(core);
+    for (const x of [a, b]) {
+      if (!x.isValid) continue;
+      const s = state(x);
+      s.clashUntil = now();
+      busy(s, x === W.e ? 8 : 4);
+      later(8, () => { if (x.isValid && now() >= state(x).busyUntil) setPose(x, 0); });
+    }
+  };
+  every(2, n + 1, (i) => {
+    if (!alive(a) || !alive(b)) {
+      for (const v of vf) killVfx(v);
+      release(); LAST_CLASH.done = true;
+      return false;
+    }
+    [ha, hb] = ends();
+    const u = i / n;
+    if (i < n) {
+      // the knot sways back and forth, the losing side surges once, then the winner drives it home
+      const surge = u > 0.3 && u < 0.55 ? Math.sin(((u - 0.3) / 0.25) * Math.PI) * 0.16 : 0;
+      const drive = u < 0.65 ? 0.08 * u : 0.052 + Math.pow((u - 0.65) / 0.35, 2) * 0.45;
+      const sway = Math.sin(i * 1.1 + ph) * 0.05 * (1 - u) + (Math.random() - 0.5) * 0.03;
+      const kNew = clamp(k0 + sgn * (draw ? 0 : drive - surge) + sway, 0.08, 0.92);
+      const pushed = kNew > k ? b : a, back = Math.abs(kNew - k);
+      if (back > 0.012 && i % 2 === 0) {  // the side losing ground is shoved back, feet ploughing the floor
+        const other = pushed === a ? b : a;
+        const d = V.norm({ x: pushed.location.x - other.location.x, y: 0, z: pushed.location.z - other.location.z });
+        try { pushed.tryTeleport(V.add(pushed.location, V.mul(d, Math.min(0.5, 0.1 + back * 3))), { checkForBlocks: true, facingLocation: aim(other) }); } catch (err) { /* ignore */ }
+        fx(dim, "aura", pushed.location, DUST, 0.9, 0.6, { count: 5 * fxLevel(), speed: 1 });
+      }
+      k = kNew; knot = knotAt(k);
+      for (let j = 0; j < 2; j++) {
+        const S = j ? B : A, v = vf[j], h = j ? hb : ha;
+        if (S.kind === "beam" && v) {
+          orientVfx(v, h, V.norm(V.sub(knot, h))); vset(v, "ab:len", clamp(V.dist(h, knot), 0, 80));
+          if (i % 2 === 0) fx(dim, "orb", V.add(h, V.mul(V.sub(knot, h), Math.random())), S.color, S.w * 1.1, 0.25);
+        } else if (S.kind === "ball" && v) {
+          const away = V.norm(V.sub(h, knot));
+          try { v.teleport(V.add(knot, V.mul(away, S.w * 0.35))); } catch (err) { /* ignore */ }
+          vset(v, "ab:size", clamp(Math.min(S.w, 4) * 0.5 * VFX_SCALE * (S === W ? 1 + u * 0.3 : 1 - u * 0.25), 0, 40));
+        } else if (i % 4 === 0) {  // fists / blades: the arms keep driving in
+          setPose(S.e, S.blade ? (i % 8 ? POSE.CUT : 28) : (i % 8 ? 5 : 6));
+        }
+      }
+      const pulse = 1 + Math.sin(i * 2.3) * 0.15;
+      try { if (core && core.isValid) core.teleport(knot); } catch (err) { /* ignore */ }
+      vset(core, "ab:size", clamp((0.5 + u * 1.8) * pulse * VFX_SCALE * (fist ? 0.45 : 1), 0, 40));
+      const ca = i % 2 ? A.color : B.color;
+      fx(dim, "flash", knot, C.white, (fist ? 1.3 : 2) + u * 1.4, 0.15);
+      fx(dim, "streak", knot, fist && (A.blade || B.blade) ? C.kiYellow : ca, 1.3 + u, 0.3, { count: Math.ceil((5 + u * 6) * fxLevel()), speed: 7 + u * 5 });
+      if (i % 3 === 0) fx(dim, "shock_v", knot, ca, 2.5 + u * 2.5, 0.25);
+      if (i % 4 === 0) ring(dim, { x: knot.x, y: floorY + 0.15, z: knot.z }, 1 + u * 4, C.white, 12, 0.3);
+      if (i % 2 === 0) burst(dim, knot, ca, 6, 4 + u * 4, 0.35, 0.35);
+      if (i % 4 === 1) shake(dim, knot, 0.12 + u * 0.3, 0.25);
+      if (i % 3 === 0) sound(dim, fist ? ((A.blade || B.blade) ? "random.anvil_land" : "ab.impact") : "mob.blaze.shoot", knot, 0.7 + u, 0.5 + u * 0.7);
+      if (i === Math.floor(n * 0.6) && !fist) {  // the ground under the knot gives way
+        carve(dim, { x: knot.x, y: floorY - 0.5, z: knot.z }, 2.6, 40, Math.max(carvePower(a), carvePower(b)));
+        fx(dim, "shock", { x: knot.x, y: floorY + 0.1, z: knot.z }, DUST, 7, 0.5);
+      }
+      return;
+    }
+    // ---- the end of the struggle
+    LAST_CLASH.done = true;
+    sound(dim, "random.explode", knot, 1.4, 0.7); fx(dim, "flash", knot, C.white, 3.2, 0.2);
+    if (draw) {  // dead even: both attacks detonate between them and both fighters are thrown back
+      for (const v of vf) fadeVfx(v, 1, 4);
+      killVfx(core);
+      const dmg = (A.dmg + B.dmg) * 0.3;
+      explosion(a, knot, { radius: 4, dmg, color: A.color, knock: 2.5, carve: 3 });
+      hitArea(b, knot, 4, dmg, new Set(), { knock: 2.5, lift: 0.3 });
+      later(1, () => { if (alive(a) && alive(b)) { launch(b, a, 1); launch(a, b, 1); } });
+      release();
+      return false;
+    }
+    const w = W.e, l = L.e, wi = W === A ? 0 : 1, wv = vf[wi], lv = vf[1 - wi];
+    killVfx(lv); burst(dim, knot, L.color, 20, 6, 0.4, 0.5);
+    const hw = wi === 0 ? ha : hb;
+    if (W.kind === "beam" && wv) {  // the winner's beam surges through to the loser
+      every(1, 3, (j) => { if (!alive(l)) return false; orientVfx(wv, hw, V.norm(V.sub(aim(l), hw))); vset(wv, "ab:len", clamp(V.dist(hw, aim(l)) * (j + 1) / 3 + 2, 0, 80)); });
+      later(10, () => fadeVfx(wv, W.w * 0.85, 6));
+    } else if (W.kind === "ball" && wv) {
+      every(1, 4, (j) => { if (!alive(l)) return false; try { wv.teleport(V.add(knot, V.mul(V.sub(aim(l), knot), (j + 1) / 4))); } catch (err) { /* ignore */ } });
+      later(5, () => killVfx(wv));
+    }
+    killVfx(core);
+    later(fist ? 1 : 4, () => {
+      if (!alive(l) || !w.isValid) return;
+      if (W.kind === "fist") {
+        impactFrame(w, l); deal(w, l, W.dmg * 1.3);
+        fx(dim, "shock", l.location, W.color, 8, 0.5); burst(dim, aim(l), W.color, 30, 5, 0.45, 0.5);
+        launch(w, l, 1.25);
+      } else {
+        explosion(w, aim(l), { radius: 2.5 + W.w * 0.8, dmg: W.dmg * 1.35, color: W.color, knock: 2.4, carve: Math.min(4, (W.carve ?? 1) + 1.5), slot: slotOf(W.color) });
+      }
+      if (alive(l) && isFighter(l)) { const ls = state(l); ls.stunUntil = Math.max(ls.stunUntil, now() + 16); setExpr(l, 2, 16); }
+      if (w.isValid) setExpr(w, 1, 16);
+    });
+    release();
+    return false;
+  });
+  return true;
+}
+
+// ------------------------------------------------------------------ rivalries
+// Canon rivals meeting one-on-one get a rivalry intro during the countdown (lightning crackling between them, their
+// auras flaring, "RIVALS" under the countdown), they answer each other's big moves far more often, and at FIGHT! they
+// rush in and their first blows collide.
+const NARUTOS = ["ab:naruto_kid", "ab:naruto_teen", "ab:naruto_war", "ab:naruto_adult"];
+const SASUKE_IDS = ["ab:sasuke_kid", "ab:sasuke", "ab:sasuke_war", "ab:sasuke_adult"];
+const RIVAL_PAIRS = [
+  ["goku", "vegeta"], ["goku", "frieza"], ["goku", "broly"], ["vegeta", "frieza"], ["vegeta", "broly"], ["gohan", "cell"], ["goku", "cell"],
+  ["goku", "beerus"], ["goku", "piccolo"], ["gojo", "sukuna"], ["gojo", "toji"], ["yuji", "sukuna"], ["yuji_final", "sukuna"], ["yuji", "mahito"],
+  ["yuji_final", "mahito"], ["megumi", "sukuna"], ["luffy", "kaido"], ["zoro", "kaido"], ["luffy", "shanks"], ["ichigo", "aizen"], ["ichigo", "ulquiorra"],
+  ["ichigo", "kenpachi"], ["ichigo", "byakuya"], ["tanjiro", "muzan"], ["tanjiro_demon", "muzan"], ["rengoku", "akaza"], ["tanjiro", "akaza"],
+  ["giyu", "akaza"], ["gyomei", "muzan"], ["deku", "bakugo"], ["deku", "shigaraki"], ["allmight", "shigaraki"], ["todoroki", "endeavor"],
+  ["gon", "hisoka"], ["netero", "meruem"], ["denji", "makima"], ["denji", "reze"], ["aki", "makima"], ["power", "makima"], ["kurapika", "hisoka"],
+  ["madara", "naruto_war"], ["madara", "sasuke_war"], ["itachi", "sasuke"], ["itachi", "sasuke_kid"], ["pain", "naruto_teen"], ["minato", "madara"],
+  ["kakashi", "madara"], ["sanemi", "muzan"], ["killua", "gon"], ["ace", "luffy"],
+].map(([x, y]) => ["ab:" + x, "ab:" + y]);
+for (const n1 of NARUTOS) for (const s1 of SASUKE_IDS) RIVAL_PAIRS.push([n1, s1]);
+const RIVALS = new Set(RIVAL_PAIRS.flatMap(([x, y]) => [`${x}|${y}`, `${y}|${x}`]));
+function areRivals(a, b) { return !!a && !!b && RIVALS.has(`${a.typeId}|${b.typeId}`); }
+let LAST_RIVALRY = null;
+function rivalIntro(a, b) {
+  const dim = a.dimension;
+  LAST_RIVALRY = { a: a.typeId, b: b.typeId, at: now() };
+  every(10, 6, (i) => {
+    if (!alive(a) || !alive(b)) return false;
+    const pa = V.up(a.location, 1.2), pb = V.up(b.location, 1.2), mid = V.mul(V.add(pa, pb), 0.5);
+    for (let s = 0; s <= 6; s++) {  // a jagged bolt of lightning between the two
+      const p = V.add(V.add(pa, V.mul(V.sub(pb, pa), s / 6)), { x: (Math.random() - 0.5) * 0.8, y: (Math.random() - 0.5) * 0.8, z: (Math.random() - 0.5) * 0.8 });
+      fx(dim, "orb", p, i % 2 ? HIT_COLOR[a.typeId] ?? C.white : HIT_COLOR[b.typeId] ?? C.white, 0.4, 0.2);
+    }
+    fx(dim, "flash", mid, C.white, 1.6, 0.15);
+    for (const x of [a, b]) fx(dim, "aura", x.location, HIT_COLOR[x.typeId] ?? C.white, 1.4, 0.6, { count: 10 * fxLevel(), speed: 2 });
+    if (i % 2 === 0) sound(dim, "ambient.weather.thunder", mid, 0.5, 1.4);
+  });
+  later(67, () => {  // FIGHT!: they rush each other and their first blows collide
+    if (!alive(a) || !alive(b) || inClash(a) || inClash(b)) return;
+    tryFistClash(a, b, { color: HIT_COLOR[a.typeId] ?? C.white, dmg: 24 * powerOf(a) / 100, blade: SWORDSMEN.has(a.typeId) }, true);
+  });
+}
+// Text under the 3-2-1 countdown: the tournament round, the boss raid, or a rivalry.
+function countdownSubtitle(dim, loc) {
+  let list = [];
+  try { list = dim.getEntities({ location: loc, maxDistance: 64, families: [FIGHTER_FAMILY] }).filter((x) => teamOf(x) && alive(x) && !x.hasTag("ab_clone")); } catch (e) { list = []; }
+  const rivals = !BOSS && list.length === 2 && teamOf(list[0]) !== teamOf(list[1]) && areRivals(list[0], list[1]);
+  if (rivals) rivalIntro(list[0], list[1]);
+  if (TOUR && TOUR.cur) return TOUR.cur.sub + (rivals ? " §6§l- RIVALS" : "");
+  if (BOSS) return BOSS.sub;
+  return rivals ? `§6§lRIVALS §r§f${FIGHTERS[list[0].typeId].name} §7vs §f${FIGHTERS[list[1].typeId].name}` : undefined;
+}
+
+// ------------------------------------------------------------------ shared helpers for the modes
+const peakOf = (id) => { const d = FIGHTERS[id]; return Math.max(...d.forms.map((f) => f.power)) * (d.ego ? 1 + (d.egoMax ?? 0.1) : 1); };
+const nameOf = (id) => FIGHTERS[id]?.name ?? prettyType(id);
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function titleNear(dim, loc, title, sub, stay = 40) {
+  for (const p of nearbyPlayers(dim, loc, 96)) {
+    try { p.onScreenDisplay.setTitle(title, { subtitle: sub ?? "", fadeInDuration: 5, stayDuration: stay, fadeOutDuration: 10 }); } catch (e) { /* ignore */ }
+  }
+}
+function chatNear(dim, loc, lines) {
+  for (const p of nearbyPlayers(dim, loc, 96)) { try { p.sendMessage(lines.join("\n")); } catch (e) { /* ignore */ } }
+}
+// where a mode's fights take place: the arena's team pads, or the open ground in front of the player
+function modeField(p) {
+  const arena = nearArena(p);
+  const d = arena ? { x: 0, y: 0, z: 1 } : V.norm({ x: p.getViewDirection().x, y: 0, z: p.getViewDirection().z });
+  const mid = arena ? { x: arena.x, y: arena.y, z: arena.z } : V.add(p.location, V.mul(d, 16));
+  return { dim: p.dimension, mid, d, side: arena ? { x: 1, y: 0, z: 0 } : sideOf(d), gap: arena ? 15 : 8 };
+}
+function spawnFighter(dim, id, at) {
+  try { return dim.spawnEntity(id, at); } catch (e) { warn("mode spawn", e); return undefined; }
+}
+function removeFighter(e) {  // leaves the field: a flash, and its clones, domain and summons go with it
+  if (!e || !e.isValid) return;
+  try {
+    const ds = states.get(e.id);
+    if (ds && ds.clones) for (const c of ds.clones) poof(c);
+    breakDome(e.id, false); breakDome(`shrine${e.id}`, false);
+    fx(e.dimension, "flash", V.up(e.location, 1), C.white, 2.4, 0.2); fx(e.dimension, "aura", e.location, C.white, 1.2, 0.6, { count: 16 * fxLevel(), speed: 3 });
+    states.delete(e.id);
+    e.remove();
+  } catch (err) { /* ignore */ }
+}
+function fireworks(dim, center, bursts = 10) {
+  const cols = [C.gold, C.red, C.kameBlue, C.zoro, C.purple, C.white, C.fire];
+  every(7, bursts, (i) => {
+    const a = Math.random() * Math.PI * 2, r = 5 + Math.random() * 8;
+    const ground = { x: center.x + Math.cos(a) * r, y: center.y, z: center.z + Math.sin(a) * r };
+    const top = V.up(ground, 10 + Math.random() * 6), col = cols[i % cols.length];
+    sound(dim, "firework.launch", ground, 1, 1);
+    every(1, 6, (j) => fx(dim, "orb", V.add(ground, V.mul(V.sub(top, ground), (j + 1) / 6)), C.kiYellow, 0.3, 0.3));
+    later(7, () => {
+      sphereFx(dim, top, 2.6, col, 22, 0.45, "orb", 0.9);
+      burst(dim, top, col, 30, 6, 0.4, 1.0);
+      fx(dim, "flash", top, col, 2.2, 0.2);
+      sound(dim, i % 3 ? "firework.blast" : "firework.large_blast", top, 1.4, 1);
+      later(8, () => sound(dim, "firework.twinkle", top, 1, 1));
+    });
+  });
+}
+
+// ------------------------------------------------------------------ Boss Raid
+// One giant boss against a whole team. Boss Crown: use = a random boss (or the one chosen with sneak + use) against
+// four heroes picked to be weaker one by one but a match together; hit a fighter = it becomes the boss against every
+// other fighter nearby (or four fresh heroes if there are none). The boss is scaled up (entity group ab:boss), shows
+// the boss health bar, has a big health pool and hits harder; at 66% and 33% health it flies into a rage (roar,
+// shockwave, its techniques ready again, one form up, harder blows, ground slams).  /scriptevent ab:boss kaido 4
+const BOSS_POOL = ["ab:kaido", "ab:meruem", "ab:muzan", "ab:broly", "ab:madara"];
+const RAGE = ["", "", "§c§lENRAGED", "§4§lBERSERK"];
+let BOSS = null;
+const bossPick = new Map();
+function isBoss(e) { return !!BOSS && !!e && e.id === BOSS.id; }
+function bossTag(e) { return `§4§l${FIGHTERS[e.typeId].name.toUpperCase()}${BOSS.phase > 1 ? ` §r${RAGE[BOSS.phase]}` : ""}`; }
+// Between the boss and the heroes most of the power gap is taken out of each blow (the normal duel rules would let a
+// far stronger boss erase weaker heroes one blow at a time and shrug theirs off) and put into the boss's health
+// pool instead: the boss outlasts the team rather than one-shotting it. A part of the edge stays in the blows.
+const BOSS_EDGE = 0.7;  // share of the per-blow power factor taken out (the duel rules' r^3, clamped to 0.08-4)
+function bossDamage(src, v, dmg) {
+  const duel = src && src.isValid && src !== v && isFighter(src) && isFighter(v);
+  const f = duel ? clamp(Math.pow(powerOf(src) / Math.max(1, powerOf(v)), 3), 0.08, 4) : 1;
+  const undo = Math.pow(f, -BOSS_EDGE);
+  if (duel && isBoss(src)) dmg *= BOSS.dmg * undo;
+  if (isBoss(v)) dmg = Math.min(dmg * undo, (health(v)?.effectiveMax ?? 1000) * 0.08) / BOSS.mul;
+  return dmg;
+}
+// The boss's health pool grows with the team it faces: N heroes as strong as the boss would need a pool of about
+// N(N+1)/4 for an even fight (the boss takes them down one by one); weaker heroes count for less.
+function bossPool(bossPeak, heroPeaks) {
+  const n = heroPeaks.reduce((s, p) => s + Math.pow(Math.min(1.3, p / bossPeak), BOSS_POOL_EXP), 0);
+  return clamp(n * (n + 1) / 4 * BOSS_POOL_K, 1.2, 12);
+}
+const BOSS_POOL_K = 2.0, BOSS_POOL_EXP = 2.0;  // tuned in the sim: a raid is about even, the boss a little ahead
+function makeBoss(e, heroes) {
+  const pb = peakOf(e.typeId);
+  BOSS = { id: e.id, ent: e, typeId: e.typeId, mul: bossPool(pb, heroes.map(peakOf)), dmg: 1.25, phase: 1, started: now(), slamAt: 0, form: formOf(e),
+    heroes: heroes.length, sub: `§4§lBOSS §r§c${FIGHTERS[e.typeId].name} §7vs §9${heroes.length} heroes`, over: false };
+  try { e.addTag("ab_boss"); e.triggerEvent("ab:boss_on"); } catch (err) { /* ignore */ }
+  const h = health(e); if (h) try { h.setCurrentValue(h.effectiveMax); } catch (err) { /* ignore */ }
+  const dim = e.dimension, at = e.location;
+  fx(dim, "shock", at, C.haki, 14, 0.8); fx(dim, "flash", V.up(at, 2), C.red, 3.2, 0.3);
+  fx(dim, "aura", at, C.black, 2.4, 1.2, { count: 30 * fxLevel(), speed: 3 });
+  sound(dim, "ambient.weather.thunder", at, 1.5, 0.7); sound(dim, "mob.enderdragon.growl", at, 1, 0.6); shake(dim, at, 0.5, 0.6);
+  return BOSS;
+}
+function unBoss(e) {
+  if (!e || !e.isValid) return;
+  try {
+    e.removeTag("ab_boss"); e.triggerEvent("ab:boss_off");
+    e.triggerEvent(`ab:form_${formOf(e)}`);  // forms with their own size get it back
+    if (e.typeId === "ab:luffy") e.triggerEvent("ab:gigant_off");
+  } catch (err) { /* ignore */ }
+}
+function stopBoss() {
+  if (!BOSS) return;
+  const e = BOSS.ent;
+  BOSS = null;
+  unBoss(e);
+  if (e && e.isValid) updateTag(e);
+}
+function bossHeroes(bossId, n) {  // weaker one by one (0.35-1.0x the boss's potential), a match together
+  const pb = peakOf(bossId);
+  const ids = Object.keys(FIGHTERS).filter((id) => id !== bossId);
+  const pool = shuffle(ids.filter((id) => { const r = peakOf(id) / pb; return r >= 0.4 && r <= 0.85; }));
+  const rest = ids.filter((id) => !pool.includes(id)).sort((x, y) => Math.abs(Math.log(peakOf(x) / pb / 0.65)) - Math.abs(Math.log(peakOf(y) / pb / 0.65)));
+  return [...pool, ...rest.filter((id) => peakOf(id) < pb)].slice(0, n);
+}
+function startBossRaid(p, bossId, n = 4) {
+  if (TOUR) { p.onScreenDisplay.setActionBar("§cA tournament is running. §7Sneak + use the Trophy to stop it"); return; }
+  stopBoss(); resetTeams(p);
+  if (!bossId || !FIGHTERS[bossId]) bossId = BOSS_POOL[Math.floor(Math.random() * BOSS_POOL.length)];
+  const heroes = bossHeroes(bossId, clamp(n, 1, 8));
+  const F = modeField(p), dim = F.dim;
+  const bossAt = V.add(F.mid, V.mul(F.side, -F.gap));
+  titleNear(dim, F.mid, "§4§lBOSS RAID", `§c${nameOf(bossId)} §7vs §9${heroes.map(nameOf).join(", ")}`, 50);
+  later(4, () => cinematicAt(dim, bossAt, 50, 9, V.up(bossAt, 2.5)));
+  const b = spawnFighter(dim, bossId, bossAt);
+  if (!b) return;
+  if (bossId === "ab:muzan") later(2, () => { try { if (b.isValid) b.triggerEvent(`ab:form_${FIGHTERS[bossId].forms.length - 1}`); } catch (err) { /* ignore */ } });  // his true, final form
+  makeBoss(b, heroes);
+  const list = [];
+  heroes.forEach((id, k) => later(4 + k * 5, () => {
+    const at = V.add(V.add(F.mid, V.mul(F.side, F.gap)), V.mul(F.d, (k - (heroes.length - 1) / 2) * 3.5));
+    const h = spawnFighter(dim, id, at);
+    if (h) list.push(h);
+  }));
+  later(50, () => {
+    LAST_FIGHT_ACTION = -9999;
+    if (b.isValid) setTeam(b, RED);
+    for (const h of list) if (h.isValid) setTeam(h, BLUE);
+  });
+}
+// Boss Crown hit: this fighter becomes the boss against every other fighter around it.
+function crownBoss(p, t) {
+  if (!isFighter(t) || !alive(t) || t.hasTag("ab_clone")) return;
+  if (TOUR) { p.onScreenDisplay.setActionBar("§cA tournament is running"); return; }
+  stopBoss();
+  let heroes = [];
+  try { heroes = t.dimension.getEntities({ location: t.location, maxDistance: 40, families: [FIGHTER_FAMILY] }).filter((x) => x.id !== t.id && alive(x) && !x.hasTag("ab_clone")).slice(0, 8); } catch (err) { /* ignore */ }
+  resetTeams(p);
+  if (!heroes.length) {  // nobody to face it: four heroes come to answer
+    const ids = bossHeroes(t.typeId, 4);
+    const d = V.norm({ x: p.location.x - t.location.x, y: 0, z: p.location.z - t.location.z });
+    ids.forEach((id, k) => { const h = spawnFighter(t.dimension, id, V.add(V.add(t.location, V.mul(d, 12)), V.mul(sideOf(d), (k - 1.5) * 3.5))); if (h) heroes.push(h); });
+  }
+  makeBoss(t, heroes.map((h) => h.typeId));
+  titleNear(t.dimension, t.location, "§4§lBOSS RAID", `§c${nameOf(t.typeId)} §7vs §9${heroes.length} heroes`, 40);
+  later(heroes.some((h) => !teamOf(h)) ? 30 : 5, () => {
+    LAST_FIGHT_ACTION = -9999;
+    if (t.isValid) setTeam(t, RED);
+    for (const h of heroes) if (h.isValid) setTeam(h, BLUE);
+  });
+}
+function bossRage(e, phase) {
+  const s = state(e), def = FIGHTERS[e.typeId], dim = e.dimension;
+  BOSS.dmg = 1.25 + 0.2 * (phase - 1);
+  s.energy = def.energy; s.cd = {};  // every technique ready again
+  busy(s, 30); setPose(e, 22); setExpr(e, 1, 30);
+  sound(dim, "mob.enderdragon.growl", e.location, 1.5, 0.7); sound(dim, "ambient.weather.thunder", e.location, 1, 0.6);
+  shake(dim, e.location, 0.7, 0.8);
+  screenFade(dim, e.location, 48, 0.05, 0.1, 0.5, [120, 0, 0]);
+  every(4, 3, (i) => {
+    if (!e.isValid) return false;
+    fx(dim, "shock", e.location, phase === 3 ? C.red : C.haki, 8 + i * 6, 0.6);
+    ring(dim, V.up(e.location, 0.3), 3 + i * 3, phase === 3 ? C.red : C.haki, 24, 0.5);
+  });
+  fx(dim, "aura", e.location, C.red, 2.4, 1, { count: 40 * fxLevel(), speed: 4 });
+  hitArea(e, V.up(e.location, 1), 8, 16 * powerOf(e) / 100, new Set(), { knock: 3, lift: 0.4 });
+  carve(dim, V.up(e.location, -0.5), 3, 60, carvePower(e));
+  const f = formOf(e);
+  if (f < def.forms.length - 1) later(32, () => {
+    if (!alive(e)) return;
+    const st = state(e), nf = def.forms[f + 1];
+    st.formSince = now();
+    transform(e, st, f + 1, nf.label, nf.aura ?? C.red, def.formSound?.[f + 1]);
+  });
+}
+function bossSlam(e) {  // the boss leaps and smashes the ground: a shockwave all around
+  const s = state(e), dim = e.dimension;
+  busy(s, 22); setPose(e, 3); setExpr(e, 1, 20);
+  later(10, () => {
+    if (!alive(e)) return;
+    setPose(e, POSE.GROUND);
+    const at = e.location;
+    fx(dim, "shock", at, C.haki, 14, 0.6); fx(dim, "flash", V.up(at, 1), C.white, 3, 0.2);
+    ring(dim, V.up(at, 0.2), 6, C.red, 30, 0.5); burst(dim, V.up(at, 0.4), DUST, 30, 6, 0.5, 0.7);
+    sound(dim, "ab.boom", at, 1.6, 0.6); shake(dim, at, 0.6, 0.5);
+    hitArea(e, V.up(at, 1), 7, 22 * powerOf(e) / 100, new Set(), { knock: 2.8, lift: 0.4 });
+    carve(dim, V.up(at, -0.5), 3, 50, carvePower(e));
+    later(10, () => { if (e.isValid) setPose(e, 0); });
+  });
+}
+system.runInterval(() => {
+  if (!BOSS || BOSS.over) return;
+  const e = BOSS.ent;
+  if (!e.isValid) return;
+  if (!alive(e) || !teamOf(e) || inCountdown()) return;
+  const f = formOf(e);
+  if (f !== BOSS.form) { BOSS.form = f; try { e.triggerEvent("ab:boss_on"); } catch (err) { /* ignore */ } }  // a new form keeps the boss size
+  const hp = hpPct(e);
+  const want = hp < 0.33 ? 3 : hp < 0.66 ? 2 : 1;
+  if (want > BOSS.phase) { BOSS.phase = want; bossRage(e, want); updateTag(e); return; }
+  if (BOSS.phase >= 2 && now() >= BOSS.slamAt && now() >= state(e).busyUntil && !inClash(e)) {
+    BOSS.slamAt = now() + (BOSS.phase === 3 ? 140 : 220);
+    if (BOSS.slamAt - 140 > BOSS.started) bossSlam(e);
+  }
+  if (onBeat(20)) fx(e.dimension, "aura", e.location, BOSS.phase === 3 ? C.red : C.haki, 1.8, 0.7, { count: BOSS.phase * 6 * fxLevel(), speed: 2 });
+}, 5);
+function bossResult(dim, winTeam, winners) {
+  const e = BOSS.ent, bossWon = alive(e) && teamOf(e) === winTeam;
+  BOSS.over = true;
+  healArenaSoon(80);
+  if (bossWon) {
+    titleNear(dim, e.location, "§4§lTHE BOSS WINS", `§c${nameOf(e.typeId)} §7stands alone`, 60);
+    sound(dim, "mob.enderdragon.growl", e.location, 1.5, 0.8);
+    later(6, () => cinematic(e, 56, 8));
+    later(100, () => { if (BOSS && BOSS.ent === e) stopBoss(); });
+  } else {
+    const at = winners[0].location;
+    titleNear(dim, at, "§a§lBOSS DEFEATED!", `§f${[...new Set(winners.map((w) => nameOf(w.typeId)))].join(", ")}`, 60);
+    for (const p of nearbyPlayers(dim, at, 96)) sound(p.dimension, "random.levelup", p.location, 1, 1);
+    later(6, () => cinematic(winners[0], 56, 7));
+    fireworks(dim, at, 8);
+    BOSS = null;
+  }
+  return true;
+}
+
+// ------------------------------------------------------------------ Tournament
+// Tournament Trophy: use = start a knockout tournament (sneak + use picks 8, 16, or the fighters standing nearby).
+// One match after another in the arena, each with the countdown; between matches the result, the bracket (in chat)
+// and the next pairing are shown for a few seconds while the arena heals; the champion is crowned with a title,
+// fireworks and a victory camera.  Use during a tournament = show the bracket, sneak + use = stop it.
+//   /scriptevent ab:tournament 8|16|here|stop
+let TOUR = null;
+const tourPick = new Map();
+const TOUR_SIZES = [8, 16, "here"];
+const ROUND_NAME = (left) => (left === 2 ? "Final" : left === 4 ? "Semi-final" : left === 8 ? "Quarter-final" : `Round of ${left}`);
+const MATCH_LIMIT = 3600;  // 3 minutes, then the judges decide on health
+function startTournament(p, mode) {
+  if (TOUR) { showBracket(); return; }
+  stopBoss();
+  const F = modeField(p);
+  let ids;
+  if (mode === "here") {
+    let list = [];
+    try { list = p.dimension.getEntities({ location: p.location, maxDistance: 40, families: [FIGHTER_FAMILY] }).filter((x) => alive(x) && !x.hasTag("ab_clone")); } catch (e) { /* ignore */ }
+    list = list.slice(0, 16);
+    if (list.length < 2) { p.onScreenDisplay.setActionBar("§cA tournament needs at least 2 fighters nearby"); return; }
+    ids = list.map((x) => x.typeId);
+    resetTeams(p);
+    for (const x of list) removeFighter(x);  // they wait for their turn off the field
+  } else {
+    const all = shuffle(Object.keys(FIGHTERS));
+    ids = all.slice(0, clamp(Number(mode) || 8, 2, 16));
+    resetTeams(p);
+  }
+  shuffle(ids);
+  const size = Math.pow(2, Math.ceil(Math.log2(ids.length)));
+  const real = ids.length - size / 2;  // first-round matches; the rest of the field gets a bye
+  const round0 = [];
+  for (let i = 0; i < size / 2; i++) round0.push(ids[i], i < real ? ids[size / 2 + i] : null);
+  TOUR = { ...F, rounds: [round0], r: 0, m: 0, cur: null, results: [], n: ids.length, champion: null };
+  titleNear(F.dim, F.mid, "§6§lTOURNAMENT", `§f${ids.length} fighters §7- knockout`, 50);
+  sound(F.dim, "random.levelup", F.mid, 1, 0.7);
+  later(20, showBracket);
+  later(70, tourNext);
+}
+function stopTournament(p, quiet = false) {
+  const T = TOUR;
+  if (!T) return;
+  TOUR = null;
+  if (T.cur) { removeFighter(T.cur.ea); removeFighter(T.cur.eb); }
+  if (!quiet) { try { p.onScreenDisplay.setActionBar("§6Tournament stopped"); } catch (e) { /* ignore */ } }
+}
+function showBracket() {
+  const T = TOUR;
+  if (!T) return;
+  const lines = [`§6§l== TOURNAMENT ==§r §7${T.n} fighters`];
+  T.rounds.forEach((rd, ri) => {
+    const pairs = [];
+    for (let i = 0; i < rd.length / 2; i++) {
+      const a = rd[2 * i], b = rd[2 * i + 1], w = T.rounds[ri + 1]?.[i];
+      const nm = (x) => (x ? (w === x ? `§a${nameOf(x)}` : w ? `§8${nameOf(x)}` : `§f${nameOf(x)}`) : "§8bye");
+      pairs.push(`${nm(a)} §7v ${nm(b)}`);
+    }
+    if (rd.length > 1) lines.push(`§e${ROUND_NAME(rd.length)}: ${pairs.join("§7, ")}`);
+  });
+  chatNear(T.dim, T.mid, lines);
+}
+function tourNext() {
+  const T = TOUR;
+  if (!T || T.cur) return;
+  let round = T.rounds[T.r];
+  if (round.length === 1) { tourChampion(round[0], T.lastWinner); return; }
+  while (T.m < round.length / 2 && !(round[2 * T.m] && round[2 * T.m + 1])) {  // byes go straight through
+    (T.rounds[T.r + 1] ??= [])[T.m] = round[2 * T.m] ?? round[2 * T.m + 1];
+    T.m++;
+  }
+  if (T.m >= round.length / 2) {
+    T.r++; T.m = 0;
+    round = T.rounds[T.r];
+    if (round.length === 1) { tourChampion(round[0], T.lastWinner); return; }
+    showBracket();
+    later(40, tourNext);
+    return;
+  }
+  const a = round[2 * T.m], b = round[2 * T.m + 1], left = round.length;
+  const label = `${ROUND_NAME(left)}${left > 2 ? ` ${T.m + 1}/${left / 2}` : ""}`;
+  T.cur = { a, b, label, sub: `§6${label}: §c${nameOf(a)} §7vs §9${nameOf(b)}`, ea: null, eb: null, start: 0, done: false };
+  titleNear(T.dim, T.mid, `§6§l${label}`, `§c${nameOf(a)} §7vs §9${nameOf(b)}`, 40);
+  later(40, () => {
+    const c = T.cur;
+    if (TOUR !== T || !c) return;
+    c.ea = spawnFighter(T.dim, a, V.add(T.mid, V.mul(T.side, -T.gap)));
+    c.eb = spawnFighter(T.dim, b, V.add(T.mid, V.mul(T.side, T.gap)));
+    later(6, () => cinematicAt(T.dim, T.mid, 40, 11, V.up(T.mid, 1.2)));
+    later(25, () => {
+      if (TOUR !== T || T.cur !== c) return;
+      LAST_FIGHT_ACTION = -9999;  // every match gets its own countdown
+      if (c.ea && c.ea.isValid) setTeam(c.ea, RED);
+      if (c.eb && c.eb.isValid) setTeam(c.eb, BLUE);
+      c.start = now();
+    });
+  });
+}
+function tourMatchEnd(winId, winEnt, how = "") {
+  const T = TOUR, c = T && T.cur;
+  if (!c || c.done) return;
+  c.done = true;
+  const loseId = winId === c.a ? c.b : c.a;
+  (T.rounds[T.r + 1] ??= [])[T.m] = winId;
+  T.results.push({ round: c.label, winner: winId, loser: loseId, how });
+  T.m++;
+  T.lastWinner = winEnt;
+  const final = T.rounds[T.r].length === 2;
+  healArenaSoon(30);
+  if (!final) {
+    const nextLeft = T.rounds[T.r].length / 2;
+    titleNear(T.dim, T.mid, `§e${nameOf(winId)} §fwins!`, `${how ? `§7${how} - ` : ""}§7on to the ${ROUND_NAME(nextLeft)}`, 50);
+    later(60, () => {
+      if (TOUR !== T) return;
+      removeFighter(c.ea); removeFighter(c.eb);
+      T.cur = null;
+      if (T.m >= T.rounds[T.r].length / 2) showBracket();
+      later(60, tourNext);  // the arena heals in the meantime
+    });
+  } else {
+    later(30, () => { if (TOUR !== T) return; removeFighter(winId === c.a ? c.eb : c.ea); T.cur = null; T.r++; tourChampion(winId, winEnt); });
+  }
+}
+function tourChampion(id, ent) {
+  const T = TOUR;
+  if (!T) return;
+  T.champion = id;
+  TOUR = null;
+  const dim = T.dim;
+  let e = ent && ent.isValid ? ent : spawnFighter(dim, id, T.mid);
+  let titles = 1;
+  try {
+    const hall = JSON.parse(world.getDynamicProperty("ab:champions") ?? "{}");
+    titles = hall[id] = (hall[id] ?? 0) + 1;
+    world.setDynamicProperty("ab:champions", JSON.stringify(hall));
+  } catch (err) { /* ignore */ }
+  titleNear(dim, T.mid, "§6§lCHAMPION!", `§e${nameOf(id)}${titles > 1 ? ` §7- title no. ${titles}` : ""}`, 80);
+  chatNear(dim, T.mid, [`§6§l== CHAMPION: ${nameOf(id)} ==`, ...T.results.slice(-3).map((r) => `§7${r.round}: §a${nameOf(r.winner)} §7beat §f${nameOf(r.loser)}`)]);
+  for (const p of nearbyPlayers(dim, T.mid, 96)) sound(p.dimension, "random.levelup", p.location, 1, 1.2);
+  fireworks(dim, T.mid, 12);
+  healArenaSoon(60);
+  if (!e) return;
+  later(10, () => {
+    if (!e.isValid) return;
+    try { e.removeTag(RED); e.removeTag(BLUE); e.triggerEvent("ab:leave_combat"); } catch (err) { /* ignore */ }
+    try { e.teleport(T.mid, { facingLocation: V.add(T.mid, V.mul(T.d, -5)) }); } catch (err) { /* ignore */ }
+    const s = state(e);
+    busy(s, 70); setPose(e, VICTORY[e.typeId] ?? 3); setExpr(e, 1, 40);
+    ring(dim, V.up(T.mid, 0.2), 4, C.gold, 40, 0.6); fx(dim, "flash", V.up(T.mid, 2), C.gold, 3.2, 0.5);
+    every(10, 7, () => { if (e.isValid) fx(dim, "aura", e.location, C.gold, 1.6, 0.8, { count: 14 * fxLevel(), speed: 2 }); });
+    later(4, () => cinematic(e, 70, 6));
+    later(70, () => { if (e.isValid) { setPose(e, 0); updateTag(e); } });
+  });
+}
+// A match that ends without a death (a fighter removed or lost, or the time limit) is still decided.
+system.runInterval(() => {
+  const T = TOUR, c = T && T.cur;
+  if (!c || c.done || !c.start) return;
+  const va = alive(c.ea), vb = alive(c.eb);
+  if (va && vb) {
+    if (now() - c.start > MATCH_LIMIT) {
+      const wa = hpPct(c.ea) >= hpPct(c.eb);
+      tourMatchEnd(wa ? c.a : c.b, wa ? c.ea : c.eb, "judges' decision");
+    }
+    return;
+  }
+  c.goneAt ??= now();
+  if (now() - c.goneAt < 40) return;  // a death is handled by checkWinner in the meantime
+  if (va) tourMatchEnd(c.a, c.ea); else if (vb) tourMatchEnd(c.b, c.eb);
+  else tourMatchEnd(peakOf(c.a) >= peakOf(c.b) ? c.a : c.b, undefined);
+}, 20);
+
+// checkWinner hands the end of a boss raid or a tournament match to its mode.
+function modeResult(dim, winTeam, winners) {
+  if (TOUR && TOUR.cur && !TOUR.cur.done) {
+    const c = TOUR.cur, w = winners.find((x) => x.id === c.ea?.id || x.id === c.eb?.id);
+    if (!w) return false;
+    tourMatchEnd(w.id === c.ea?.id ? c.a : c.b, w);
+    return true;
+  }
+  if (BOSS && !BOSS.over) return bossResult(dim, winTeam, winners);
+  return false;
+}
+function stopModes(p) {
+  stopTournament(p, true);
+  stopBoss();
+}
+
+// ------------------------------------------------------------------ the two mode items
+const MODE_ITEMS = ["ab:boss_crown", "ab:tournament_trophy"];
+function useCrown(p) {
+  const list = ["random", ...BOSS_POOL];
+  if (p.isSneaking) {
+    const k = ((bossPick.get(p.id) ?? 0) + 1) % list.length;
+    bossPick.set(p.id, k);
+    p.onScreenDisplay.setActionBar(`§4Boss: §f${k ? nameOf(list[k]) : "Random"} §7(use = start, hit a fighter = make it the boss)`);
+    return;
+  }
+  if (BOSS) { p.onScreenDisplay.setActionBar("§cA boss raid is on. §7Sneak + use the Team Stick to stop it"); return; }
+  const k = bossPick.get(p.id) ?? 0;
+  startBossRaid(p, k ? list[k] : undefined);
+}
+function useTrophy(p) {
+  if (TOUR) { if (p.isSneaking) stopTournament(p); else showBracket(); return; }
+  if (p.isSneaking) {
+    const k = ((tourPick.get(p.id) ?? 0) + 1) % TOUR_SIZES.length;
+    tourPick.set(p.id, k);
+    const v = TOUR_SIZES[k];
+    p.onScreenDisplay.setActionBar(`§6Tournament: §f${v === "here" ? "the fighters around you" : `${v} random fighters`} §7(use = start)`);
+    return;
+  }
+  startTournament(p, TOUR_SIZES[tourPick.get(p.id) ?? 0]);
+}
+world.afterEvents.itemUse.subscribe((ev) => {
+  try {
+    const p = ev.source, id = ev.itemStack?.typeId;
+    if (id === "ab:team_stick" && p.isSneaking) stopModes(p);  // reset = every mode stops too
+    else if (id === "ab:boss_crown") useCrown(p);
+    else if (id === "ab:tournament_trophy") useTrophy(p);
+  } catch (e) { warn("mode use", e); }
+});
+world.afterEvents.entityHitEntity.subscribe((ev) => {
+  try {
+    const p = ev.damagingEntity;
+    if (p.typeId === "minecraft:player" && heldItem(p) === "ab:boss_crown") crownBoss(p, ev.hitEntity);
+  } catch (e) { warn("crown", e); }
+});
+world.afterEvents.playerSpawn.subscribe((ev) => {  // players who got the kit before these items existed get them too
+  try {
+    const p = ev.player;
+    if (!ev.initialSpawn || p.getDynamicProperty("ab:kit2")) return;
+    p.setDynamicProperty("ab:kit2", true);
+    const inv = p.getComponent("minecraft:inventory")?.container;
+    for (const id of MODE_ITEMS) inv?.addItem(new ItemStack(id, 1));
+  } catch (e) { warn("kit2", e); }
+});
+system.afterEvents.scriptEventReceive.subscribe((ev) => {
+  try {
+    const p = ev.sourceEntity && ev.sourceEntity.typeId === "minecraft:player" ? ev.sourceEntity : world.getPlayers()[0];
+    const [arg, arg2] = ev.message.trim().toLowerCase().split(/\s+/);
+    if (ev.id === "ab:clash") world.setDynamicProperty("ab:clash", arg !== "off");
+    if (!p) return;
+    if (ev.id === "ab:boss") {  // /scriptevent ab:boss [name] [heroes]
+      if (arg === "stop") { stopModes(p); return; }
+      startBossRaid(p, arg && arg !== "random" ? "ab:" + arg : undefined, parseInt(arg2, 10) || 4);
+    }
+    if (ev.id === "ab:tournament") {  // /scriptevent ab:tournament 8|16|here|stop
+      if (arg === "stop") stopTournament(p);
+      else startTournament(p, arg === "here" ? "here" : clamp(parseInt(arg, 10) || 8, 2, 16));
+    }
+  } catch (e) { warn("mode event", e); }
 });
