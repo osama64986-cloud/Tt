@@ -71,7 +71,9 @@ def _raw(**rot):
 
 # Fighting guard (orthodox, left side leading): hips bladed, both straight arms up and angled in so the
 # fists sit in front of the chin, lead fist a little higher and further out, weight on slightly split legs.
-G = _raw(root=(0, 16, 0), body=(5, 10, 0), leftArm=(-96, 16, 0), rightArm=(-80, -34, 0),
+# (Without elbows a raised guard reads as two stiff arms sticking straight out, so the guard is LOW: the arms hang
+#  down at the sides, tilted a little forward and in, fists ready at hip height. They only come up when he strikes.)
+G = _raw(root=(0, 16, 0), body=(5, 10, 0), leftArm=(-24, 10, -7), rightArm=(-18, -12, 7),
          leftLeg=(-15, 0, -3), rightLeg=(13, 0, 3))
 # Relaxed standing (out of combat)
 N = _raw(rightArm=(0, 0, 4), leftArm=(0, 0, -4))

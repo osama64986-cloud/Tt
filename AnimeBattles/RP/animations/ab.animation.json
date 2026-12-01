@@ -2013,19 +2013,19 @@
        0
       ],
       "0.1167": [
-       -82.19,
-       -23.05,
-       0
+       -54.14,
+       -13.1,
+       3.17
       ],
       "0.1333": [
-       -80.55,
-       -31.25,
-       0
+       -27.09,
+       -12.28,
+       6.04
       ],
       "0.15": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ]
      },
      "scale": {
@@ -2109,19 +2109,19 @@
        0
       ],
       "0.1167": [
-       -97.1,
-       19.29,
-       0
+       -64.52,
+       16.57,
+       -3.17
       ],
       "0.1333": [
-       -96.28,
-       16.83,
-       0
+       -34.19,
+       11.65,
+       -6.04
       ],
       "0.15": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ]
      }
     },
@@ -2559,19 +2559,19 @@
        0
       ],
       "0.1167": [
-       -84.44,
-       -34,
-       0
+       -68.31,
+       -28.28,
+       1.82
       ],
       "0.1333": [
-       -81.56,
-       -34,
-       0
+       -35.69,
+       -17.72,
+       5.18
       ],
       "0.15": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ]
      }
     },
@@ -2623,19 +2623,19 @@
        0
       ],
       "0.1167": [
-       -91.56,
-       8.6,
-       0
+       -72.83,
+       7.04,
+       -1.82
       ],
       "0.1333": [
-       -94.44,
-       13.4,
-       0
+       -41.17,
+       8.96,
+       -5.18
       ],
       "0.15": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ]
      },
      "scale": {
@@ -3225,29 +3225,29 @@
        34
       ],
       "0.15": [
-       -15.19,
-       -2.52,
-       31.48
+       -10.59,
+       -0.89,
+       32
       ],
       "0.1667": [
-       -39.25,
-       -14.21,
-       19.79
+       -13.34,
+       -5.01,
+       22.72
       ],
       "0.1833": [
-       -66.75,
-       -27.56,
-       6.44
+       -16.49,
+       -9.73,
+       12.11
       ],
       "0.2": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ],
       "0.25": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ]
      }
     },
@@ -3299,29 +3299,29 @@
        -14
       ],
       "0.15": [
-       -86.74,
-       23.41,
-       -12.96
+       -81.41,
+       22.96,
+       -13.48
       ],
       "0.1667": [
-       -90.18,
-       20.66,
-       -8.15
+       -60.09,
+       18.15,
+       -11.08
       ],
       "0.1833": [
-       -94.11,
-       17.51,
-       -2.65
+       -35.74,
+       12.65,
+       -8.32
       ],
       "0.2": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ],
       "0.25": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ]
      }
     },
@@ -4056,24 +4056,29 @@
        4
       ],
       "0.2333": [
-       -70.06,
-       -26.05,
-       3.97
+       -69.66,
+       -25.91,
+       4.02
       ],
       "0.25": [
-       -71.98,
-       -27.59,
-       3.21
+       -59.69,
+       -23.22,
+       4.59
+      ],
+      "0.2667": [
+       -42.11,
+       -18.49,
+       5.61
       ],
       "0.2833": [
-       -78.56,
-       -32.85,
-       0.57
+       -25.47,
+       -14.01,
+       6.57
       ],
       "0.3": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ]
      }
     },
@@ -4105,34 +4110,34 @@
        -10
       ],
       "0.1667": [
-       -94.23,
-       33.75,
-       -8.87
+       -86.12,
+       33.07,
+       -9.66
       ],
       "0.1833": [
-       -94.75,
-       28.49,
-       -6.24
+       -67.71,
+       26.24,
+       -8.87
       ],
       "0.2": [
-       -95.37,
-       22.33,
-       -3.16
+       -46.15,
+       18.23,
+       -7.95
       ],
       "0.2167": [
-       -95.85,
-       17.47,
-       -0.74
+       -29.16,
+       11.92,
+       -7.22
       ],
       "0.23": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ],
       "0.3": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ]
      }
     },
@@ -4877,34 +4882,34 @@
        0
       ],
       "0.1667": [
-       -119.37,
-       -16.28,
-       0
+       -118.39,
+       -15.94,
+       0.11
       ],
       "0.1833": [
-       -113.35,
-       -18.99,
-       0
+       -103.03,
+       -15.33,
+       1.16
       ],
       "0.2": [
-       -103.32,
-       -23.51,
-       0
+       -77.47,
+       -14.33,
+       2.92
       ],
       "0.2167": [
-       -92.38,
-       -28.43,
-       0
+       -49.56,
+       -13.24,
+       4.83
       ],
       "0.2333": [
-       -83.62,
-       -32.37,
-       0
+       -27.23,
+       -12.36,
+       6.37
       ],
       "0.25": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ]
      },
      "scale": {
@@ -4982,20 +4987,40 @@
        22.66,
        0
       ],
-      "0.1833": [
-       -97.67,
-       21,
+      "0.16": [
+       -98,
+       22,
        0
+      ],
+      "0.1667": [
+       -96.83,
+       21.81,
+       -0.11
+      ],
+      "0.1833": [
+       -85.69,
+       20,
+       -1.16
+      ],
+      "0.2": [
+       -67.14,
+       17,
+       -2.92
+      ],
+      "0.2167": [
+       -46.9,
+       13.71,
+       -4.83
       ],
       "0.2333": [
-       -96.18,
-       16.54,
-       0
+       -30.7,
+       11.09,
+       -6.37
       ],
       "0.25": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ]
      }
     },
@@ -5608,34 +5633,39 @@
        6
       ],
       "0.25": [
-       -60.47,
-       -26.19,
-       5.86
+       -59.02,
+       -25.67,
+       6.02
       ],
       "0.2667": [
-       -62.96,
-       -27.19,
-       5.11
+       -53.78,
+       -23.93,
+       6.15
       ],
       "0.2833": [
-       -66.86,
-       -28.74,
-       3.94
+       -45.6,
+       -21.2,
+       6.34
+      ],
+      "0.3": [
+       -36.14,
+       -18.05,
+       6.57
       ],
       "0.3167": [
-       -75.61,
-       -32.24,
-       1.32
+       -27.22,
+       -15.07,
+       6.78
       ],
       "0.3333": [
-       -78.76,
-       -33.5,
-       0.37
+       -20.61,
+       -12.87,
+       6.94
       ],
       "0.35": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ]
      }
     },
@@ -5697,29 +5727,39 @@
        -6
       ],
       "0.25": [
-       -86.23,
-       14.05,
-       -5.86
+       -84.56,
+       13.91,
+       -6.02
       ],
       "0.2667": [
-       -87.48,
-       14.3,
-       -5.11
+       -76.81,
+       13.41,
+       -6.15
+      ],
+      "0.2833": [
+       -64.74,
+       12.63,
+       -6.34
+      ],
+      "0.3": [
+       -50.78,
+       11.73,
+       -6.57
       ],
       "0.3167": [
-       -93.81,
-       15.56,
-       -1.32
+       -37.61,
+       10.88,
+       -6.78
       ],
       "0.3333": [
-       -95.38,
-       15.88,
-       -0.37
+       -27.85,
+       10.25,
+       -6.94
       ],
       "0.35": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ]
      }
     },
@@ -6959,49 +6999,44 @@
        10
       ],
       "0.1667": [
-       -94.23,
-       -33.75,
-       8.87
+       -86.12,
+       -33.07,
+       9.66
       ],
       "0.1833": [
-       -94.75,
-       -28.49,
-       6.24
+       -67.71,
+       -26.24,
+       8.87
       ],
       "0.2": [
-       -95.37,
-       -22.33,
-       3.16
+       -46.15,
+       -18.23,
+       7.95
       ],
       "0.2167": [
-       -95.85,
-       -17.47,
-       0.74
+       -29.16,
+       -11.92,
+       7.22
       ],
       "0.23": [
-       -96,
-       -16,
-       0
-      ],
-      "0.2333": [
-       -95.9,
-       -16.12,
-       0
+       -24,
+       -10,
+       7
       ],
       "0.25": [
-       -92.83,
-       -19.57,
-       0
+       -22.81,
+       -10.4,
+       7
       ],
       "0.2833": [
-       -82.3,
-       -31.42,
-       0
+       -18.86,
+       -11.71,
+       7
       ],
       "0.3": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ]
      }
     },
@@ -7088,24 +7123,29 @@
        -4
       ],
       "0.2333": [
-       -70.17,
-       25.94,
-       -3.97
+       -69.7,
+       25.9,
+       -4.02
       ],
       "0.25": [
-       -75.15,
-       24.02,
-       -3.21
+       -60.88,
+       22.83,
+       -4.59
+      ],
+      "0.2667": [
+       -45.33,
+       17.42,
+       -5.61
       ],
       "0.2833": [
-       -92.27,
-       17.44,
-       -0.57
+       -30.61,
+       12.3,
+       -6.57
       ],
       "0.3": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ]
      }
     },
@@ -11152,15 +11192,15 @@
     },
     "rightArm": {
      "rotation": [
-      "-80 + math.sin(query.life_time * 150.0) * 2.5 - math.cos(query.modified_distance_moved * 38.17) * 44.0 * math.min(query.modified_move_speed, 0.75) * 0.85",
-      "-34 + math.cos(query.life_time * 190.0) * 2",
+      "-18 + math.sin(query.life_time * 150.0) * 2.5 - math.cos(query.modified_distance_moved * 38.17) * 44.0 * math.min(query.modified_move_speed, 0.75) * 0.85",
+      "-12 + math.cos(query.life_time * 190.0) * 2",
       0
      ]
     },
     "leftArm": {
      "rotation": [
-      "-96 + math.sin(query.life_time * 190.0) * 3 + math.cos(query.modified_distance_moved * 38.17) * 44.0 * math.min(query.modified_move_speed, 0.75) * 0.85",
-      "16 + math.cos(query.life_time * 190.0) * 3",
+      "-24 + math.sin(query.life_time * 190.0) * 3 + math.cos(query.modified_distance_moved * 38.17) * 44.0 * math.min(query.modified_move_speed, 0.75) * 0.85",
+      "10 + math.cos(query.life_time * 190.0) * 3",
       0
      ]
     },
@@ -11527,29 +11567,24 @@
     "rightArm": {
      "rotation": {
       "0.0": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ],
       "0.0167": [
-       -42.55,
-       -19.02,
-       18.72
+       -19.25,
+       -10.75,
+       21.36
       ],
       "0.0333": [
-       -25.29,
-       -12.11,
-       27.36
+       -19.82,
+       -10.18,
+       27.97
       ],
       "0.05": [
-       -20.28,
-       -10.11,
-       29.86
-      ],
-      "0.06": [
-       -20,
-       -10,
-       30
+       -19.99,
+       -10.01,
+       29.89
       ],
       "0.0667": [
        -20.27,
@@ -11601,29 +11636,24 @@
     "leftArm": {
      "rotation": {
       "0.0": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ],
       "0.0167": [
-       -54.81,
-       12.26,
-       -18.72
+       -27.74,
+       10,
+       -21.36
       ],
       "0.0333": [
-       -35.82,
-       10.53,
-       -27.36
+       -29.47,
+       10,
+       -27.97
       ],
       "0.05": [
-       -30.31,
-       10.03,
-       -29.86
-      ],
-      "0.06": [
-       -30,
+       -29.97,
        10,
-       -30
+       -29.89
       ],
       "0.0667": [
        -30.27,
@@ -14750,21 +14780,21 @@
     "rightArm": {
      "rotation": {
       "0.0": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ],
       "0.0167": [
-       -87.05,
-       -38.23,
-       7.05
+       -68.73,
+       -31.73,
+       9.11
       ],
       "0.0333": [
-       -89.63,
-       -39.78,
-       9.63
+       -87.32,
+       -38.96,
+       9.89
       ],
-      "0.0833": [
+      "0.05": [
        -90,
        -40,
        10
@@ -14779,19 +14809,19 @@
     "leftArm": {
      "rotation": {
       "0.0": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ],
       "0.0167": [
-       -105.86,
-       25.86,
-       -7.05
+       -84.59,
+       24.09,
+       -9.11
       ],
       "0.0333": [
-       -109.48,
-       29.48,
-       -9.63
+       -106.8,
+       29.25,
+       -9.89
       ],
       "0.05": [
        -110,
@@ -16972,34 +17002,34 @@
     "rightArm": {
      "rotation": {
       "0.0": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ],
       "0.0167": [
-       -69.87,
-       -25.56,
-       0
+       -34.04,
+       -12.84,
+       4.05
       ],
       "0.0333": [
-       -63.12,
-       -19.93,
-       0
+       -44.72,
+       -13.41,
+       2.08
       ],
       "0.05": [
-       -59,
-       -16.5,
-       0
+       -51.25,
+       -13.75,
+       0.88
       ],
       "0.0667": [
-       -56.89,
-       -14.74,
-       0
+       -54.6,
+       -13.93,
+       0.26
       ],
       "0.0833": [
-       -56.11,
-       -14.09,
-       0
+       -55.82,
+       -13.99,
+       0.03
       ],
       "0.2": [
        -56,
@@ -17011,34 +17041,34 @@
     "leftArm": {
      "rotation": {
       "0.0": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ],
       "0.0167": [
-       -86.72,
-       31.19,
-       0
+       -45.1,
+       27.72,
+       -4.05
       ],
       "0.0333": [
-       -80.53,
-       41.32,
-       0
+       -59.16,
+       39.54,
+       -2.08
       ],
       "0.05": [
-       -76.75,
-       47.5,
-       0
+       -67.75,
+       46.75,
+       -0.88
       ],
       "0.0667": [
-       -74.81,
-       50.67,
-       0
+       -72.15,
+       50.45,
+       -0.26
       ],
       "0.0833": [
-       -74.1,
-       51.83,
-       0
+       -73.77,
+       51.8,
+       -0.03
       ],
       "0.2": [
        "-74 + math.sin(query.life_time * 1100.0) * 8",
@@ -19968,39 +19998,34 @@
        50
       ],
       "0.1333": [
-       -41.93,
-       -1.64,
-       47.58
+       -38.94,
+       -0.58,
+       47.92
       ],
       "0.15": [
-       -48.64,
-       -7.34,
-       39.2
-      ],
-      "0.1667": [
-       -58.02,
-       -15.32,
-       27.47
+       -35.25,
+       -2.59,
+       40.71
       ],
       "0.1833": [
-       -67.79,
-       -23.62,
-       15.26
+       -24.71,
+       -8.34,
+       20.12
       ],
       "0.2": [
-       -75.84,
-       -30.46,
-       5.2
+       -20.29,
+       -10.75,
+       11.47
       ],
       "0.2167": [
-       -79.87,
-       -33.89,
-       0.16
+       -18.07,
+       -11.96,
+       7.14
       ],
       "0.3": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ]
      }
     },
@@ -20047,39 +20072,34 @@
        -50
       ],
       "0.1333": [
-       -42.71,
-       0.77,
-       -47.58
+       -39.23,
+       0.48,
+       -47.92
       ],
       "0.15": [
-       -52.1,
-       3.46,
-       -39.2
-      ],
-      "0.1667": [
-       -65.23,
-       7.21,
-       -27.47
+       -36.54,
+       2.16,
+       -40.71
       ],
       "0.1833": [
-       -78.91,
-       11.12,
-       -15.26
+       -28.88,
+       6.95,
+       -20.12
       ],
       "0.2": [
-       -90.18,
-       14.34,
-       -5.2
+       -25.66,
+       8.96,
+       -11.47
       ],
       "0.2167": [
-       -95.82,
-       15.95,
-       -0.16
+       -24.05,
+       9.97,
+       -7.14
       ],
       "0.3": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ]
      }
     },
@@ -23699,14 +23719,14 @@
        0
       ],
       "0.08": [
-       "-90 + ((query.property('ab:stance') ? -80 : 0) - -90) * 0.72",
-       "-10 + ((query.property('ab:stance') ? -34 : 0) - -10) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-90 + ((query.property('ab:stance') ? -18 : 0) - -90) * 0.72",
+       "-10 + ((query.property('ab:stance') ? -12 : 0) - -10) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -23735,14 +23755,14 @@
        0
       ],
       "0.08": [
-       "-90 + ((query.property('ab:stance') ? -96 : 0) - -90) * 0.72",
-       "10 + ((query.property('ab:stance') ? 16 : 0) - 10) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-90 + ((query.property('ab:stance') ? -24 : 0) - -90) * 0.72",
+       "10 + ((query.property('ab:stance') ? 10 : 0) - 10) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      },
      "scale": {
@@ -23907,14 +23927,14 @@
        10
       ],
       "0.08": [
-       "30 + ((query.property('ab:stance') ? -80 : 0) - 30) * 0.72",
-       "-16 + ((query.property('ab:stance') ? -34 : 0) - -16) * 0.72",
-       "10 + ((query.property('ab:stance') ? 0 : 4) - 10) * 0.72"
+       "30 + ((query.property('ab:stance') ? -18 : 0) - 30) * 0.72",
+       "-16 + ((query.property('ab:stance') ? -12 : 0) - -16) * 0.72",
+       "10 + ((query.property('ab:stance') ? 7 : 4) - 10) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -23926,14 +23946,14 @@
        0
       ],
       "0.08": [
-       "-20 + ((query.property('ab:stance') ? -96 : 0) - -20) * 0.72",
-       "62 + ((query.property('ab:stance') ? 16 : 0) - 62) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-20 + ((query.property('ab:stance') ? -24 : 0) - -20) * 0.72",
+       "62 + ((query.property('ab:stance') ? 10 : 0) - 62) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -24081,14 +24101,14 @@
        -15
       ],
       "0.08": [
-       "-174 + ((query.property('ab:stance') ? -80 : 0) - -174) * 0.72",
-       "0 + ((query.property('ab:stance') ? -34 : 0) - 0) * 0.72",
-       "-15 + ((query.property('ab:stance') ? 0 : 4) - -15) * 0.72"
+       "-174 + ((query.property('ab:stance') ? -18 : 0) - -174) * 0.72",
+       "0 + ((query.property('ab:stance') ? -12 : 0) - 0) * 0.72",
+       "-15 + ((query.property('ab:stance') ? 7 : 4) - -15) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -24100,14 +24120,14 @@
        15
       ],
       "0.08": [
-       "-173.04 + ((query.property('ab:stance') ? -96 : 0) - -173.04) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "15 + ((query.property('ab:stance') ? 0 : -4) - 15) * 0.72"
+       "-173.04 + ((query.property('ab:stance') ? -24 : 0) - -173.04) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "15 + ((query.property('ab:stance') ? -7 : -4) - 15) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -24255,14 +24275,14 @@
        0
       ],
       "0.08": [
-       "-92 + ((query.property('ab:stance') ? -80 : 0) - -92) * 0.72",
-       "18 + ((query.property('ab:stance') ? -34 : 0) - 18) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-92 + ((query.property('ab:stance') ? -18 : 0) - -92) * 0.72",
+       "18 + ((query.property('ab:stance') ? -12 : 0) - 18) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -24291,14 +24311,14 @@
        0
       ],
       "0.08": [
-       "-82 + ((query.property('ab:stance') ? -96 : 0) - -82) * 0.72",
-       "50 + ((query.property('ab:stance') ? 16 : 0) - 50) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-82 + ((query.property('ab:stance') ? -24 : 0) - -82) * 0.72",
+       "50 + ((query.property('ab:stance') ? 10 : 0) - 50) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -24441,19 +24461,19 @@
     "rightArm": {
      "rotation": {
       "0.0": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ],
       "0.08": [
-       "-80 + ((query.property('ab:stance') ? -80 : 0) - -80) * 0.72",
-       "-34 + ((query.property('ab:stance') ? -34 : 0) - -34) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-18 + ((query.property('ab:stance') ? -18 : 0) - -18) * 0.72",
+       "-12 + ((query.property('ab:stance') ? -12 : 0) - -12) * 0.72",
+       "7 + ((query.property('ab:stance') ? 7 : 4) - 7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -24477,19 +24497,19 @@
     "leftArm": {
      "rotation": {
       "0.0": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ],
       "0.08": [
-       "-96 + ((query.property('ab:stance') ? -96 : 0) - -96) * 0.72",
-       "16 + ((query.property('ab:stance') ? 16 : 0) - 16) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-24 + ((query.property('ab:stance') ? -24 : 0) - -24) * 0.72",
+       "10 + ((query.property('ab:stance') ? 10 : 0) - 10) * 0.72",
+       "-7 + ((query.property('ab:stance') ? -7 : -4) - -7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -24632,38 +24652,38 @@
     "rightArm": {
      "rotation": {
       "0.0": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ],
       "0.08": [
-       "-80 + ((query.property('ab:stance') ? -80 : 0) - -80) * 0.72",
-       "-34 + ((query.property('ab:stance') ? -34 : 0) - -34) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-18 + ((query.property('ab:stance') ? -18 : 0) - -18) * 0.72",
+       "-12 + ((query.property('ab:stance') ? -12 : 0) - -12) * 0.72",
+       "7 + ((query.property('ab:stance') ? 7 : 4) - 7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
     "leftArm": {
      "rotation": {
       "0.0": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ],
       "0.08": [
-       "-96 + ((query.property('ab:stance') ? -96 : 0) - -96) * 0.72",
-       "16 + ((query.property('ab:stance') ? 16 : 0) - 16) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-24 + ((query.property('ab:stance') ? -24 : 0) - -24) * 0.72",
+       "10 + ((query.property('ab:stance') ? 10 : 0) - 10) * 0.72",
+       "-7 + ((query.property('ab:stance') ? -7 : -4) - -7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      },
      "scale": {
@@ -24823,38 +24843,38 @@
     "rightArm": {
      "rotation": {
       "0.0": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ],
       "0.08": [
-       "-80 + ((query.property('ab:stance') ? -80 : 0) - -80) * 0.72",
-       "-34 + ((query.property('ab:stance') ? -34 : 0) - -34) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-18 + ((query.property('ab:stance') ? -18 : 0) - -18) * 0.72",
+       "-12 + ((query.property('ab:stance') ? -12 : 0) - -12) * 0.72",
+       "7 + ((query.property('ab:stance') ? 7 : 4) - 7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
     "leftArm": {
      "rotation": {
       "0.0": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ],
       "0.08": [
-       "-96 + ((query.property('ab:stance') ? -96 : 0) - -96) * 0.72",
-       "16 + ((query.property('ab:stance') ? 16 : 0) - 16) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-24 + ((query.property('ab:stance') ? -24 : 0) - -24) * 0.72",
+       "10 + ((query.property('ab:stance') ? 10 : 0) - 10) * 0.72",
+       "-7 + ((query.property('ab:stance') ? -7 : -4) - -7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -25014,38 +25034,38 @@
     "rightArm": {
      "rotation": {
       "0.0": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ],
       "0.08": [
-       "-80 + ((query.property('ab:stance') ? -80 : 0) - -80) * 0.72",
-       "-34 + ((query.property('ab:stance') ? -34 : 0) - -34) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-18 + ((query.property('ab:stance') ? -18 : 0) - -18) * 0.72",
+       "-12 + ((query.property('ab:stance') ? -12 : 0) - -12) * 0.72",
+       "7 + ((query.property('ab:stance') ? 7 : 4) - 7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
     "leftArm": {
      "rotation": {
       "0.0": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ],
       "0.08": [
-       "-96 + ((query.property('ab:stance') ? -96 : 0) - -96) * 0.72",
-       "16 + ((query.property('ab:stance') ? 16 : 0) - 16) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-24 + ((query.property('ab:stance') ? -24 : 0) - -24) * 0.72",
+       "10 + ((query.property('ab:stance') ? 10 : 0) - 10) * 0.72",
+       "-7 + ((query.property('ab:stance') ? -7 : -4) - -7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -25205,19 +25225,19 @@
     "rightArm": {
      "rotation": {
       "0.0": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ],
       "0.08": [
-       "-80 + ((query.property('ab:stance') ? -80 : 0) - -80) * 0.72",
-       "-34 + ((query.property('ab:stance') ? -34 : 0) - -34) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-18 + ((query.property('ab:stance') ? -18 : 0) - -18) * 0.72",
+       "-12 + ((query.property('ab:stance') ? -12 : 0) - -12) * 0.72",
+       "7 + ((query.property('ab:stance') ? 7 : 4) - 7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -25241,19 +25261,19 @@
     "leftArm": {
      "rotation": {
       "0.0": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ],
       "0.08": [
-       "-96 + ((query.property('ab:stance') ? -96 : 0) - -96) * 0.72",
-       "16 + ((query.property('ab:stance') ? 16 : 0) - 16) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-24 + ((query.property('ab:stance') ? -24 : 0) - -24) * 0.72",
+       "10 + ((query.property('ab:stance') ? 10 : 0) - 10) * 0.72",
+       "-7 + ((query.property('ab:stance') ? -7 : -4) - -7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -25396,38 +25416,38 @@
     "rightArm": {
      "rotation": {
       "0.0": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ],
       "0.08": [
-       "-80 + ((query.property('ab:stance') ? -80 : 0) - -80) * 0.72",
-       "-34 + ((query.property('ab:stance') ? -34 : 0) - -34) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-18 + ((query.property('ab:stance') ? -18 : 0) - -18) * 0.72",
+       "-12 + ((query.property('ab:stance') ? -12 : 0) - -12) * 0.72",
+       "7 + ((query.property('ab:stance') ? 7 : 4) - 7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
     "leftArm": {
      "rotation": {
       "0.0": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ],
       "0.08": [
-       "-96 + ((query.property('ab:stance') ? -96 : 0) - -96) * 0.72",
-       "16 + ((query.property('ab:stance') ? 16 : 0) - 16) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-24 + ((query.property('ab:stance') ? -24 : 0) - -24) * 0.72",
+       "10 + ((query.property('ab:stance') ? 10 : 0) - 10) * 0.72",
+       "-7 + ((query.property('ab:stance') ? -7 : -4) - -7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -25592,14 +25612,14 @@
        0
       ],
       "0.08": [
-       "-70 + ((query.property('ab:stance') ? -80 : 0) - -70) * 0.72",
-       "-36 + ((query.property('ab:stance') ? -34 : 0) - -36) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-70 + ((query.property('ab:stance') ? -18 : 0) - -70) * 0.72",
+       "-36 + ((query.property('ab:stance') ? -12 : 0) - -36) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -25628,14 +25648,14 @@
        -6
       ],
       "0.08": [
-       "-74 + ((query.property('ab:stance') ? -96 : 0) - -74) * 0.72",
-       "-16 + ((query.property('ab:stance') ? 16 : 0) - -16) * 0.72",
-       "-6 + ((query.property('ab:stance') ? 0 : -4) - -6) * 0.72"
+       "-74 + ((query.property('ab:stance') ? -24 : 0) - -74) * 0.72",
+       "-16 + ((query.property('ab:stance') ? 10 : 0) - -16) * 0.72",
+       "-6 + ((query.property('ab:stance') ? -7 : -4) - -6) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      },
      "scale": {
@@ -25795,38 +25815,38 @@
     "rightArm": {
      "rotation": {
       "0.0": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ],
       "0.08": [
-       "-80 + ((query.property('ab:stance') ? -80 : 0) - -80) * 0.72",
-       "-34 + ((query.property('ab:stance') ? -34 : 0) - -34) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-18 + ((query.property('ab:stance') ? -18 : 0) - -18) * 0.72",
+       "-12 + ((query.property('ab:stance') ? -12 : 0) - -12) * 0.72",
+       "7 + ((query.property('ab:stance') ? 7 : 4) - 7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
     "leftArm": {
      "rotation": {
       "0.0": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ],
       "0.08": [
-       "-96 + ((query.property('ab:stance') ? -96 : 0) - -96) * 0.72",
-       "16 + ((query.property('ab:stance') ? 16 : 0) - 16) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-24 + ((query.property('ab:stance') ? -24 : 0) - -24) * 0.72",
+       "10 + ((query.property('ab:stance') ? 10 : 0) - 10) * 0.72",
+       "-7 + ((query.property('ab:stance') ? -7 : -4) - -7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -25991,14 +26011,14 @@
        0
       ],
       "0.08": [
-       "-90 + ((query.property('ab:stance') ? -80 : 0) - -90) * 0.72",
-       "24 + ((query.property('ab:stance') ? -34 : 0) - 24) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-90 + ((query.property('ab:stance') ? -18 : 0) - -90) * 0.72",
+       "24 + ((query.property('ab:stance') ? -12 : 0) - 24) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -26027,14 +26047,14 @@
        -30
       ],
       "0.08": [
-       "-30 + ((query.property('ab:stance') ? -96 : 0) - -30) * 0.72",
-       "10 + ((query.property('ab:stance') ? 16 : 0) - 10) * 0.72",
-       "-30 + ((query.property('ab:stance') ? 0 : -4) - -30) * 0.72"
+       "-30 + ((query.property('ab:stance') ? -24 : 0) - -30) * 0.72",
+       "10 + ((query.property('ab:stance') ? 10 : 0) - 10) * 0.72",
+       "-30 + ((query.property('ab:stance') ? -7 : -4) - -30) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -26182,14 +26202,14 @@
        0
       ],
       "0.08": [
-       "-90 + ((query.property('ab:stance') ? -80 : 0) - -90) * 0.72",
-       "20 + ((query.property('ab:stance') ? -34 : 0) - 20) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-90 + ((query.property('ab:stance') ? -18 : 0) - -90) * 0.72",
+       "20 + ((query.property('ab:stance') ? -12 : 0) - 20) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -26218,14 +26238,14 @@
        0
       ],
       "0.08": [
-       "-90 + ((query.property('ab:stance') ? -96 : 0) - -90) * 0.72",
-       "-20 + ((query.property('ab:stance') ? 16 : 0) - -20) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-90 + ((query.property('ab:stance') ? -24 : 0) - -90) * 0.72",
+       "-20 + ((query.property('ab:stance') ? 10 : 0) - -20) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      },
      "scale": {
@@ -26390,14 +26410,14 @@
        0
       ],
       "0.08": [
-       "-92 + ((query.property('ab:stance') ? -80 : 0) - -92) * 0.72",
-       "-6 + ((query.property('ab:stance') ? -34 : 0) - -6) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-92 + ((query.property('ab:stance') ? -18 : 0) - -92) * 0.72",
+       "-6 + ((query.property('ab:stance') ? -12 : 0) - -6) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -26426,14 +26446,14 @@
        0
       ],
       "0.08": [
-       "-92 + ((query.property('ab:stance') ? -96 : 0) - -92) * 0.72",
-       "6 + ((query.property('ab:stance') ? 16 : 0) - 6) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-92 + ((query.property('ab:stance') ? -24 : 0) - -92) * 0.72",
+       "6 + ((query.property('ab:stance') ? 10 : 0) - 6) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      },
      "scale": {
@@ -26598,14 +26618,14 @@
        0
       ],
       "0.08": [
-       "-92 + ((query.property('ab:stance') ? -80 : 0) - -92) * 0.72",
-       "22 + ((query.property('ab:stance') ? -34 : 0) - 22) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-92 + ((query.property('ab:stance') ? -18 : 0) - -92) * 0.72",
+       "22 + ((query.property('ab:stance') ? -12 : 0) - 22) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -26634,14 +26654,14 @@
        -30
       ],
       "0.08": [
-       "-10 + ((query.property('ab:stance') ? -96 : 0) - -10) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-30 + ((query.property('ab:stance') ? 0 : -4) - -30) * 0.72"
+       "-10 + ((query.property('ab:stance') ? -24 : 0) - -10) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-30 + ((query.property('ab:stance') ? -7 : -4) - -30) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -26789,14 +26809,14 @@
        50
       ],
       "0.08": [
-       "-20 + ((query.property('ab:stance') ? -80 : 0) - -20) * 0.72",
-       "0 + ((query.property('ab:stance') ? -34 : 0) - 0) * 0.72",
-       "50 + ((query.property('ab:stance') ? 0 : 4) - 50) * 0.72"
+       "-20 + ((query.property('ab:stance') ? -18 : 0) - -20) * 0.72",
+       "0 + ((query.property('ab:stance') ? -12 : 0) - 0) * 0.72",
+       "50 + ((query.property('ab:stance') ? 7 : 4) - 50) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -26808,14 +26828,14 @@
        -40
       ],
       "0.08": [
-       "-30 + ((query.property('ab:stance') ? -96 : 0) - -30) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-40 + ((query.property('ab:stance') ? 0 : -4) - -40) * 0.72"
+       "-30 + ((query.property('ab:stance') ? -24 : 0) - -30) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-40 + ((query.property('ab:stance') ? -7 : -4) - -40) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -26980,14 +27000,14 @@
        -6
       ],
       "0.08": [
-       "-176 + ((query.property('ab:stance') ? -80 : 0) - -176) * 0.72",
-       "0 + ((query.property('ab:stance') ? -34 : 0) - 0) * 0.72",
-       "-6 + ((query.property('ab:stance') ? 0 : 4) - -6) * 0.72"
+       "-176 + ((query.property('ab:stance') ? -18 : 0) - -176) * 0.72",
+       "0 + ((query.property('ab:stance') ? -12 : 0) - 0) * 0.72",
+       "-6 + ((query.property('ab:stance') ? 7 : 4) - -6) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -27016,14 +27036,14 @@
        -30
       ],
       "0.08": [
-       "-30 + ((query.property('ab:stance') ? -96 : 0) - -30) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-30 + ((query.property('ab:stance') ? 0 : -4) - -30) * 0.72"
+       "-30 + ((query.property('ab:stance') ? -24 : 0) - -30) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-30 + ((query.property('ab:stance') ? -7 : -4) - -30) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -27171,14 +27191,14 @@
        0
       ],
       "0.08": [
-       "-60 + ((query.property('ab:stance') ? -80 : 0) - -60) * 0.72",
-       "-24 + ((query.property('ab:stance') ? -34 : 0) - -24) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-60 + ((query.property('ab:stance') ? -18 : 0) - -60) * 0.72",
+       "-24 + ((query.property('ab:stance') ? -12 : 0) - -24) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -27207,14 +27227,14 @@
        -20
       ],
       "0.08": [
-       "-110 + ((query.property('ab:stance') ? -96 : 0) - -110) * 0.72",
-       "-10 + ((query.property('ab:stance') ? 16 : 0) - -10) * 0.72",
-       "-20 + ((query.property('ab:stance') ? 0 : -4) - -20) * 0.72"
+       "-110 + ((query.property('ab:stance') ? -24 : 0) - -110) * 0.72",
+       "-10 + ((query.property('ab:stance') ? 10 : 0) - -10) * 0.72",
+       "-20 + ((query.property('ab:stance') ? -7 : -4) - -20) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -27362,14 +27382,14 @@
        92
       ],
       "0.08": [
-       "0 + ((query.property('ab:stance') ? -80 : 0) - 0) * 0.72",
-       "0 + ((query.property('ab:stance') ? -34 : 0) - 0) * 0.72",
-       "92 + ((query.property('ab:stance') ? 0 : 4) - 92) * 0.72"
+       "0 + ((query.property('ab:stance') ? -18 : 0) - 0) * 0.72",
+       "0 + ((query.property('ab:stance') ? -12 : 0) - 0) * 0.72",
+       "92 + ((query.property('ab:stance') ? 7 : 4) - 92) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -27381,14 +27401,14 @@
        -90
       ],
       "0.08": [
-       "0 + ((query.property('ab:stance') ? -96 : 0) - 0) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-90 + ((query.property('ab:stance') ? 0 : -4) - -90) * 0.72"
+       "0 + ((query.property('ab:stance') ? -24 : 0) - 0) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-90 + ((query.property('ab:stance') ? -7 : -4) - -90) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -27536,14 +27556,14 @@
        0
       ],
       "0.08": [
-       "-76 + ((query.property('ab:stance') ? -80 : 0) - -76) * 0.72",
-       "-34 + ((query.property('ab:stance') ? -34 : 0) - -34) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-76 + ((query.property('ab:stance') ? -18 : 0) - -76) * 0.72",
+       "-34 + ((query.property('ab:stance') ? -12 : 0) - -34) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -27555,14 +27575,14 @@
        0
       ],
       "0.08": [
-       "-76 + ((query.property('ab:stance') ? -96 : 0) - -76) * 0.72",
-       "34 + ((query.property('ab:stance') ? 16 : 0) - 34) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-76 + ((query.property('ab:stance') ? -24 : 0) - -76) * 0.72",
+       "34 + ((query.property('ab:stance') ? 10 : 0) - 34) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -27710,14 +27730,14 @@
        34
       ],
       "0.08": [
-       "-16 + ((query.property('ab:stance') ? -80 : 0) - -16) * 0.72",
-       "0 + ((query.property('ab:stance') ? -34 : 0) - 0) * 0.72",
-       "34 + ((query.property('ab:stance') ? 0 : 4) - 34) * 0.72"
+       "-16 + ((query.property('ab:stance') ? -18 : 0) - -16) * 0.72",
+       "0 + ((query.property('ab:stance') ? -12 : 0) - 0) * 0.72",
+       "34 + ((query.property('ab:stance') ? 7 : 4) - 34) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -27729,14 +27749,14 @@
        -34
       ],
       "0.08": [
-       "-16 + ((query.property('ab:stance') ? -96 : 0) - -16) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-34 + ((query.property('ab:stance') ? 0 : -4) - -34) * 0.72"
+       "-16 + ((query.property('ab:stance') ? -24 : 0) - -16) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-34 + ((query.property('ab:stance') ? -7 : -4) - -34) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -27884,14 +27904,14 @@
        -6
       ],
       "0.08": [
-       "-176 + ((query.property('ab:stance') ? -80 : 0) - -176) * 0.72",
-       "0 + ((query.property('ab:stance') ? -34 : 0) - 0) * 0.72",
-       "-6 + ((query.property('ab:stance') ? 0 : 4) - -6) * 0.72"
+       "-176 + ((query.property('ab:stance') ? -18 : 0) - -176) * 0.72",
+       "0 + ((query.property('ab:stance') ? -12 : 0) - 0) * 0.72",
+       "-6 + ((query.property('ab:stance') ? 7 : 4) - -6) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -27920,14 +27940,14 @@
        -22
       ],
       "0.08": [
-       "6 + ((query.property('ab:stance') ? -96 : 0) - 6) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-22 + ((query.property('ab:stance') ? 0 : -4) - -22) * 0.72"
+       "6 + ((query.property('ab:stance') ? -24 : 0) - 6) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-22 + ((query.property('ab:stance') ? -7 : -4) - -22) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -28056,14 +28076,14 @@
        76
       ],
       "0.08": [
-       "-60 + ((query.property('ab:stance') ? -80 : 0) - -60) * 0.72",
-       "0 + ((query.property('ab:stance') ? -34 : 0) - 0) * 0.72",
-       "76 + ((query.property('ab:stance') ? 0 : 4) - 76) * 0.72"
+       "-60 + ((query.property('ab:stance') ? -18 : 0) - -60) * 0.72",
+       "0 + ((query.property('ab:stance') ? -12 : 0) - 0) * 0.72",
+       "76 + ((query.property('ab:stance') ? 7 : 4) - 76) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -28075,14 +28095,14 @@
        -76
       ],
       "0.08": [
-       "-60 + ((query.property('ab:stance') ? -96 : 0) - -60) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-76 + ((query.property('ab:stance') ? 0 : -4) - -76) * 0.72"
+       "-60 + ((query.property('ab:stance') ? -24 : 0) - -60) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-76 + ((query.property('ab:stance') ? -7 : -4) - -76) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -28249,14 +28269,14 @@
        0
       ],
       "0.08": [
-       "-150 + ((query.property('ab:stance') ? -80 : 0) - -150) * 0.72",
-       "-40 + ((query.property('ab:stance') ? -34 : 0) - -40) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-150 + ((query.property('ab:stance') ? -18 : 0) - -150) * 0.72",
+       "-40 + ((query.property('ab:stance') ? -12 : 0) - -40) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -28268,14 +28288,14 @@
        -8
       ],
       "0.08": [
-       "2 + ((query.property('ab:stance') ? -96 : 0) - 2) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-8 + ((query.property('ab:stance') ? 0 : -4) - -8) * 0.72"
+       "2 + ((query.property('ab:stance') ? -24 : 0) - 2) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-8 + ((query.property('ab:stance') ? -7 : -4) - -8) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -28423,14 +28443,14 @@
        0
       ],
       "0.08": [
-       "-122 + ((query.property('ab:stance') ? -80 : 0) - -122) * 0.72",
-       "-18 + ((query.property('ab:stance') ? -34 : 0) - -18) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-122 + ((query.property('ab:stance') ? -18 : 0) - -122) * 0.72",
+       "-18 + ((query.property('ab:stance') ? -12 : 0) - -18) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -28442,14 +28462,14 @@
        -6
       ],
       "0.08": [
-       "4 + ((query.property('ab:stance') ? -96 : 0) - 4) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-6 + ((query.property('ab:stance') ? 0 : -4) - -6) * 0.72"
+       "4 + ((query.property('ab:stance') ? -24 : 0) - 4) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-6 + ((query.property('ab:stance') ? -7 : -4) - -6) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -28597,14 +28617,14 @@
        94
       ],
       "0.08": [
-       "-12 + ((query.property('ab:stance') ? -80 : 0) - -12) * 0.72",
-       "0 + ((query.property('ab:stance') ? -34 : 0) - 0) * 0.72",
-       "94 + ((query.property('ab:stance') ? 0 : 4) - 94) * 0.72"
+       "-12 + ((query.property('ab:stance') ? -18 : 0) - -12) * 0.72",
+       "0 + ((query.property('ab:stance') ? -12 : 0) - 0) * 0.72",
+       "94 + ((query.property('ab:stance') ? 7 : 4) - 94) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -28616,14 +28636,14 @@
        -94
       ],
       "0.08": [
-       "-12 + ((query.property('ab:stance') ? -96 : 0) - -12) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-94 + ((query.property('ab:stance') ? 0 : -4) - -94) * 0.72"
+       "-12 + ((query.property('ab:stance') ? -24 : 0) - -12) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-94 + ((query.property('ab:stance') ? -7 : -4) - -94) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -28771,14 +28791,14 @@
        20
       ],
       "0.08": [
-       "-110 + ((query.property('ab:stance') ? -80 : 0) - -110) * 0.72",
-       "10 + ((query.property('ab:stance') ? -34 : 0) - 10) * 0.72",
-       "20 + ((query.property('ab:stance') ? 0 : 4) - 20) * 0.72"
+       "-110 + ((query.property('ab:stance') ? -18 : 0) - -110) * 0.72",
+       "10 + ((query.property('ab:stance') ? -12 : 0) - 10) * 0.72",
+       "20 + ((query.property('ab:stance') ? 7 : 4) - 20) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -28790,14 +28810,14 @@
        0
       ],
       "0.08": [
-       "-60 + ((query.property('ab:stance') ? -96 : 0) - -60) * 0.72",
-       "24 + ((query.property('ab:stance') ? 16 : 0) - 24) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-60 + ((query.property('ab:stance') ? -24 : 0) - -60) * 0.72",
+       "24 + ((query.property('ab:stance') ? 10 : 0) - 24) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      },
      "scale": {
@@ -28962,14 +28982,14 @@
        10
       ],
       "0.08": [
-       "-90 + ((query.property('ab:stance') ? -80 : 0) - -90) * 0.72",
-       "-40 + ((query.property('ab:stance') ? -34 : 0) - -40) * 0.72",
-       "10 + ((query.property('ab:stance') ? 0 : 4) - 10) * 0.72"
+       "-90 + ((query.property('ab:stance') ? -18 : 0) - -90) * 0.72",
+       "-40 + ((query.property('ab:stance') ? -12 : 0) - -40) * 0.72",
+       "10 + ((query.property('ab:stance') ? 7 : 4) - 10) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -28981,14 +29001,14 @@
        -10
       ],
       "0.08": [
-       "-110 + ((query.property('ab:stance') ? -96 : 0) - -110) * 0.72",
-       "30 + ((query.property('ab:stance') ? 16 : 0) - 30) * 0.72",
-       "-10 + ((query.property('ab:stance') ? 0 : -4) - -10) * 0.72"
+       "-110 + ((query.property('ab:stance') ? -24 : 0) - -110) * 0.72",
+       "30 + ((query.property('ab:stance') ? 10 : 0) - 30) * 0.72",
+       "-10 + ((query.property('ab:stance') ? -7 : -4) - -10) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -29136,14 +29156,14 @@
        12
       ],
       "0.08": [
-       "-40 + ((query.property('ab:stance') ? -80 : 0) - -40) * 0.72",
-       "0 + ((query.property('ab:stance') ? -34 : 0) - 0) * 0.72",
-       "12 + ((query.property('ab:stance') ? 0 : 4) - 12) * 0.72"
+       "-40 + ((query.property('ab:stance') ? -18 : 0) - -40) * 0.72",
+       "0 + ((query.property('ab:stance') ? -12 : 0) - 0) * 0.72",
+       "12 + ((query.property('ab:stance') ? 7 : 4) - 12) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -29155,14 +29175,14 @@
        -12
       ],
       "0.08": [
-       "-40 + ((query.property('ab:stance') ? -96 : 0) - -40) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-12 + ((query.property('ab:stance') ? 0 : -4) - -12) * 0.72"
+       "-40 + ((query.property('ab:stance') ? -24 : 0) - -40) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-12 + ((query.property('ab:stance') ? -7 : -4) - -12) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -29310,14 +29330,14 @@
        0
       ],
       "0.08": [
-       "-62 + ((query.property('ab:stance') ? -80 : 0) - -62) * 0.72",
-       "-52 + ((query.property('ab:stance') ? -34 : 0) - -52) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-62 + ((query.property('ab:stance') ? -18 : 0) - -62) * 0.72",
+       "-52 + ((query.property('ab:stance') ? -12 : 0) - -52) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -29329,14 +29349,14 @@
        0
       ],
       "0.08": [
-       "-54 + ((query.property('ab:stance') ? -96 : 0) - -54) * 0.72",
-       "52 + ((query.property('ab:stance') ? 16 : 0) - 52) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-54 + ((query.property('ab:stance') ? -24 : 0) - -54) * 0.72",
+       "52 + ((query.property('ab:stance') ? 10 : 0) - 52) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -29484,14 +29504,14 @@
        0
       ],
       "0.08": [
-       "-166 + ((query.property('ab:stance') ? -80 : 0) - -166) * 0.72",
-       "-34 + ((query.property('ab:stance') ? -34 : 0) - -34) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-166 + ((query.property('ab:stance') ? -18 : 0) - -166) * 0.72",
+       "-34 + ((query.property('ab:stance') ? -12 : 0) - -34) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -29503,14 +29523,14 @@
        0
       ],
       "0.08": [
-       "-166 + ((query.property('ab:stance') ? -96 : 0) - -166) * 0.72",
-       "34 + ((query.property('ab:stance') ? 16 : 0) - 34) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-166 + ((query.property('ab:stance') ? -24 : 0) - -166) * 0.72",
+       "34 + ((query.property('ab:stance') ? 10 : 0) - 34) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -29658,14 +29678,14 @@
        30
       ],
       "0.08": [
-       "-20 + ((query.property('ab:stance') ? -80 : 0) - -20) * 0.72",
-       "0 + ((query.property('ab:stance') ? -34 : 0) - 0) * 0.72",
-       "30 + ((query.property('ab:stance') ? 0 : 4) - 30) * 0.72"
+       "-20 + ((query.property('ab:stance') ? -18 : 0) - -20) * 0.72",
+       "0 + ((query.property('ab:stance') ? -12 : 0) - 0) * 0.72",
+       "30 + ((query.property('ab:stance') ? 7 : 4) - 30) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -29677,14 +29697,14 @@
        -30
       ],
       "0.08": [
-       "-20 + ((query.property('ab:stance') ? -96 : 0) - -20) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-30 + ((query.property('ab:stance') ? 0 : -4) - -30) * 0.72"
+       "-20 + ((query.property('ab:stance') ? -24 : 0) - -20) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-30 + ((query.property('ab:stance') ? -7 : -4) - -30) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -29851,14 +29871,14 @@
        0
       ],
       "0.08": [
-       "-168 + ((query.property('ab:stance') ? -80 : 0) - -168) * 0.72",
-       "-24 + ((query.property('ab:stance') ? -34 : 0) - -24) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-168 + ((query.property('ab:stance') ? -18 : 0) - -168) * 0.72",
+       "-24 + ((query.property('ab:stance') ? -12 : 0) - -24) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -29870,14 +29890,14 @@
        -6
       ],
       "0.08": [
-       "4 + ((query.property('ab:stance') ? -96 : 0) - 4) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-6 + ((query.property('ab:stance') ? 0 : -4) - -6) * 0.72"
+       "4 + ((query.property('ab:stance') ? -24 : 0) - 4) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-6 + ((query.property('ab:stance') ? -7 : -4) - -6) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -30025,14 +30045,14 @@
        0
       ],
       "0.08": [
-       "-82 + ((query.property('ab:stance') ? -80 : 0) - -82) * 0.72",
-       "-38 + ((query.property('ab:stance') ? -34 : 0) - -38) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-82 + ((query.property('ab:stance') ? -18 : 0) - -82) * 0.72",
+       "-38 + ((query.property('ab:stance') ? -12 : 0) - -38) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -30044,14 +30064,14 @@
        0
       ],
       "0.08": [
-       "-82 + ((query.property('ab:stance') ? -96 : 0) - -82) * 0.72",
-       "38 + ((query.property('ab:stance') ? 16 : 0) - 38) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-82 + ((query.property('ab:stance') ? -24 : 0) - -82) * 0.72",
+       "38 + ((query.property('ab:stance') ? 10 : 0) - 38) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -30199,14 +30219,14 @@
        0
       ],
       "0.08": [
-       "-56 + ((query.property('ab:stance') ? -80 : 0) - -56) * 0.72",
-       "-14 + ((query.property('ab:stance') ? -34 : 0) - -14) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-56 + ((query.property('ab:stance') ? -18 : 0) - -56) * 0.72",
+       "-14 + ((query.property('ab:stance') ? -12 : 0) - -14) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -30218,14 +30238,14 @@
        0
       ],
       "0.08": [
-       "-74 + ((query.property('ab:stance') ? -96 : 0) - -74) * 0.72",
-       "60 + ((query.property('ab:stance') ? 16 : 0) - 60) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-74 + ((query.property('ab:stance') ? -24 : 0) - -74) * 0.72",
+       "60 + ((query.property('ab:stance') ? 10 : 0) - 60) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -30373,14 +30393,14 @@
        0
       ],
       "0.08": [
-       "-44 + ((query.property('ab:stance') ? -80 : 0) - -44) * 0.72",
-       "-28 + ((query.property('ab:stance') ? -34 : 0) - -28) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-44 + ((query.property('ab:stance') ? -18 : 0) - -44) * 0.72",
+       "-28 + ((query.property('ab:stance') ? -12 : 0) - -28) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -30409,14 +30429,14 @@
        0
       ],
       "0.08": [
-       "-44 + ((query.property('ab:stance') ? -96 : 0) - -44) * 0.72",
-       "40 + ((query.property('ab:stance') ? 16 : 0) - 40) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-44 + ((query.property('ab:stance') ? -24 : 0) - -44) * 0.72",
+       "40 + ((query.property('ab:stance') ? 10 : 0) - 40) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      },
      "scale": {
@@ -30581,14 +30601,14 @@
        0
       ],
       "0.08": [
-       "-40 + ((query.property('ab:stance') ? -80 : 0) - -40) * 0.72",
-       "-14 + ((query.property('ab:stance') ? -34 : 0) - -14) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-40 + ((query.property('ab:stance') ? -18 : 0) - -40) * 0.72",
+       "-14 + ((query.property('ab:stance') ? -12 : 0) - -14) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -30617,14 +30637,14 @@
        -8
       ],
       "0.08": [
-       "-86 + ((query.property('ab:stance') ? -96 : 0) - -86) * 0.72",
-       "20 + ((query.property('ab:stance') ? 16 : 0) - 20) * 0.72",
-       "-8 + ((query.property('ab:stance') ? 0 : -4) - -8) * 0.72"
+       "-86 + ((query.property('ab:stance') ? -24 : 0) - -86) * 0.72",
+       "20 + ((query.property('ab:stance') ? 10 : 0) - 20) * 0.72",
+       "-8 + ((query.property('ab:stance') ? -7 : -4) - -8) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -30772,14 +30792,14 @@
        0
       ],
       "0.08": [
-       "-78 + ((query.property('ab:stance') ? -80 : 0) - -78) * 0.72",
-       "-34 + ((query.property('ab:stance') ? -34 : 0) - -34) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-78 + ((query.property('ab:stance') ? -18 : 0) - -78) * 0.72",
+       "-34 + ((query.property('ab:stance') ? -12 : 0) - -34) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -30791,14 +30811,14 @@
        0
       ],
       "0.08": [
-       "-78 + ((query.property('ab:stance') ? -96 : 0) - -78) * 0.72",
-       "34 + ((query.property('ab:stance') ? 16 : 0) - 34) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-78 + ((query.property('ab:stance') ? -24 : 0) - -78) * 0.72",
+       "34 + ((query.property('ab:stance') ? 10 : 0) - 34) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -30941,38 +30961,38 @@
     "rightArm": {
      "rotation": {
       "0.0": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ],
       "0.08": [
-       "-80 + ((query.property('ab:stance') ? -80 : 0) - -80) * 0.72",
-       "-34 + ((query.property('ab:stance') ? -34 : 0) - -34) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-18 + ((query.property('ab:stance') ? -18 : 0) - -18) * 0.72",
+       "-12 + ((query.property('ab:stance') ? -12 : 0) - -12) * 0.72",
+       "7 + ((query.property('ab:stance') ? 7 : 4) - 7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
     "leftArm": {
      "rotation": {
       "0.0": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ],
       "0.08": [
-       "-96 + ((query.property('ab:stance') ? -96 : 0) - -96) * 0.72",
-       "16 + ((query.property('ab:stance') ? 16 : 0) - 16) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-24 + ((query.property('ab:stance') ? -24 : 0) - -24) * 0.72",
+       "10 + ((query.property('ab:stance') ? 10 : 0) - 10) * 0.72",
+       "-7 + ((query.property('ab:stance') ? -7 : -4) - -7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -31139,14 +31159,14 @@
        0
       ],
       "0.08": [
-       "-92 + ((query.property('ab:stance') ? -80 : 0) - -92) * 0.72",
-       "18 + ((query.property('ab:stance') ? -34 : 0) - 18) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-92 + ((query.property('ab:stance') ? -18 : 0) - -92) * 0.72",
+       "18 + ((query.property('ab:stance') ? -12 : 0) - 18) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -31175,14 +31195,14 @@
        -30
       ],
       "0.08": [
-       "-20 + ((query.property('ab:stance') ? -96 : 0) - -20) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-30 + ((query.property('ab:stance') ? 0 : -4) - -30) * 0.72"
+       "-20 + ((query.property('ab:stance') ? -24 : 0) - -20) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-30 + ((query.property('ab:stance') ? -7 : -4) - -30) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -31330,14 +31350,14 @@
        0
       ],
       "0.08": [
-       "-90 + ((query.property('ab:stance') ? -80 : 0) - -90) * 0.72",
-       "-10 + ((query.property('ab:stance') ? -34 : 0) - -10) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-90 + ((query.property('ab:stance') ? -18 : 0) - -90) * 0.72",
+       "-10 + ((query.property('ab:stance') ? -12 : 0) - -10) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -31366,14 +31386,14 @@
        0
       ],
       "0.08": [
-       "-90 + ((query.property('ab:stance') ? -96 : 0) - -90) * 0.72",
-       "10 + ((query.property('ab:stance') ? 16 : 0) - 10) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-90 + ((query.property('ab:stance') ? -24 : 0) - -90) * 0.72",
+       "10 + ((query.property('ab:stance') ? 10 : 0) - 10) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      },
      "scale": {
@@ -31538,14 +31558,14 @@
        0
       ],
       "0.08": [
-       "-40 + ((query.property('ab:stance') ? -80 : 0) - -40) * 0.72",
-       "-14 + ((query.property('ab:stance') ? -34 : 0) - -14) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-40 + ((query.property('ab:stance') ? -18 : 0) - -40) * 0.72",
+       "-14 + ((query.property('ab:stance') ? -12 : 0) - -14) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -31574,14 +31594,14 @@
        -8
       ],
       "0.08": [
-       "-86 + ((query.property('ab:stance') ? -96 : 0) - -86) * 0.72",
-       "20 + ((query.property('ab:stance') ? 16 : 0) - 20) * 0.72",
-       "-8 + ((query.property('ab:stance') ? 0 : -4) - -8) * 0.72"
+       "-86 + ((query.property('ab:stance') ? -24 : 0) - -86) * 0.72",
+       "20 + ((query.property('ab:stance') ? 10 : 0) - 20) * 0.72",
+       "-8 + ((query.property('ab:stance') ? -7 : -4) - -8) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -31729,14 +31749,14 @@
        16
       ],
       "0.08": [
-       "-155 + ((query.property('ab:stance') ? -80 : 0) - -155) * 0.72",
-       "24 + ((query.property('ab:stance') ? -34 : 0) - 24) * 0.72",
-       "16 + ((query.property('ab:stance') ? 0 : 4) - 16) * 0.72"
+       "-155 + ((query.property('ab:stance') ? -18 : 0) - -155) * 0.72",
+       "24 + ((query.property('ab:stance') ? -12 : 0) - 24) * 0.72",
+       "16 + ((query.property('ab:stance') ? 7 : 4) - 16) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -31765,14 +31785,14 @@
        -20
       ],
       "0.08": [
-       "-60 + ((query.property('ab:stance') ? -96 : 0) - -60) * 0.72",
-       "20 + ((query.property('ab:stance') ? 16 : 0) - 20) * 0.72",
-       "-20 + ((query.property('ab:stance') ? 0 : -4) - -20) * 0.72"
+       "-60 + ((query.property('ab:stance') ? -24 : 0) - -60) * 0.72",
+       "20 + ((query.property('ab:stance') ? 10 : 0) - 20) * 0.72",
+       "-20 + ((query.property('ab:stance') ? -7 : -4) - -20) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -31920,14 +31940,14 @@
        0
       ],
       "0.08": [
-       "-40 + ((query.property('ab:stance') ? -80 : 0) - -40) * 0.72",
-       "-14 + ((query.property('ab:stance') ? -34 : 0) - -14) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-40 + ((query.property('ab:stance') ? -18 : 0) - -40) * 0.72",
+       "-14 + ((query.property('ab:stance') ? -12 : 0) - -14) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -31956,14 +31976,14 @@
        -8
       ],
       "0.08": [
-       "-86 + ((query.property('ab:stance') ? -96 : 0) - -86) * 0.72",
-       "20 + ((query.property('ab:stance') ? 16 : 0) - 20) * 0.72",
-       "-8 + ((query.property('ab:stance') ? 0 : -4) - -8) * 0.72"
+       "-86 + ((query.property('ab:stance') ? -24 : 0) - -86) * 0.72",
+       "20 + ((query.property('ab:stance') ? 10 : 0) - 20) * 0.72",
+       "-8 + ((query.property('ab:stance') ? -7 : -4) - -8) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -32111,14 +32131,14 @@
        0
       ],
       "0.08": [
-       "-70 + ((query.property('ab:stance') ? -80 : 0) - -70) * 0.72",
-       "-6 + ((query.property('ab:stance') ? -34 : 0) - -6) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-70 + ((query.property('ab:stance') ? -18 : 0) - -70) * 0.72",
+       "-6 + ((query.property('ab:stance') ? -12 : 0) - -6) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -32147,14 +32167,14 @@
        -34
       ],
       "0.08": [
-       "30 + ((query.property('ab:stance') ? -96 : 0) - 30) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-34 + ((query.property('ab:stance') ? 0 : -4) - -34) * 0.72"
+       "30 + ((query.property('ab:stance') ? -24 : 0) - 30) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-34 + ((query.property('ab:stance') ? -7 : -4) - -34) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -37383,29 +37403,29 @@
        0
       ],
       "0.1667": [
-       -80,
-       43.75,
-       0
+       -75.39,
+       45.39,
+       0.52
       ],
       "0.1833": [
-       -80,
-       28.26,
-       0
+       -63.95,
+       33.95,
+       1.81
       ],
       "0.2167": [
-       -80,
-       -12.26,
-       0
+       -34.05,
+       4.05,
+       5.19
       ],
       "0.2333": [
-       -80,
-       -27.75,
-       0
+       -22.61,
+       -7.39,
+       6.48
       ],
       "0.25": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ]
      },
      "scale": {
@@ -37449,29 +37469,29 @@
        -8
       ],
       "0.1667": [
-       -3.44,
-       1.19,
-       -7.41
+       1.92,
+       0.74,
+       -7.93
       ],
       "0.1833": [
-       -21.88,
-       4.14,
-       -5.93
+       -3.25,
+       2.59,
+       -7.74
       ],
       "0.2167": [
-       -70.12,
-       11.86,
-       -2.07
+       -16.75,
+       7.41,
+       -7.26
       ],
       "0.2333": [
-       -88.56,
-       14.81,
-       -0.59
+       -21.92,
+       9.26,
+       -7.07
       ],
       "0.25": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ]
      }
     },
@@ -37819,29 +37839,29 @@
        8
       ],
       "0.1667": [
-       -2.25,
-       -2.53,
-       7.41
+       2.36,
+       -0.89,
+       7.93
       ],
       "0.1833": [
-       -17.74,
-       -8.8,
-       5.93
+       -1.69,
+       -3.11,
+       7.74
       ],
       "0.2167": [
-       -58.26,
-       -25.2,
-       2.07
+       -12.31,
+       -8.89,
+       7.26
       ],
       "0.2333": [
-       -73.75,
-       -31.47,
-       0.59
+       -16.36,
+       -11.11,
+       7.07
       ],
       "0.25": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ]
      }
     },
@@ -37908,29 +37928,29 @@
        0
       ],
       "0.1667": [
-       -81.19,
-       -45.09,
-       0
+       -75.84,
+       -45.54,
+       -0.52
       ],
       "0.1833": [
-       -84.14,
-       -32.92,
-       0
+       -65.51,
+       -34.47,
+       -1.81
       ],
       "0.2167": [
-       -91.86,
-       -1.08,
-       0
+       -38.49,
+       -5.53,
+       -5.19
       ],
       "0.2333": [
-       -94.81,
-       11.09,
-       0
+       -28.16,
+       5.54,
+       -6.48
       ],
       "0.25": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ]
      },
      "scale": {
@@ -39870,6 +39890,87 @@
    "animation_length": 0.45,
    "override_previous_animation": true,
    "bones": {
+    "root": {
+     "rotation": {
+      "0.0": [
+       190,
+       0,
+       0
+      ],
+      "0.025": [
+       285,
+       0,
+       0
+      ],
+      "0.0333": [
+       293.27,
+       0,
+       0
+      ],
+      "0.0499": [
+       360,
+       0,
+       0
+      ],
+      "0.05": [
+       0,
+       10,
+       0
+      ]
+     },
+     "position": {
+      "0.0": [
+       0,
+       33.85,
+       -1.74
+      ],
+      "0.0167": [
+       0,
+       24.17,
+       -10.92
+      ],
+      "0.025": [
+       0,
+       17.41,
+       -11.66
+      ],
+      "0.0333": [
+       0,
+       14.95,
+       -11.41
+      ],
+      "0.0499": [
+       0,
+       0,
+       -4
+      ],
+      "0.05": [
+       0,
+       -0.45,
+       -4
+      ],
+      "0.2667": [
+       0,
+       -0.44,
+       -3.99
+      ],
+      "0.3167": [
+       0,
+       -0.31,
+       -3.87
+      ],
+      "0.4": [
+       0,
+       -0.04,
+       -3.58
+      ],
+      "0.45": [
+       0,
+       0.02,
+       -3.5
+      ]
+     }
+    },
     "rightLeg": {
      "rotation": {
       "0.0": [
@@ -39978,84 +40079,82 @@
       ]
      }
     },
-    "root": {
+    "leftArm": {
      "rotation": {
       "0.0": [
-       190,
-       0,
-       0
+       -70,
+       20,
+       -20
       ],
       "0.025": [
-       285,
-       0,
-       0
+       -70,
+       20,
+       -20
       ],
       "0.0333": [
-       293.27,
-       0,
-       0
+       -66.69,
+       18.9,
+       -21.1
       ],
       "0.0499": [
-       360,
-       0,
-       0
-      ],
-      "0.05": [
-       0,
+       -40,
        10,
-       0
-      ]
-     },
-     "position": {
-      "0.0": [
-       0,
-       33.85,
-       -1.74
-      ],
-      "0.0167": [
-       0,
-       24.17,
-       -10.92
-      ],
-      "0.025": [
-       0,
-       17.41,
-       -11.66
-      ],
-      "0.0333": [
-       0,
-       14.95,
-       -11.41
-      ],
-      "0.0499": [
-       0,
-       0,
-       -4
+       -30
       ],
       "0.05": [
-       0,
-       -0.45,
-       -4
+       -40,
+       10,
+       -30
+      ],
+      "0.25": [
+       -40,
+       10,
+       -30
       ],
       "0.2667": [
-       0,
-       -0.44,
-       -3.99
+       -40.91,
+       10.2,
+       -29.57
+      ],
+      "0.2833": [
+       -43.4,
+       10.74,
+       -28.37
+      ],
+      "0.3": [
+       -47.19,
+       11.56,
+       -26.56
       ],
       "0.3167": [
-       0,
-       -0.31,
-       -3.87
+       -51.94,
+       12.59,
+       -24.29
+      ],
+      "0.3833": [
+       -74.06,
+       17.41,
+       -13.71
       ],
       "0.4": [
-       0,
-       -0.04,
-       -3.58
+       -78.81,
+       18.44,
+       -11.44
+      ],
+      "0.4167": [
+       -82.6,
+       19.26,
+       -9.63
+      ],
+      "0.4333": [
+       -85.09,
+       19.8,
+       -8.43
       ],
       "0.45": [
-       0,
-       0.02,
-       -3.5
+       -86,
+       20,
+       -8
       ]
      }
     },
@@ -40402,85 +40501,6 @@
        1,
        1,
        1
-      ]
-     }
-    },
-    "leftArm": {
-     "rotation": {
-      "0.0": [
-       -70,
-       20,
-       -20
-      ],
-      "0.025": [
-       -70,
-       20,
-       -20
-      ],
-      "0.0333": [
-       -66.69,
-       18.9,
-       -21.1
-      ],
-      "0.0499": [
-       -40,
-       10,
-       -30
-      ],
-      "0.05": [
-       -40,
-       10,
-       -30
-      ],
-      "0.25": [
-       -40,
-       10,
-       -30
-      ],
-      "0.2667": [
-       -40.91,
-       10.2,
-       -29.57
-      ],
-      "0.2833": [
-       -43.4,
-       10.74,
-       -28.37
-      ],
-      "0.3": [
-       -47.19,
-       11.56,
-       -26.56
-      ],
-      "0.3167": [
-       -51.94,
-       12.59,
-       -24.29
-      ],
-      "0.3833": [
-       -74.06,
-       17.41,
-       -13.71
-      ],
-      "0.4": [
-       -78.81,
-       18.44,
-       -11.44
-      ],
-      "0.4167": [
-       -82.6,
-       19.26,
-       -9.63
-      ],
-      "0.4333": [
-       -85.09,
-       19.8,
-       -8.43
-      ],
-      "0.45": [
-       -86,
-       20,
-       -8
       ]
      }
     }
@@ -41044,44 +41064,39 @@
     "rightArm": {
      "rotation": {
       "0.0": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ],
       "0.0167": [
-       -36.55,
-       -24.59,
-       7.97
+       3,
+       -10.55,
+       12.43
       ],
       "0.0333": [
-       -5.26,
-       -17.81,
-       13.7
+       18.13,
+       -9.51,
+       16.34
       ],
       "0.05": [
-       16.18,
-       -13.16,
-       17.63
+       28.49,
+       -8.79,
+       19.02
       ],
       "0.0667": [
-       29.48,
-       -10.28,
-       20.07
+       34.92,
+       -8.35,
+       20.69
       ],
       "0.0833": [
-       36.57,
-       -8.74,
-       21.37
+       38.34,
+       -8.11,
+       21.57
       ],
       "0.1": [
-       39.44,
-       -8.12,
-       21.9
-      ],
-      "0.12": [
-       40,
-       -8,
-       22
+       39.73,
+       -8.02,
+       21.93
       ],
       "0.25": [
        "40 + math.sin(query.life_time * 2500.0) * 2",
@@ -41093,34 +41108,44 @@
     "leftArm": {
      "rotation": {
       "0.0": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ],
       "0.0167": [
-       -96,
-       21.07,
-       -2.9
+       -50.07,
+       17.24,
+       -7.36
       ],
       "0.0333": [
-       -96,
-       24.72,
-       -4.98
+       -68.85,
+       22.46,
+       -7.62
       ],
       "0.05": [
-       -96,
-       27.22,
-       -6.41
+       -81.71,
+       26.03,
+       -7.8
       ],
       "0.0667": [
-       -96,
-       28.77,
-       -7.3
+       -89.69,
+       28.25,
+       -7.91
+      ],
+      "0.0833": [
+       -93.94,
+       29.43,
+       -7.97
       ],
       "0.1": [
+       -95.67,
+       29.91,
+       -8
+      ],
+      "0.1667": [
        -96,
-       29.94,
-       -7.96
+       30,
+       -8
       ],
       "0.25": [
        -96,
@@ -41758,49 +41783,49 @@
        0
       ],
       "0.2333": [
-       -92.8,
-       29,
-       0
+       -91.83,
+       29.35,
+       0.11
       ],
       "0.25": [
-       -92.04,
-       25.26,
-       0
+       -87.44,
+       26.89,
+       0.52
       ],
       "0.2667": [
-       -90.83,
-       19.31,
-       0
+       -80.47,
+       22.99,
+       1.17
       ],
       "0.2833": [
-       -89.31,
-       11.82,
-       0
+       -71.7,
+       18.07,
+       1.99
       ],
       "0.3333": [
-       -84.03,
-       -14.15,
-       0
+       -41.26,
+       1.03,
+       4.83
       ],
       "0.35": [
-       -82.45,
-       -21.93,
-       0
+       -32.15,
+       -4.08,
+       5.68
       ],
       "0.3667": [
-       -81.17,
-       -28.24,
-       0
+       -24.75,
+       -8.22,
+       6.37
       ],
       "0.3833": [
-       -80.31,
-       -32.45,
-       0
+       -19.82,
+       -10.98,
+       6.83
       ],
       "0.4": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ]
      },
      "scale": {
@@ -41869,54 +41894,49 @@
        -30
       ],
       "0.2333": [
-       18.19,
-       0.25,
-       -29.53
+       19.31,
+       0.16,
+       -29.64
       ],
       "0.25": [
-       11.41,
-       1.19,
-       -27.78
+       16.74,
+       0.74,
+       -28.3
       ],
       "0.2667": [
-       0.63,
-       2.67,
-       -24.99
+       12.65,
+       1.67,
+       -26.16
       ],
       "0.2833": [
-       -12.95,
-       4.54,
-       -21.48
-      ],
-      "0.3": [
-       -28.37,
-       6.67,
-       -17.49
+       7.5,
+       2.84,
+       -23.47
       ],
       "0.3333": [
-       -60.02,
-       11.04,
-       -9.31
+       -10.35,
+       6.9,
+       -14.13
       ],
       "0.35": [
-       -74.12,
-       12.98,
-       -5.66
+       -15.7,
+       8.11,
+       -11.34
       ],
       "0.3667": [
-       -85.56,
-       14.56,
-       -2.7
+       -20.04,
+       9.1,
+       -9.07
       ],
       "0.3833": [
-       -93.19,
-       15.61,
-       -0.73
+       -22.93,
+       9.76,
+       -7.56
       ],
       "0.4": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ]
      }
     },
@@ -43690,39 +43710,49 @@
        0
       ],
       "0.2667": [
-       -95.45,
-       20.07,
-       0
+       -93.31,
+       20.83,
+       0.24
       ],
       "0.2833": [
-       -93.98,
-       14.95,
-       0
+       -86.17,
+       17.72,
+       0.88
       ],
       "0.3": [
-       -91.85,
-       7.48,
-       0
+       -75.78,
+       13.19,
+       1.81
+      ],
+      "0.3167": [
+       -63.45,
+       7.81,
+       2.92
+      ],
+      "0.3333": [
+       -50.55,
+       2.19,
+       4.08
       ],
       "0.35": [
-       -84.15,
-       -19.48,
-       0
+       -38.22,
+       -3.19,
+       5.19
       ],
       "0.3667": [
-       -82.02,
-       -26.95,
-       0
+       -27.83,
+       -7.72,
+       6.12
       ],
       "0.3833": [
-       -80.55,
-       -32.07,
-       0
+       -20.69,
+       -10.83,
+       6.76
       ],
       "0.4": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ]
      },
      "scale": {
@@ -43791,49 +43821,39 @@
        -24
       ],
       "0.2667": [
-       29.52,
-       0.55,
-       -23.17
+       32,
+       0.34,
+       -23.41
       ],
       "0.2833": [
-       17.62,
-       2.02,
-       -20.98
+       26.69,
+       1.26,
+       -21.86
       ],
       "0.3": [
-       0.3,
-       4.15,
-       -17.78
-      ],
-      "0.3167": [
-       -20.25,
-       6.68,
-       -13.98
-      ],
-      "0.3333": [
-       -41.75,
-       9.32,
-       -10.02
+       18.96,
+       2.59,
+       -19.59
       ],
       "0.35": [
-       -62.3,
-       11.85,
-       -6.22
+       -8.96,
+       7.41,
+       -11.41
       ],
       "0.3667": [
-       -79.62,
-       13.98,
-       -3.02
+       -16.69,
+       8.74,
+       -9.14
       ],
       "0.3833": [
-       -91.52,
-       15.45,
-       -0.83
+       -22,
+       9.66,
+       -7.59
       ],
       "0.4": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ]
      }
     },
@@ -46498,18 +46518,23 @@
     "rightArm": {
      "rotation": {
       "0.0": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ],
       "0.0167": [
-       -105.68,
-       -38.81,
-       0
+       -93.42,
+       -34.47,
+       1.38
       ],
       "0.0333": [
-       -111.85,
-       -39.97,
+       -111.56,
+       -39.87,
+       0.03
+      ],
+      "0.04": [
+       -112,
+       -40,
        0
       ],
       "0.2": [
@@ -46522,18 +46547,23 @@
     "leftArm": {
      "rotation": {
       "0.0": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ],
       "0.0167": [
-       -113.65,
-       35.26,
-       0
+       -99.42,
+       34.07,
+       -1.38
       ],
       "0.0333": [
-       -117.9,
-       39.89,
+       -117.56,
+       39.86,
+       -0.03
+      ],
+      "0.04": [
+       -118,
+       40,
        0
       ],
       "0.2": [
@@ -47426,19 +47456,19 @@
     "rightArm": {
      "rotation": {
       "0.0": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ],
       "0.0167": [
-       -80,
-       -17.09,
-       14.09
+       -61.68,
+       -10.59,
+       16.16
       ],
       "0.0333": [
-       -80,
-       -10.89,
-       19.25
+       -77.69,
+       -10.07,
+       19.52
       ],
       "0.05": [
        -80,
@@ -47490,19 +47520,19 @@
     "leftArm": {
      "rotation": {
       "0.0": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ],
       "0.0167": [
-       -84.73,
-       11.77,
-       -14.09
+       -63.46,
+       10,
+       -16.16
       ],
       "0.0333": [
-       -80.6,
-       10.22,
-       -19.25
+       -77.91,
+       10,
+       -19.52
       ],
       "0.05": [
        -80,
@@ -47765,14 +47795,14 @@
        0
       ],
       "0.08": [
-       "-90 + ((query.property('ab:stance') ? -80 : 0) - -90) * 0.72",
-       "-22 + ((query.property('ab:stance') ? -34 : 0) - -22) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-90 + ((query.property('ab:stance') ? -18 : 0) - -90) * 0.72",
+       "-22 + ((query.property('ab:stance') ? -12 : 0) - -22) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -47801,14 +47831,14 @@
        0
       ],
       "0.08": [
-       "-90 + ((query.property('ab:stance') ? -96 : 0) - -90) * 0.72",
-       "22 + ((query.property('ab:stance') ? 16 : 0) - 22) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-90 + ((query.property('ab:stance') ? -24 : 0) - -90) * 0.72",
+       "22 + ((query.property('ab:stance') ? 10 : 0) - 22) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      },
      "scale": {
@@ -47973,14 +48003,14 @@
        26
       ],
       "0.08": [
-       "-62 + ((query.property('ab:stance') ? -80 : 0) - -62) * 0.72",
-       "64 + ((query.property('ab:stance') ? -34 : 0) - 64) * 0.72",
-       "26 + ((query.property('ab:stance') ? 0 : 4) - 26) * 0.72"
+       "-62 + ((query.property('ab:stance') ? -18 : 0) - -62) * 0.72",
+       "64 + ((query.property('ab:stance') ? -12 : 0) - 64) * 0.72",
+       "26 + ((query.property('ab:stance') ? 7 : 4) - 26) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -47992,14 +48022,14 @@
        0
       ],
       "0.08": [
-       "-80 + ((query.property('ab:stance') ? -96 : 0) - -80) * 0.72",
-       "86 + ((query.property('ab:stance') ? 16 : 0) - 86) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-80 + ((query.property('ab:stance') ? -24 : 0) - -80) * 0.72",
+       "86 + ((query.property('ab:stance') ? 10 : 0) - 86) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -48147,14 +48177,14 @@
        0
       ],
       "0.08": [
-       "-90 + ((query.property('ab:stance') ? -80 : 0) - -90) * 0.72",
-       "-22 + ((query.property('ab:stance') ? -34 : 0) - -22) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-90 + ((query.property('ab:stance') ? -18 : 0) - -90) * 0.72",
+       "-22 + ((query.property('ab:stance') ? -12 : 0) - -22) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -48183,14 +48213,14 @@
        0
       ],
       "0.08": [
-       "-90 + ((query.property('ab:stance') ? -96 : 0) - -90) * 0.72",
-       "22 + ((query.property('ab:stance') ? 16 : 0) - 22) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-90 + ((query.property('ab:stance') ? -24 : 0) - -90) * 0.72",
+       "22 + ((query.property('ab:stance') ? 10 : 0) - 22) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      },
      "scale": {
@@ -48355,14 +48385,14 @@
        0
       ],
       "0.08": [
-       "-92 + ((query.property('ab:stance') ? -80 : 0) - -92) * 0.72",
-       "18 + ((query.property('ab:stance') ? -34 : 0) - 18) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-92 + ((query.property('ab:stance') ? -18 : 0) - -92) * 0.72",
+       "18 + ((query.property('ab:stance') ? -12 : 0) - 18) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -48391,14 +48421,14 @@
        0
       ],
       "0.08": [
-       "-86 + ((query.property('ab:stance') ? -96 : 0) - -86) * 0.72",
-       "66 + ((query.property('ab:stance') ? 16 : 0) - 66) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-86 + ((query.property('ab:stance') ? -24 : 0) - -86) * 0.72",
+       "66 + ((query.property('ab:stance') ? 10 : 0) - 66) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -48546,14 +48576,14 @@
        0
       ],
       "0.08": [
-       "-72 + ((query.property('ab:stance') ? -80 : 0) - -72) * 0.72",
-       "-8 + ((query.property('ab:stance') ? -34 : 0) - -8) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-72 + ((query.property('ab:stance') ? -18 : 0) - -72) * 0.72",
+       "-8 + ((query.property('ab:stance') ? -12 : 0) - -8) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -48582,14 +48612,14 @@
        0
       ],
       "0.08": [
-       "-72 + ((query.property('ab:stance') ? -96 : 0) - -72) * 0.72",
-       "8 + ((query.property('ab:stance') ? 16 : 0) - 8) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-72 + ((query.property('ab:stance') ? -24 : 0) - -72) * 0.72",
+       "8 + ((query.property('ab:stance') ? 10 : 0) - 8) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      },
      "scale": {
@@ -48754,14 +48784,14 @@
        0
       ],
       "0.08": [
-       "-158 + ((query.property('ab:stance') ? -80 : 0) - -158) * 0.72",
-       "-16 + ((query.property('ab:stance') ? -34 : 0) - -16) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-158 + ((query.property('ab:stance') ? -18 : 0) - -158) * 0.72",
+       "-16 + ((query.property('ab:stance') ? -12 : 0) - -16) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -48773,14 +48803,14 @@
        0
       ],
       "0.08": [
-       "-158 + ((query.property('ab:stance') ? -96 : 0) - -158) * 0.72",
-       "16 + ((query.property('ab:stance') ? 16 : 0) - 16) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-158 + ((query.property('ab:stance') ? -24 : 0) - -158) * 0.72",
+       "16 + ((query.property('ab:stance') ? 10 : 0) - 16) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -48928,14 +48958,14 @@
        0
       ],
       "0.08": [
-       "-80 + ((query.property('ab:stance') ? -80 : 0) - -80) * 0.72",
-       "14 + ((query.property('ab:stance') ? -34 : 0) - 14) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-80 + ((query.property('ab:stance') ? -18 : 0) - -80) * 0.72",
+       "14 + ((query.property('ab:stance') ? -12 : 0) - 14) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -48964,14 +48994,14 @@
        -30
       ],
       "0.08": [
-       "24 + ((query.property('ab:stance') ? -96 : 0) - 24) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-30 + ((query.property('ab:stance') ? 0 : -4) - -30) * 0.72"
+       "24 + ((query.property('ab:stance') ? -24 : 0) - 24) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-30 + ((query.property('ab:stance') ? -7 : -4) - -30) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -49119,14 +49149,14 @@
        0
       ],
       "0.08": [
-       "-86 + ((query.property('ab:stance') ? -80 : 0) - -86) * 0.72",
-       "42 + ((query.property('ab:stance') ? -34 : 0) - 42) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-86 + ((query.property('ab:stance') ? -18 : 0) - -86) * 0.72",
+       "42 + ((query.property('ab:stance') ? -12 : 0) - 42) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -49138,14 +49168,14 @@
        0
       ],
       "0.08": [
-       "-86 + ((query.property('ab:stance') ? -96 : 0) - -86) * 0.72",
-       "-42 + ((query.property('ab:stance') ? 16 : 0) - -42) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-86 + ((query.property('ab:stance') ? -24 : 0) - -86) * 0.72",
+       "-42 + ((query.property('ab:stance') ? 10 : 0) - -42) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -49293,14 +49323,14 @@
        0
       ],
       "0.08": [
-       "-94 + ((query.property('ab:stance') ? -80 : 0) - -94) * 0.72",
-       "14 + ((query.property('ab:stance') ? -34 : 0) - 14) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-94 + ((query.property('ab:stance') ? -18 : 0) - -94) * 0.72",
+       "14 + ((query.property('ab:stance') ? -12 : 0) - 14) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -49329,14 +49359,14 @@
        -12
       ],
       "0.08": [
-       "-10 + ((query.property('ab:stance') ? -96 : 0) - -10) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-12 + ((query.property('ab:stance') ? 0 : -4) - -12) * 0.72"
+       "-10 + ((query.property('ab:stance') ? -24 : 0) - -10) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-12 + ((query.property('ab:stance') ? -7 : -4) - -12) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -49484,14 +49514,14 @@
        0
       ],
       "0.08": [
-       "-96 + ((query.property('ab:stance') ? -80 : 0) - -96) * 0.72",
-       "-30 + ((query.property('ab:stance') ? -34 : 0) - -30) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-96 + ((query.property('ab:stance') ? -18 : 0) - -96) * 0.72",
+       "-30 + ((query.property('ab:stance') ? -12 : 0) - -30) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -49503,14 +49533,14 @@
        0
       ],
       "0.08": [
-       "-96 + ((query.property('ab:stance') ? -96 : 0) - -96) * 0.72",
-       "30 + ((query.property('ab:stance') ? 16 : 0) - 30) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-96 + ((query.property('ab:stance') ? -24 : 0) - -96) * 0.72",
+       "30 + ((query.property('ab:stance') ? 10 : 0) - 30) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -49653,19 +49683,19 @@
     "rightArm": {
      "rotation": {
       "0.0": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ],
       "0.08": [
-       "-80 + ((query.property('ab:stance') ? -80 : 0) - -80) * 0.72",
-       "-34 + ((query.property('ab:stance') ? -34 : 0) - -34) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-18 + ((query.property('ab:stance') ? -18 : 0) - -18) * 0.72",
+       "-12 + ((query.property('ab:stance') ? -12 : 0) - -12) * 0.72",
+       "7 + ((query.property('ab:stance') ? 7 : 4) - 7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -49689,19 +49719,19 @@
     "leftArm": {
      "rotation": {
       "0.0": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ],
       "0.08": [
-       "-96 + ((query.property('ab:stance') ? -96 : 0) - -96) * 0.72",
-       "16 + ((query.property('ab:stance') ? 16 : 0) - 16) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-24 + ((query.property('ab:stance') ? -24 : 0) - -24) * 0.72",
+       "10 + ((query.property('ab:stance') ? 10 : 0) - 10) * 0.72",
+       "-7 + ((query.property('ab:stance') ? -7 : -4) - -7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -49844,38 +49874,38 @@
     "rightArm": {
      "rotation": {
       "0.0": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ],
       "0.08": [
-       "-80 + ((query.property('ab:stance') ? -80 : 0) - -80) * 0.72",
-       "-34 + ((query.property('ab:stance') ? -34 : 0) - -34) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-18 + ((query.property('ab:stance') ? -18 : 0) - -18) * 0.72",
+       "-12 + ((query.property('ab:stance') ? -12 : 0) - -12) * 0.72",
+       "7 + ((query.property('ab:stance') ? 7 : 4) - 7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
     "leftArm": {
      "rotation": {
       "0.0": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ],
       "0.08": [
-       "-96 + ((query.property('ab:stance') ? -96 : 0) - -96) * 0.72",
-       "16 + ((query.property('ab:stance') ? 16 : 0) - 16) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-24 + ((query.property('ab:stance') ? -24 : 0) - -24) * 0.72",
+       "10 + ((query.property('ab:stance') ? 10 : 0) - 10) * 0.72",
+       "-7 + ((query.property('ab:stance') ? -7 : -4) - -7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      },
      "scale": {
@@ -50040,14 +50070,14 @@
        0
       ],
       "0.08": [
-       "-94 + ((query.property('ab:stance') ? -80 : 0) - -94) * 0.72",
-       "14 + ((query.property('ab:stance') ? -34 : 0) - 14) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-94 + ((query.property('ab:stance') ? -18 : 0) - -94) * 0.72",
+       "14 + ((query.property('ab:stance') ? -12 : 0) - 14) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -50076,14 +50106,14 @@
        -6
       ],
       "0.08": [
-       "2 + ((query.property('ab:stance') ? -96 : 0) - 2) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-6 + ((query.property('ab:stance') ? 0 : -4) - -6) * 0.72"
+       "2 + ((query.property('ab:stance') ? -24 : 0) - 2) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-6 + ((query.property('ab:stance') ? -7 : -4) - -6) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -50231,14 +50261,14 @@
        0
       ],
       "0.08": [
-       "-40 + ((query.property('ab:stance') ? -80 : 0) - -40) * 0.72",
-       "-14 + ((query.property('ab:stance') ? -34 : 0) - -14) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-40 + ((query.property('ab:stance') ? -18 : 0) - -40) * 0.72",
+       "-14 + ((query.property('ab:stance') ? -12 : 0) - -14) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -50267,14 +50297,14 @@
        -8
       ],
       "0.08": [
-       "-86 + ((query.property('ab:stance') ? -96 : 0) - -86) * 0.72",
-       "20 + ((query.property('ab:stance') ? 16 : 0) - 20) * 0.72",
-       "-8 + ((query.property('ab:stance') ? 0 : -4) - -8) * 0.72"
+       "-86 + ((query.property('ab:stance') ? -24 : 0) - -86) * 0.72",
+       "20 + ((query.property('ab:stance') ? 10 : 0) - 20) * 0.72",
+       "-8 + ((query.property('ab:stance') ? -7 : -4) - -8) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -50422,14 +50452,14 @@
        0
       ],
       "0.08": [
-       "-44 + ((query.property('ab:stance') ? -80 : 0) - -44) * 0.72",
-       "-28 + ((query.property('ab:stance') ? -34 : 0) - -28) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-44 + ((query.property('ab:stance') ? -18 : 0) - -44) * 0.72",
+       "-28 + ((query.property('ab:stance') ? -12 : 0) - -28) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -50458,14 +50488,14 @@
        0
       ],
       "0.08": [
-       "-44 + ((query.property('ab:stance') ? -96 : 0) - -44) * 0.72",
-       "40 + ((query.property('ab:stance') ? 16 : 0) - 40) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-44 + ((query.property('ab:stance') ? -24 : 0) - -44) * 0.72",
+       "40 + ((query.property('ab:stance') ? 10 : 0) - 40) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      },
      "scale": {
@@ -50531,6 +50561,42 @@
    "animation_length": 0.2,
    "override_previous_animation": true,
    "bones": {
+    "root": {
+     "rotation": {
+      "0.0": [
+       0,
+       10,
+       0
+      ],
+      "0.08": [
+       0,
+       "10 + ((query.property('ab:stance') ? 16 : 0) - 10) * 0.72",
+       0
+      ],
+      "0.2": [
+       0,
+       "(query.property('ab:stance') ? 16 : 0)",
+       0
+      ]
+     },
+     "position": {
+      "0.0": [
+       0,
+       0.02,
+       -3.5
+      ],
+      "0.08": [
+       0,
+       "0.02 + ((query.property('ab:stance') ? 0.23 : 0) - 0.02) * 0.72",
+       -0.98
+      ],
+      "0.2": [
+       0,
+       "(query.property('ab:stance') ? 0.23 : 0)",
+       0
+      ]
+     }
+    },
     "rightLeg": {
      "rotation": {
       "0.0": [
@@ -50569,39 +50635,22 @@
       ]
      }
     },
-    "root": {
+    "leftArm": {
      "rotation": {
       "0.0": [
-       0,
-       10,
-       0
+       -86,
+       20,
+       -8
       ],
       "0.08": [
-       0,
-       "10 + ((query.property('ab:stance') ? 16 : 0) - 10) * 0.72",
-       0
+       "-86 + ((query.property('ab:stance') ? -24 : 0) - -86) * 0.72",
+       "20 + ((query.property('ab:stance') ? 10 : 0) - 20) * 0.72",
+       "-8 + ((query.property('ab:stance') ? -7 : -4) - -8) * 0.72"
       ],
       "0.2": [
-       0,
-       "(query.property('ab:stance') ? 16 : 0)",
-       0
-      ]
-     },
-     "position": {
-      "0.0": [
-       0,
-       0.02,
-       -3.5
-      ],
-      "0.08": [
-       0,
-       "0.02 + ((query.property('ab:stance') ? 0.23 : 0) - 0.02) * 0.72",
-       -0.98
-      ],
-      "0.2": [
-       0,
-       "(query.property('ab:stance') ? 0.23 : 0)",
-       0
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -50668,14 +50717,14 @@
        0
       ],
       "0.08": [
-       "-40 + ((query.property('ab:stance') ? -80 : 0) - -40) * 0.72",
-       "-14 + ((query.property('ab:stance') ? -34 : 0) - -14) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-40 + ((query.property('ab:stance') ? -18 : 0) - -40) * 0.72",
+       "-14 + ((query.property('ab:stance') ? -12 : 0) - -14) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -50693,25 +50742,6 @@
        1,
        1,
        1
-      ]
-     }
-    },
-    "leftArm": {
-     "rotation": {
-      "0.0": [
-       -86,
-       20,
-       -8
-      ],
-      "0.08": [
-       "-86 + ((query.property('ab:stance') ? -96 : 0) - -86) * 0.72",
-       "20 + ((query.property('ab:stance') ? 16 : 0) - 20) * 0.72",
-       "-8 + ((query.property('ab:stance') ? 0 : -4) - -8) * 0.72"
-      ],
-      "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
       ]
      }
     }
@@ -50821,14 +50851,14 @@
        23
       ],
       "0.08": [
-       "-120 + ((query.property('ab:stance') ? -80 : 0) - -120) * 0.72",
-       "40 + ((query.property('ab:stance') ? -34 : 0) - 40) * 0.72",
-       "23 + ((query.property('ab:stance') ? 0 : 4) - 23) * 0.72"
+       "-120 + ((query.property('ab:stance') ? -18 : 0) - -120) * 0.72",
+       "40 + ((query.property('ab:stance') ? -12 : 0) - 40) * 0.72",
+       "23 + ((query.property('ab:stance') ? 7 : 4) - 23) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -50840,14 +50870,14 @@
        -6
       ],
       "0.08": [
-       "28 + ((query.property('ab:stance') ? -96 : 0) - 28) * 0.72",
-       "-20 + ((query.property('ab:stance') ? 16 : 0) - -20) * 0.72",
-       "-6 + ((query.property('ab:stance') ? 0 : -4) - -6) * 0.72"
+       "28 + ((query.property('ab:stance') ? -24 : 0) - 28) * 0.72",
+       "-20 + ((query.property('ab:stance') ? 10 : 0) - -20) * 0.72",
+       "-6 + ((query.property('ab:stance') ? -7 : -4) - -6) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -50995,14 +51025,14 @@
        22
       ],
       "0.08": [
-       "40 + ((query.property('ab:stance') ? -80 : 0) - 40) * 0.72",
-       "-8 + ((query.property('ab:stance') ? -34 : 0) - -8) * 0.72",
-       "22 + ((query.property('ab:stance') ? 0 : 4) - 22) * 0.72"
+       "40 + ((query.property('ab:stance') ? -18 : 0) - 40) * 0.72",
+       "-8 + ((query.property('ab:stance') ? -12 : 0) - -8) * 0.72",
+       "22 + ((query.property('ab:stance') ? 7 : 4) - 22) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -51014,14 +51044,14 @@
        -8
       ],
       "0.08": [
-       "-96 + ((query.property('ab:stance') ? -96 : 0) - -96) * 0.72",
-       "30 + ((query.property('ab:stance') ? 16 : 0) - 30) * 0.72",
-       "-8 + ((query.property('ab:stance') ? 0 : -4) - -8) * 0.72"
+       "-96 + ((query.property('ab:stance') ? -24 : 0) - -96) * 0.72",
+       "30 + ((query.property('ab:stance') ? 10 : 0) - 30) * 0.72",
+       "-8 + ((query.property('ab:stance') ? -7 : -4) - -8) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -51164,19 +51194,19 @@
     "rightArm": {
      "rotation": {
       "0.0": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ],
       "0.08": [
-       "-80 + ((query.property('ab:stance') ? -80 : 0) - -80) * 0.72",
-       "-34 + ((query.property('ab:stance') ? -34 : 0) - -34) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-18 + ((query.property('ab:stance') ? -18 : 0) - -18) * 0.72",
+       "-12 + ((query.property('ab:stance') ? -12 : 0) - -12) * 0.72",
+       "7 + ((query.property('ab:stance') ? 7 : 4) - 7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -51200,19 +51230,19 @@
     "leftArm": {
      "rotation": {
       "0.0": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ],
       "0.08": [
-       "-96 + ((query.property('ab:stance') ? -96 : 0) - -96) * 0.72",
-       "16 + ((query.property('ab:stance') ? 16 : 0) - 16) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-24 + ((query.property('ab:stance') ? -24 : 0) - -24) * 0.72",
+       "10 + ((query.property('ab:stance') ? 10 : 0) - 10) * 0.72",
+       "-7 + ((query.property('ab:stance') ? -7 : -4) - -7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -51360,14 +51390,14 @@
        0
       ],
       "0.08": [
-       "-94 + ((query.property('ab:stance') ? -80 : 0) - -94) * 0.72",
-       "20 + ((query.property('ab:stance') ? -34 : 0) - 20) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-94 + ((query.property('ab:stance') ? -18 : 0) - -94) * 0.72",
+       "20 + ((query.property('ab:stance') ? -12 : 0) - 20) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -51396,14 +51426,14 @@
        -10
       ],
       "0.08": [
-       "-70 + ((query.property('ab:stance') ? -96 : 0) - -70) * 0.72",
-       "30 + ((query.property('ab:stance') ? 16 : 0) - 30) * 0.72",
-       "-10 + ((query.property('ab:stance') ? 0 : -4) - -10) * 0.72"
+       "-70 + ((query.property('ab:stance') ? -24 : 0) - -70) * 0.72",
+       "30 + ((query.property('ab:stance') ? 10 : 0) - 30) * 0.72",
+       "-10 + ((query.property('ab:stance') ? -7 : -4) - -10) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      },
      "scale": {
@@ -51568,14 +51598,14 @@
        0
       ],
       "0.08": [
-       "-94 + ((query.property('ab:stance') ? -80 : 0) - -94) * 0.72",
-       "30 + ((query.property('ab:stance') ? -34 : 0) - 30) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-94 + ((query.property('ab:stance') ? -18 : 0) - -94) * 0.72",
+       "30 + ((query.property('ab:stance') ? -12 : 0) - 30) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -51604,14 +51634,14 @@
        -14
       ],
       "0.08": [
-       "10 + ((query.property('ab:stance') ? -96 : 0) - 10) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-14 + ((query.property('ab:stance') ? 0 : -4) - -14) * 0.72"
+       "10 + ((query.property('ab:stance') ? -24 : 0) - 10) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-14 + ((query.property('ab:stance') ? -7 : -4) - -14) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -51759,14 +51789,14 @@
        0
       ],
       "0.08": [
-       "-132 + ((query.property('ab:stance') ? -80 : 0) - -132) * 0.72",
-       "-40 + ((query.property('ab:stance') ? -34 : 0) - -40) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-132 + ((query.property('ab:stance') ? -18 : 0) - -132) * 0.72",
+       "-40 + ((query.property('ab:stance') ? -12 : 0) - -40) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -51778,14 +51808,14 @@
        -20
       ],
       "0.08": [
-       "-10 + ((query.property('ab:stance') ? -96 : 0) - -10) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-20 + ((query.property('ab:stance') ? 0 : -4) - -20) * 0.72"
+       "-10 + ((query.property('ab:stance') ? -24 : 0) - -10) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-20 + ((query.property('ab:stance') ? -7 : -4) - -20) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -51933,14 +51963,14 @@
        14
       ],
       "0.08": [
-       "-10 + ((query.property('ab:stance') ? -80 : 0) - -10) * 0.72",
-       "-16 + ((query.property('ab:stance') ? -34 : 0) - -16) * 0.72",
-       "14 + ((query.property('ab:stance') ? 0 : 4) - 14) * 0.72"
+       "-10 + ((query.property('ab:stance') ? -18 : 0) - -10) * 0.72",
+       "-16 + ((query.property('ab:stance') ? -12 : 0) - -16) * 0.72",
+       "14 + ((query.property('ab:stance') ? 7 : 4) - 14) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -51952,14 +51982,14 @@
        0
       ],
       "0.08": [
-       "-38 + ((query.property('ab:stance') ? -96 : 0) - -38) * 0.72",
-       "50 + ((query.property('ab:stance') ? 16 : 0) - 50) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-38 + ((query.property('ab:stance') ? -24 : 0) - -38) * 0.72",
+       "50 + ((query.property('ab:stance') ? 10 : 0) - 50) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -52102,19 +52132,19 @@
     "rightArm": {
      "rotation": {
       "0.0": [
-       -80,
-       -34,
-       0
+       -18,
+       -12,
+       7
       ],
       "0.08": [
-       "-80 + ((query.property('ab:stance') ? -80 : 0) - -80) * 0.72",
-       "-34 + ((query.property('ab:stance') ? -34 : 0) - -34) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-18 + ((query.property('ab:stance') ? -18 : 0) - -18) * 0.72",
+       "-12 + ((query.property('ab:stance') ? -12 : 0) - -12) * 0.72",
+       "7 + ((query.property('ab:stance') ? 7 : 4) - 7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -52138,19 +52168,19 @@
     "leftArm": {
      "rotation": {
       "0.0": [
-       -96,
-       16,
-       0
+       -24,
+       10,
+       -7
       ],
       "0.08": [
-       "-96 + ((query.property('ab:stance') ? -96 : 0) - -96) * 0.72",
-       "16 + ((query.property('ab:stance') ? 16 : 0) - 16) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-24 + ((query.property('ab:stance') ? -24 : 0) - -24) * 0.72",
+       "10 + ((query.property('ab:stance') ? 10 : 0) - 10) * 0.72",
+       "-7 + ((query.property('ab:stance') ? -7 : -4) - -7) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -52298,14 +52328,14 @@
        0
       ],
       "0.08": [
-       "-44 + ((query.property('ab:stance') ? -80 : 0) - -44) * 0.72",
-       "-28 + ((query.property('ab:stance') ? -34 : 0) - -28) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-44 + ((query.property('ab:stance') ? -18 : 0) - -44) * 0.72",
+       "-28 + ((query.property('ab:stance') ? -12 : 0) - -28) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      },
      "scale": {
@@ -52334,14 +52364,14 @@
        0
       ],
       "0.08": [
-       "-44 + ((query.property('ab:stance') ? -96 : 0) - -44) * 0.72",
-       "40 + ((query.property('ab:stance') ? 16 : 0) - 40) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-44 + ((query.property('ab:stance') ? -24 : 0) - -44) * 0.72",
+       "40 + ((query.property('ab:stance') ? 10 : 0) - 40) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      },
      "scale": {
@@ -52506,14 +52536,14 @@
        128
       ],
       "0.08": [
-       "-30 + ((query.property('ab:stance') ? -80 : 0) - -30) * 0.72",
-       "0 + ((query.property('ab:stance') ? -34 : 0) - 0) * 0.72",
-       "128 + ((query.property('ab:stance') ? 0 : 4) - 128) * 0.72"
+       "-30 + ((query.property('ab:stance') ? -18 : 0) - -30) * 0.72",
+       "0 + ((query.property('ab:stance') ? -12 : 0) - 0) * 0.72",
+       "128 + ((query.property('ab:stance') ? 7 : 4) - 128) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -52525,14 +52555,14 @@
        -128
       ],
       "0.08": [
-       "-30 + ((query.property('ab:stance') ? -96 : 0) - -30) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-128 + ((query.property('ab:stance') ? 0 : -4) - -128) * 0.72"
+       "-30 + ((query.property('ab:stance') ? -24 : 0) - -30) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-128 + ((query.property('ab:stance') ? -7 : -4) - -128) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -52697,14 +52727,14 @@
        0
       ],
       "0.08": [
-       "-140 + ((query.property('ab:stance') ? -80 : 0) - -140) * 0.72",
-       "-44 + ((query.property('ab:stance') ? -34 : 0) - -44) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-140 + ((query.property('ab:stance') ? -18 : 0) - -140) * 0.72",
+       "-44 + ((query.property('ab:stance') ? -12 : 0) - -44) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -52716,14 +52746,14 @@
        -14
       ],
       "0.08": [
-       "-10 + ((query.property('ab:stance') ? -96 : 0) - -10) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-14 + ((query.property('ab:stance') ? 0 : -4) - -14) * 0.72"
+       "-10 + ((query.property('ab:stance') ? -24 : 0) - -10) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-14 + ((query.property('ab:stance') ? -7 : -4) - -14) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      },
      "scale": {
@@ -52888,14 +52918,14 @@
        0
       ],
       "0.08": [
-       "-60 + ((query.property('ab:stance') ? -80 : 0) - -60) * 0.72",
-       "-20 + ((query.property('ab:stance') ? -34 : 0) - -20) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-60 + ((query.property('ab:stance') ? -18 : 0) - -60) * 0.72",
+       "-20 + ((query.property('ab:stance') ? -12 : 0) - -20) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -52907,14 +52937,14 @@
        -8
       ],
       "0.08": [
-       "2 + ((query.property('ab:stance') ? -96 : 0) - 2) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-8 + ((query.property('ab:stance') ? 0 : -4) - -8) * 0.72"
+       "2 + ((query.property('ab:stance') ? -24 : 0) - 2) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-8 + ((query.property('ab:stance') ? -7 : -4) - -8) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -53062,14 +53092,14 @@
        0
       ],
       "0.08": [
-       "-112 + ((query.property('ab:stance') ? -80 : 0) - -112) * 0.72",
-       "-40 + ((query.property('ab:stance') ? -34 : 0) - -40) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : 4) - 0) * 0.72"
+       "-112 + ((query.property('ab:stance') ? -18 : 0) - -112) * 0.72",
+       "-40 + ((query.property('ab:stance') ? -12 : 0) - -40) * 0.72",
+       "0 + ((query.property('ab:stance') ? 7 : 4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -53081,14 +53111,14 @@
        0
       ],
       "0.08": [
-       "-118 + ((query.property('ab:stance') ? -96 : 0) - -118) * 0.72",
-       "40 + ((query.property('ab:stance') ? 16 : 0) - 40) * 0.72",
-       "0 + ((query.property('ab:stance') ? 0 : -4) - 0) * 0.72"
+       "-118 + ((query.property('ab:stance') ? -24 : 0) - -118) * 0.72",
+       "40 + ((query.property('ab:stance') ? 10 : 0) - 40) * 0.72",
+       "0 + ((query.property('ab:stance') ? -7 : -4) - 0) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -53236,14 +53266,14 @@
        50
       ],
       "0.08": [
-       "-60 + ((query.property('ab:stance') ? -80 : 0) - -60) * 0.72",
-       "0 + ((query.property('ab:stance') ? -34 : 0) - 0) * 0.72",
-       "50 + ((query.property('ab:stance') ? 0 : 4) - 50) * 0.72"
+       "-60 + ((query.property('ab:stance') ? -18 : 0) - -60) * 0.72",
+       "0 + ((query.property('ab:stance') ? -12 : 0) - 0) * 0.72",
+       "50 + ((query.property('ab:stance') ? 7 : 4) - 50) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -53255,14 +53285,14 @@
        -40
       ],
       "0.08": [
-       "-70 + ((query.property('ab:stance') ? -96 : 0) - -70) * 0.72",
-       "0 + ((query.property('ab:stance') ? 16 : 0) - 0) * 0.72",
-       "-40 + ((query.property('ab:stance') ? 0 : -4) - -40) * 0.72"
+       "-70 + ((query.property('ab:stance') ? -24 : 0) - -70) * 0.72",
+       "0 + ((query.property('ab:stance') ? 10 : 0) - 0) * 0.72",
+       "-40 + ((query.property('ab:stance') ? -7 : -4) - -40) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
@@ -53410,14 +53440,14 @@
        26
       ],
       "0.08": [
-       "-50 + ((query.property('ab:stance') ? -80 : 0) - -50) * 0.72",
-       "-10 + ((query.property('ab:stance') ? -34 : 0) - -10) * 0.72",
-       "26 + ((query.property('ab:stance') ? 0 : 4) - 26) * 0.72"
+       "-50 + ((query.property('ab:stance') ? -18 : 0) - -50) * 0.72",
+       "-10 + ((query.property('ab:stance') ? -12 : 0) - -10) * 0.72",
+       "26 + ((query.property('ab:stance') ? 7 : 4) - 26) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -80 : 0)",
-       "(query.property('ab:stance') ? -34 : 0)",
-       "(query.property('ab:stance') ? 0 : 4)"
+       "(query.property('ab:stance') ? -18 : 0)",
+       "(query.property('ab:stance') ? -12 : 0)",
+       "(query.property('ab:stance') ? 7 : 4)"
       ]
      }
     },
@@ -53429,14 +53459,14 @@
        -20
       ],
       "0.08": [
-       "-100 + ((query.property('ab:stance') ? -96 : 0) - -100) * 0.72",
-       "30 + ((query.property('ab:stance') ? 16 : 0) - 30) * 0.72",
-       "-20 + ((query.property('ab:stance') ? 0 : -4) - -20) * 0.72"
+       "-100 + ((query.property('ab:stance') ? -24 : 0) - -100) * 0.72",
+       "30 + ((query.property('ab:stance') ? 10 : 0) - 30) * 0.72",
+       "-20 + ((query.property('ab:stance') ? -7 : -4) - -20) * 0.72"
       ],
       "0.2": [
-       "(query.property('ab:stance') ? -96 : 0)",
-       "(query.property('ab:stance') ? 16 : 0)",
-       "(query.property('ab:stance') ? 0 : -4)"
+       "(query.property('ab:stance') ? -24 : 0)",
+       "(query.property('ab:stance') ? 10 : 0)",
+       "(query.property('ab:stance') ? -7 : -4)"
       ]
      }
     },
