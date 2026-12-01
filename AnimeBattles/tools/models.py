@@ -1592,6 +1592,8 @@ def vegeta_hair_3d(m, c):
         m.strand([x, 32.6, 2.4], [lean, 1, 0.65], h, 2.9, hp)
     m.mirror_strand([3.9, 31.0, -0.6], [0.75, 1, 0.05], 5.3, 2.6, hp)                                    # flaring sides
     m.mirror_strand([3.8, 31.0, 2.0], [0.7, 0.9, 0.5], 4.9, 2.5, hp)
+    for x in (-2.4, 0.0, 2.4):                                                                          # locks up the back, no flat slab
+        m.strand([x, 27.6, 4.2], [x * 0.08, 1, 0.45], 4.6, 2.6, hp)
 
 
 def gojo_hair_up_3d(m, c):
@@ -2761,7 +2763,7 @@ def hair_paint(base):  # noqa: F811
     def p(face, img):
         w, h = img.size
         px = img.load()
-        main = {"up": 3, "north": 2, "west": 3, "east": 1, "south": 1, "down": 0}[face]
+        main = {"up": 2, "north": 2, "west": 3, "east": 1, "south": 1, "down": 0}[face]  # soft tip faces: no bright nested rings
         for y in range(h):
             for x in range(w):
                 k = main
@@ -3857,9 +3859,9 @@ def face32(px, W, H, spec, hair, iris, skin):  # noqa: F811
             put(x, y, sr[2])
     for x in range(19, 27):
         put(x, 19 if 20 <= x <= 25 else 18, (30, 20, 22))
-    for y in range(12, 26):
+    for y in range(13, 24):  # brow to cheek, not down to the jaw
         put(23, y, (176, 88, 82))
-    put(22, 13, (200, 120, 110)); put(24, 24, (200, 120, 110))
+    put(22, 14, (200, 120, 110)); put(24, 23, (200, 120, 110))
     if "zoro_king" in spec.get("marks", []):  # King of Hell: shadowed brow and a glowing red eye
         for y in range(13, 16):
             for x in range(3, 14):

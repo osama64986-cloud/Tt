@@ -2404,7 +2404,9 @@ def minato(m, form):
         minato_hair(m, (255, 210, 80))
         for s_ in (1, -1):
             m.strand([s_ * 1.9, 32.2, -0.6], [s_ * 0.25, 1, 0.05], 4.4, 2.4, M.hair_paint((255, 210, 80)), bone="hair", segs=3, thick=0.75)
-        m.box("head", [-4.3, 28.6, -4.3], [8.6, 1.8, 8.6], solid((60, 40, 20)))
+        m.box("head", [-4.3, 28.6, -4.3], [8.6, 1.8, 8.6], solid((44, 30, 16)))             # his forehead protector,
+        from chars_extra import leaf_plate                                                    # its plate catching the gold glow
+        m.box("head", [-2.4, 28.4, -4.6], [4.8, 2.2, 0.35], layered((214, 196, 150), [leaf_plate]))
     else:
         head = head_paint(MIN_HAIR, (60, 110, 220), True, "minato")
         navy, vest = (40, 50, 100), (96, 120, 70)
@@ -2429,7 +2431,7 @@ def minato(m, form):
         back = layered(white, [flames_hem, glyph(HOKAGE, (30, 30, 36), cy=0.4, scale=1)])
         front = layered(white, [flames_hem])
         haori(m, back, front, sleeve_len=6.0, lining=(230, 230, 232))
-        m.box("body", [-0.2, 12.6, -2.7], [0.4, 9.0, 0.2], solid((240, 140, 40)))           # the thin orange rope
+        m.box("body", [-0.2, 12.6, -2.6], [0.4, 9.0, 0.6], solid((240, 140, 40)))           # the thin orange rope, on the jacket
         minato_hair(m)
     M.flat_blade(m, "rightArm", (6, 12.2, -1.2), (0, 0.15, -1), 2.6, 5.4, 3.0, kunai_shape(), grip=0.6)
 
@@ -3314,8 +3316,9 @@ def aki_hair(m):
         m.strand([x, 31.6, -4.2], [tilt + 0.15, -1, -0.3], 3.0, 2.0, hp, bone="hair", thick=0.7)
     for s_ in (1, -1):
         m.strand([s_ * 4.2, 30.4, -1.2], [s_ * 0.1, -1, 0.0], 3.0, 2.0, hp, bone="hair", thick=0.6)
-    SC.blob(m, "hair", [0, 32.0, 3.0], [1.3, 1.1, 1.3], SC.swatch(col), slices=3)                   # the topknot
-    m.box("hair", [-0.8, 31.0, 2.6], [1.6, 0.6, 1.4], solid((60, 60, 70)))                         # its tie
+    SC.blob(m, "hair", [0, 33.0, 3.0], [1.4, 1.3, 1.4], SC.swatch(col), slices=3)                   # the topknot, up on the crown
+    m.strand([0, 33.4, 3.3], [0, 0.6, 1], 2.6, 1.6, hp, bone="hair", thick=0.7)                    # its short tail
+    m.box("hair", [-0.9, 31.9, 2.3], [1.8, 0.7, 1.6], solid((70, 70, 82)))                         # its tie
 
 
 @fighter("aki", ["hunter", "future"])

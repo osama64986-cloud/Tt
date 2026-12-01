@@ -1297,7 +1297,7 @@ const SIG = {
         later(10, () => { if (e.isValid) setPose(e, 0); });
       });
     } }),
-  wave: (id, label, o) => ({ id, label, cd: o.cd ?? 220, cost: o.cost ?? 100, min: 0, max: o.max ?? Math.max(2.5, (o.radius ?? 5) - 0.8), weight: o.weight ?? 4, cond: o.cond,
+  wave: (id, label, o) => ({ id, label, cd: o.cd ?? 220, cost: o.cost ?? 100, min: 0, max: o.max ?? Math.max(2.5, (o.radius ?? 5) - 0.8), weight: o.weight ?? 4, cond: o.cond, wave: true,
     run(e, s, t) {  // a burst of power all around
       busy(s, 14); setPose(e, o.pose ?? 22); setExpr(e, 1, 12); announce(e, o.say);
       const dim = e.dimension;
@@ -2422,6 +2422,7 @@ const LUFFY = {
   thresholds: [0.92, 0.82, 0.7, 0.5, 0.5, 0.5],
   transformCd: 70,
   nextForm: (f) => (f === 2 ? 3 + Math.floor(Math.random() * 3) : f >= 3 && f <= 5 ? 6 : f + 1),
+  variants: [3, 4, 5],  // the three Gear 4 forms
   formSound: [null, "random.fizz", "random.fizz", "mob.enderdragon.growl", "mob.enderdragon.growl", "mob.enderdragon.growl", "ambient.weather.thunder"],
   abilities: [
     { id: "cannonball", label: "Gomu Gomu no Cannon Ball", cd: 320, cost: 160, min: 0, max: 18, weight: 9, cond: G(5),
@@ -5794,19 +5795,48 @@ const iqOf = (e) => IQ[e.typeId] ?? 6;
 const isMeleeAb = (a) => (a.max ?? 99) <= 9;
 const isRangedAb = (a) => (a.min ?? 0) >= 3 || (a.max ?? 0) >= 24;
 const isHealAb = (a) => /rct|heal|regen|recover|blood/.test(a.id);
+// Guards and parries: a technique that keeps a blow off rather than dealing one.
+const isGuardAb = (a) => /^(barrier|calm|deadcalm|afterimage|smokescreen|rewind)$/.test(a.id);
+// Fighting style from the kit: the share of techniques thrown from range (0 = pure brawler, 1 = pure ranged).
+// Ranged fighters keep their distance, brawlers close in.
+const STYLE = new Map();
+function styleOf(e) {
+  let st = STYLE.get(e.typeId);
+  if (st === undefined) {
+    const ab = (FIGHTERS[e.typeId]?.abilities ?? []).filter((a) => !isHealAb(a));
+    st = ab.length ? ab.filter((a) => (a.max ?? 0) >= 24).length / ab.length : 0.5;
+    STYLE.set(e.typeId, st);
+  }
+  return st;
+}
+const RANGED_STYLE = 0.72, MELEE_STYLE = 0.3;
+const AB_BY_ID = new Map();
+function abById(typeId, id) {  // a fighter's technique by id (to read what the opponent is doing)
+  let m = AB_BY_ID.get(typeId);
+  if (!m) { m = new Map((FIGHTERS[typeId]?.abilities ?? []).map((a) => [a.id, a])); AB_BY_ID.set(typeId, m); }
+  return m.get(id);
+}
 // How well a technique fits the moment, scaled by how clearly the fighter reads it.
 function abilityScore(a, e, s, target, ctx, tick) {
   const iq = iqOf(e);
   let sc = a.weight * (1 + Math.min(2, (tick - (s.lastUsed?.[a.id] ?? 0)) / 400));
   const d = ctx.dist;
+  const inRange = d <= a.max && d >= (a.min ?? 0);
   if (d > a.max) sc *= Math.max(0.25, 1 - 0.06 * iq);          // would have to dash in first: telegraphed
   if (d < (a.min ?? 0)) sc *= Math.max(0.2, 1 - 0.07 * iq);    // too close for this one
   if (d > 10 && isRangedAb(a)) sc *= 1 + 0.12 * iq;               // far away: hit from range
   if (d <= 6 && isMeleeAb(a)) sc *= 1 + 0.1 * iq;                 // up close: close-range techniques
   if (ctx.opening && a.cost >= 250) sc *= 1 + 0.2 * iq;           // the opponent is stuck: the big one now
   if (ctx.opening && a.cd <= 160) sc *= 1 + 0.08 * iq;            // ...or something fast that lands for sure
+  // a slow trump card thrown at a free, watchful opponent is easily read: a sharp fighter keeps it for an opening
+  if (!ctx.opening && !ctx.follow && a.cost >= 250 && !isHealAb(a) && ctx.tHp > 0.25) sc *= Math.max(0.55, 1 - 0.045 * iq);
+  // a combo has just knocked the opponent away: chain straight into a signature move that reaches it
+  if (ctx.follow && a.cost >= 120 && !isHealAb(a) && !isGuardAb(a) && inRange) sc *= 1 + 0.25 * iq;
   if (ctx.tHp < 0.25 && a.cost >= 250) sc *= 1 + 0.15 * iq;       // finish it
   if (isHealAb(a)) sc *= ctx.hp < 0.4 ? 1 + 0.4 * iq : Math.max(0.05, 1 - 0.11 * iq);  // heal when it matters
+  // badly hurt with the opponent on top of them: a guard, a parry or a burst that blows it away comes first
+  if (ctx.hp < 0.35 && d < 6 && (a.wave || isGuardAb(a))) sc *= 1 + 0.2 * iq;
+  else if (isGuardAb(a) && ctx.hp > 0.7) sc *= Math.max(0.3, 1 - 0.07 * iq);  // ...and is not wasted while still fresh
   if (a.cost >= 300 && (ctx.hp < 0.6 || ctx.tPower >= ctx.power)) sc *= 1.6;
   if (ctx.tDomain && /domain|shrine/.test(a.id)) sc *= 1 + 0.5 * iq;  // answer a domain with a domain
   // A fight builds up: the trump cards wait out the first exchanges (about eight seconds) unless the fight
@@ -5814,6 +5844,33 @@ function abilityScore(a, e, s, target, ctx, tick) {
   const age = tick - (s.combatSince ?? tick);
   if (a.cost >= 300 && !isHealAb(a) && age < 160 && ctx.hp > 0.55 && ctx.tHp > 0.55 && !ctx.tDomain) sc *= 0.08 + 0.92 * (age / 160);
   return Math.max(0.01, sc);
+}
+// A quick slip out of the line of an attack (an afterimage left behind).
+function sidestep(e, from, dist) {
+  afterimage(e);
+  const side = V.mul(sideOf(V.norm(V.sub(e.location, from.location))), Math.random() < 0.5 ? dist : -dist);
+  let ok = false;
+  try { ok = e.tryTeleport(V.add(e.location, side), { checkForBlocks: true, facingLocation: aim(from) }); } catch (err) { ok = false; }
+  if (!ok) try { e.tryTeleport(V.sub(e.location, side), { checkForBlocks: true, facingLocation: aim(from) }); } catch (err) { /* ignore */ }
+  sound(e.dimension, "mob.endermen.portal", e.location, 0.5, 2);
+}
+// A charged beam or ball aimed at a fighter: a sharp fighter reads it and answers at the instant of release —
+// slipping out of its line, powering up into the next form (the transformation's aura pushes the blow back), or,
+// too close to slip it, bracing behind a guard. The cleverer the fighter, the more surely it reads
+// the attack; against a clearly stronger (faster) attacker there is little time to read anything.
+function readIncoming(t, src, ticks, kind) {
+  if (!isFighter(t) || !isFighter(src) || t.hasTag("ab_clone") || !teamOf(t)) return;
+  const ts = state(t);
+  const gap = powerOf(src) / Math.max(1, powerOf(t));
+  const chance = (0.06 + 0.055 * iqOf(t)) * clamp((1.4 - gap) / 0.4, 0, 1);
+  if (Math.random() > chance) return;
+  later(ticks + (kind === "beam" ? 1 : 2), () => {
+    if (!alive(t) || !alive(src) || inClash(t) || inClash(src) || now() < ts.stunUntil) return;
+    if (now() < ts.busyUntil - 2) return;  // caught in its own technique: no time to answer
+    if (tryTransform(t, ts, src, now(), true)) return;
+    if (V.dist(t.location, src.location) < 5) { ts.braceUntil = now() + 14; setPose(t, POSE.BLOCK); later(10, () => { if (t.isValid && now() >= state(t).busyUntil) setPose(t, 0); }); return; }
+    sidestep(t, src, 3.8);
+  });
 }
 
 // ------------------------------------------------------------------ melee combos
@@ -5938,6 +5995,7 @@ function combo(e, s, t) {
     delay += mv.t;
   });
   busy(s, delay + 4);
+  s.followUntil = now() + delay + 24; s.followTarget = t.id;  // ...then a signature move to finish the chain
   later(delay + 2, () => { if (e.isValid) setPose(e, 0); });
 }
 
@@ -6100,9 +6158,59 @@ function comboStep(e, t, mv, last) {
 
 
 
+// Transformations climb ONE step at a time, never straight to the last form: a fighter powers up when the
+// opponent's current form outclasses theirs (answered quickly), when badly hurt, or after a long even exchange.
+// Never in the middle of its own technique or a clash. A clever fighter picks its moment: it powers up while the
+// opponent is stunned, committed to a technique or out of reach, or right as a big attack comes in (readIncoming),
+// a little earlier than it otherwise would, letting the transformation's aura take the blow.
+function tryTransform(e, s, target, tick, defensive = false) {
+  const def = FIGHTERS[e.typeId];
+  const form = formOf(e);
+  if (s.cloneUntil || form >= def.forms.length - 1 || def.thresholds[form] === undefined || tick < s.transformUntil ||
+      s.busyUntil - tick > 4 || inClash(e) || !alive(target)) return false;
+  const power = powerOf(e), tPower = powerOf(target), hp = hpPct(e);
+  const outmatched = tPower > power * 1.02;
+  const inForm = tick - (s.formSince ?? s.combatSince);
+  // Against a near-equal (close full potential) the climb is a duel of its own: each form is held a few seconds and
+  // fought in before the next answer, so the transformations are spread over the fight instead of a race in the
+  // first ten seconds. Against a far stronger opponent the answer comes at once.
+  const pMine = potentialOf(e), pTheirs = isFighter(target) ? potentialOf(target) : tPower;
+  const nearEqual = Math.max(pMine, pTheirs) / Math.max(1, Math.min(pMine, pTheirs)) < 1.3;
+  // ...but a starting form far below the opponent's (Denji before the cord, Gon before the Vow) is answered at once
+  const hold = outmatched ? (nearEqual && tPower < power * 1.6 ? 60 : 20) : 100;
+  const thr = def.thresholds[form] + (defensive ? 0.12 : 0);
+  if (!(tick - s.combatSince > (outmatched ? 20 : 40) && inForm >= hold && (outmatched || tick >= s.nextTransform) &&
+      (outmatched || hp < thr || (inForm > 400 && tPower > power * 0.8)))) { if (!defensive) s.wantFormAt = undefined; return false; }
+  const iq = iqOf(e);
+  if (!defensive && !outmatched && iq >= 5) {  // wait (a few seconds at most) for a safe moment
+    const ts = isFighter(target) ? state(target) : undefined;
+    const safe = !ts || tick < ts.stunUntil || ts.busyUntil - tick > 8 || V.dist(e.location, target.location) > 7 || hp < thr - 0.15;
+    s.wantFormAt ??= tick;
+    if (!safe && tick - s.wantFormAt < 20 + 6 * iq) return false;
+  }
+  let next = def.nextForm ? def.nextForm(form) : form + 1;
+  if (outmatched) {  // answer the opponent's CURRENT form with the first form that matches it, skipping middle forms if
+    // needed, but never straight into the LAST form: that one only ever comes after the form before it
+    const match = def.forms.findIndex((f, i) => i > form && f.power * (def.ego && i === def.ego ? 1.05 : 1) >= tPower * 1.05);
+    const last = def.forms.length - 1;
+    next = Math.min(match >= 0 ? match : last, Math.max(form + 1, last - 1));
+    // sibling forms of about the same strength (Luffy's three Gear 4 forms): any one of them, not always the same
+    if (def.variants?.includes(next)) next = def.variants[Math.floor(Math.random() * def.variants.length)];
+    // between near-equals every form is shown, one step at a time (each with its own techniques), instead of
+    // leaping over the middle forms; the answer to each step comes quicker to make up for it
+    if (nearEqual) next = def.nextForm ? def.nextForm(form) : form + 1;
+  }
+  s.wantFormAt = undefined;
+  s.formSince = tick;
+  const nf = def.forms[next];
+  transform(e, s, next, nf.label, nf.aura ?? C.white, def.formSound[next]);
+  return true;
+}
+
 // ------------------------------------------------------------------ fighter brain
 function updateFighter(e, tick) {
   const def = FIGHTERS[e.typeId];
+  if (!def) return;  // a fighter-family entity with no kit (a summoned shikigami): its own code drives it
   const s = state(e);
   if (s.cloneUntil && tick >= s.cloneUntil) { poof(e); return; }
   if (SASUKES.has(e.typeId) || e.typeId === "ab:madara" || e.typeId === "ab:itachi" || e.typeId === "ab:kakashi") updateSusanoo(e, s);
@@ -6115,10 +6223,11 @@ function updateFighter(e, tick) {
     s.busyUntil = Math.max(s.busyUntil, FIGHT_HOLD_UNTIL);
     return;
   }
-  if (team) LAST_FIGHT_ACTION = now();
 
   if (def.infinity) {
-    const on = s.energy > 60 && tick >= s.burnoutUntil && tick >= s.infinityBrokenUntil;
+    // once it has run dry, Infinity stays down until enough cursed energy is back for his techniques too (it used to
+    // flicker on and off at the edge, leaving him nothing for anything else for the rest of the fight)
+    const on = s.energy > (e.hasTag("ab_infinity") ? 60 : 240) && tick >= s.burnoutUntil && tick >= s.infinityBrokenUntil;
     if (on && !e.hasTag("ab_infinity")) e.addTag("ab_infinity");
     if (!on && e.hasTag("ab_infinity")) e.removeTag("ab_infinity");
     if (on && team) s.energy -= 1.5;
@@ -6182,38 +6291,10 @@ function updateFighter(e, tick) {
   }
   if (tick - s.lastCombat > 100) { s.combatSince = tick; s.nearSince = tick; }
   s.lastCombat = tick;
+  LAST_FIGHT_ACTION = tick;  // a fight is on (a lone winner standing around afterwards does not count)
   const ctx = { dist: V.dist(e.location, target.location), power: powerOf(e), tPower: powerOf(target), hp: hpPct(e),
     targetType: target.typeId, adaptTotal: Object.values(s.adapt ?? {}).reduce((a, b) => a + b, 0) };
-  const form = formOf(e);
-  // Transformations climb ONE step at a time, never straight to the last form: a fighter powers up when the
-  // opponent's current form outclasses theirs (answered quickly), when badly hurt, or after a long even exchange.
-  const outmatched = ctx.tPower > ctx.power * 1.02;
-  const inForm = tick - (s.formSince ?? s.combatSince);
-  // Against a near-equal (close full potential) the climb is a duel of its own: each form is held a few seconds and
-  // fought in before the next answer, so the transformations are spread over the fight instead of a race in the
-  // first ten seconds. Against a far stronger opponent the answer comes at once.
-  const pMine = potentialOf(e), pTheirs = isFighter(target) ? potentialOf(target) : ctx.tPower;
-  const nearEqual = Math.max(pMine, pTheirs) / Math.max(1, Math.min(pMine, pTheirs)) < 1.3;
-  // ...but a starting form far below the opponent's (Denji before the cord, Gon before the Vow) is answered at once
-  const hold = outmatched ? (nearEqual && ctx.tPower < ctx.power * 1.6 ? 60 : 20) : 100;
-  if (!s.cloneUntil && form < def.forms.length - 1 && def.thresholds[form] !== undefined && tick >= s.transformUntil &&
-      tick - s.combatSince > (outmatched ? 20 : 40) && inForm >= hold && (outmatched || tick >= s.nextTransform) &&
-      (outmatched || ctx.hp < def.thresholds[form] || (inForm > 400 && ctx.tPower > ctx.power * 0.8))) {
-    let next = def.nextForm ? def.nextForm(form) : form + 1;
-    if (outmatched) {  // answer the opponent's CURRENT form with the first form that matches it, skipping middle forms if
-      // needed — but never straight into the LAST form: that one only ever comes after the form before it
-      const match = def.forms.findIndex((f, i) => i > form && f.power * (def.ego && i === def.ego ? 1.05 : 1) >= ctx.tPower * 1.05);
-      const last = def.forms.length - 1;
-      next = Math.min(match >= 0 ? match : last, Math.max(form + 1, last - 1));
-      // between near-equals every form is shown, one step at a time (each with its own techniques), instead of
-      // leaping over the middle forms; the answer to each step comes quicker to make up for it
-      if (nearEqual && !def.nextForm) next = form + 1;
-    }
-    s.formSince = tick;
-    const nf = def.forms[next];
-    transform(e, s, next, nf.label, nf.aura ?? C.white, def.formSound[next]);
-    return;
-  }
+  if (tryTransform(e, s, target, tick)) return;
   if (tick < s.busyUntil) return;
   // Never stuck at a distance: a fighter that has not got within reach for a few seconds (lost its path, walled
   // off, knocked far away) closes the gap in a flash.
@@ -6225,8 +6306,13 @@ function updateFighter(e, tick) {
     busy(s, 4);
     return;
   }
-  // Dragon Ball fighters stop to power up when their ki runs low: crouch, yell, aura surging
-  if (KI_CHARGERS.has(e.typeId) && s.energy < def.energy * 0.2 && tick >= (s.nextCharge ?? 0)) {
+  const iq = iqOf(e);
+  const ts = isFighter(target) ? state(target) : undefined;
+  ctx.opening = !!ts && (now() < ts.stunUntil || (now() < ts.busyUntil && (ts.busyUntil - now()) > 8));
+  // Dragon Ball fighters stop to power up when their ki runs low: crouch, yell, aura surging. A clever one does it
+  // out of reach or while the opponent is tied up, not right in front of it (unless the ki is nearly gone).
+  if (KI_CHARGERS.has(e.typeId) && s.energy < def.energy * 0.2 && tick >= (s.nextCharge ?? 0) &&
+      (iq < 6 || ctx.dist > 6 || ctx.opening || s.energy < def.energy * 0.08)) {
     s.nextCharge = tick + 400;
     busy(s, 30); setPose(e, 22); setExpr(e, 1, 30);
     announce(e, `${def.color}§l${def.name} §r§fis charging ki!`);
@@ -6239,37 +6325,56 @@ function updateFighter(e, tick) {
     later(30, () => { if (e.isValid) setPose(e, 0); });
     return;
   }
-  const iq = iqOf(e);
-  const ts = isFighter(target) ? state(target) : undefined;
-  ctx.opening = !!ts && (now() < ts.stunUntil || (now() < ts.busyUntil && (ts.busyUntil - now()) > 8));
   ctx.tHp = hpPct(target);
   ctx.tDomain = activeDomains.has(target.id);
+  ctx.follow = tick < (s.followUntil ?? 0) && s.followTarget === target.id;
+  const style = styleOf(e);
+  const inGiant = susanooLift(susanooStage(e)) > 2.5;  // floating in a Susanoo's chest: the Susanoo does the fighting, no fist combos
   // Smart retreat: badly hurt and outclassed up close, a clever fighter breaks off to fight from range.
   if (iq >= 7 && ctx.hp < 0.3 && ctx.tPower > ctx.power && ctx.dist < 5 && tick >= (s.cd.retreat ?? 0) && Math.random() < 0.05 * iq) {
     s.cd.retreat = tick + 220;
-    afterimage(e);
-    const away = V.norm({ x: e.location.x - target.location.x, y: 0, z: e.location.z - target.location.z });
-    try { e.tryTeleport(V.add(e.location, V.mul(away, 9)), { checkForBlocks: true, facingLocation: aim(target) }); } catch (err) { /* ignore */ }
+    hopBack(e, target, 9);
     return;
   }
-  // Up close they still fight with their powers: a combo some of the time — more when the opponent is open.
-  const comboChance = s.cloneUntil ? 0.7 : ctx.opening ? 0.25 + 0.05 * iq : 0.32;
-  const inGiant = susanooLift(susanooStage(e)) > 2.5;  // floating in a Susanoo's chest: the Susanoo does the fighting, no fist combos
+  // Spacing: a ranged fighter caught up close by a free opponent slips back to its own range (the sharper it is,
+  // the sooner); a brawler left at mid range closes in with a burst of speed and goes straight into a combo.
+  if (!s.cloneUntil && !inGiant && !ctx.follow && iq >= 5 && tick >= (s.cd.space ?? 0)) {
+    if (style >= RANGED_STYLE && ctx.dist < 3.5 && !ctx.opening && Math.random() < 0.1 + 0.04 * iq) {
+      s.cd.space = tick + 200 - 10 * iq;
+      hopBack(e, target, 5 + Math.random() * 2);
+      busy(s, 4);
+      return;
+    }
+    if (style <= MELEE_STYLE && ctx.dist > 7 && ctx.dist < 20 && !(ts && ts.busyUntil - now() > 8 && ctx.dist > 10) && Math.random() < 0.03 * iq) {
+      s.cd.space = tick + 160 - 6 * iq;
+      afterimage(e);
+      teleportNear(e, target, false, 1.8);
+      s.cd.combo = 0;
+      ctx.dist = V.dist(e.location, target.location);
+    }
+  }
+  // Up close they still fight with their powers: a combo some of the time, more when the opponent is open. Brawlers
+  // reach for their fists more, ranged fighters less (the clever ones would rather make room).
+  let comboChance = s.cloneUntil ? 0.7 : ctx.opening ? 0.25 + 0.05 * iq : 0.32;
+  if (!s.cloneUntil && iq >= 5) comboChance *= style <= MELEE_STYLE ? 1.2 : style >= RANGED_STYLE ? 0.8 : 1;
+  if (ctx.follow && Math.random() < 0.3 + 0.07 * iq) comboChance = 0;  // a combo just ended: the follow-up comes next
   if (!inGiant && ctx.dist <= 6 && tick >= (s.cd.combo ?? 0) && Math.random() < comboChance) {
     s.cd.combo = tick + 50 + Math.floor(Math.random() * 40);
-    const tst = isFighter(target) ? state(target) : undefined;
-    if (tst && !s.cloneUntil && now() < tst.busyUntil && (tst.lastCombo ?? 0) > now() - 6 && Math.random() < 0.5) { if (!(Math.random() < 0.4 && tryFistClash(e, target, { color: HIT_COLOR[e.typeId] ?? C.white, dmg: 22 * powerOf(e) / 100 }, true))) fistClash(e, target); return; }
+    if (ts && !s.cloneUntil && now() < ts.busyUntil && (ts.lastCombo ?? 0) > now() - 6 && Math.random() < 0.5) { if (!(Math.random() < 0.4 && tryFistClash(e, target, { color: HIT_COLOR[e.typeId] ?? C.white, dmg: 22 * powerOf(e) / 100 }, true))) fistClash(e, target); return; }
     s.lastCombo = now();
     combo(e, s, target);
     return;
   }
-  if (s.cloneUntil || Math.random() > 0.8) return;  // shadow clones only brawl
-  // Read the fight: when the opponent is winding up a big technique from range, slip aside first.
-  if (ts && now() < ts.busyUntil && ctx.dist > 5 && Math.random() < 0.1 + 0.035 * iq && tick >= (s.cd.sidestep ?? 0)) {
-    s.cd.sidestep = tick + 80;
-    afterimage(e);
-    const side = V.mul(sideOf(V.norm(V.sub(e.location, target.location))), Math.random() < 0.5 ? 3 : -3);
-    try { e.tryTeleport(V.add(e.location, side), { checkForBlocks: true, facingLocation: aim(target) }); } catch (err) { /* ignore */ }
+  if (s.cloneUntil) return;  // shadow clones only brawl
+  // a combo's follow-up does not hesitate (the sharper the fighter, the surer); otherwise a short pause now and then
+  if (!(ctx.follow && Math.random() < 0.3 + 0.07 * iq) && Math.random() > 0.8) return;
+  // Read the fight: when the opponent is winding up a big technique (one that is not a charged beam or ball: those
+  // are read at the moment they are released), slip out of its way; once per technique.
+  const tAb = ts && ts.curAb && now() - (ts.curAbAt ?? -99) < 30 ? abById(target.typeId, ts.curAb) : undefined;
+  if (tAb && !tAb.clash && tAb.cost >= 160 && now() < ts.busyUntil && ctx.dist > 4 && s.readAb !== ts.curAbAt &&
+      Math.random() < 0.1 + 0.05 * iq) {
+    s.readAb = ts.curAbAt;
+    sidestep(e, target, 3.5);
     return;
   }
   const burnt = tick < s.burnoutUntil;
@@ -6294,6 +6399,7 @@ function updateFighter(e, tick) {
   s.curAb = pick.id; s.curAbAt = now();  // what it is hitting with (Mahoraga adapts to each technique)
   s.energy -= pick.cost;
   s.cd[pick.id] = tick + pick.cd;
+  s.followUntil = 0;
   if (ctx.dist > pick.max) {
     afterimage(e);
     teleportNear(e, target, false, Math.max(1.4, Math.min(pick.max * 0.5, 3)));
@@ -6303,11 +6409,18 @@ function updateFighter(e, tick) {
   }
   pick.run(e, s, target, ctx);
 }
+// A quick hop straight back from the opponent (an afterimage left behind).
+function hopBack(e, from, dist) {
+  afterimage(e);
+  const away = V.norm({ x: e.location.x - from.location.x, y: 0, z: e.location.z - from.location.z });
+  try { e.tryTeleport(V.add(e.location, V.mul(away, dist)), { checkForBlocks: true, facingLocation: aim(from) }); } catch (err) { /* ignore */ }
+}
 
 const inGiantNow = (e) => (SASUKES.has(e.typeId) || e.typeId === "ab:madara" || e.typeId === "ab:itachi" || e.typeId === "ab:kakashi") && susanooLift(susanooStage(e)) > 2.5;
 function seekFarEnemy(e, team) {
   const far = nearestEnemy(e, team, 128);
   if (!far) return;
+  LAST_FIGHT_ACTION = now();
   const d = V.dist(e.location, far.location);
   const dir = V.norm({ x: far.location.x - e.location.x, y: 0, z: far.location.z - e.location.z });
   afterimage(e);
@@ -6352,21 +6465,9 @@ function updateTag(e) {
   const h = health(e);
   if (!h) return;
   const team = teamOf(e);
-  const def = FIGHTERS[e.typeId];
-  const hp = Math.max(0, Math.ceil(h.currentValue));
-  const max = Math.round(h.effectiveMax);
   const pct = h.currentValue / h.effectiveMax;
   let text;
-  if (def) {
-    const s = state(e);
-    const form = def.forms[clamp(formOf(e), 0, def.forms.length - 1)].label;
-    let extra = "";
-    if (s.kaiokenUntil > now()) extra += " §c[Kaioken]";
-    if (s.ego > 0.01) extra += e.typeId === "ab:broly" ? ` §a[Rage +${Math.round(s.ego * 100)}%]` : ` §5[Ego +${Math.round(s.ego * 100)}%]`;
-    if (e.hasTag("ab_infinity")) extra += " §b[Infinity]";
-    if (s.burnoutUntil > now()) extra += " §7[Burnout]";
-    if (s.stunUntil > now()) extra += " §f[Stunned]";
-    void form; void extra;
+  if (isFighter(e)) {
     text = `${team === RED ? "§c" : team === BLUE ? "§9" : "§7"}▌${bar(pct)}`;
   } else if (team) {
     text = `${team === RED ? "§c" : "§9"}▌${bar(pct)}`;
@@ -6535,8 +6636,13 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
       system.run(() => { if (v.isValid) { burst(v.dimension, V.up(v.location, 1), C.blue, 30, 4); announce(v, "§cGojo's Infinity was overwhelmed!"); } });
     }
     // Guard (Dragon Ball: Re style): arms crossed, the blow mostly absorbed — unless the attacker is far stronger.
-    if (now() >= s.busyUntil && attackerP > 0 && now() >= (s.guardCd ?? 0) && Math.random() < 0.18 + (hpPct(v) < 0.4 ? 0.1 : 0)) {
+    // A sharper fighter gets its guard up more often, and one that read a big attack coming (readIncoming) has it
+    // up already.
+    const braced = now() < (s.braceUntil ?? 0);
+    if (attackerP > 0 && (braced || (now() >= s.busyUntil && now() >= (s.guardCd ?? 0) &&
+        Math.random() < 0.1 + 0.014 * iqOf(v) + (hpPct(v) < 0.4 ? 0.1 : 0)))) {
       s.guardCd = now() + 50;
+      if (braced && ev.damage > 0) s.braceUntil = now() + 3;  // the braced guard holds through one attack
       const broken = attackerP > defenderP * 1.3;
       ev.damage *= broken ? 0.8 : 0.35;
       system.run(() => guardFx(v, src, broken));
@@ -6797,11 +6903,16 @@ function startCountdown(dim, loc) {
   });
 }
 const inCountdown = () => now() < FIGHT_HOLD_UNTIL;
+function hasFoeNear(e, team) {
+  try { return e.dimension.getEntities({ location: e.location, maxDistance: 64, tags: [enemyOf(team)] }).some((x) => alive(x)); } catch (err) { return false; }
+}
 function setTeam(e, team) {
-  if (isFighter(e) && !inCountdown() && now() - LAST_FIGHT_ACTION > 200) startCountdown(e.dimension, e.location);
   e.removeTag(RED);
   e.removeTag(BLUE);
   e.addTag(team);
+  // A new fight gets its countdown once both sides have someone: the first fighter handed a team waits for an
+  // opponent (with the stick that can take a few seconds), so the 3-2-1 never runs out before the fight exists.
+  if (isFighter(e) && !inCountdown() && now() - LAST_FIGHT_ACTION > 200 && hasFoeNear(e, team)) startCountdown(e.dimension, e.location);
   if (isFighter(e)) {
     try { e.triggerEvent("ab:enter_combat"); e.setProperty("ab:stance", true); } catch (err) { /* ignore */ }
   }
@@ -7251,6 +7362,7 @@ function clashSide(e, kind, o) {
 function chargingAt(e, s, t, ticks, kind, o) {
   if (!t || !isFighter(e) || !isFighter(t)) return;
   s.charging = { target: t.id, until: now() + ticks + 1, side: clashSide(e, kind, { ...o, dmg: o.dmg * powerOf(e) / 100 }) };
+  readIncoming(t, e, ticks, kind);
 }
 function clashReady(d) {  // free to answer an attack with its own move right now
   if (!alive(d) || !isFighter(d) || d.hasTag("ab_clone") || inCountdown() || !teamOf(d)) return false;
@@ -7754,12 +7866,14 @@ function bossRage(e, phase) {
   hitArea(e, V.up(e.location, 1), 8, 16 * powerOf(e) / 100, new Set(), { knock: 3, lift: 0.4 });
   carve(dim, V.up(e.location, -0.5), 3, 60, carvePower(e));
   const f = formOf(e);
-  if (f < def.forms.length - 1) later(32, () => {
-    if (!alive(e)) return;
+  if (f < def.forms.length - 1) later(32, () => every(5, 24, () => {  // (after any clash it is locked in)
+    if (!alive(e) || formOf(e) !== f) return false;
+    if (inClash(e)) return;
     const st = state(e), nf = def.forms[f + 1];
     st.formSince = now();
     transform(e, st, f + 1, nf.label, nf.aura ?? C.red, def.formSound?.[f + 1]);
-  });
+    return false;
+  }));
 }
 function bossSlam(e) {  // the boss leaps and smashes the ground: a shockwave all around
   const s = state(e), dim = e.dimension;
@@ -7915,6 +8029,8 @@ function tourMatchEnd(winId, winEnt, how = "") {
   if (!c || c.done) return;
   c.done = true;
   const loseId = winId === c.a ? c.b : c.a;
+  const loser = winId === c.a ? c.eb : c.ea;
+  if (alive(loser)) removeFighter(loser);  // decided on the judges' cards: the loser leaves the ring at once, the fight stops
   (T.rounds[T.r + 1] ??= [])[T.m] = winId;
   T.results.push({ round: c.label, winner: winId, loser: loseId, how });
   T.m++;

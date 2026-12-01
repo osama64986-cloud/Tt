@@ -402,8 +402,10 @@ def naruto_hair(m, col, style):
              (-3.1, 0.8, -0.9, 4.6), (1.5, 2.6, 0.3, 4.4), (-1.5, 2.6, -0.3, 4.4), (0, 0.6, 0, 5.0)]
     for x, z, lean, ln in crown:
         m.strand([x, 32.0, z], [lean, 1.0, z * 0.18], ln * L, 3.0, hp, bone="hair", segs=3, thick=0.8, bend=(x * 0.03, -0.05, z * 0.04))
-    for x in (-2.4, 0.0, 2.4):
-        m.strand([x, 30.5, 3.9], [x * 0.18, -0.4, 1], 4.4 * L, 2.8, hp, bone="hair", segs=3, thick=0.75)
+    for x in (-2.6, 0.0, 2.6):  # spikes flaring down and out over the back of his head (seen side-on, not end-on)
+        m.strand([x, 31.0, 3.4], [x * 0.3, -0.7, 0.8], 4.6 * L, 2.8, hp, bone="hair", segs=3, thick=0.75)
+    for x in (-1.4, 1.4):       # and two shorter ones at the nape
+        m.strand([x, 27.4, 3.9], [x * 0.4, -0.8, 0.6], 2.8 * L, 2.4, hp, bone="hair", segs=3, thick=0.7)
     for x, tilt in ((-2.6, -0.25), (-0.9, -0.05), (0.9, 0.08), (2.6, 0.25)):
         if style == "adult":
             m.strand([x, 31.6, -4.0], [tilt, -0.5, -0.6], 2.4, 2.0, hp, bone="hair", segs=2, thick=0.7)
@@ -1482,8 +1484,8 @@ def face32_more(px, W, H, spec, hair, iris, skin):
                 if 0 <= xx < W and 0 <= yy < H:
                     px[xx, yy] = c + (255,)
     if "itachi_lines" in marks:  # the long tear-trough lines running down from the inner corners of his eyes
-        for x, y in ((13, 22), (13, 23), (12, 24), (12, 25), (12, 26)):
-            put(x, y, (150, 104, 84)); put(31 - x, y, (150, 104, 84))
+        for x, y in ((12, 22), (12, 23), (11, 24)):  # short and soft, so they don't read as a nose
+            put(x, y, (176, 124, 100)); put(31 - x, y, (176, 124, 100))
     if "itachi_ms" in marks and open_eyes:  # Itachi's Mangekyo: a black three-bladed shuriken on red
         for cx in (10, 21):
             for x, y in ((cx, 19), (cx + 1, 19), (cx, 20), (cx + 1, 20), (cx - 1, 17), (cx, 18), (cx + 2, 18), (cx + 3, 19),
@@ -2046,8 +2048,8 @@ def ace(m, form):
     for x, tilt in ((-2.8, -0.35), (-1.0, -0.1), (0.8, 0.1), (2.6, 0.35)):
         m.strand([x, 31.6, -4.1], [tilt, -0.8, -0.4], 3.2, 2.4, hp, bone="hair", segs=3, thick=0.7)
     for s_ in (1, -1):
-        m.strand([s_ * 4.1, 30.4, -0.6], [s_ * 0.3, -1, 0.2], 4.2, 2.6, hp, bone="hair", segs=3, thick=0.7)
-        m.strand([s_ * 2.4, 30.4, 4.2], [s_ * 0.3, -1, 0.5], 4.4, 2.8, hp, bone="hair", segs=3, thick=0.7)
+        m.strand([s_ * 4.0, 30.4, -0.6], [s_ * 0.1, -1, 0.1], 4.2, 2.6, hp, bone="hair", segs=3, thick=0.7)   # hugging the head
+        m.strand([s_ * 2.2, 30.4, 4.1], [s_ * 0.15, -1, 0.3], 4.4, 2.8, hp, bone="hair", segs=3, thick=0.7)
     # the orange cowboy hat: crown (one smiling face, one sad face on the front), red band, wide brim
     hat_c = (236, 130, 40)
 
@@ -2242,16 +2244,13 @@ def face32_new19(px, W, H, spec, hair, iris, skin):
                         put(7 + c, 14 + r, col); put(24 - c, 14 + r, col)
     if "akaza_lines" in marks:  # the dark blue tattoo lines across his face
         ln = (40, 60, 150)
-        for x in range(2, 30):
-            if x not in (14, 15, 16, 17):
-                put(x, 13, ln)
-        for y in range(20, 30):  # down the cheeks from the corners of the eyes
-            put(5, y, ln); put(26, y, ln)
-        for x in (6, 7, 24, 25):
-            put(x, 25, ln)
-        for x in (6, 7, 8, 23, 24, 25):  # flicks along the lower lids
+        for x in range(4, 12):  # forehead stripes, sloping down to the temples (not a frame)
+            put(x, 13 + (x < 7), ln); put(31 - x, 13 + (x < 7), ln)
+        for y in range(21, 28):  # down the cheeks from the outer corners of the eyes
+            put(6, y, ln); put(25, y, ln)
+        for x in (7, 8, 23, 24):  # flicks along the lower lids
             put(x, 20, ln)
-        for x in range(13, 19):  # the band across his chin
+        for x in range(14, 18):  # the short band on his chin
             put(x, 30, ln)
     if "akaza_eyes" in marks and open_eyes:  # yellow irises on dark blue sclera
         for cx in (10, 21):
@@ -2407,12 +2406,12 @@ GON_HAIR = (24, 30, 26)
 @M.smooth_hair
 def gon_hair(m, adult):
     if not adult:  # spiky black hair all standing straight up, tinted green at the tips
-        spiky_crown(m, GON_HAIR, up=1.4, n=10, L=6.2, spread=0.35, back=True)
+        spiky_crown(m, GON_HAIR, up=1.4, n=10, L=6.2, spread=0.35, back=True, hairline=29.5)  # jagged hairline, no flat band
         hp = M.hair_paint((30, 60, 40))
         for x in (-1.6, 0, 1.6):
             m.strand([x, 32.4, -1.2], [x * 0.1, 1, -0.1], 6.8, 2.8, hp, bone="hair", thick=0.8)
     else:  # Adult Gon: a huge mane of spiky hair falling past his waist
-        spiky_crown(m, GON_HAIR, up=1.2, n=10, L=7.0, spread=0.45)
+        spiky_crown(m, GON_HAIR, up=1.2, n=10, L=7.0, spread=0.45, hairline=29.5)
         long_hair(m, GON_HAIR, back_len=19, z=4.2, front=False)
 
 
@@ -2839,8 +2838,9 @@ def _plate_shape(col, rim):
 @M.smooth_hair
 def aizen_hair(m, final):
     if not final:
-        _shell_strands(m, AIZEN_HAIR, [([x, 32.0, -2.5 + abs(x) * 0.2], [x * 0.05, 0.35, 1], 6.0, 3.4) for x in (-2.6, -0.9, 0.9, 2.6)]
-                       + [([0.6, 31.2, -4.2], [0.15, -1, -0.25], 4.0, 1.4)])  # slicked back, one strand on the forehead
+        # slicked back: flat locks combed over the crown that curve down behind, one thin strand on the forehead
+        _shell_strands(m, AIZEN_HAIR, [([x, 31.8, -3.0 + abs(x) * 0.15], [x * 0.06, 0.1, 1], 7.0, 3.0) for x in (-2.7, -0.9, 0.9, 2.7)]
+                       + [([0.9, 31.0, -4.25], [0.22, -1, -0.15], 3.6, 1.0)])
         return
     # hatched form: wild hair falling to his waist, one lock across his face
     col = AIZEN_HAIR_LONG
@@ -2854,7 +2854,7 @@ def aizen_hair(m, final):
         m.strand([s_ * 4.3, 30.4, 2.0], [s_ * 0.2, -1, 0.3], 15.0, 2.6, hp, bone="hair", thick=0.9)
     for x in (-3.0, -1.0, 1.0, 3.0):  # rough top
         m.strand([x, 32.0, 0.6], [x * 0.12, 0.4, 1], 4.0, 2.6, hp, bone="hair", thick=0.9)
-    m.box("hair", [0.7, 25.2, -4.45], [1.1, 6.0, 0.45], solid(col))  # the lock over one eye
+    m.box("hair", [0.6, 26.0, -4.5], [0.75, 5.0, 0.4], solid(col))  # the thin lock down his face
 
 
 AIZEN_HAIR_LONG = (135, 100, 55)
@@ -3052,8 +3052,11 @@ AM_HAIR = (250, 214, 70)
 
 @M.smooth_hair
 def allmight_hair(m):
-    _shell_strands(m, AM_HAIR, [([x, 31.6, 1.4], [x * 0.2, 0.5, 0.9], 4.0, 3.0) for x in (-2.6, -0.8, 0.8, 2.6)])
+    # the rest swept straight back in flat locks that flick out over the nape (not a crown of stubs)
+    _shell_strands(m, AM_HAIR, [])
     hp = M.hair_paint(AM_HAIR)
+    for x in (-2.7, -0.9, 0.9, 2.7):
+        m.strand([x, 31.9, -1.0], [x * 0.1, 0.05, 1], 6.2, 3.2, hp, bone="hair", thick=0.4, bend=(0, -0.35, 0))
     for s in (1, -1):  # his two famous V-shaped bangs standing straight up
         m.strand([s * 1.4, 31.4, -3.6], [s * 0.35, 1, -0.05], 9.0, 2.6, hp, bone="hair", thick=0.85)
 
@@ -3398,10 +3401,11 @@ def beerus(m, form):
     tail = SC.swatch(skin)
     SC.curve_tube(m, "body", [[0, 12.5, 2.2], [0.5, 9, 5.5], [1.6, 4, 6.5], [2.6, 2.0, 4.6]], 0.45, 0.3, [tail, tail], n=2)
     if form == "full":  # wisps of destruction energy round his shoulders
-        au = SC.swatch((150, 60, 210), 180)
-        for k in range(5):
-            a = math.pi * (0.15 + 0.7 * k / 4)
-            SC.blade(m, "body", [math.cos(a) * 5.0, 21, math.sin(a) * 2.4 + 2.2], [math.cos(a) * 0.25, 1, 0.2], 4.4, 1.3, 0.4, au)
+        au, au2 = SC.swatch((150, 60, 210), 160), SC.swatch((200, 130, 250), 140)
+        for k in range(7):  # flame-shaped wisps rising off his shoulders and back, rooted on the body
+            a = math.pi * (0.08 + 0.84 * k / 6)
+            SC.blade(m, "body", [math.cos(a) * 4.2, 21.6, math.sin(a) * 1.6 + 1.4], [math.cos(a) * 0.45, 1, 0.35], 5.2 - abs(k - 3) * 0.4,
+                     2.2, 0.45, au if k % 2 == 0 else au2)
 
 
 WHIS_SKIN = (130, 190, 205)
