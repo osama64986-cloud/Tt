@@ -209,9 +209,11 @@ def _simplify(samples, tol):
     return keep
 
 
-def bake(frames, length, loop=False, tail=None, hold_molang=None, free_head=False):
+def bake(frames, length, loop=False, tail=None, hold_molang=None, free_head=False, pivot=None):
     """frames: [(time, pose, ease_into_this_key)] -> Bedrock bones dict, baked at 60 fps and simplified.
-    hold_molang: {(bone, channel): ["expr", ...]} added to the LAST key (held trembling / breathing)."""
+    hold_molang: {(bone, channel): ["expr", ...]} added to the LAST key (held trembling / breathing).
+    pivot: the root turns about a point this high above the feet (flips, somersaults) instead of standing on the
+    floor; `air` then lifts that point."""
     assert frames[0][0] == 0.0 and abs(frames[-1][0] - length) < 1e-9, (frames[0][0], frames[-1][0], length)
     n = int(round(length * FPS))
     times = sorted({round(k / FPS, 4) for k in range(n + 1)} | {round(f[0], 4) for f in frames})
@@ -241,9 +243,15 @@ def bake(frames, length, loop=False, tail=None, hold_molang=None, free_head=Fals
         else:
             hd = (_clamp(-(ro[0] + bo[0]), -40, 40) + lk[0], _clamp(-(ro[1] + bo[1]), -80, 80) + lk[1],
                   _clamp(-(ro[2] + bo[2]), -30, 30) + lk[2])
-        ground = -_lowest_foot(ro, (R["rightLeg"], R["leftLeg"]))
+        if pivot:
+            v = (0.0, pivot, 0.0)
+            w = _mv(_rot(ro), v)
+            rp = (st[0] + (w[0] - v[0]), air + v[1] - w[1], -st[1] + v[2] - w[2])
+        else:
+            ground = -_lowest_foot(ro, (R["rightLeg"], R["leftLeg"]))
+            rp = (st[0], ground + air, -st[1])
         vals = {
-            ("root", "rotation"): ro, ("root", "position"): (st[0], ground + air, -st[1]),
+            ("root", "rotation"): ro, ("root", "position"): rp,
             ("body", "rotation"): bo, ("body", "position"): _waist(bo), ("head", "rotation"): hd,
         }
         for b in ("rightArm", "leftArm", "rightLeg", "leftLeg"):
@@ -688,12 +696,15 @@ def tail_strike():
 
 
 def ground_touch():
-    """Pose 46: Shigaraki's Decay - he drops onto one knee and slaps a palm flat on the ground."""
-    stand = P(N, rightArm=(-50, 0, 14), leftArm=(-10, 0, -8))
-    down = P(N, body=(50, 0, 0), rightArm=(-60, -6, 0), leftArm=(-30, 10, -20),
-             rightLeg=(70, 0, 8), leftLeg=(-50, 0, -6), look=(-24, 0, 0))
-    press = P(down, body=(56, 0, 0), rightArm=(-64, -6, 0), rightLeg=(76, 0, 8))
-    return strike([(0.0, stand, "lin"), (0.06, down, "in"), (0.1, press, "out"), (0.4, press, "lin")], 0.4)
+    """Pose 46: palm slammed flat on the ground (Shigaraki's Decay, summoning, ice wall): a deep lunge, the torso
+    folding down over the lead leg so the straight arm reaches the floor, the other arm flung back, eyes up."""
+    stand = P(N, rightArm=(-60, 0, 14), leftArm=(-10, 0, -8), look=(4, 0, 0))
+    raise_ = P(stand, body=(-6, 0, 0), rightArm=(-150, -6, 8), leftArm=(10, 0, -20), rightLeg=(10, 0, 6), leftLeg=(-14, 0, -6))
+    down = P(N, body=(60, 0, 0), rightArm=(-72, -6, 0), leftArm=(30, 0, -34),
+             rightLeg=(52, 0, 8), leftLeg=(-58, 0, -6), look=(-26, 0, 0), scale={"rightArm": (1, 1.06, 1)})
+    press = P(down, body=(62, 0, 0), rightArm=(-70, -6, 0), scale={})
+    return strike([(0.0, stand, "lin"), (0.04, raise_, "out"), (0.08, down, "in"), (0.12, press, "out"), (0.4, press, "lin")], 0.4,
+                  hold_molang=breathe(2, 500))
 
 
 def tail_whip():
@@ -822,6 +833,400 @@ def gatling():
         "rightLeg": {"rotation": [24, 0, 6]}, "leftLeg": {"rotation": [-24, 0, -6]}}}
 
 
+# ================================================================================ signature techniques
+# Dedicated animations for the famous moves (poses 47+, appended to build.EXTRA_POSES in SIG_POSES order).
+# Charge poses loop or hold with Molang (trembling, breathing); strike poses keep the contact at ~0.05 s.
+BRACE = dict(rightLeg=(24, 0, 9), leftLeg=(-26, 0, -9))           # wide, braced against recoil
+PALMS = dict(rightArm=(-90, -22, 0), leftArm=(-90, 22, 0))        # both arms level, palms pressed together
+
+
+def _palms_release(start, length=0.5):
+    """Both straight arms sweep from `start` into the joined-palms beam pose, the legs brace, then recoil trembles."""
+    swing = P(start, root=(1, 4, 0), body=(2, 2, 0), rightArm=(-70, -10, 30), leftArm=(-70, 10, -30), scale={})
+    hit = P(root=(3, 0, 0), body=(12, 0, 0), step=(0, 0.9), look=(-6, 0, 0), **PALMS, **BRACE,
+            scale={"rightArm": SMEAR, "leftArm": SMEAR})
+    brace = P(hit, body=(7, 0, 0), step=(0, 0.5), scale={})
+    fr = [(0.0, start, "lin"), (0.035, swing, "in"), (0.06, hit, "in"), (0.12, brace, "out")]
+    t, k = 0.12, 0
+    while t < length - 0.07:
+        t = round(t + 0.07, 3)
+        k += 1
+        fr.append((t, P(brace, body=(5 if k % 2 else 9, 0, 0), step=(0, 0.35 if k % 2 else 0.55)), "io"))
+    fr.append((length, brace, "io"))
+    return strike(fr, length, hold_molang=tremble(0.22))
+
+
+def _wide_open():
+    return P(N, root=(0, 0, 0), body=(-12, 0, 0), rightArm=(-12, 0, 94), leftArm=(-12, 0, -94), **BRACE, look=(-10, 0, 0))
+
+
+def ff_fire():
+    """Final Flash release: out of the arms-wide charge both arms clap shut in front, palms stacked, legs braced."""
+    return _palms_release(_wide_open(), 0.5)
+
+
+def galick_charge():
+    """Galick Gun charge: the whole body twists side-on, both arms swept back past the right hip, palms out,
+    the lead shoulder at the target; trembling."""
+    base = P(root=(0, 58, 0), body=(-4, 30, 0), rightArm=(-62, 64, 26), leftArm=(-80, 86, 0), rightLeg=(20, 0, 10),
+             leftLeg=(-24, 0, -10), look=(4, 0, 0))
+    a = P(base, body=(-5, 32, 0), rightArm=(-60, 66, 26), step=(0.15, 0))
+    b = P(base, body=(-3, 29, 0), rightArm=(-64, 62, 26), step=(-0.15, 0))
+    return looped([(0.0, base, "lin"), (0.05, a, "io"), (0.1, b, "io"), (0.15, base, "io")], 0.15)
+
+
+def galick_fire():
+    """Galick Gun release: the hips unwind and both arms whip round from the side to the target, palms together."""
+    return _palms_release(P(root=(0, 58, 0), body=(-4, 30, 0), rightArm=(-62, 64, 26), leftArm=(-80, 86, 0),
+                            rightLeg=(20, 0, 10), leftLeg=(-24, 0, -10)), 0.45)
+
+
+def bigbang():
+    """Big Bang Attack: the right arm drives straight out, one open palm; the left hand grips the right forearm,
+    wide braced legs, the whole body behind the palm, shaking with power."""
+    load = P(root=(0, 30, 0), body=(-6, 24, 0), rightArm=(-150, 30, 30), leftArm=(-60, 40, -10), leftLeg=(-16, 0, -4), rightLeg=(14, 0, 4))
+    out = P(root=(2, -14, 0), body=(8, -20, 0), rightArm=(-92, 18, 0), leftArm=(-86, 66, 0),
+            leftLeg=(-30, 0, -7), rightLeg=(26, 0, 7), step=(0, 0.8), look=(-2, 0, 0), scale={"rightArm": SMEAR})
+    over = P(out, body=(10, -24, 0), scale={"rightArm": (1, 1.04, 1)})
+    hold = P(out, body=(6, -18, 0), scale={})
+    return strike([(0.0, load, "lin"), (0.05, out, "in"), (0.08, over, "out"), (0.22, hold, "io")], 0.22,
+                  hold_molang={**tremble(0.2), ("rightArm", "rotation"): ["math.sin(query.life_time * 2300.0) * 1.2", None, None]})
+
+
+def hurl():
+    """Two-handed throw of a giant sphere held overhead (Spirit Bomb, Death Ball, Supernova): arch back, then
+    both arms whip over and down at the target, the body following through."""
+    up = P(N, body=(-11, 0, 0), rightArm=(-174, 0, -15), leftArm=(-174, 0, 15), rightLeg=(14, 0, 9), leftLeg=(-14, 0, -9), look=(-20, 0, 0))
+    arch = P(up, body=(-20, 0, 0), rightArm=(-196, 0, -10), leftArm=(-196, 0, 10), look=(-24, 0, 0))
+    throw = P(N, root=(3, 0, 0), body=(20, 0, 0), rightArm=(-64, -8, 0), leftArm=(-64, 8, 0), rightLeg=(26, 0, 8), leftLeg=(-30, 0, -8),
+              step=(0, 1.0), look=(-8, 0, 0), scale={"rightArm": SMEAR, "leftArm": SMEAR})
+    follow = P(throw, body=(24, 0, 0), rightArm=(-52, -8, 0), leftArm=(-52, 8, 0), scale={})
+    hold = P(throw, body=(14, 0, 0), rightArm=(-72, -8, 0), leftArm=(-72, 8, 0), step=(0, 0.8), scale={})
+    return strike([(0.0, up, "lin"), (0.06, arch, "out"), (0.12, throw, "in"), (0.17, follow, "out"), (0.4, hold, "io")], 0.4,
+                  hold_molang=tremble(0.12))
+
+
+def masenko():
+    """Masenko charge: both palms pressed together above the forehead, the chest arched, legs wide (held, trembling)."""
+    load = P(N, body=(6, 0, 0), rightArm=(-60, -20, 10), leftArm=(-60, 20, -10))
+    up = P(N, body=(-10, 0, 0), rightArm=(-158, -16, 0), leftArm=(-158, 16, 0), **BRACE, look=(-6, 0, 0))
+    over = P(up, body=(-13, 0, 0), rightArm=(-164, -16, 0), leftArm=(-164, 16, 0))
+    return strike([(0.0, load, "lin"), (0.08, up, "out3"), (0.14, over, "out"), (0.3, up, "io")], 0.3,
+                  hold_molang={**tremble(0.2), ("body", "rotation"): ["math.sin(query.life_time * 2600.0) * 1.0", None, None]})
+
+
+def hurl_one():
+    """One-armed throw from overhead (Death Ball flick, Rasenshuriken, Kirin): the raised arm cocks back and comes
+    over the top, the other arm swings back for balance, a long step."""
+    up = P(root=(-2, 6, 0), body=(-12, 4, 0), rightArm=(-178, 0, -6), leftArm=(6, 0, -22), rightLeg=(12, 0, 7), leftLeg=(-12, 0, -7), look=(-16, 0, 0))
+    cock = P(up, root=(0, 26, 0), body=(-16, 20, 0), rightArm=(-204, 10, -4), leftArm=(-60, 30, -16))
+    throw = P(root=(3, -16, 0), body=(18, -24, 0), rightArm=(-70, 14, 0), leftArm=(24, 0, -30), leftLeg=(-32, 0, -6), rightLeg=(28, 0, 6),
+              step=(0, 1.0), look=(-4, 0, 0), scale={"rightArm": SMEAR})
+    follow = P(throw, body=(22, -28, 0), rightArm=(-50, 14, 0), scale={})
+    hold = P(throw, body=(12, -20, 0), rightArm=(-80, 14, 0), step=(0, 0.8), scale={})
+    return strike([(0.0, up, "lin"), (0.06, cock, "out"), (0.11, throw, "in"), (0.16, follow, "out"), (0.35, hold, "io")], 0.35)
+
+
+def purple_split():
+    """Hollow Purple, the gathering: Blue on one hand, Red on the other - both arms held out forward and wide to
+    either side, square calm stance, the hands drifting slowly as the two forces are aimed."""
+    load = P(N, rightArm=(-30, 0, 10), leftArm=(-30, 0, -10))
+    split = P(N, body=(2, 0, 0), rightArm=(-84, 46, 0), leftArm=(-84, -46, 0), rightLeg=(10, 0, 7), leftLeg=(-10, 0, -7))
+    return strike([(0.0, load, "lin"), (0.12, split, "out3"), (0.3, P(split, rightArm=(-86, 42, 0), leftArm=(-86, -42, 0)), "io")], 0.3,
+                  hold_molang={("rightArm", "rotation"): [None, "math.sin(query.life_time * 300.0) * 3", None],
+                               ("leftArm", "rotation"): [None, "math.sin(query.life_time * 300.0) * 3", None], **breathe(1)})
+
+
+def purple_join():
+    """Hollow Purple, the release: the two hands swing together in front and collide, then the right hand stabs
+    forward to send the imaginary mass; the left drops away."""
+    split = P(N, body=(2, 0, 0), rightArm=(-86, 42, 0), leftArm=(-86, -42, 0), rightLeg=(10, 0, 7), leftLeg=(-10, 0, -7))
+    meet = P(split, body=(6, 0, 0), rightArm=(-92, -20, 0), leftArm=(-92, 20, 0), look=(2, 0, 0))
+    send = P(meet, root=(2, -10, 0), body=(8, -16, 0), rightArm=(-94, 14, 0), leftArm=(-40, 10, -16), leftLeg=(-22, 0, -6), rightLeg=(18, 0, 6),
+             step=(0, 0.6), scale={"rightArm": SMEAR})
+    hold = P(send, body=(5, -12, 0), leftArm=(-10, 0, -12), scale={})
+    return strike([(0.0, split, "lin"), (0.06, meet, "in"), (0.1, P(meet, rightArm=(-93, -22, 0), leftArm=(-93, 22, 0)), "out"),
+                   (0.16, send, "in"), (0.35, hold, "io")], 0.35, hold_molang=breathe(1))
+
+
+def shrine_sign():
+    """Malevolent Shrine: Sukuna's Enma hand sign raised before his face, a wide arrogant stance, chest out,
+    head cocked to one side."""
+    load = P(N, rightArm=(-40, 20, 20), leftArm=(-40, -20, -20))
+    sign = P(N, body=(-6, 0, 0), rightArm=(-96, -30, 0), leftArm=(-96, 30, 0), rightLeg=(16, 0, 12), leftLeg=(-16, 0, -12),
+             look=(8, 0, 10))
+    snap = P(sign, rightArm=(-100, -32, 0), leftArm=(-100, 32, 0), body=(-8, 0, 0))
+    return strike([(0.0, load, "lin"), (0.07, snap, "in"), (0.13, sign, "out"), (0.3, sign, "lin")], 0.3,
+                  hold_molang={**breathe(1.5), **tremble(0.08)})
+
+
+def flick():
+    """Dismantle flick (3 ticks): the right hand starts across the chest and snaps open outward, a casual backhand;
+    the left arm hangs loose."""
+    load = P(root=(0, -20, 0), body=(2, -16, 0), rightArm=(-96, -64, 0), leftArm=(4, 0, -8), leftLeg=(-12, 0, -4), rightLeg=(12, 0, 4))
+    hit = P(load, root=(0, 10, 0), body=(4, 16, 0), rightArm=(-92, 56, 0), step=(0, 0.3), scale={"rightArm": SMEAR})
+    over = P(hit, rightArm=(-88, 66, 0), body=(4, 20, 0), scale={})
+    return [(0.0, load, "lin"), (0.045, hit, "in3"), (0.07, over, "out"), (0.15, P(over, rightArm=(-80, 50, 0)), "io"), (0.25, G, "io")]
+
+
+def shinra():
+    """Shinra Tensei: standing tall and still, one palm pushed out at the world - a short shove of the shoulders
+    and the push holds."""
+    load = P(N, rightArm=(-40, 6, 12), leftArm=(2, 0, -6), rightLeg=(4, 0, 5), leftLeg=(-4, 0, -5))
+    push = P(load, root=(0, -12, 0), body=(5, -12, 0), rightArm=(-96, 16, 0), step=(0, 0.3), scale={"rightArm": SMEAR}, look=(-4, 0, 0))
+    hold = P(push, body=(2, -10, 0), rightArm=(-94, 14, 0), scale={})
+    return strike([(0.0, load, "lin"), (0.05, push, "in"), (0.1, P(push, body=(7, -14, 0), scale={}), "out"), (0.3, hold, "io")], 0.3,
+                  hold_molang=breathe(0.8))
+
+
+def big_slash():
+    """Signature flying cut (Getsuga Tensho, World Slash, Kamusari): the blade cocked high behind the right
+    shoulder with the body coiled, then a huge diagonal cut down to the left hip through a long lunge."""
+    wind = P(READY1H, root=(-2, 34, 0), body=(-14, 30, 0), rightArm=(-196, 20, 26), leftArm=(-80, 30, -24),
+             rightLeg=(16, 0, 5), leftLeg=(-16, 0, -5), air=0.3, look=(-4, 0, 0))
+    drive = P(wind, root=(1, 10, 0), body=(4, 6, 0), rightArm=(-130, 0, 14), air=0.2, scale={"rightArm": (1, 1.14, 1)})
+    hit = P(READY1H, root=(4, -16, 0), body=(24, -30, 0), rightArm=(-40, -40, 0), leftArm=(10, 0, -40),
+            rightLeg=(34, 0, 6), leftLeg=(-40, 0, -6), step=(0, 1.6), look=(6, 0, 0), scale={"rightArm": (1, 1.06, 1)})
+    through = P(hit, root=(5, -22, 0), body=(28, -38, 0), rightArm=(-14, -54, 0), step=(0, 1.9), scale={})
+    hold = P(through, body=(24, -34, 0), rightArm=(-20, -50, 0))
+    return strike([(0.0, wind, "lin"), (0.025, drive, "in"), (0.05, hit, "in"), (0.09, through, "out"), (0.25, hold, "out"),
+                   (0.4, P(READY1H, step=(0, 1.4)), "io")], 0.4)
+
+
+def leap_cleave():
+    """Leaping overhead smash (Thunder Bagua, Kamusari, Nozarashi): crouch, spring up with the weapon raised in both
+    hands high over the head, hang at the apex, then drive it down into the ground (contact at 0.3 s), crouched
+    deep over the impact."""
+    crouch = P(READY2H, root=(4, 4, 0), body=(16, 4, 0), rightArm=(-120, -14, 0), leftArm=(-120, 18, 0),
+               rightLeg=(26, 0, 7), leftLeg=(-30, 0, -7), look=(-6, 0, 0))
+    rise = P(crouch, root=(0, 4, 0), body=(-6, 4, 0), rightArm=(-176, -8, 0), leftArm=(-176, 10, 0),
+             rightLeg=(18, 0, 4), leftLeg=(-36, 0, -4), air=9.0, step=(0, 2.0), look=(-14, 0, 0))
+    apex = P(rise, body=(-10, 4, 0), rightArm=(-194, -6, 0), leftArm=(-194, 8, 0), rightLeg=(20, 0, 4), leftLeg=(-30, 0, -4), air=12.0, step=(0, 4.0))
+    drive = P(apex, root=(2, 4, 0), body=(10, 2, 0), rightArm=(-120, -16, 0), leftArm=(-120, 20, 0), air=7.0, step=(0, 6.0),
+              scale={"rightArm": (1, 1.14, 1), "leftArm": (1, 1.14, 1)})
+    hit = P(READY2H, root=(4, 2, 0), body=(36, 0, 0), rightArm=(-46, -24, 0), leftArm=(-46, 30, 0),
+            rightLeg=(34, 0, 8), leftLeg=(-38, 0, -8), air=0, step=(0, 7.0), look=(12, 0, 0),
+            scale={"rightArm": (1, 1.05, 1), "leftArm": (1, 1.05, 1)})
+    crush = P(hit, body=(40, 0, 0), rightArm=(-40, -24, 0), leftArm=(-40, 30, 0), scale={})
+    return strike([(0.0, crouch, "lin"), (0.1, rise, "out"), (0.2, apex, "out"), (0.27, drive, "in"), (0.3, hit, "in"),
+                   (0.36, crush, "out"), (0.55, crush, "lin"), (0.75, P(READY2H, step=(0, 6.0)), "io")], 0.75)
+
+
+def vspin():
+    """Water Wheel / Fire Wheel: a forward somersault in the air with the blade held out, the cut coming down in
+    front at the end of the turn (contact at 0.25 s), landing in a low crouch. The root turns about the hips."""
+    tuck = dict(rightArm=(-110, -10, 0), leftArm=(-70, 20, -20), rightLeg=(-60, 0, 6), leftLeg=(-70, 0, -6))
+    start = P(READY1H, root=(0, 0, 0), body=(14, 0, 0), rightArm=(-160, -10, 10), leftArm=(-80, 20, -20), look=(-4, 0, 0))
+    fr = [(0.0, start, "lin")]
+    for i, (t, a, h) in enumerate([(0.06, 80, 10.0), (0.12, 170, 15.0), (0.18, 260, 13.0), (0.235, 340, 5.0)]):
+        fr.append((t, P(start, root=(a, 0, 0), body=(18, 0, 0), air=h, step=(0, 2 + i * 2.5), head=(-10, 0, 0), **tuck), "lin"))
+    hit = P(READY1H, root=(360, 0, 0), body=(28, 0, 0), rightArm=(-46, -14, 0), leftArm=(-40, 10, -30), rightLeg=(-10, 0, 7), leftLeg=(-30, 0, -7),
+            air=0.0, step=(0, 12), head=(-24, 0, 0), scale={"rightArm": (1, 1.08, 1)})
+    fr.append((0.26, hit, "out"))
+    flip = bake(fr, 0.26, pivot=10.0)
+    land = P(READY1H, body=(28, 0, 0), rightArm=(-46, -14, 0), leftArm=(-40, 10, -30), rightLeg=(30, 0, 7), leftLeg=(-36, 0, -7),
+             step=(0, 12), look=(8, 0, 0), scale={"rightArm": (1, 1.08, 1)})
+    rest = bake([(0.0, land, "lin"), (0.14, P(land, body=(22, 0, 0), scale={}), "out"), (0.32, P(READY1H, step=(0, 11)), "io")], 0.32)
+    return {"loop": "hold_on_last_frame", "animation_length": 0.58, "override_previous_animation": True,
+            "bones": _concat(flip, rest, 0.26)}
+
+
+def _concat(a, b, t0):
+    """Join two baked bone dicts: b's keys shifted by t0 (b's first key replaces a's last frame from t0 on)."""
+    out = {}
+    for bone in set(a) | set(b):
+        for ch in set(a.get(bone, {})) | set(b.get(bone, {})):
+            ka, kb = a.get(bone, {}).get(ch), b.get(bone, {}).get(ch)
+            fa = ka if isinstance(ka, dict) else ({"0.0": ka} if ka is not None else {})
+            fb = kb if isinstance(kb, dict) else ({"0.0": kb} if kb is not None else {})
+            m = {k: v for k, v in fa.items() if float(k) < t0 - 1e-6}
+            if fa:
+                last = fa[max(fa, key=float)]
+                m[_key(t0 - 0.0001)] = last
+            for k, v in fb.items():
+                m[_key(float(k) + t0)] = v
+            out.setdefault(bone, {})[ch] = m
+    return out
+
+
+def hakai():
+    """Hakai: an open palm raised to the side at head height toward the target, the other hand behind the back,
+    a bored, upright stance; the palm trembles as the destruction forms."""
+    load = P(N, rightArm=(-20, 0, 10), leftArm=(14, 0, -6))
+    up = P(N, root=(0, -16, 0), body=(-3, -8, 0), rightArm=(-124, 40, 22), leftArm=(28, -20, -6), rightLeg=(4, 0, 4), leftLeg=(-6, 0, -4),
+           look=(-4, 0, 6))
+    return strike([(0.0, load, "lin"), (0.14, up, "out3"), (0.3, P(up, rightArm=(-120, 40, 22)), "io")], 0.3,
+                  hold_molang={("rightArm", "rotation"): ["math.sin(query.life_time * 2600.0) * 1.0", None, "math.cos(query.life_time * 2300.0) * 1.0"],
+                               **breathe(0.8)})
+
+
+def windup():
+    """Smash wind-up (held): the right fist pulled far back past the hip, the hips coiled away, weight sunk on
+    the rear leg, the lead hand reaching out to aim; shaking with gathered power."""
+    base = P(root=(2, 44, 0), body=(6, 34, 0), rightArm=(40, -8, 22), leftArm=(-96, 30, -8),
+             rightLeg=(26, 0, 7), leftLeg=(-30, 0, -7), look=(-2, 0, 0))
+    return strike([(0.0, G, "lin"), (0.12, base, "out3"), (0.25, P(base, body=(7, 36, 0)), "io")], 0.25,
+                  hold_molang={**tremble(0.28), ("rightArm", "rotation"): ["math.sin(query.life_time * 2500.0) * 2", None, None]})
+
+
+def haymaker():
+    """The all-out punch (Detroit Smash, Dragon Fist, Divergent Fist, Black Flash, Rock): from the coiled wind-up
+    the hips, shoulders and fist unwind through a long lunge; contact at 0.05 s, a held follow-through."""
+    load = P(root=(2, 44, 0), body=(6, 34, 0), rightArm=(40, -8, 22), leftArm=(-96, 30, -8), rightLeg=(26, 0, 7), leftLeg=(-30, 0, -7))
+    drive = P(load, root=(3, 14, 0), body=(10, 6, 0), rightArm=(-60, -12, 10), leftArm=(-60, 30, -14), scale={"rightArm": (1, 1.15, 1)})
+    hit = P(root=(4, -22, 0), body=(16, -38, 0), rightArm=(-94, 30, 0), leftArm=(20, 0, -30),
+            leftLeg=(-42, 0, -6), rightLeg=(36, 0, 6), step=(0, 1.8), look=(2, 0, 0), scale={"rightArm": (1, 1.12, 1)})
+    over = P(hit, root=(5, -26, 0), body=(18, -42, 0), rightArm=(-96, 34, 0), step=(0, 2.0), scale={"rightArm": (1, 1.04, 1)})
+    hold = P(over, body=(15, -38, 0), rightArm=(-93, 30, 0), scale={})
+    return strike([(0.0, load, "lin"), (0.025, drive, "in"), (0.05, hit, "in"), (0.09, over, "out"), (0.22, hold, "out"),
+                   (0.4, P(G, step=(0, 1.4)), "io")], 0.4)
+
+
+def volley():
+    """Ki blast volley (loop 0.2 s): open palms fired alternately at full arm's length, the shoulders rocking
+    with each shot, a planted wide base; a blast leaves each palm every 0.1 s."""
+    base = dict(root=(2, 0, 0), rightLeg=(24, 0, 8), leftLeg=(-26, 0, -8))
+    r_out = P(**base, body=(8, -18, 0), rightArm=(-94, 20, 0), leftArm=(-70, 30, -10), scale={"rightArm": (1, 1.1, 1)})
+    mid1 = P(**base, body=(6, 0, 0), rightArm=(-80, -6, 6), leftArm=(-80, 6, -6), scale={})
+    l_out = P(**base, body=(8, 18, 0), leftArm=(-94, -20, 0), rightArm=(-70, -30, 10), scale={"leftArm": (1, 1.1, 1)})
+    mid2 = P(mid1)
+    return looped([(0.0, r_out, "lin"), (0.05, mid1, "out"), (0.1, l_out, "in"), (0.15, mid2, "out"), (0.2, r_out, "in")], 0.2)
+
+
+def finger_beam():
+    """Death Beam / Bang / Cero: a calm, side-on stance, the right arm snaps up dead straight at the target, the
+    other hand resting at the hip; held steady with a faint recoil."""
+    load = P(N, root=(0, -24, 0), body=(0, -12, 0), rightArm=(-30, 0, 8), leftArm=(10, 0, -14), rightLeg=(6, 0, 4), leftLeg=(-8, 0, -4))
+    aim_ = P(load, rightArm=(-94, 30, 0), scale={"rightArm": (1, 1.06, 1)})
+    kick = P(aim_, rightArm=(-100, 30, 0), body=(-2, -12, 0), scale={})
+    hold = P(aim_, scale={})
+    return strike([(0.0, load, "lin"), (0.05, aim_, "out3"), (0.08, kick, "out"), (0.18, hold, "io")], 0.18,
+                  hold_molang=breathe(0.6))
+
+
+def fire_breath():
+    """Fire Style (Great Fireball, Blast Breath): the hand at the mouth, a deep breath leaning back, then the
+    whole torso pitches forward and the fire is blown out over the fingers; held, chest heaving."""
+    inhale = P(root=(0, 20, 0), body=(-14, 10, 0), rightArm=(-150, -42, 0), leftArm=(-20, 20, -10),
+               rightLeg=(18, 0, 6), leftLeg=(-20, 0, -6), look=(-12, 0, 0))
+    blow = P(inhale, root=(3, 12, 0), body=(16, 6, 0), rightArm=(-132, -40, 0), leftArm=(-10, 0, -20), rightLeg=(26, 0, 8),
+             leftLeg=(-30, 0, -8), step=(0, 0.6), look=(-6, 0, 0))
+    hold = P(blow, body=(13, 6, 0))
+    return strike([(0.0, inhale, "lin"), (0.06, blow, "in"), (0.12, P(blow, body=(18, 6, 0)), "out"), (0.3, hold, "io")], 0.3,
+                  hold_molang={**tremble(0.12), ("body", "rotation"): ["math.sin(query.life_time * 900.0) * 2", None, None]})
+
+
+def chidori():
+    """Chidori / Raikiri charge (loop): crouched low, the lightning hand held down by the right hip, the left
+    hand gripping the right wrist, the lead leg forward like a sprinter; the arm buzzes."""
+    base = P(root=(4, 12, 0), body=(22, 10, 0), rightArm=(-10, -16, 14), leftArm=(-38, 50, 0),
+             rightLeg=(30, 0, 7), leftLeg=(-32, 0, -7), look=(-16, 0, 0))
+    a = P(base, rightArm=(-12, -15, 15), body=(23, 11, 0), step=(0.12, 0))
+    b = P(base, rightArm=(-8, -17, 13), body=(21, 9, 0), step=(-0.12, 0))
+    return looped([(0.0, base, "lin"), (0.033, a, "io"), (0.066, b, "io"), (0.1, base, "io")], 0.1)
+
+
+def chidori_thrust():
+    """Chidori / Raikiri thrust: out of the low sprint the lightning hand is driven straight through the target,
+    the body flat out behind it, the left arm flung back; contact at 0.05 s."""
+    start = P(root=(4, 12, 0), body=(22, 10, 0), rightArm=(-10, -16, 14), leftArm=(-38, 50, 0), rightLeg=(30, 0, 7), leftLeg=(-32, 0, -7))
+    mid = P(start, root=(4, 0, 0), body=(20, -6, 0), rightArm=(-60, 0, 6), leftArm=(0, 20, -20), scale={"rightArm": SMEAR})
+    hit = P(root=(5, -18, 0), body=(26, -26, 0), rightArm=(-96, 22, 0), leftArm=(34, 0, -24), leftLeg=(-46, 0, -6), rightLeg=(40, 0, 6),
+            step=(0, 2.2), look=(-6, 0, 0), scale={"rightArm": (1, 1.1, 1)})
+    over = P(hit, body=(28, -30, 0), step=(0, 2.5), scale={})
+    hold = P(over, body=(24, -26, 0))
+    return strike([(0.0, start, "lin"), (0.025, mid, "in"), (0.05, hit, "in"), (0.09, over, "out"), (0.25, hold, "out"),
+                   (0.4, P(G, step=(0, 2.0)), "io")], 0.4)
+
+
+def onigiri():
+    """Oni Giri: the three blades crossed in an X in front of the chest, then the dash-through - arms flung out and
+    back, the body flat and low, far past the target; contact at 0.05 s."""
+    cross_ = P(READY2H, root=(4, 0, 0), body=(20, 0, 0), rightArm=(-84, -52, 0), leftArm=(-84, 52, 0),
+               rightLeg=(28, 0, 7), leftLeg=(-32, 0, -7), look=(-10, 0, 0))
+    hit = P(cross_, root=(6, 0, 0), body=(28, 0, 0), rightArm=(-30, 30, 70), leftArm=(-30, -30, -70), rightLeg=(44, 0, 6), leftLeg=(-46, 0, -6),
+            step=(0, 3.0), scale={"rightArm": SMEAR, "leftArm": SMEAR})
+    over = P(hit, rightArm=(-10, 40, 80), leftArm=(-10, -40, -80), step=(0, 3.4), scale={})
+    hold = P(over, body=(24, 0, 0))
+    return strike([(0.0, cross_, "lin"), (0.05, hit, "in"), (0.1, over, "out"), (0.3, hold, "out"), (0.45, P(READY2H, step=(0, 3.0)), "io")], 0.45)
+
+
+def blaze():
+    """Prominence Burn / full-body eruption: hunch and gather the fire, then explode upward - chest thrown open,
+    arms flung up and out in a wide V, head back, lifted off the ground; shaking."""
+    gather = P(N, body=(24, 0, 0), rightArm=(-50, -40, 0), leftArm=(-50, 40, 0), rightLeg=(14, 0, 9), leftLeg=(-14, 0, -9), look=(18, 0, 0))
+    burst_ = P(N, body=(-20, 0, 0), rightArm=(-30, 0, 128), leftArm=(-30, 0, -128), rightLeg=(10, 0, 14), leftLeg=(-10, 0, -14),
+               look=(-30, 0, 0), air=1.4)
+    over = P(burst_, body=(-24, 0, 0), rightArm=(-26, 0, 136), leftArm=(-26, 0, -136), air=1.8)
+    hold = P(burst_, body=(-18, 0, 0), air=1.2)
+    mol = {**tremble(0.3, 3100, 2700), ("rightArm", "rotation"): [None, None, "math.sin(query.life_time * 2500.0) * 3"],
+           ("leftArm", "rotation"): [None, None, "-math.sin(query.life_time * 2300.0) * 3"]}
+    return strike([(0.0, P(N), "lin"), (0.1, gather, "out"), (0.16, P(gather, body=(28, 0, 0)), "io"), (0.22, burst_, "in"),
+                   (0.3, over, "out"), (0.45, hold, "io")], 0.45, hold_molang=mol)
+
+
+def thumb_blow():
+    """Gear 3 / Gear 4: the thumb bitten and blown into - the right hand at the mouth, cheeks puffed, the chest
+    swelling as the air goes in; the other arm swells up with it (scale)."""
+    a = P(N, body=(6, 0, 0), rightArm=(-140, -44, 0), leftArm=(-10, 0, -14), rightLeg=(10, 0, 8), leftLeg=(-10, 0, -8), look=(4, 0, 0))
+    b = P(a, body=(-8, 0, 0), look=(-6, 0, 0), scale={"body": (1.08, 1.03, 1.12), "leftArm": (1.5, 1.2, 1.5)})
+    c = P(a, body=(-10, 0, 0), look=(-8, 0, 0), scale={"body": (1.12, 1.04, 1.18), "leftArm": (2.2, 1.6, 2.2)})
+    return strike([(0.0, P(N), "lin"), (0.12, a, "out3"), (0.4, b, "io"), (0.7, c, "io")], 0.7, hold_molang=tremble(0.15))
+
+
+def mask_pull():
+    """Hollow mask / blindfold: the right hand raised to the top of the head, then dragged down over the face,
+    the head bowed; held still."""
+    up = P(N, body=(2, 0, 0), rightArm=(-176, -30, 0), leftArm=(2, 0, -8), look=(10, 0, 0))
+    down = P(up, body=(8, 0, 0), rightArm=(-120, -42, 0), look=(18, 0, 0))
+    return strike([(0.0, P(N), "lin"), (0.12, up, "out3"), (0.3, down, "io"), (0.45, P(down, rightArm=(-60, -20, 0), body=(4, 0, 0), look=(4, 0, 0)), "io")],
+                  0.45, hold_molang=breathe(1))
+
+
+def block():
+    """Cross-arm block: both forearms crossed in front of the face, chin tucked, knees sunk, a short skid back."""
+    hold = P(root=(2, 8, 0), body=(12, 6, 0), rightArm=(-112, -40, 0), leftArm=(-118, 40, 0),
+             rightLeg=(24, 0, 8), leftLeg=(-24, 0, -8), step=(0, -0.6), look=(8, 0, 0))
+    hit = P(hold, body=(6, 6, 0), step=(0, -1.0), look=(4, 0, 0))
+    return strike([(0.0, G, "lin"), (0.04, hold, "out3"), (0.08, hit, "out"), (0.2, P(hold, step=(0, -1.0)), "io")], 0.2,
+                  hold_molang=tremble(0.15))
+
+
+def guard_break():
+    """Guard break: the crossed arms are knocked wide apart, the torso snaps back, a stumble backwards."""
+    open_ = P(root=(-2, 8, 0), body=(-22, 6, 0), rightArm=(-150, 0, 40), leftArm=(-150, 0, -40), rightLeg=(26, 0, 6), leftLeg=(-8, 0, -6),
+              step=(0, -1.4), look=(-12, 0, 6))
+    stag = P(open_, body=(-12, 10, 6), rightArm=(-60, 0, 50), leftArm=(-70, 0, -40), step=(0, -1.9), look=(0, 0, 8))
+    return strike([(0.0, P(G, rightArm=(-112, -40, 0), leftArm=(-118, 40, 0)), "lin"), (0.05, open_, "out3"), (0.2, stag, "io"),
+                   (0.4, P(stag, body=(-6, 10, 2)), "io")], 0.4, hold_molang=breathe(3, 500))
+
+
+def knocked():
+    """Launched by a heavy blow: folded around the hit with arms and legs flung forward, flying back off the
+    ground, then a skid on the feet with one hand dragging along the floor."""
+    hit = P(root=(-10, 0, 0), body=(28, 0, 0), rightArm=(-80, -10, 20), leftArm=(-80, 10, -20), rightLeg=(-30, 0, 6), leftLeg=(-40, 0, -6),
+            air=2.2, step=(0, -1.0), look=(-10, 0, 0))
+    fly = P(hit, root=(-18, 0, 0), body=(20, 0, 0), rightArm=(-110, 0, 30), leftArm=(-100, 0, -30), air=2.8, step=(0, -2.2))
+    skid = P(root=(0, 30, 0), body=(40, 20, 0), rightArm=(-50, -10, 26), leftArm=(-100, 30, -20), rightLeg=(40, 0, 10), leftLeg=(-44, 0, -10),
+             step=(0, -2.6), look=(-24, 0, 0))
+    settle = P(skid, body=(34, 20, 0), step=(0, -2.8))
+    return strike([(0.0, G, "lin"), (0.05, hit, "out3"), (0.15, fly, "lin"), (0.25, skid, "in"), (0.4, settle, "out")], 0.4,
+                  hold_molang=breathe(2.5, 450))
+
+
+SIG_ANIMS = {
+    "ff_fire": ff_fire, "galick_charge": galick_charge, "galick_fire": galick_fire, "bigbang": bigbang, "hurl": hurl,
+    "masenko": masenko, "hurl_one": hurl_one, "purple_split": purple_split, "purple_join": purple_join,
+    "shrine_sign": shrine_sign, "flick_r": lambda: strike(flick(), 0.25), "flick_l": lambda: strike(mirrored(flick()), 0.25),
+    "shinra": shinra, "big_slash": big_slash, "leap_cleave": leap_cleave, "vspin": vspin, "hakai": hakai,
+    "windup": windup, "haymaker": haymaker, "volley": volley, "finger_beam": finger_beam, "fire_breath": fire_breath,
+    "chidori": chidori, "chidori_thrust": chidori_thrust, "onigiri": onigiri, "blaze": blaze, "thumb_blow": thumb_blow,
+    "mask_pull": mask_pull, "block": block, "guard_break": guard_break, "knocked": knocked,
+}
+# poses 47.. in this order (build.EXTRA_POSES appends SIG_POSES after NEW_POSES)
+SIG_POSES = list(SIG_ANIMS)
+
+
 ANIMS = {
     "jab_r": jab_r, "jab_l": jab_l, "kick": kick,
     "round": lambda: strike(round_r(), 0.3),
@@ -849,6 +1254,7 @@ ANIMS = {
     "blade_rush": blade_rush,    # pose 44
     "sweep": sweep,              # pose 45
     "ground_touch": ground_touch,  # pose 46
+    **SIG_ANIMS,                 # poses 47..
 }
 # technique poses appended to build.EXTRA_POSES (poses 37..46, in this order)
 NEW_POSES = ["cleave", "thrust", "prayer", "tail_strike", "palm", "beam_fire", "rising", "blade_rush", "sweep", "ground_touch"]

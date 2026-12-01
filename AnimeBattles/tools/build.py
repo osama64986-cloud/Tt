@@ -383,7 +383,7 @@ def behavior_entity(name, cfg):
                 "is_summonable": True,
                 "properties": {
                     "ab:form": {"type": "int", "range": [0, n - 1], "default": 0, "client_sync": True},
-                    "ab:pose": {"type": "int", "range": [0, 48], "default": 0, "client_sync": True},
+                    "ab:pose": {"type": "int", "range": [0, 80], "default": 0, "client_sync": True},
                     "ab:expr": {"type": "int", "range": [0, 3], "default": 0, "client_sync": True},
                     "ab:stance": {"type": "bool", "default": False, "client_sync": True},
                 },
@@ -420,7 +420,12 @@ def behavior_entity(name, cfg):
 
 EXTRA_POSES = ["pistol", "gatling", "bazooka", "giant_fist", "whip", "giant_up", "slash", "fuga", "handsign", "powerup", "finger_up", "spin", "two_fingers", "void_sign", "arms_wide", "slash_l", "dodge", "pump", "cross", "tie_bandana", "tail_whip", "scratch", "seal", "rasengan",  # poses 13..36
                # weapon / technique poses 37..46, animated in combat_anims.py
-               "cleave", "thrust", "prayer", "tail_strike", "palm", "beam_fire", "rising", "blade_rush", "sweep", "ground_touch"]
+               "cleave", "thrust", "prayer", "tail_strike", "palm", "beam_fire", "rising", "blade_rush", "sweep", "ground_touch",
+               # signature-technique, guard and knockback poses 47.., animated in combat_anims.py (SIG_POSES)
+               "ff_fire", "galick_charge", "galick_fire", "bigbang", "hurl", "masenko", "hurl_one", "purple_split", "purple_join",
+               "shrine_sign", "flick_r", "flick_l", "shinra", "big_slash", "leap_cleave", "vspin", "hakai", "windup", "haymaker",
+               "volley", "finger_beam", "fire_breath", "chidori", "chidori_thrust", "onigiri", "blaze", "thumb_blow", "mask_pull",
+               "block", "guard_break", "knocked"]
 
 
 def extra_animations():
@@ -618,7 +623,8 @@ def base_animations():
     sw = "math.sin(query.life_time * 70.0)"               # slow weight shift
     LEG, ARM = 58.0, 44.0
     leg = f"math.cos({D}) * {LEG} * {S}"
-    lean = f"math.clamp({S} * 1.6, 0.0, 1.0) * 13.0"      # forward lean grows into the run
+    R = f"math.clamp(({S} - 0.3) * 3.0, 0.0, 1.0)"       # 0 walking, 1 sprinting
+    lean = f"(math.clamp({S} * 1.6, 0.0, 1.0) * 13.0 + {R} * 9.0)"  # forward lean grows into the run
     n = lambda v: combat_anims_num(v)
     g = {k: [n(x) for x in v] for k, v in gv.items()}
     A = {}
@@ -647,14 +653,21 @@ def base_animations():
     # walk / run: legs and arms in opposition, the shoulders counter-rotating against the hips, the hips
     # dropping as the straight legs split (feet stay on the ground) and a forward lean that grows into a run
     A["move"] = {"loop": True, "bones": {
-        "root": {"position": [0, f"-12.0 * (1.0 - math.cos({leg}))", 0]},
-        "body": {"rotation": [lean, f"math.cos({D}) * 9.0 * {S}", 0],
+        # the hips drop as the straight legs split (feet planted); sprinting adds a flight phase at full stride
+        "root": {"position": [0, f"-12.0 * (1.0 - math.cos({leg})) + {R} * math.abs(math.cos({D})) * 2.2", 0]},
+        "body": {"rotation": [lean, f"math.cos({D}) * (9.0 + {R} * 6.0) * {S}", 0],
                  "position": [0, f"-12.0 * (1.0 - math.cos({lean}))", f"-12.0 * math.sin({lean})"]},
         "head": {"rotation": [f"-{lean} * 0.8", f"-math.cos({D}) * 9.0 * {S}", 0]},
         "rightLeg": {"rotation": [f"-{leg}", 0, 0]},
         "leftLeg": {"rotation": [leg, 0, 0]},
-        "rightArm": {"rotation": [f"math.cos({D}) * {ARM} * {S}", 0, f"{S} * 6.0"]},
-        "leftArm": {"rotation": [f"-math.cos({D}) * {ARM} * {S}", 0, f"-{S} * 6.0"]}}}
+        # arms pump harder (and a little wider) in the sprint, driving against the legs
+        "rightArm": {"rotation": [f"math.cos({D}) * {ARM} * {S} * (1.0 + {R} * 0.5) - {R} * 10.0", 0, f"{S} * 6.0 + {R} * 4.0"]},
+        "leftArm": {"rotation": [f"-math.cos({D}) * {ARM} * {S} * (1.0 + {R} * 0.5) - {R} * 10.0", 0, f"-{S} * 6.0 - {R} * 4.0"]}}}
+    # airborne (jumps, falls, being hurled): legs tucked under, arms out for balance; layered over walk/stance
+    A["airborne"] = {"loop": True, "override_previous_animation": False, "bones": {
+        "rightLeg": {"rotation": [-34, 0, 4]}, "leftLeg": {"rotation": [14, 0, -4]},
+        "rightArm": {"rotation": [-18, 0, 16]}, "leftArm": {"rotation": [-18, 0, -16]},
+        "body": {"rotation": [6, 0, 0]}}}
     # plain melee swing (behaviour attack): a rear cross thrown from the guard - hips, shoulders, then the fist
     at = "math.sin(variable.attack_time * 180.0)"
     A["attack"] = {"loop": True, "bones": {
@@ -737,6 +750,7 @@ def _client_entity(name, cfg, textures, geometry):
                     "stance": "animation.ab.stance",
                     "flinch": "animation.ab.flinch",
                     "attack": "animation.ab.attack",
+                    "airborne": "animation.ab.airborne",
                     "pose_beam": "animation.ab.pose_beam",
                     "pose_cup": "animation.ab.pose_cup",
                     "pose_raise": "animation.ab.pose_raise",
@@ -753,6 +767,7 @@ def _client_entity(name, cfg, textures, geometry):
                     {"stance": "query.property('ab:stance') && query.property('ab:pose') == 0"},
                     {"attack": "variable.attack_time > 0.0 && query.property('ab:pose') == 0"},
                     {"flinch": "query.property('ab:expr') == 2 && query.property('ab:pose') == 0"},
+                    {"airborne": "!query.is_on_ground && query.property('ab:pose') == 0"},
                     "pose_ctrl",
                 ]},
                 "render_controllers": [f"controller.render.ab.{name}"],
