@@ -1,60 +1,41 @@
-"""Hand-tuned combat strike animations for the anime fighters (Bedrock keyframe JSON).
+"""Hand-tuned fighter animations (Bedrock keyframe JSON): strikes, sword work, ability poses, hurt and victory.
 
-DESIGN NOTE - how these strikes are meant to read
--------------------------------------------------
-* Every strike shares the same beats: ANTICIPATION (a tiny load in the opposite
-  direction: shoulder or hip cocked back, knee chambered), a very fast ACTION that
-  accelerates into the CONTACT frame, an OVERSHOOT past the target with
-  FOLLOW-THROUGH, then a RECOVERY that eases back into the fighting guard.
-  Fast in, slow out: the travel into contact is ease-IN (still speeding up when it
-  lands) and everything after contact is ease-OUT.
-* Server timing (main.js comboStep): the pose is set, and damage lands 1 tick
-  (0.05 s) later for every single-hit move, so each contact frame sits at
-  ~0.045-0.065 s. Anticipation therefore has to be "pre-loaded" into frame 0 and
-  sold by the follow-through. Each animation lasts exactly the move's `t`
-  (jab/cut 3 ticks = 0.15 s, front kick / uppercut 5 = 0.25 s, roundhouses 6 =
-  0.30 s, axe kick 7 = 0.35 s) and its last frame is the guard, so a combo flows
-  strike -> guard -> strike with no popping; hold_on_last_frame keeps the guard.
-* Power comes from the ground up: hips (root) turn before the shoulders (body),
-  the shoulders before the fist. The rear foot pivots on crosses and roundhouses
-  (leg Y twist), the knees flex to take the weight, the torso leans away from a
-  kick to counterbalance it.
-* The idle hand never drops: on every punch the other fist comes back to the
-  chin (forearm folded ~105 deg). On kicks the arms open for balance but the
-  lead hand stays high.
-* Smear: limbs stretch ~12-16 % along their length during the fastest travel
-  frames (bone scale on Y) and snap back at contact - the blocky equivalent of an
-  anime smear frame.
-* The head is counter-rotated against the hips/torso every frame, so the eyes
-  stay locked on the target while the body twists (head is a child of body,
-  body of root).
-* Rush: a looping 0.2 s cycle, fists alternating, 20 punches/s, every other one
-  lining up with the 10 hits/s the server deals (hits at 0.05, 0.15, ... s). Face
-  and body shots alternate, the torso rocks +-16 deg with each fist and bobs.
-* Sword cuts: diagonal kesa-giri from high over the shoulder to the opposite
-  hip, torso uncoiling through ~70 deg; each cut finishes with the OTHER arm
-  already rising, so cut_r -> cut_l -> cut_r chains like a dual-wield flurry.
+RIG FACTS THAT SHAPE EVERYTHING HERE
+------------------------------------
+* The fighters are Minecraft player rigs: root (feet), body (pivot at the NECK, 0/24/0), head, two straight
+  arms (shoulder pivots) and two straight legs (hip pivots). There are NO elbow or knee bones, so a bent
+  arm or a bent knee cannot be drawn. Every pose below is built for straight limbs: a guard is two straight
+  arms angled inward so the fists sit in front of the chin; a crouch is a wider split of straight legs.
+* Torso lean pivots at the WAIST: the body bone turns at the neck, so each body rotation is paired with a
+  position offset that keeps the waist on top of the hips (no torso sliding off the legs).
+* Feet stay on the floor: the root height of every baked frame is solved from the leg and root angles so
+  the lowest foot touches the ground (no floating, no sinking). `air` lifts the whole fighter on purpose
+  (hops, rising cuts).
+* The head is counter-rotated against root + body every frame so the eyes stay on the target, plus a `look`
+  offset for acting (chin down on a cleave, head back on a power-up scream).
 
-Conventions (verified against existing poses in build.py): arm X<0 raises the
-arm forward; rightArm +Y swings a forward arm outward (to its right), leftArm -Y
-outward; rightArm/rightLeg +Z out to the side, left mirrored. body/root +Y turns
-the right shoulder back. root +X leans forward (pivot at the feet), root +Z
-leans to the fighter's left. Forearm X<0 bends the elbow, shin X>0 bends the knee.
+TIMING
+------
+* Strikes: the server sets the pose and the damage lands 1 tick (0.05 s) later, so every contact frame sits
+  at ~0.045-0.065 s. Anticipation is pre-loaded into frame 0, the action is ease-IN (still accelerating at
+  contact), the follow-through is ease-OUT and overshoots, then a smooth recovery returns to the guard
+  `G`, which is exactly the fighting-stance idle, so combos chain strike -> guard -> strike with no pop.
+* Technique poses play once and hold their last frame (hold_on_last_frame) for as long as the server keeps
+  the pose; held frames may carry Molang (trembling with power, breathing) so a long hold is never frozen.
+* When the server clears a pose, the animation controller plays `recover_<pose>`: an eased 0.2 s return
+  from that pose's last frame to the guard (or to the relaxed idle when out of combat), so nothing pops.
+
+Conventions (checked in the renderer): arm X<0 raises the arm forward (-90 level, -180 straight up);
+rightArm +Y swings it outward (to its right), leftArm -Y outward; rightArm/rightLeg +Z out to the side,
+left mirrored. body/root +Y turns the right shoulder back (orthodox stance, left side leading).
+body/root +X leans forward; +Z leans to the fighter's left. Leg X<0 swings the leg forward.
+Swords are fixed to the hand pointing along the hand's forward axis: arm hanging -> blade level at the
+target; arm level forward -> blade straight up; arm overhead -> blade back over the shoulder.
 """
+import math
 
-BONES = ["root", "body", "head", "rightArm", "leftArm", "rightForearm", "leftForearm",
-         "rightLeg", "leftLeg", "rightShin", "leftShin"]
-
-# Fighting guard: matches animation.ab.stance (orthodox, left lead) so strikes end where the stance begins.
-GUARD = {
-    "root": (0, 0, 0), "body": (3, 22, 0),
-    "rightArm": (-42, -30, -6), "rightForearm": (-82, 0, 0),
-    "leftArm": (-74, 8, 0), "leftForearm": (-48, 0, 0),
-    "rightLeg": (10, 0, 4), "leftLeg": (-10, 0, -4),
-    "rightShin": (8, 0, 0), "leftShin": (6, 0, 0),
-}
-
-FPS = 60.0  # in-betweens are baked at render rate so the easing curves survive linear interpolation
+BONES = ["root", "body", "head", "rightArm", "leftArm", "rightLeg", "leftLeg"]
+FPS = 60.0
 
 EASE = {
     "lin": lambda u: u,
@@ -63,100 +44,240 @@ EASE = {
     "out": lambda u: 1 - (1 - u) ** 2,          # decelerate (overshoot, settle)
     "out3": lambda u: 1 - (1 - u) ** 3,         # hard snap then long settle
     "io": lambda u: u * u * (3 - 2 * u),        # smooth both ends (recovery to guard)
-    "hold": lambda u: 0.0 if u < 1 else 1.0,    # (unused by default) stepped key
+    "io5": lambda u: u * u * u * (u * (u * 6 - 15) + 10),  # smoother-step: long, soft holds
+    "back": lambda u: 1 + 2.70158 * (u - 1) ** 3 + 1.70158 * (u - 1) ** 2,  # overshoot then settle
 }
 
 
-def pose(base=None, *, pos=(0, 0, 0), look=(0, 0, 0), scale=None, **rot):
-    """A full-body snapshot. Rotations inherit from `base` (default GUARD); position, scale and the
-    head's extra look offset never inherit."""
-    r = dict(GUARD if base is None else base["rot"])
+# ----------------------------------------------------------------------------------------------- poses
+def P(base=None, *, air=None, step=None, look=None, scale=None, head=None, **rot):
+    """A full-body snapshot. Rotations inherit from `base` (default: the guard G). air / step / look / scale
+    inherit too unless given. `head` (absolute head rotation) switches off the target lock for that pose."""
+    b = base if base is not None else G
+    r = dict(b["rot"])
     for k, v in rot.items():
         assert k in BONES and k != "head", k
-        r[k] = tuple(v)
-    return {"rot": r, "pos": tuple(pos), "look": tuple(look), "scale": dict(scale or {})}
+        r[k] = tuple(float(x) for x in v)
+    return {"rot": r, "air": b["air"] if air is None else air, "step": b["step"] if step is None else tuple(step),
+            "look": b["look"] if look is None else tuple(look), "scale": dict(b["scale"] if scale is None else scale),
+            "head": head}
+
+
+def _raw(**rot):
+    r = {k: (0.0, 0.0, 0.0) for k in BONES if k != "head"}
+    r.update({k: tuple(float(x) for x in v) for k, v in rot.items()})
+    return {"rot": r, "air": 0.0, "step": (0.0, 0.0), "look": (0.0, 0.0, 0.0), "scale": {}, "head": None}
+
+
+# Fighting guard (orthodox, left side leading): hips bladed, both straight arms up and angled in so the
+# fists sit in front of the chin, lead fist a little higher and further out, weight on slightly split legs.
+G = _raw(root=(0, 16, 0), body=(5, 10, 0), leftArm=(-96, 16, 0), rightArm=(-80, -34, 0),
+         leftLeg=(-15, 0, -3), rightLeg=(13, 0, 3))
+# Relaxed standing (out of combat)
+N = _raw(rightArm=(0, 0, 4), leftArm=(0, 0, -4))
 
 
 def mirror(p):
-    """Left/right mirror of a pose: swap the sides, negate Y and Z rotations and X position."""
+    """Left/right mirror of a pose: swap the sides, negate Y and Z rotations and the sideways step."""
     sw = lambda n: n.replace("right", "#").replace("left", "right").replace("#", "left")
     m = lambda v: (v[0], -v[1], -v[2])
-    return {"rot": {sw(k): m(v) for k, v in p["rot"].items()},
-            "pos": (-p["pos"][0], p["pos"][1], p["pos"][2]),
-            "look": m(p["look"]),
-            "scale": {sw(k): v for k, v in p["scale"].items()}}
+    return {"rot": {sw(k): m(v) for k, v in p["rot"].items()}, "air": p["air"], "step": (-p["step"][0], p["step"][1]),
+            "look": m(p["look"]), "scale": {sw(k): v for k, v in p["scale"].items()},
+            "head": None if p["head"] is None else m(p["head"])}
+
+
+# ------------------------------------------------------------------------------------ rig math (3D)
+def _rx(a):
+    c, s = math.cos(a), math.sin(a)
+    return ((1, 0, 0), (0, c, -s), (0, s, c))
+
+
+def _ry(a):
+    c, s = math.cos(a), math.sin(a)
+    return ((c, 0, s), (0, 1, 0), (-s, 0, c))
+
+
+def _rz(a):
+    c, s = math.cos(a), math.sin(a)
+    return ((c, -s, 0), (s, c, 0), (0, 0, 1))
+
+
+def _mm(a, b):
+    return tuple(tuple(sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)) for i in range(3))
+
+
+def _mv(m, v):
+    return tuple(sum(m[i][k] * v[k] for k in range(3)) for i in range(3))
+
+
+def _rot(r):
+    """Bedrock bone rotation as a matrix in a right-handed frame with x flipped (the renderer's frame)."""
+    D = math.pi / 180
+    return _mm(_mm(_rz(r[2] * D), _ry(-r[1] * D)), _rx(-r[0] * D))
+
+
+def _waist(body_rot):
+    """Position offset that makes the body (pivot at the neck) turn about the waist instead."""
+    v = (0.0, -12.0, 0.0)
+    w = _mv(_rot(body_rot), v)
+    o = (v[0] - w[0], v[1] - w[1], v[2] - w[2])
+    return (-o[0], o[1], o[2])
+
+
+def _lowest_foot(root_rot, legs):
+    R = _rot(root_rot)
+    low = 99.0
+    for hx, lr in ((-1.9, legs[0]), (1.9, legs[1])):
+        L = _rot(lr)
+        for dx in (-2, 2):
+            for dz in (-2, 2):
+                c = _mv(L, (-dx, -12.0, dz))
+                p = _mv(R, (-hx + c[0], 12.0 + c[1], c[2]))
+                low = min(low, p[1])
+    return low
 
 
 def _clamp(v, lo, hi):
     return max(lo, min(hi, v))
 
 
-def _head(p):
-    """Counter-rotate the head against root + body so the eyes stay on the target."""
-    ro, bo, lk = p["rot"]["root"], p["rot"]["body"], p["look"]
-    return (_clamp(-(ro[0] + bo[0]), -35, 35) + lk[0],
-            _clamp(-(ro[1] + bo[1]), -62, 62) + lk[1],
-            _clamp(-(ro[2] + bo[2]), -25, 25) + lk[2])
+# ------------------------------------------------------------------------------------------- sampling
+def _interp(seq, t, loop_len=None):
+    """seq: [(time, value_tuple, ease)] -> value at t. Ease 'cr' = Catmull-Rom through the neighbours."""
+    if t <= seq[0][0]:
+        return seq[0][1]
+    if t >= seq[-1][0]:
+        return seq[-1][1]
+    for i in range(len(seq) - 1):
+        t0, v0, _ = seq[i]
+        t1, v1, e = seq[i + 1]
+        if t0 <= t <= t1:
+            u = (t - t0) / (t1 - t0) if t1 > t0 else 1.0
+            if e == "cr":
+                if i > 0:
+                    pa = seq[i - 1][1]
+                elif loop_len:
+                    pa = seq[-2][1]
+                else:
+                    pa = v0
+                if i + 2 < len(seq):
+                    pb = seq[i + 2][1]
+                elif loop_len:
+                    pb = seq[1][1]
+                else:
+                    pb = v1
+                u2, u3 = u * u, u * u * u
+                return tuple(0.5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u2 + (-a + 3 * b - 3 * c + d) * u3)
+                             for a, b, c, d in zip(pa, v0, v1, pb))
+            w = EASE[e](u)
+            return tuple(a + (b - a) * w for a, b in zip(v0, v1))
+    return seq[-1][1]
 
 
-def _channel(p, bone, ch):
-    if ch == "rotation":
-        return _head(p) if bone == "head" else p["rot"][bone]
-    if ch == "position":
-        return p["pos"]
-    return p["scale"].get(bone, (1, 1, 1))
-
-
-def _key(t):
-    return str(round(t, 4))
-
-
-def _num(v):
-    v = round(v, 2)
+def _num(v, nd=2):
+    v = round(v, nd)
     return int(v) if v == int(v) else v
 
 
-def _sample(keys, length):
-    """keys: [(t, value, ease_into_this_key)] -> {"time": [x,y,z]} with baked in-betweens."""
-    out = {}
-    for i, (t, v, _) in enumerate(keys):
-        if i:
-            t0, v0, _ = keys[i - 1]
-            ease = EASE[keys[i][2]]
-            dt = t - t0
-            n = int(round(dt * FPS))
-            if keys[i][2] != "lin" and n >= 2:
-                for k in range(1, n):
-                    u = k / n
-                    w = ease(u)
-                    out[_key(t0 + dt * u)] = [_num(a + (b - a) * w) for a, b in zip(v0, v)]
-        out[_key(min(t, length))] = [_num(x) for x in v]
-    return out
+def _key(t):
+    s = str(round(t, 4))
+    return s
 
 
-def timeline(frames, length):
-    """frames: [(time, pose, ease)] -> Bedrock bones dict. Constant channels become plain vectors."""
-    assert frames[0][0] == 0.0 and abs(frames[-1][0] - length) < 1e-9
+def _simplify(samples, tol):
+    """Drop baked frames that linear interpolation between the kept neighbours reproduces within tol."""
+    if len(samples) <= 2:
+        return samples
+    keep = [samples[0]]
+    a = 0
+    j = 2
+    while j < len(samples):
+        ta, va = samples[a]
+        tj, vj = samples[j]
+        ok = True
+        for k in range(a + 1, j):
+            tk, vk = samples[k]
+            u = (tk - ta) / (tj - ta)
+            if any(abs(x0 + (x1 - x0) * u - xk) > tol for x0, x1, xk in zip(va, vj, vk)):
+                ok = False
+                break
+        if not ok:
+            keep.append(samples[j - 1])
+            a = j - 1
+        j += 1
+    keep.append(samples[-1])
+    return keep
+
+
+def bake(frames, length, loop=False, tail=None, hold_molang=None, free_head=False):
+    """frames: [(time, pose, ease_into_this_key)] -> Bedrock bones dict, baked at 60 fps and simplified.
+    hold_molang: {(bone, channel): ["expr", ...]} added to the LAST key (held trembling / breathing)."""
+    assert frames[0][0] == 0.0 and abs(frames[-1][0] - length) < 1e-9, (frames[0][0], frames[-1][0], length)
+    n = int(round(length * FPS))
+    times = sorted({round(k / FPS, 4) for k in range(n + 1)} | {round(f[0], 4) for f in frames})
+    LL = length if loop else None
+    tracks = {}
+
+    def seq(get):
+        return [(t, tuple(get(p)), e) for t, p, e in frames]
+
+    rot_seq = {b: seq(lambda p, b=b: p["rot"][b]) for b in BONES if b != "head"}
+    air_seq = seq(lambda p: (p["air"],))
+    step_seq = seq(lambda p: p["step"])
+    look_seq = seq(lambda p: p["look"])
+    head_abs = any(p["head"] is not None for _, p, _ in frames)
+    head_seq = seq(lambda p: p["head"] if p["head"] is not None else (0, 0, 0)) if head_abs else None
+    scale_bones = sorted({b for _, p, _ in frames for b in p["scale"]})
+    scale_seq = {b: seq(lambda p, b=b: p["scale"].get(b, (1, 1, 1))) for b in scale_bones}
+
+    for t in times:
+        R = {b: _interp(rot_seq[b], t, LL) for b in rot_seq}
+        air = _interp(air_seq, t, LL)[0]
+        st = _interp(step_seq, t, LL)
+        lk = _interp(look_seq, t, LL)
+        ro, bo = R["root"], R["body"]
+        if head_abs:
+            hd = _interp(head_seq, t, LL)
+        else:
+            hd = (_clamp(-(ro[0] + bo[0]), -40, 40) + lk[0], _clamp(-(ro[1] + bo[1]), -80, 80) + lk[1],
+                  _clamp(-(ro[2] + bo[2]), -30, 30) + lk[2])
+        ground = -_lowest_foot(ro, (R["rightLeg"], R["leftLeg"]))
+        vals = {
+            ("root", "rotation"): ro, ("root", "position"): (st[0], ground + air, -st[1]),
+            ("body", "rotation"): bo, ("body", "position"): _waist(bo), ("head", "rotation"): hd,
+        }
+        for b in ("rightArm", "leftArm", "rightLeg", "leftLeg"):
+            vals[(b, "rotation")] = R[b]
+        for b in scale_bones:
+            vals[(b, "scale")] = _interp(scale_seq[b], t, LL)
+        for k, v in vals.items():
+            tracks.setdefault(k, []).append((t, v))
+
     bones = {}
-    for bone in BONES:
-        chans = ["rotation"] + (["position"] if bone == "root" else []) + (["scale"] if bone != "root" else [])
-        entry = {}
-        for ch in chans:
-            vals = [_channel(p, bone, ch) for _, p, _ in frames]
-            default = (1, 1, 1) if ch == "scale" else (0, 0, 0)
-            if ch != "rotation" and all(tuple(v) == default for v in vals):
-                continue
-            if all(tuple(v) == tuple(vals[0]) for v in vals):
-                entry[ch] = [_num(x) for x in vals[0]]
-            else:
-                entry[ch] = _sample([(t, v, e) for (t, _, e), v in zip(frames, vals)], length)
-        bones[bone] = entry
+    for (b, ch), smp in tracks.items():
+        tol = 0.25 if ch == "rotation" else 0.02
+        if all(max(abs(x - y) for x, y in zip(v, smp[0][1])) < 1e-6 for _, v in smp) and not (hold_molang and (b, ch) in hold_molang):
+            bones.setdefault(b, {})[ch] = [_num(x) for x in smp[0][1]]
+            continue
+        smp = _simplify(smp, tol)
+        out = {_key(t): [_num(x) for x in v] for t, v in smp}
+        if hold_molang and (b, ch) in hold_molang:
+            last = _key(smp[-1][0])
+            out[last] = [f"{_num(x)} + {m}" if m else _num(x) for x, m in zip(smp[-1][1], hold_molang[(b, ch)])]
+        bones.setdefault(b, {})[ch] = out
+    if tail:
+        bones["tail"] = tail
     return bones
 
 
-def strike(frames, length):
+def strike(frames, length, **kw):
     return {"loop": "hold_on_last_frame", "animation_length": length, "override_previous_animation": True,
-            "bones": timeline(frames, length)}
+            "bones": bake(frames, length, **kw)}
+
+
+def looped(frames, length, **kw):
+    return {"loop": True, "animation_length": length, "override_previous_animation": True,
+            "bones": bake(frames, length, loop=True, **kw)}
 
 
 def mirrored(frames, keep_last_guard=True):
@@ -166,442 +287,558 @@ def mirrored(frames, keep_last_guard=True):
     return out
 
 
-G = pose()
-STRETCH = (1, 1.14, 1)
+def tremble(amp=0.25, f1=2900.0, f2=2300.0):
+    """Molang for a held pose that shakes with power (root position x/z)."""
+    return {("root", "position"): [f"math.sin(query.life_time * {f1}) * {amp}", None, f"math.cos(query.life_time * {f2}) * {amp}"]}
 
 
-# --- jab_r: the rear-hand cross (3 ticks = 0.15 s, contact 0.05) --------------------------------
+def breathe(amp=1.2, rate=160.0):
+    """Molang for a calm held pose: the chest rises and falls."""
+    return {("body", "rotation"): [f"math.sin(query.life_time * {rate}) * {amp}", None, None]}
+
+
+SMEAR = (1, 1.12, 1)
+
+
+# ============================================================================================ strikes
+def jab_l():
+    """Lead jab (3 ticks): the lead shoulder snaps forward, the hips turn in, the rear fist stays on the chin."""
+    load = P(root=(0, 20, 0), body=(4, 16, 0), leftArm=(-84, 26, 0), rightArm=(-84, -32, 0), look=(0, 0, 0))
+    hit = P(root=(3, 24, 0), body=(10, 32, 0), leftArm=(-92, -40, 0), rightArm=(-92, -42, 0),
+            leftLeg=(-24, 0, -3), rightLeg=(18, 0, 3), step=(0, 1.0), scale={"leftArm": (1, 1.16, 1)})
+    over = P(hit, body=(11, 36, 0), leftArm=(-93, -44, 0), scale={"leftArm": (1, 1.08, 1)})
+    snap = P(root=(1, 18, 0), body=(6, 16, 0), leftArm=(-90, 6, 0), rightArm=(-86, -34, 0), step=(0, 0.3), scale={})
+    return strike([(0.0, load, "lin"), (0.045, hit, "in"), (0.065, over, "out"), (0.1, snap, "out3"), (0.15, G, "io")], 0.15)
+
+
 def jab_r():
-    load = pose(root=(0, 4, 0), body=(4, 30, 0), rightArm=(-38, -32, -6), rightForearm=(-100, 0, 0),
-                rightLeg=(12, 0, 4), rightShin=(10, 0, 0))
-    mid = pose(root=(2, -2, 0), body=(5, 4, 0), rightArm=(-72, -6, -2), rightForearm=(-58, 0, 0),
-               leftArm=(-62, 18, 2), leftForearm=(-96, 0, 0),
-               rightLeg=(13, -10, 4), leftLeg=(-14, 0, -4), rightShin=(14, 0, 0), leftShin=(12, 0, 0),
-               scale={"rightArm": STRETCH})
-    hit = pose(root=(5, -8, 0), body=(6, -26, 0), rightArm=(-95, 18, 0), rightForearm=(-3, 0, 0),
-               leftArm=(-58, 24, 4), leftForearm=(-108, 0, 0),             # lead fist parked on the chin
-               rightLeg=(14, -22, 4), leftLeg=(-17, 0, -4),                # rear foot pivots, weight forward
-               rightShin=(18, 0, 0), leftShin=(16, 0, 0), scale={"rightArm": (1, 1.06, 1)}, look=(4, 0, 0))
-    over = pose(hit, root=(6, -10, 0), body=(7, -32, 0), rightArm=(-99, 20, 0), rightForearm=(0, 0, 0))
-    back = pose(root=(3, -4, 0), body=(5, 2, 0), rightArm=(-70, -12, -2), rightForearm=(-70, 0, 0),
-                leftArm=(-64, 18, 2), leftForearm=(-90, 0, 0), rightLeg=(12, -10, 4), leftLeg=(-13, 0, -4),
-                rightShin=(12, 0, 0), leftShin=(10, 0, 0))
-    return strike([(0.0, load, "lin"), (0.025, mid, "in"), (0.05, hit, "in"), (0.07, over, "out"),
+    """Rear cross (3 ticks): hips then shoulders turn over, the rear foot pivots, the lead fist guards the jaw."""
+    load = P(root=(0, 24, 0), body=(3, 22, 0), rightArm=(-72, -26, 0), leftArm=(-98, 20, 0))
+    drive = P(root=(1, 8, 0), body=(5, 0, 0), rightArm=(-86, -4, 0), leftArm=(-100, 26, 0), scale={"rightArm": SMEAR})
+    hit = P(root=(3, -8, 0), body=(9, -24, 0), rightArm=(-93, 26, 0), leftArm=(-104, 34, 0),
+            leftLeg=(-24, 0, -3), rightLeg=(18, 0, 4), step=(0, 0.9), scale={"rightArm": (1, 1.1, 1)})
+    over = P(hit, root=(4, -12, 0), body=(10, -30, 0), rightArm=(-95, 30, 0), scale={"rightArm": (1, 1.03, 1)})
+    back = P(root=(2, 4, 0), body=(6, -4, 0), rightArm=(-84, -14, 0), leftArm=(-98, 22, 0), step=(0, 0.4), scale={})
+    return strike([(0.0, load, "lin"), (0.025, drive, "in"), (0.05, hit, "in"), (0.07, over, "out"),
                    (0.105, back, "io"), (0.15, G, "out")], 0.15)
 
 
-# --- jab_l: the lead jab (3 ticks) - minimal wind-up, snaps back faster than it went out -------
-def jab_l():
-    load = pose(body=(3, 18, 0), leftArm=(-66, 12, 2), leftForearm=(-70, 0, 0), leftShin=(9, 0, 0))
-    mid = pose(root=(2, 2, 0), body=(4, 28, 0), leftArm=(-86, -8, 0), leftForearm=(-30, 0, 0),
-               rightArm=(-46, -34, -6), rightForearm=(-102, 0, 0), scale={"leftArm": STRETCH})
-    hit = pose(root=(4, 4, 0), body=(5, 36, 0), leftArm=(-96, -26, 0), leftForearm=(-2, 0, 0),
-               rightArm=(-48, -36, -6), rightForearm=(-108, 0, 0),         # rear fist glued to the jaw
-               rightLeg=(13, 0, 4), leftLeg=(-15, 0, -4), rightShin=(10, 0, 0), leftShin=(14, 0, 0),
-               scale={"leftArm": (1, 1.05, 1)}, look=(3, 0, 0))
-    over = pose(hit, body=(5, 39, 0), leftArm=(-99, -29, 0), leftForearm=(0, 0, 0))
-    snap = pose(root=(2, 2, 0), body=(4, 26, 0), leftArm=(-78, 4, 0), leftForearm=(-56, 0, 0),
-                rightArm=(-46, -34, -6), rightForearm=(-100, 0, 0))
-    return strike([(0.0, load, "lin"), (0.022, mid, "in"), (0.045, hit, "in"), (0.062, over, "out"),
-                   (0.095, snap, "out3"), (0.15, G, "io")], 0.15)
-
-
-# --- kick: rear-leg front (push) kick (5 ticks = 0.25 s) ---------------------------------------
 def kick():
-    arms = dict(rightArm=(-24, 0, 22), rightForearm=(-60, 0, 0), leftArm=(-72, 14, -6), leftForearm=(-96, 0, 0))
-    chamber = pose(root=(-5, 6, 0), body=(-2, 12, 0), rightLeg=(-72, 0, 4), rightShin=(100, 0, 0),
-                   leftLeg=(4, 0, -4), leftShin=(12, 0, 0), **arms)
-    mid = pose(chamber, rightLeg=(-92, 0, 2), rightShin=(45, 0, 0), root=(-8, 4, 0), scale={"rightLeg": (1, 1.12, 1)})
-    hit = pose(chamber, root=(-11, 2, 0), body=(-5, 8, 0), rightLeg=(-100, 0, 0), rightShin=(0, 0, 0),
-               leftLeg=(7, 0, -4), leftShin=(16, 0, 0), rightArm=(-6, 0, 26), rightForearm=(-40, 0, 0),
-               look=(6, 0, 0))
-    over = pose(hit, rightLeg=(-106, 0, 0), root=(-12, 2, 0))
-    rechamber = pose(chamber, rightLeg=(-74, 0, 4), rightShin=(85, 0, 0), root=(-6, 6, 0))
-    step = pose(root=(2, 0, 0), rightLeg=(-6, 0, 4), rightShin=(30, 0, 0), leftShin=(12, 0, 0),
-                rightArm=(-38, -24, 4), rightForearm=(-80, 0, 0))
-    return strike([(0.0, chamber, "lin"), (0.03, mid, "in"), (0.055, hit, "in"), (0.08, over, "out"),
-                   (0.13, rechamber, "io"), (0.19, step, "io"), (0.25, G, "out")], 0.25)
+    """Rear-leg front kick (5 ticks): lean back to counterbalance, arms open, the kicking leg snaps up."""
+    arms = dict(rightArm=(-10, 0, 34), leftArm=(-86, 24, -14))
+    chamber = P(root=(-2, 8, 0), body=(-4, 6, 0), rightLeg=(-48, 0, 3), leftLeg=(4, 0, -3), **arms)
+    hit = P(chamber, root=(-4, 4, 0), body=(-14, 2, 0), rightLeg=(-104, 0, 0), leftLeg=(8, 0, -3),
+            rightArm=(18, 0, 30), leftArm=(-92, 30, -18), step=(0, 0.4), look=(6, 0, 0), scale={"rightLeg": (1, 1.1, 1)})
+    over = P(hit, rightLeg=(-110, 0, 0), body=(-16, 2, 0), scale={})
+    retract = P(chamber, rightLeg=(-60, 0, 3), body=(-6, 6, 0), step=(0, 0.6))
+    land = P(root=(2, 10, 0), body=(6, 8, 0), rightLeg=(18, 0, 3), leftLeg=(-20, 0, -3), step=(0, 0.6))
+    return strike([(0.0, chamber, "lin"), (0.055, hit, "in"), (0.08, over, "out"), (0.14, retract, "io"),
+                   (0.2, land, "io"), (0.25, G, "io")], 0.25)
 
 
-# --- round: rear-leg roundhouse (6 ticks = 0.30 s) - hips turn over, shin whips through --------
 def round_r():
-    chamber = pose(root=(0, -18, 6), body=(0, 14, 0), rightLeg=(-55, 0, 45), rightShin=(105, 0, 0),
-                   leftLeg=(2, 12, -5), leftShin=(12, 0, 0),
-                   rightArm=(-10, 0, 28), rightForearm=(-50, 0, 0), leftArm=(-78, 20, -4), leftForearm=(-100, 0, 0))
-    whip = pose(chamber, root=(0, -38, 11), body=(0, 18, 0), rightLeg=(-35, 0, 80), rightShin=(65, 0, 0),
-                rightArm=(10, 0, 28), scale={"rightLeg": (1, 1.15, 1)})
-    hit = pose(chamber, root=(0, -58, 14), body=(0, 16, 0), rightLeg=(-20, 0, 94), rightShin=(4, 0, 0),
-               leftLeg=(4, 22, -6), leftShin=(14, 0, 0),                       # support foot pivoted on the ball
-               rightArm=(24, 0, 24), rightForearm=(-24, 0, 0), leftArm=(-84, 28, -2), leftForearm=(-104, 0, 0),
-               scale={"rightLeg": (1, 1.04, 1)})
-    over = pose(hit, root=(0, -72, 15), body=(0, 20, 0), rightLeg=(-18, 0, 92), rightShin=(0, 0, 0))
-    rechamber = pose(chamber, root=(0, -42, 9), body=(0, 18, 0), rightLeg=(-42, 0, 55), rightShin=(95, 0, 0),
-                     leftLeg=(2, 16, -5))
-    land = pose(root=(2, -10, 2), body=(3, 24, 0), rightLeg=(8, 0, 10), rightShin=(25, 0, 0), leftShin=(14, 0, 0),
-                rightArm=(-34, -20, 6), rightForearm=(-76, 0, 0))
-    return [(0.0, chamber, "lin"), (0.03, whip, "in"), (0.055, hit, "in3"), (0.085, over, "out"),
-            (0.15, rechamber, "io"), (0.23, land, "io"), (0.3, G, "out")]
+    """Rear roundhouse (6 ticks): the support foot pivots, the hips turn over, the leg whips across at head height."""
+    load = P(root=(0, 30, 0), body=(2, 14, 0), rightLeg=(16, 0, 10), leftLeg=(-12, 0, -3),
+             rightArm=(-60, -30, 10), leftArm=(-96, 24, -6))
+    whip = P(load, root=(0, -20, 8), body=(0, 6, 8), rightLeg=(-40, 0, 56), leftLeg=(0, 0, -8),
+             rightArm=(-10, 0, 40), scale={"rightLeg": (1, 1.12, 1)})
+    hit = P(load, root=(0, -64, 10), body=(0, 6, 12), rightLeg=(-14, 0, 92), leftLeg=(2, 0, -10),
+            rightArm=(20, 0, 36), leftArm=(-94, 36, -10), look=(0, 0, 0), scale={"rightLeg": (1, 1.04, 1)})
+    over = P(hit, root=(0, -80, 10), rightLeg=(-12, 0, 90), scale={})
+    recoil = P(hit, root=(0, -44, 6), body=(2, 10, 6), rightLeg=(-30, 0, 50), rightArm=(-30, -10, 30), scale={})
+    land = P(root=(2, -6, 0), body=(5, 14, 0), rightLeg=(12, 0, 8), leftLeg=(-18, 0, -3), rightArm=(-70, -26, 4))
+    return [(0.0, load, "lin"), (0.03, whip, "in"), (0.055, hit, "in3"), (0.085, over, "out"),
+            (0.15, recoil, "io"), (0.23, land, "io"), (0.3, G, "io")]
 
 
-# --- upper: rising rear uppercut (5 ticks) - dip, drive up through the legs, launch -----------
 def upper():
-    dip = pose(root=(6, 6, 0), body=(8, 30, 0), rightArm=(-8, -8, 8), rightForearm=(-100, 0, 0),
-               leftArm=(-62, 22, 2), leftForearm=(-104, 0, 0),
-               rightLeg=(16, -6, 4), leftLeg=(-20, 0, -4), rightShin=(28, 0, 0), leftShin=(26, 0, 0), pos=(0, -1.1, 0))
-    drive = pose(dip, root=(2, -2, 0), body=(2, 4, 0), rightArm=(-62, 4, 2), rightForearm=(-92, 0, 0),
-                 rightLeg=(14, -16, 4), rightShin=(14, 0, 0), leftShin=(12, 0, 0), pos=(0, -0.2, 0),
-                 scale={"rightArm": STRETCH})
-    hit = pose(dip, root=(-4, -8, 0), body=(-8, -24, 0), rightArm=(-118, 14, 0), rightForearm=(-72, 0, 0),
-               rightLeg=(12, -24, 4), leftLeg=(-12, 0, -4), rightShin=(6, 0, 0), leftShin=(4, 0, 0),
-               pos=(0, 0.6, 0), look=(-10, 0, 0))
-    follow = pose(hit, root=(-6, -10, 0), body=(-12, -28, 0), rightArm=(-162, 10, -4), rightForearm=(-38, 0, 0),
-                  pos=(0, 1.1, 0), look=(-16, 0, 0))
-    settle = pose(root=(-2, -4, 0), body=(-2, 4, 0), rightArm=(-118, -14, -2), rightForearm=(-80, 0, 0),
-                  leftArm=(-66, 18, 2), leftForearm=(-96, 0, 0), rightShin=(14, 0, 0), leftShin=(12, 0, 0),
-                  pos=(0, -0.3, 0), look=(-6, 0, 0))
+    """Rear uppercut (5 ticks): dip low with the fist at the hip, drive up through the legs, rise onto the toes."""
+    dip = P(root=(4, 24, 0), body=(16, 26, 0), rightArm=(-8, -10, 12), leftArm=(-100, 24, 0),
+            leftLeg=(-26, 0, -4), rightLeg=(24, 0, 4), look=(-4, 0, 0))
+    drive = P(dip, root=(2, 6, 0), body=(6, 4, 0), rightArm=(-80, -6, 4), scale={"rightArm": SMEAR})
+    hit = P(dip, root=(-2, -10, 0), body=(-10, -22, 0), rightArm=(-158, 10, 0), leftArm=(-104, 34, 0),
+            leftLeg=(-12, 0, -3), rightLeg=(10, 0, 3), air=0.8, step=(0, 0.6), look=(-14, 0, 0), scale={"rightArm": (1, 1.08, 1)})
+    follow = P(hit, root=(-3, -14, 0), body=(-14, -26, 0), rightArm=(-172, 8, 0), air=1.2, look=(-18, 0, 0), scale={})
+    settle = P(root=(0, 4, 0), body=(0, 0, 0), rightArm=(-120, -16, 0), leftArm=(-98, 22, 0), air=0.2, step=(0, 0.6), look=(-6, 0, 0))
     return strike([(0.0, dip, "lin"), (0.025, drive, "in"), (0.05, hit, "in"), (0.09, follow, "out"),
                    (0.16, settle, "io"), (0.25, G, "io")], 0.25)
 
 
-# --- knee (pose 10) = AXE KICK (7 ticks = 0.35 s) - leg hangs at the apex, then hammers down ----
 def axe():
-    high = pose(root=(-10, 0, 0), body=(-8, 10, 0), rightLeg=(-152, 0, 14), rightShin=(4, 0, 0),
-                leftLeg=(6, 0, -4), leftShin=(8, 0, 0),
-                rightArm=(-40, 0, 40), rightForearm=(-30, 0, 0), leftArm=(-66, 22, -18), leftForearm=(-80, 0, 0),
-                pos=(0, 0.5, 0), look=(4, 0, 0))
-    apex = pose(high, root=(-12, 0, 0), rightLeg=(-172, 0, 6), rightShin=(0, 0, 0), pos=(0, 0.7, 0))
-    fall = pose(apex, root=(0, 0, 0), body=(2, 8, 0), rightLeg=(-100, 0, 2), rightArm=(-10, 0, 34),
-                leftArm=(-50, 16, -16), pos=(0, 0.2, 0), scale={"rightLeg": (1, 1.16, 1)})
-    hit = pose(high, root=(10, 0, 0), body=(14, 6, 0), rightLeg=(-36, 0, 0), rightShin=(0, 0, 0),
-               leftLeg=(12, 0, -4), leftShin=(30, 0, 0),
-               rightArm=(16, 0, 26), rightForearm=(-40, 0, 0), leftArm=(-34, 10, -22), leftForearm=(-70, 0, 0),
-               pos=(0, -1.0, 0), look=(14, 0, 0))
-    crush = pose(hit, root=(12, 0, 0), body=(16, 6, 0), rightLeg=(-22, 0, 0), rightShin=(14, 0, 0),
-                 leftShin=(34, 0, 0), pos=(0, -1.3, 0))
-    hold = pose(crush, rightLeg=(-24, 0, 0), rightShin=(18, 0, 0), pos=(0, -1.2, 0))
-    rise = pose(root=(4, 0, 0), body=(6, 16, 0), rightLeg=(-4, 0, 4), rightShin=(30, 0, 0), leftShin=(18, 0, 0),
-                rightArm=(-30, -20, 8), rightForearm=(-70, 0, 0), leftArm=(-70, 10, -2), leftForearm=(-70, 0, 0),
-                pos=(0, -0.5, 0), look=(6, 0, 0))
+    """Axe kick (pose 10, 7 ticks): the straight leg hangs at the apex, then the heel hammers down."""
+    arms = dict(rightArm=(-30, 0, 46), leftArm=(-60, 20, -40))
+    high = P(root=(-4, 4, 0), body=(-14, 6, 0), rightLeg=(-150, 0, 10), leftLeg=(4, 0, -3), air=0.4, look=(6, 0, 0), **arms)
+    apex = P(high, root=(-5, 4, 0), body=(-18, 6, 0), rightLeg=(-170, 0, 6), air=0.8)
+    fall = P(apex, root=(0, 4, 0), body=(0, 6, 0), rightLeg=(-104, 0, 3), rightArm=(-8, 0, 36), air=0.4, scale={"rightLeg": (1, 1.14, 1)})
+    hit = P(high, root=(4, 4, 0), body=(20, 4, 0), rightLeg=(-34, 0, 0), leftLeg=(22, 0, -3),
+            rightArm=(24, 0, 30), leftArm=(-40, 16, -30), air=0, step=(0, 0.6), look=(12, 0, 0), scale={})
+    crush = P(hit, body=(24, 4, 0), rightLeg=(-30, 0, 0), leftLeg=(28, 0, -3))
+    hold = P(crush, body=(22, 4, 0))
+    rise = P(root=(2, 10, 0), body=(8, 10, 0), rightLeg=(-12, 0, 3), leftLeg=(16, 0, -3), rightArm=(-60, -26, 6),
+             leftArm=(-86, 14, -6), step=(0, 0.6), look=(4, 0, 0))
     return strike([(0.0, high, "lin"), (0.025, apex, "out"), (0.045, fall, "in"), (0.065, hit, "in"),
                    (0.09, crush, "out"), (0.15, hold, "lin"), (0.24, rise, "io"), (0.35, G, "io")], 0.35)
 
 
-# --- rush: machine-gun flurry, looping 0.2 s, 20 punches/s ------------------------------------
 def rush():
-    L = 0.2
-    # retracted (fist at the chin) and extended (face / body shot) arm poses
-    R_back, R_face, R_body = (-52, -20, -4), (-96, 8, 0), (-80, 4, 4)
-    L_back, L_face, L_body = (-52, 20, 4), (-96, -8, 0), (-80, -4, -4)
-    F_back, F_out = -108, -3
-
-    def cyc(points):
-        """points: [(t, value, ease)] for one loop (times may run past L or below 0): a periodic curve,
-        baked at render rate plus every key time, with matching values at 0 and L so the loop is seamless."""
-        pts = sorted(((round(t % L, 4), tuple(v), e) for t, v, e in points), key=lambda p: p[0])
-        ext = [(t - L, v, e) for t, v, e in pts] + pts + [(t + L, v, e) for t, v, e in pts]
-
-        def at(t):
-            for (t0, v0, _), (t1, v1, e) in zip(ext, ext[1:]):
-                if t0 <= t <= t1:
-                    w = EASE[e]((t - t0) / (t1 - t0)) if t1 > t0 else 1.0
-                    return [_num(a + (b - a) * w) for a, b in zip(v0, v1)]
-            raise ValueError(t)
-
-        times = sorted({round(k / FPS, 4) for k in range(int(L * FPS) + 1)} | {t for t, _, _ in pts} | {0.0, L})
-        out = {_key(t): at(t) for t in times if t <= L}
-        out[_key(L)] = out[_key(0.0)]
-        return out
-
-    def arm(c1, c2, back, out1, out2):
-        # contacts at c1 and c2 (0.1 s apart): retract 0.035 before, snap out, hold a beat, pull back
-        pts = []
-        for c, out in ((c1, out1), (c2, out2)):
-            pts += [(c - 0.035, back, "out"), (c, out, "in"), (c + 0.015, out, "lin")]
-        return cyc(pts)
-
-    def fore(c1, c2):
-        pts = []
-        for c in (c1, c2):
-            pts += [(c - 0.035, (F_back, 0, 0), "out"), (c, (F_out, 0, 0), "in"), (c + 0.015, (F_out, 0, 0), "lin")]
-        return cyc(pts)
-
-    def stretch(c1, c2):
-        pts = []
-        for c in (c1, c2):
-            pts += [(c - 0.035, (1, 1, 1), "lin"), (c - 0.012, (1, 1.15, 1), "in"), (c + 0.01, (1, 1, 1), "out")]
-        return cyc(pts)
-
-    # right fist lands on the server's hit ticks (0.05, 0.15), the left between them (0.0/0.2, 0.1)
-    body_y = cyc([(0.0, (8, 16, 0), "out"), (0.05, (10, -16, 0), "out"), (0.1, (8, 14, 0), "out"),
-                  (0.15, (11, -18, 0), "out")])
-    head = cyc([(0.0, (-8, -14, 0), "out"), (0.05, (-10, 14, 0), "out"), (0.1, (-8, -12, 0), "out"),
-                (0.15, (-11, 16, 0), "out")])
-    root_pos = cyc([(0.0, (0, -0.4, 0), "out"), (0.05, (0, -0.7, 0), "out"), (0.1, (0, -0.4, 0), "out"),
-                    (0.15, (0, -0.8, 0), "out")])
-    bones = {
-        "root": {"rotation": [4, 0, 0], "position": root_pos},
-        "body": {"rotation": body_y},
-        "head": {"rotation": head},
-        "rightArm": {"rotation": arm(0.05, 0.15, R_back, R_face, R_body), "scale": stretch(0.05, 0.15)},
-        "leftArm": {"rotation": arm(0.1, 0.2, L_back, L_face, L_body), "scale": stretch(0.1, 0.2)},
-        "rightForearm": {"rotation": fore(0.05, 0.15)},
-        "leftForearm": {"rotation": fore(0.1, 0.2)},
-        "rightLeg": {"rotation": [18, -6, 6]}, "leftLeg": {"rotation": [-18, 0, -6]},
-        "rightShin": {"rotation": [14, 0, 0]}, "leftShin": {"rotation": [18, 0, 0]},
-    }
-    return {"loop": True, "animation_length": L, "override_previous_animation": True, "bones": bones}
+    """Machine-gun flurry (looping 0.2 s, 20 punches/s): fists alternate face and body, the torso rocks with
+    each one, wide planted base. Right fists land on the server's hit ticks (0.05, 0.15)."""
+    base = dict(root=(4, 8, 0), leftLeg=(-24, 0, -6), rightLeg=(22, 0, 6))
+    R_back, L_back = (-70, -36, 0), (-74, 34, 0)
+    R_face, R_body = (-98, 22, 0), (-74, 18, 6)
+    L_face, L_body = (-98, -20, 0), (-74, -16, -6)
+    p0 = P(**base, body=(10, 20, 0), leftArm=L_body, rightArm=R_back, scale={"leftArm": (1, 1.1, 1)})       # left body shot
+    p1 = P(**base, body=(9, 0, 0), leftArm=(-80, 20, 0), rightArm=(-86, 0, 0), scale={})
+    p2 = P(**base, body=(8, -20, 0), leftArm=L_back, rightArm=R_face, scale={"rightArm": (1, 1.12, 1)})     # right to the face
+    p3 = P(**base, body=(9, 0, 0), leftArm=(-86, 0, 0), rightArm=(-82, -20, 0), scale={})
+    p4 = P(**base, body=(8, 20, 0), leftArm=L_face, rightArm=R_back, scale={"leftArm": (1, 1.12, 1)})       # left to the face
+    p5 = P(p1)
+    p6 = P(**base, body=(11, -22, 0), leftArm=L_back, rightArm=R_body, scale={"rightArm": (1, 1.1, 1)})     # right body shot
+    p7 = P(p3)
+    fr = [(0.0, p0, "lin"), (0.025, p1, "out"), (0.05, p2, "in"), (0.075, p3, "out"), (0.1, p4, "in"),
+          (0.125, p5, "out"), (0.15, p6, "in"), (0.175, p7, "out"), (0.2, p0, "in")]
+    return looped(fr, 0.2)
 
 
-# --- slash: right-hand diagonal cut, high right shoulder -> low left hip (3 ticks) -------------
 def slash_frames():
-    off = dict(leftArm=(-36, 0, -26), leftForearm=(-44, 0, 0))
-    wind = pose(root=(-2, 8, 0), body=(-4, 32, 0), rightArm=(-158, 28, 16), rightForearm=(-38, 0, 0),
-                rightLeg=(12, 0, 4), leftLeg=(-14, 0, -4), rightShin=(10, 0, 0), leftShin=(12, 0, 0),
-                look=(-2, 0, 0), **off)
-    drive = pose(wind, root=(1, 0, 0), body=(0, 8, 0), rightArm=(-128, 12, 8), rightForearm=(-16, 0, 0),
-                 scale={"rightArm": (1, 1.12, 1)})
-    hit = pose(wind, root=(5, -8, 0), body=(6, -28, 0), rightArm=(-70, -38, 0), rightForearm=(-4, 0, 0),
-               rightLeg=(14, -16, 4), leftLeg=(-18, 0, -4), rightShin=(16, 0, 0), leftShin=(18, 0, 0),
-               scale={"rightArm": (1, 1.08, 1)}, look=(4, 0, 0))
-    through = pose(hit, root=(6, -10, 0), body=(8, -40, 0), rightArm=(-34, -60, 0), rightForearm=(-8, 0, 0))
-    settle = pose(through, root=(4, -6, 0), body=(6, -34, 0), rightArm=(-40, -50, 0), rightForearm=(-20, 0, 0),
-                  leftArm=(-60, -4, -18), leftForearm=(-36, 0, 0))
-    # ready: the cutting arm drawn back to the middle, the other already rising for the next cut
-    ready = pose(root=(2, -2, 0), body=(4, -12, 0), rightArm=(-56, -24, 0), rightForearm=(-44, 0, 0),
-                 leftArm=(-96, -14, -20), leftForearm=(-40, 0, 0),
-                 rightLeg=(12, -8, 4), leftLeg=(-14, 0, -4), rightShin=(12, 0, 0), leftShin=(12, 0, 0))
+    """Right-hand diagonal cut (3 ticks): sword cocked back over the right shoulder, the torso uncoils and the
+    blade comes down across to the left hip; the free arm opens for balance then rises for the next cut."""
+    wind = P(root=(0, 26, 0), body=(-6, 24, 0), rightArm=(-160, 14, 24), leftArm=(-70, 20, -16),
+             leftLeg=(-14, 0, -3), rightLeg=(14, 0, 3), look=(-2, 0, 0))
+    drive = P(wind, root=(1, 8, 0), body=(2, 4, 0), rightArm=(-120, -4, 12), scale={"rightArm": (1, 1.1, 1)})
+    hit = P(wind, root=(3, -12, 0), body=(14, -26, 0), rightArm=(-48, -36, 0), leftArm=(-30, 10, -36),
+            leftLeg=(-26, 0, -4), rightLeg=(20, 0, 4), step=(0, 0.8), look=(4, 0, 0), scale={"rightArm": (1, 1.04, 1)})
+    through = P(hit, root=(4, -16, 0), body=(16, -34, 0), rightArm=(-24, -48, 0), scale={})
+    settle = P(through, root=(3, -12, 0), body=(12, -28, 0), rightArm=(-34, -40, 0), leftArm=(-60, 0, -24))
+    ready = P(root=(1, 0, 0), body=(6, -10, 0), rightArm=(-60, -24, 0), leftArm=(-110, -10, -20),
+              leftLeg=(-18, 0, -3), rightLeg=(16, 0, 3), step=(0, 0.6), scale={})
     return [(0.0, wind, "lin"), (0.022, drive, "in"), (0.045, hit, "in"), (0.07, through, "out"),
             (0.1, settle, "out"), (0.15, ready, "io")]
 
 
-# =================================================================================================
-# Weapon and technique poses (poses 37+). The same beats as the strikes above: anticipation pre-loaded
-# into frame 0, contact at ~0.05 s (damage lands on the tick the pose is set), overshoot, then a settle
-# that is HELD (hold_on_last_frame) for as long as the technique keeps the pose.
-#
-# Swords: on the blocky models the blade is fixed to the hand at ~84 deg from the arm, pointing forward
-# when the arm hangs. So a cut is read from the ARM path and the torso, and the blade angle follows:
-#   arm hanging + body leaning in  -> blade level, pointing at the target (thrust, cleave finish)
-#   arm raised overhead            -> blade back over the shoulder (wind-up)
-#   arm out to the side (Z ~ 85)   -> blade level and flat: a horizontal cut is the TORSO turning
-# Two-handed grips: the arms yaw inward until the hands meet on the hilt (right arm -Y, left arm +Y).
-# =================================================================================================
-NEUTRAL = {"root": (0, 0, 0), "body": (0, 0, 0), "rightArm": (0, 0, 0), "leftArm": (0, 0, 0),
-           "rightForearm": (0, 0, 0), "leftForearm": (0, 0, 0), "rightLeg": (0, 0, 0), "leftLeg": (0, 0, 0),
-           "rightShin": (0, 0, 0), "leftShin": (0, 0, 0)}
-N = {"rot": NEUTRAL}
-WIDE = dict(rightLeg=(16, 0, 7), leftLeg=(-18, 0, -7), rightShin=(14, 0, 0), leftShin=(18, 0, 0))   # a planted, wide base
-# sword at the ready: both hands on the hilt in front of the belly, blade angled up at the opponent's eyes
-READY2H = pose(N, root=(2, 0, 0), body=(4, 8, 0), rightArm=(-44, -26, 0), leftArm=(-42, 44, 0),
-               rightForearm=(-22, 0, 0), leftForearm=(-30, 0, 0), **WIDE, pos=(0, -0.4, 0))
+def dodge():
+    """Dodge (pose 29): a sharp slip away from the blow, weight on the far leg, then back to the guard."""
+    slip = P(root=(-2, 24, 0), body=(-10, 18, 22), leftArm=(-110, 30, -10), rightArm=(-90, -40, 10),
+             leftLeg=(-8, 0, -14), rightLeg=(10, 0, 18), step=(-1.6, -0.6), look=(4, 0, 0))
+    deep = P(slip, body=(-12, 18, 26), step=(-2.0, -0.8))
+    return strike([(0.0, G, "lin"), (0.05, slip, "out3"), (0.12, deep, "out"), (0.25, P(slip, body=(-4, 14, 12), step=(-1.0, -0.4)), "io")], 0.25)
+
+
+# ======================================================================================= sword poses
+WIDE = dict(rightLeg=(22, 0, 6), leftLeg=(-24, 0, -6))       # a planted, wide base
+# two-handed ready: both hands on the hilt in front of the belly, blade angled up at the opponent's eyes
+READY2H = _raw(root=(0, 10, 0), body=(6, 6, 0), rightArm=(-44, -28, 0), leftArm=(-44, 40, 0), **WIDE)
 # one-handed ready: blade hand forward and low, the free hand up as a guard
-READY1H = pose(READY2H, leftArm=(-58, 10, -6), leftForearm=(-60, 0, 0))
+READY1H = P(READY2H, rightArm=(-40, -14, 0), leftArm=(-86, 20, -8))
 
 
-def held(frames, length):
-    """A technique pose: plays once, then holds its last frame for as long as the server keeps the pose."""
-    return strike(frames, length)
-
-
-def add_bone(anim, bone, chans):
-    """Extra bones the timeline does not know (tails): constant vectors or {time: vec} dicts."""
-    anim["bones"][bone] = chans
-    return anim
-
-
-# --- cleave (pose 37): two-handed overhead cleave that buries the weapon in the ground (7 ticks) ----
 def cleave():
-    raised = pose(N, root=(-6, 0, 0), body=(-10, 6, 0), rightArm=(-172, -14, 0), leftArm=(-172, 16, 0),
-                  rightForearm=(-30, 0, 0), leftForearm=(-30, 0, 0),
-                  rightLeg=(14, 0, 5), leftLeg=(-16, 0, -5), rightShin=(6, 0, 0), leftShin=(10, 0, 0),
-                  pos=(0, 0.5, 0), look=(-6, 0, 0))
-    apex = pose(raised, root=(-8, 0, 0), body=(-15, 4, 0), rightArm=(-186, -10, 0), leftArm=(-186, 12, 0),
-                pos=(0, 0.8, 0))
-    drive = pose(raised, root=(4, 0, 0), body=(6, 0, 0), rightArm=(-112, -18, 0), leftArm=(-112, 24, 0),
-                 rightForearm=(-10, 0, 0), leftForearm=(-10, 0, 0), pos=(0, 0, 0),
-                 scale={"rightArm": (1, 1.14, 1), "leftArm": (1, 1.14, 1)})
-    hit = pose(N, root=(14, 0, 0), body=(24, -4, 0), rightArm=(-36, -24, 0), leftArm=(-36, 34, 0),
-               rightForearm=(-6, 0, 0), leftForearm=(-10, 0, 0),
-               rightLeg=(28, 0, 7), leftLeg=(-36, 0, -7), rightShin=(20, 0, 0), leftShin=(36, 0, 0),
-               pos=(0, -1.6, 0), look=(8, 0, 0), scale={"rightArm": (1, 1.05, 1), "leftArm": (1, 1.05, 1)})
-    crush = pose(hit, root=(16, 0, 0), body=(29, -4, 0), rightArm=(-26, -24, 0), leftArm=(-26, 34, 0), pos=(0, -2.1, 0))
-    hold = pose(crush, root=(15, 0, 0), body=(26, -4, 0), rightArm=(-30, -24, 0), leftArm=(-30, 34, 0), pos=(0, -1.9, 0))
-    return held([(0.0, raised, "lin"), (0.025, apex, "out"), (0.05, drive, "in"), (0.072, hit, "in"),
-                 (0.11, crush, "out"), (0.2, hold, "lin"), (0.35, READY2H, "io")], 0.35)
+    """Two-handed overhead cleave that buries the weapon in the ground (pose 37, 7 ticks)."""
+    raised = P(READY2H, root=(-2, 6, 0), body=(-12, 4, 0), rightArm=(-172, -12, 0), leftArm=(-172, 14, 0),
+               rightLeg=(14, 0, 5), leftLeg=(-16, 0, -5), air=0.3, look=(-8, 0, 0))
+    apex = P(raised, body=(-18, 4, 0), rightArm=(-190, -8, 0), leftArm=(-190, 10, 0), air=0.6)
+    drive = P(raised, root=(2, 4, 0), body=(8, 2, 0), rightArm=(-112, -18, 0), leftArm=(-112, 22, 0), air=0.2,
+              scale={"rightArm": (1, 1.12, 1), "leftArm": (1, 1.12, 1)})
+    hit = P(READY2H, root=(2, 2, 0), body=(30, 0, 0), rightArm=(-50, -24, 0), leftArm=(-50, 30, 0),
+            rightLeg=(30, 0, 7), leftLeg=(-34, 0, -7), air=0, step=(0, 0.8), look=(10, 0, 0),
+            scale={"rightArm": (1, 1.04, 1), "leftArm": (1, 1.04, 1)})
+    crush = P(hit, body=(36, 0, 0), rightArm=(-42, -24, 0), leftArm=(-42, 30, 0), rightLeg=(34, 0, 7), leftLeg=(-38, 0, -7), scale={})
+    hold = P(crush, body=(33, 0, 0))
+    return strike([(0.0, raised, "lin"), (0.025, apex, "out"), (0.05, drive, "in"), (0.072, hit, "in"),
+                   (0.11, crush, "out"), (0.2, hold, "lin"), (0.35, P(READY2H, step=(0, 0.8)), "io")], 0.35)
 
 
-# --- thrust (pose 38): a lunging stab, the whole body behind the point (4 ticks) --------------------
 def thrust():
-    chamber = pose(N, root=(-2, 12, 0), body=(2, 26, 0), rightArm=(-14, 12, 10), rightForearm=(-40, 0, 0),
-                   leftArm=(-74, -10, -6), leftForearm=(-20, 0, 0),
-                   rightLeg=(14, 0, 5), leftLeg=(-12, 0, -5), rightShin=(16, 0, 0), leftShin=(8, 0, 0), pos=(0, -0.4, 0))
-    mid = pose(chamber, root=(8, 0, 0), body=(6, 4, 0), rightArm=(-40, -4, 2), rightForearm=(-16, 0, 0),
-               leftArm=(-44, 6, -14), scale={"rightArm": STRETCH})
-    hit = pose(N, root=(18, -14, 0), body=(14, -26, 0), rightArm=(-58, -8, 0), rightForearm=(0, 0, 0),
-               leftArm=(-14, 10, -30), leftForearm=(-30, 0, 0),             # free arm flung back for balance
-               rightLeg=(34, 0, 5), leftLeg=(-40, 0, -5), rightShin=(4, 0, 0), leftShin=(40, 0, 0),
-               pos=(0, -1.8, 0), look=(6, 0, 0), scale={"rightArm": (1, 1.1, 1)})
-    over = pose(hit, root=(20, -16, 0), body=(16, -30, 0), rightArm=(-62, -8, 0), pos=(0, -2.0, 0))
-    hold = pose(hit, root=(17, -12, 0), body=(13, -24, 0), rightArm=(-56, -8, 0), pos=(0, -1.8, 0), scale={})
-    return held([(0.0, chamber, "lin"), (0.025, mid, "in"), (0.05, hit, "in"), (0.08, over, "out"),
-                 (0.14, hold, "out"), (0.25, READY1H, "io")], 0.25)
+    """Lunging stab (pose 38, 4 ticks): blade drawn back at the hip, the whole body drives behind the point."""
+    chamber = P(READY1H, root=(0, 34, 0), body=(-2, 16, 0), rightArm=(26, 0, 14), leftArm=(-80, 30, -10),
+                rightLeg=(12, 0, 4), leftLeg=(-10, 0, -4))
+    mid = P(chamber, root=(2, 8, 0), body=(8, 0, 0), rightArm=(4, -4, 4), leftArm=(-60, 10, -20), scale={"rightArm": SMEAR})
+    hit = P(READY1H, root=(2, -16, 0), body=(20, -20, 0), rightArm=(0, -10, 0), leftArm=(24, 0, -36),
+            leftLeg=(-44, 0, -4), rightLeg=(38, 0, 4), step=(0, 1.6), look=(4, 0, 0), scale={"rightArm": (1, 1.08, 1)})
+    over = P(hit, root=(3, -20, 0), body=(24, -24, 0), step=(0, 1.9), scale={})
+    hold = P(hit, body=(18, -18, 0), scale={})
+    return strike([(0.0, chamber, "lin"), (0.025, mid, "in"), (0.05, hit, "in"), (0.08, over, "out"),
+                   (0.14, hold, "out"), (0.25, P(READY1H, step=(0, 1.2)), "io")], 0.25)
 
 
-# --- prayer (pose 39): Netero's gassho - the palms clap together and the head bows -------------------
-def prayer():
-    open_ = pose(N, rightArm=(-46, 40, 22), leftArm=(-46, -40, -22), rightForearm=(-20, 0, 0), leftForearm=(-20, 0, 0),
-                 rightLeg=(2, 0, 3), leftLeg=(-2, 0, -3))
-    clap = pose(open_, body=(10, 0, 0), rightArm=(-70, -30, 0), leftArm=(-70, 30, 0),
-                rightForearm=(-36, 0, 0), leftForearm=(-36, 0, 0), pos=(0, -0.4, 0), look=(14, 0, 0))
-    settle = pose(clap, body=(8, 0, 0), rightArm=(-66, -27, 0), leftArm=(-66, 27, 0), pos=(0, -0.3, 0), look=(12, 0, 0))
-    return held([(0.0, open_, "lin"), (0.045, clap, "in"), (0.08, settle, "out"), (0.3, settle, "lin")], 0.3)
-
-
-# --- tail_strike (pose 40): Meruem spins on the spot and the tail cracks across the target (6 ticks) --
-def tail_strike():
-    arms = dict(rightArm=(-36, 0, 46), leftArm=(-36, 0, -46), rightForearm=(-20, 0, 0), leftForearm=(-20, 0, 0))
-    load = pose(N, body=(6, 24, 0), rightLeg=(12, 0, 6), leftLeg=(-14, 0, -6), rightShin=(14, 0, 0), leftShin=(18, 0, 0),
-                pos=(0, -0.8, 0), **arms)
-    turn = pose(load, body=(10, 8, 0), pos=(0, -1.0, 0))
-    hit = pose(load, body=(14, -12, 0), rightArm=(-20, 0, 62), leftArm=(-50, 0, -30), pos=(0, -1.2, 0))
-    over = pose(hit, body=(10, -18, 0), pos=(0, -0.9, 0))
-    land = pose(G, rightLeg=(12, 0, 6), pos=(0, -0.3, 0))
-    a = held([(0.0, load, "lin"), (0.03, turn, "in"), (0.06, hit, "in"), (0.12, over, "out"),
-              (0.22, land, "io"), (0.3, G, "out")], 0.3)
-    # the hips spin a full turn: back to the target at contact, the tail (when the model has one) leads it
-    a["bones"]["root"]["rotation"] = {"0.0": [0, 0, 0], "0.03": [0, 80, 0], "0.06": [0, 190, 0], "0.09": [0, 250, 0],
-                                      "0.12": [0, 290, 0], "0.22": [0, 345, 0], "0.3": [0, 360, 0]}
-    a["bones"]["head"]["rotation"] = {"0.0": [0, -20, 0], "0.06": [0, 30, 0], "0.12": [0, 0, 0], "0.3": [0, 0, 0]}
-    return add_bone(a, "tail", {"rotation": {"0.0": [-10, -50, 0], "0.03": [20, -30, 0], "0.06": [60, 40, 0],
-                                             "0.12": [50, 70, 0], "0.22": [20, 20, 0], "0.3": [10, 0, 0]}})
-
-
-# --- palm (pose 41): an open palm driven straight out - Shinra Tensei, Netero's First Hand (4 ticks) --
-def palm():
-    load = pose(N, root=(0, 6, 0), body=(2, 26, 0), rightArm=(-62, -12, 10), rightForearm=(-80, 0, 0),
-                leftArm=(-40, 0, -12), leftForearm=(-40, 0, 0), rightLeg=(12, 0, 5), leftLeg=(-12, 0, -5), pos=(0, -0.3, 0))
-    mid = pose(load, root=(2, 0, 0), body=(4, 6, 0), rightArm=(-84, -6, 2), rightForearm=(-30, 0, 0), scale={"rightArm": STRETCH})
-    hit = pose(N, root=(4, -8, 0), body=(5, -24, 0), rightArm=(-98, -4, 0), leftArm=(-18, 0, -22), leftForearm=(-20, 0, 0),
-               rightLeg=(14, 0, 5), leftLeg=(-16, 0, -5), rightShin=(10, 0, 0), leftShin=(12, 0, 0),
-               pos=(0, -0.5, 0), look=(2, 0, 0), scale={"rightArm": (1, 1.07, 1)})
-    over = pose(hit, root=(5, -10, 0), body=(6, -28, 0), rightArm=(-100, -4, 0))
-    hold = pose(hit, root=(3, -6, 0), body=(4, -20, 0), rightArm=(-94, -4, 0), scale={})
-    return held([(0.0, load, "lin"), (0.025, mid, "in"), (0.05, hit, "in"), (0.08, over, "out"), (0.3, hold, "io")], 0.3)
-
-
-# --- beam_fire (pose 42): the palms snap forward out of the charge and the body braces against the recoil
-def beam_fire():
-    cup = pose(N, root=(-2, 10, 0), body=(-4, 24, 0), rightArm=(-52, -30, 0), leftArm=(-52, 30, 0),
-               rightForearm=(-50, 0, 0), leftForearm=(-50, 0, 0), **WIDE, pos=(0, -1.0, 0))
-    thrust_ = pose(N, root=(6, 0, 0), body=(6, 0, 0), rightArm=(-96, -14, 0), leftArm=(-96, 14, 0),
-                   rightLeg=(26, 0, 9), leftLeg=(-26, 0, -9), rightShin=(10, 0, 0), leftShin=(26, 0, 0),
-                   pos=(0, -1.4, 0), scale={"rightArm": STRETCH, "leftArm": STRETCH})
-    brace = pose(thrust_, root=(3, 0, 0), body=(2, 0, 0), rightArm=(-91, -12, 0), leftArm=(-91, 12, 0),
-                 pos=(0, -1.6, 0), scale={})
-    frames = [(0.0, cup, "lin"), (0.03, thrust_, "in"), (0.07, brace, "out")]
-    t, k = 0.07, 0
-    while t < 0.75 - 1e-9:  # the recoil: the beam shoves him back, he leans into it again
-        t = round(t + 0.05, 3)
-        k += 1
-        push = pose(brace, root=(2 if k % 2 else 5, 0, 0), body=(1 if k % 2 else 4, 0, 0),
-                    rightArm=(-89 if k % 2 else -93, -12, 0), leftArm=(-89 if k % 2 else -93, 12, 0),
-                    pos=(0, -1.7 if k % 2 else -1.5, 0))
-        frames.append((t, push, "io"))
-    frames.append((0.8, brace, "io"))
-    return held(frames, 0.8)
-
-
-# --- rising (pose 43): an upward diagonal cut from the low left to high over the right shoulder ------
 def rising():
-    low = pose(N, root=(6, -10, 0), body=(10, -30, 0), rightArm=(-18, -52, 0), rightForearm=(-10, 0, 0),
-               leftArm=(-34, 24, -10), leftForearm=(-40, 0, 0), **WIDE, pos=(0, -1.2, 0))
-    drive = pose(low, root=(2, -2, 0), body=(4, -8, 0), rightArm=(-72, -20, 0), pos=(0, -0.4, 0),
-                 scale={"rightArm": STRETCH})
-    hit = pose(low, root=(-6, 8, 0), body=(-8, 22, 0), rightArm=(-142, 26, 12), leftArm=(-40, 0, -26),
-               rightLeg=(10, 0, 5), leftLeg=(-12, 0, -5), rightShin=(4, 0, 0), leftShin=(6, 0, 0),
-               pos=(0, 0.8, 0), look=(-8, 0, 0), scale={"rightArm": (1, 1.06, 1)})
-    over = pose(hit, root=(-8, 10, 0), body=(-12, 28, 0), rightArm=(-168, 34, 16), pos=(0, 1.2, 0))
-    settle = pose(hit, root=(-2, 4, 0), body=(-2, 12, 0), rightArm=(-118, 18, 8), pos=(0, 0.2, 0), scale={})
-    return held([(0.0, low, "lin"), (0.025, drive, "in"), (0.05, hit, "in"), (0.09, over, "out"),
-                 (0.16, settle, "io"), (0.25, READY1H, "io")], 0.25)
+    """Rising cut (pose 43): from low on the left, the blade climbs to high over the right shoulder."""
+    low = P(READY1H, root=(2, -24, 0), body=(16, -26, 0), rightArm=(-6, -40, 0), leftArm=(-40, 24, -14),
+            rightLeg=(26, 0, 6), leftLeg=(-28, 0, -6), look=(-2, 0, 0))
+    drive = P(low, root=(0, -6, 0), body=(4, -6, 0), rightArm=(-80, -16, 0), scale={"rightArm": SMEAR})
+    hit = P(low, root=(-2, 14, 0), body=(-10, 22, 0), rightArm=(-150, 22, 14), leftArm=(-30, 0, -36),
+            rightLeg=(12, 0, 4), leftLeg=(-14, 0, -4), air=0.8, step=(0, 0.6), look=(-10, 0, 0), scale={"rightArm": (1, 1.05, 1)})
+    over = P(hit, root=(-3, 18, 0), body=(-14, 28, 0), rightArm=(-170, 30, 16), air=1.1, scale={})
+    settle = P(hit, root=(0, 8, 0), body=(-2, 12, 0), rightArm=(-120, 14, 8), air=0.2, scale={})
+    return strike([(0.0, low, "lin"), (0.025, drive, "in"), (0.05, hit, "in"), (0.09, over, "out"),
+                   (0.16, settle, "io"), (0.25, P(READY1H, step=(0, 0.6)), "io")], 0.25)
 
 
-# --- blade_rush (pose 44): a looping sword flurry, 0.2 s per X of two cuts (10 cuts/s = the hit rate) -
+def sweep():
+    """Flat horizontal cut (pose 45): drawn from the left hip, carried round by the hips at waist height."""
+    draw = P(READY1H, root=(2, -30, 0), body=(8, -36, 0), rightArm=(-36, -60, 0), leftArm=(-30, 30, -10),
+             rightLeg=(24, 0, 6), leftLeg=(-24, 0, -6))
+    drive = P(draw, root=(2, -16, 0), body=(6, -20, 0), rightArm=(-30, -14, 56), scale={"rightArm": SMEAR})
+    hit = P(draw, root=(2, -4, 0), body=(4, -2, 0), rightArm=(-14, 0, 86), leftArm=(-40, 0, -40),
+            step=(0, 0.6), scale={"rightArm": (1, 1.05, 1)})
+    over = P(hit, root=(2, 14, 0), body=(4, 26, 0), rightArm=(-14, 20, 86), scale={})
+    settle = P(over, root=(2, 10, 0), body=(4, 20, 0), rightArm=(-26, 14, 70))
+    return strike([(0.0, draw, "lin"), (0.025, drive, "in"), (0.05, hit, "in"), (0.09, over, "out"),
+                   (0.16, settle, "io"), (0.25, P(READY1H, step=(0, 0.6)), "io")], 0.25)
+
+
 def blade_rush():
-    L = 0.2
-    base = dict(**WIDE, leftArm=(-50, 14, -14), leftForearm=(-50, 0, 0), pos=(0, -0.8, 0))
-    hr = pose(N, root=(2, 6, 0), body=(-4, 24, 0), rightArm=(-150, 26, 14), rightForearm=(-20, 0, 0), **base)
-    ll = pose(N, root=(6, -6, 0), body=(8, -24, 0), rightArm=(-38, -52, 0), rightForearm=(0, 0, 0),
-              scale={"rightArm": (1, 1.1, 1)}, **base)
-    hl = pose(N, root=(2, -4, 0), body=(-4, -16, 0), rightArm=(-150, -30, -10), rightForearm=(-20, 0, 0), **base)
-    lr = pose(N, root=(6, 6, 0), body=(8, 24, 0), rightArm=(-40, 40, 6), rightForearm=(0, 0, 0),
-              scale={"rightArm": (1, 1.1, 1)}, **base)
-    a = strike([(0.0, hr, "lin"), (0.05, ll, "in"), (0.1, hl, "out"), (0.15, lr, "in"), (0.2, hr, "out")], L)
-    a["loop"] = True
+    """Looping sword flurry (pose 44): an X of two cuts every 0.2 s, the torso whipping left and right."""
+    base = dict(**WIDE, leftArm=(-60, 20, -20))
+    hr = P(READY1H, root=(2, 14, 0), body=(-4, 24, 0), rightArm=(-155, 24, 16), **base)
+    ll = P(READY1H, root=(4, -10, 0), body=(14, -26, 0), rightArm=(-34, -50, 0), scale={"rightArm": (1, 1.1, 1)}, **base)
+    hl = P(READY1H, root=(2, -8, 0), body=(-4, -18, 0), rightArm=(-155, -30, -10), scale={}, **base)
+    lr = P(READY1H, root=(4, 12, 0), body=(14, 24, 0), rightArm=(-34, 36, 8), scale={"rightArm": (1, 1.1, 1)}, **base)
+    hr2 = P(hr, scale={})
+    return looped([(0.0, hr2, "lin"), (0.05, ll, "in"), (0.1, hl, "out"), (0.15, lr, "in"), (0.2, hr2, "out")], 0.2)
+
+
+# =================================================================================== ability poses
+def cup():
+    """Beam charge (pose 2): Kamehameha cup - both hands drawn back to the right hip, torso coiled away from
+    the target, wide braced legs, the whole body trembling with gathering energy (loops)."""
+    base = P(root=(0, 30, 0), body=(-4, 26, 0), rightArm=(30, -16, 10), leftArm=(-20, 62, 0), **WIDE, look=(4, 0, 0))
+    a = P(base, rightArm=(32, -16, 11), leftArm=(-18, 63, 0), body=(-5, 27, 0), step=(0.15, 0))
+    b = P(base, rightArm=(28, -15, 9), leftArm=(-22, 61, 0), body=(-3, 25, 0), step=(-0.15, 0))
+    return looped([(0.0, base, "lin"), (0.05, a, "io"), (0.1, b, "io"), (0.15, base, "io")], 0.15)
+
+
+def _beam_release(length, recoil=True):
+    cup_ = P(root=(0, 30, 0), body=(-4, 26, 0), rightArm=(30, -16, 10), leftArm=(-20, 62, 0), **WIDE)
+    shove = P(root=(2, 0, 0), body=(10, 0, 0), rightArm=(-92, -12, 0), leftArm=(-92, 12, 0),
+              rightLeg=(28, 0, 8), leftLeg=(-30, 0, -8), step=(0, 0.8), look=(-6, 0, 0),
+              scale={"rightArm": SMEAR, "leftArm": SMEAR})
+    brace = P(shove, body=(6, 0, 0), rightArm=(-90, -10, 0), leftArm=(-90, 10, 0), step=(0, 0.4), scale={})
+    fr = [(0.0, cup_, "lin"), (0.04, shove, "in"), (0.1, brace, "out")]
+    t, k = 0.1, 0
+    if recoil:
+        while t < length - 0.06:
+            t = round(t + 0.06, 3)
+            k += 1
+            fr.append((t, P(brace, body=(4 if k % 2 else 8, 0, 0), step=(0, 0.2 if k % 2 else 0.5)), "io"))
+    if fr[-1][0] < length:
+        fr.append((length, brace, "io"))
+    return fr
+
+
+def beam_fire():
+    """Beam fire (pose 42): out of the cupped charge both palms shove forward, the legs brace against the recoil."""
+    return strike(_beam_release(0.6), 0.6, hold_molang=tremble(0.2))
+
+
+def pose_beam():
+    """Pose 1: the beam release (also the two-sword cross cut): palms or blades thrust out together."""
+    return strike(_beam_release(0.3, recoil=False), 0.3, hold_molang=tremble(0.15))
+
+
+def point():
+    """Pose 4: aim / ball throw / ki blast - arm cocked back by the ear, then the palm snaps out and the other
+    hand braces the wrist, rear leg driving."""
+    load = P(root=(0, 30, 0), body=(-4, 22, 0), rightArm=(-150, 30, 30), leftArm=(-80, 30, -10),
+             leftLeg=(-14, 0, -3), rightLeg=(14, 0, 3))
+    out = P(root=(2, -10, 0), body=(8, -20, 0), rightArm=(-94, 18, 0), leftArm=(-82, 50, 0),
+            leftLeg=(-24, 0, -4), rightLeg=(20, 0, 4), step=(0, 0.6), scale={"rightArm": SMEAR})
+    over = P(out, body=(10, -24, 0), rightArm=(-96, 20, 0), scale={"rightArm": (1, 1.03, 1)})
+    hold = P(out, body=(7, -18, 0), rightArm=(-92, 18, 0), scale={})
+    return strike([(0.0, load, "lin"), (0.045, out, "in"), (0.07, over, "out"), (0.2, hold, "io")], 0.2, hold_molang=tremble(0.12))
+
+
+def raise_():
+    """Pose 3: both arms swept up overhead to hold a giant sphere (Spirit Bomb, Supernova, Solar Flare)."""
+    load = P(root=(0, 0, 0), body=(10, 0, 0), rightArm=(-20, 0, 20), leftArm=(-20, 0, -20),
+             rightLeg=(8, 0, 6), leftLeg=(-8, 0, -6), look=(6, 0, 0))
+    up = P(load, body=(-12, 0, 0), rightArm=(-176, 0, -14), leftArm=(-176, 0, 14), rightLeg=(14, 0, 9), leftLeg=(-14, 0, -9),
+           look=(-26, 0, 0))
+    over = P(up, body=(-15, 0, 0), rightArm=(-182, 0, -12), leftArm=(-182, 0, 12))
+    hold = P(up, body=(-11, 0, 0), rightArm=(-174, 0, -15), leftArm=(-174, 0, 15))
+    return strike([(0.0, load, "lin"), (0.12, up, "out3"), (0.2, over, "out"), (0.4, hold, "io")], 0.4,
+                  hold_molang={**tremble(0.15), ("rightArm", "rotation"): ["math.sin(query.life_time * 1900.0) * 1.5", None, None],
+                               ("leftArm", "rotation"): ["math.sin(query.life_time * 1700.0 + 40) * 1.5", None, None]})
+
+
+def finger_up():
+    """Pose 23: one arm thrust straight up (Death Ball, Supernova, Kirin) - the body arches, the other fist clenched."""
+    load = P(root=(0, 10, 0), body=(10, 8, 0), rightArm=(-40, 0, 10), leftArm=(-30, 0, -20), look=(4, 0, 0))
+    up = P(root=(-2, 6, 0), body=(-12, 4, 0), rightArm=(-178, 0, -6), leftArm=(6, 0, -22),
+           rightLeg=(12, 0, 7), leftLeg=(-12, 0, -7), look=(-22, 0, 0), scale={"rightArm": (1, 1.1, 1)})
+    over = P(up, body=(-15, 4, 0), rightArm=(-182, 0, -4), scale={})
+    hold = P(up, body=(-10, 4, 0), rightArm=(-176, 0, -6), scale={})
+    return strike([(0.0, load, "lin"), (0.08, up, "out3"), (0.15, over, "out"), (0.35, hold, "io")], 0.35,
+                  hold_molang={**tremble(0.12), ("rightArm", "rotation"): ["math.sin(query.life_time * 2000.0) * 1.2", None, None]})
+
+
+def handsign():
+    """Pose 21: domain / summoning hand sign - the hands snap together before the chest, a slight dip and the
+    head bows over them, then held with calm breathing."""
+    load = P(N, rightArm=(-50, 30, 24), leftArm=(-50, -30, -24), rightLeg=(6, 0, 3), leftLeg=(-6, 0, -3))
+    snap = P(N, body=(8, 0, 0), rightArm=(-80, -36, 0), leftArm=(-80, 36, 0), rightLeg=(8, 0, 5), leftLeg=(-8, 0, -5),
+             look=(10, 0, 0))
+    settle = P(snap, body=(5, 0, 0), rightArm=(-76, -34, 0), leftArm=(-76, 34, 0), look=(6, 0, 0))
+    return strike([(0.0, load, "lin"), (0.06, snap, "in"), (0.12, settle, "out"), (0.3, settle, "lin")], 0.3, hold_molang=breathe(1.5))
+
+
+def seal():
+    """Pose 35: ninja hand seals - hands flick through two signs and lock together."""
+    a = P(N, body=(4, 0, 0), rightArm=(-70, -30, 0), leftArm=(-70, 30, 0), rightLeg=(8, 0, 5), leftLeg=(-8, 0, -5), look=(8, 0, 0))
+    b = P(a, rightArm=(-90, -40, 6), leftArm=(-60, 26, 0))
+    c = P(a, rightArm=(-64, -28, 0), leftArm=(-92, 38, -6))
+    lock = P(a, body=(7, 0, 0), rightArm=(-82, -38, 0), leftArm=(-82, 38, 0), look=(10, 0, 0))
+    return strike([(0.0, P(N), "lin"), (0.06, a, "out"), (0.12, b, "io"), (0.18, c, "io"), (0.25, lock, "io"),
+                   (0.4, P(lock, body=(5, 0, 0)), "io")], 0.4, hold_molang=breathe(1.2))
+
+
+def powerup():
+    """Pose 22: transformation scream - hunch and gather (arms crossed low), then explode outward: chest up,
+    head thrown back, arms driven down and out with clenched fists, wide legs, shaking with power."""
+    gather = P(N, root=(0, 0, 0), body=(22, 0, 0), rightArm=(-54, -40, 0), leftArm=(-54, 40, 0),
+               rightLeg=(12, 0, 8), leftLeg=(-12, 0, -8), look=(16, 0, 0))
+    burst = P(N, body=(-14, 0, 0), rightArm=(-14, 0, 38), leftArm=(-14, 0, -38),
+              rightLeg=(14, 0, 16), leftLeg=(-14, 0, -16), look=(-24, 0, 0), air=0.4)
+    over = P(burst, body=(-18, 0, 0), rightArm=(-10, 0, 44), leftArm=(-10, 0, -44), air=0.2)
+    hold = P(burst, body=(-12, 0, 0), rightArm=(-16, 0, 34), leftArm=(-16, 0, -34), air=0)
+    mol = {**tremble(0.3, 3100, 2700), ("rightArm", "rotation"): [None, None, "math.sin(query.life_time * 2500.0) * 2"],
+           ("leftArm", "rotation"): [None, None, "-math.sin(query.life_time * 2300.0) * 2"],
+           ("body", "rotation"): ["math.sin(query.life_time * 2900.0) * 1.2", None, None]}
+    return strike([(0.0, P(N), "lin"), (0.1, gather, "out"), (0.16, P(gather, body=(26, 0, 0)), "io"),
+                   (0.22, burst, "in"), (0.3, over, "out"), (0.45, hold, "io")], 0.45, hold_molang=mol)
+
+
+def arms_wide():
+    """Pose 27: Final Flash charge / tendrils - chest open, arms flung wide and back, legs braced."""
+    load = P(N, body=(10, 0, 0), rightArm=(-50, -30, 0), leftArm=(-50, 30, 0), look=(8, 0, 0))
+    wide = P(N, body=(-10, 0, 0), rightArm=(-14, 0, 92), leftArm=(-14, 0, -92), rightLeg=(14, 0, 9), leftLeg=(-14, 0, -9),
+             look=(-10, 0, 0))
+    over = P(wide, rightArm=(-8, 0, 100), leftArm=(-8, 0, -100), body=(-13, 0, 0))
+    hold = P(wide, rightArm=(-12, 0, 94), leftArm=(-12, 0, -94))
+    return strike([(0.0, load, "lin"), (0.08, wide, "out3"), (0.15, over, "out"), (0.3, hold, "io")], 0.3, hold_molang=tremble(0.2))
+
+
+def fuga():
+    """Pose 20: archer stance (Fuga, Susanoo arrow) - body turned side-on, the bow arm straight at the target,
+    the draw arm pulled back level to the shoulder line, the string held with trembling tension."""
+    nock = P(N, root=(0, 40, 0), body=(2, 30, 0), rightArm=(-80, -40, 0), leftArm=(-80, 30, 0),
+             rightLeg=(16, 0, 6), leftLeg=(-18, 0, -6))
+    draw = P(nock, root=(0, 50, 0), body=(-2, 36, 0), rightArm=(0, 0, 88), leftArm=(0, 0, -90),
+             rightLeg=(18, 0, 7), leftLeg=(-20, 0, -7), look=(0, 0, 0))
+    hold = P(draw, rightArm=(0, 0, 92))
+    return strike([(0.0, nock, "lin"), (0.08, P(nock, rightArm=(-60, -30, 40), leftArm=(-40, 6, -60)), "io"),
+                   (0.22, draw, "io"), (0.32, hold, "out")], 0.32,
+                  hold_molang={("rightArm", "rotation"): [None, None, "math.sin(query.life_time * 2400.0) * 1.5"]})
+
+
+def void_sign():
+    """Pose 26: Gojo's Unlimited Void / Kamui / Amaterasu - one hand raised before the face, fingers crossed,
+    the other arm loose, head tilted with total calm."""
+    load = P(N, rightArm=(-30, 0, 8))
+    up = P(N, body=(-2, -10, 0), rightArm=(-126, -18, 0), leftArm=(4, 0, -6), look=(-4, 10, 6))
+    return strike([(0.0, load, "lin"), (0.1, up, "out3"), (0.25, P(up, rightArm=(-122, -18, 0)), "io")], 0.25, hold_molang=breathe(1))
+
+
+def two_fingers():
+    """Pose 25: Instant Transmission - two fingers raised to the forehead, eyes closed in focus."""
+    up = P(N, body=(2, 0, 0), rightArm=(-152, -40, 0), leftArm=(2, 0, -8), look=(8, 0, 0))
+    return strike([(0.0, P(N), "lin"), (0.1, up, "out3"), (0.25, P(up, rightArm=(-150, -40, 0)), "io")], 0.25, hold_molang=breathe(1))
+
+
+def rasengan():
+    """Pose 36: Rasengan - the ball held out in the right palm, the left hand shaping it, then driven forward."""
+    shape = P(root=(0, 20, 0), body=(6, 14, 0), rightArm=(-72, -10, 0), leftArm=(-70, 50, 0))
+    drive = P(root=(2, -12, 0), body=(14, -22, 0), rightArm=(-90, 24, 0), leftArm=(10, 0, -30),
+              leftLeg=(-32, 0, -4), rightLeg=(28, 0, 4), step=(0, 1.2), scale={"rightArm": SMEAR})
+    hold = P(drive, body=(12, -18, 0), scale={})
+    return strike([(0.0, shape, "lin"), (0.06, drive, "in"), (0.12, hold, "out"), (0.25, hold, "lin")], 0.25)
+
+
+def prayer():
+    """Pose 39: Netero's gassho - palms open wide, then clap together, a deep bow of the head."""
+    open_ = P(N, rightArm=(-60, 30, 40), leftArm=(-60, -30, -40), rightLeg=(4, 0, 4), leftLeg=(-4, 0, -4))
+    clap = P(open_, body=(12, 0, 0), rightArm=(-82, -36, 0), leftArm=(-82, 36, 0), look=(16, 0, 0))
+    settle = P(clap, body=(9, 0, 0), rightArm=(-78, -34, 0), leftArm=(-78, 34, 0), look=(14, 0, 0))
+    return strike([(0.0, open_, "lin"), (0.045, clap, "in"), (0.08, settle, "out"), (0.3, settle, "lin")], 0.3, hold_molang=breathe(0.8))
+
+
+def palm():
+    """Pose 41: open-palm strike (Shinra Tensei, Netero's First Hand): palm driven straight out, rear leg pushing."""
+    load = P(root=(0, 28, 0), body=(2, 24, 0), rightArm=(-60, -20, 16), leftArm=(-90, 30, -6))
+    mid = P(load, root=(1, 8, 0), body=(5, 4, 0), rightArm=(-84, -4, 4), scale={"rightArm": SMEAR})
+    hit = P(root=(2, -12, 0), body=(10, -24, 0), rightArm=(-94, 20, 0), leftArm=(-20, 0, -30),
+            leftLeg=(-28, 0, -5), rightLeg=(24, 0, 5), step=(0, 1.0), look=(2, 0, 0), scale={"rightArm": (1, 1.07, 1)})
+    over = P(hit, root=(3, -14, 0), body=(12, -28, 0), rightArm=(-96, 22, 0))
+    hold = P(hit, body=(8, -20, 0), rightArm=(-92, 18, 0), scale={})
+    return strike([(0.0, load, "lin"), (0.025, mid, "in"), (0.05, hit, "in"), (0.08, over, "out"), (0.3, hold, "io")], 0.3)
+
+
+def tail_strike():
+    """Pose 40: Meruem spins on the spot and the tail cracks across the target (6 ticks)."""
+    arms = dict(rightArm=(-40, 0, 50), leftArm=(-40, 0, -50))
+    load = P(root=(0, -30, 0), body=(8, -10, 0), **WIDE, **arms)
+    fr = [(0.0, load, "lin"), (0.03, P(load, root=(0, 70, 0)), "in"), (0.06, P(load, root=(0, 190, 0), body=(14, -6, 0),
+          rightArm=(-20, 0, 66), leftArm=(-50, 0, -34)), "in"), (0.12, P(load, root=(0, 290, 0)), "out"),
+          (0.22, P(G, root=(0, 350, 0)), "io"), (0.3, P(G, root=(0, 376, 0)), "out")]
+    tail = {"rotation": {"0.0": [-10, -50, 0], "0.03": [20, -30, 0], "0.06": [60, 40, 0],
+                         "0.12": [50, 70, 0], "0.22": [20, 20, 0], "0.3": [10, 0, 0]}}
+    a = strike(fr, 0.3, tail=tail)
+    a["bones"]["head"]["rotation"] = {"0.0": [0, 20, 0], "0.06": [0, -40, 0], "0.12": [0, 0, 0], "0.3": [-5, -26, 0]}
     return a
 
 
-# --- sweep (pose 45): a flat horizontal cut, drawn from the left hip and carried round by the hips ----
-def sweep():
-    draw = pose(N, root=(2, -24, 0), body=(6, -40, 0), rightArm=(-28, -58, 0), rightForearm=(-30, 0, 0),
-                leftArm=(-22, 30, -8), leftForearm=(-50, 0, 0), **WIDE, pos=(0, -1.0, 0))
-    drive = pose(draw, root=(2, -14, 0), body=(4, -24, 0), rightArm=(-30, -10, 60), rightForearm=(-10, 0, 0),
-                 scale={"rightArm": STRETCH})
-    hit = pose(draw, root=(2, -4, 0), body=(3, -2, 0), rightArm=(-12, 0, 84), rightForearm=(0, 0, 0),
-               leftArm=(-30, 0, -30), pos=(0, -1.2, 0), scale={"rightArm": (1, 1.06, 1)})
-    over = pose(hit, root=(2, 10, 0), body=(2, 28, 0), rightArm=(-12, 18, 86), pos=(0, -1.1, 0))
-    settle = pose(over, root=(2, 8, 0), body=(2, 22, 0), rightArm=(-24, 14, 70), pos=(0, -0.8, 0), scale={})
-    return held([(0.0, draw, "lin"), (0.025, drive, "in"), (0.05, hit, "in"), (0.09, over, "out"),
-                 (0.16, settle, "io"), (0.25, READY1H, "io")], 0.25)
-
-
-# --- ground_touch (pose 46): down on one knee, the palm flat on the ground (Shigaraki's Decay) -------
 def ground_touch():
-    stand = pose(N, rightArm=(-40, 0, 10), leftArm=(-10, 0, -8), pos=(0, 0, 0))
-    down = pose(N, root=(10, 0, 0), body=(52, 0, 0), rightArm=(-74, -6, 0), leftArm=(-34, 10, -20),
-                rightForearm=(0, 0, 0), leftForearm=(-40, 0, 0),
-                rightLeg=(46, 0, 8), leftLeg=(-54, 0, -6), rightShin=(80, 0, 0), leftShin=(70, 0, 0),
-                pos=(0, -3.2, 0), look=(-18, 0, 0))
-    press = pose(down, body=(56, 0, 0), rightArm=(-78, -6, 0), pos=(0, -4.2, 0))
-    return held([(0.0, stand, "lin"), (0.06, down, "in"), (0.1, press, "out"), (0.4, press, "lin")], 0.4)
+    """Pose 46: Shigaraki's Decay - he drops onto one knee and slaps a palm flat on the ground."""
+    stand = P(N, rightArm=(-50, 0, 14), leftArm=(-10, 0, -8))
+    down = P(N, body=(50, 0, 0), rightArm=(-60, -6, 0), leftArm=(-30, 10, -20),
+             rightLeg=(70, 0, 8), leftLeg=(-50, 0, -6), look=(-24, 0, 0))
+    press = P(down, body=(56, 0, 0), rightArm=(-64, -6, 0), rightLeg=(76, 0, 8))
+    return strike([(0.0, stand, "lin"), (0.06, down, "in"), (0.1, press, "out"), (0.4, press, "lin")], 0.4)
 
 
-# --- pose_point (pose 4, overrides the static one): the arm snaps out to aim, the other hand braces it -
-def point():
-    load = pose(N, root=(0, 8, 0), body=(2, 22, 0), rightArm=(-60, -14, 6), rightForearm=(-70, 0, 0),
-                leftArm=(-40, 20, -10), leftForearm=(-50, 0, 0), rightLeg=(12, 0, 5), leftLeg=(-12, 0, -5))
-    out = pose(N, root=(3, -6, 0), body=(3, -22, 0), rightArm=(-96, -4, 0), leftArm=(-78, 44, 0), leftForearm=(-50, 0, 0),
-               rightLeg=(14, 0, 5), leftLeg=(-14, 0, -5), rightShin=(8, 0, 0), leftShin=(12, 0, 0),
-               pos=(0, -0.4, 0), scale={"rightArm": (1, 1.06, 1)})
-    over = pose(out, body=(4, -26, 0), rightArm=(-99, -4, 0))
-    hold = pose(out, rightArm=(-93, -4, 0), scale={})
-    return held([(0.0, load, "lin"), (0.04, out, "in"), (0.07, over, "out"), (0.2, hold, "io")], 0.2)
-
-
-# --- pose_cup (pose 2, overrides the static one): the beam charge - knees bent, cupped hands, trembling -
-def cup():
-    base = pose(N, root=(-2, 10, 0), body=(-4, 24, 0), rightArm=(-52, -30, 0), leftArm=(-52, 30, 0),
-                rightForearm=(-50, 0, 0), leftForearm=(-50, 0, 0), **WIDE, pos=(0, -1.0, 0), look=(4, 0, 0))
-    a = pose(base, rightArm=(-50, -31, 0), leftArm=(-50, 31, 0), pos=(0, -1.15, 0))
-    b = pose(base, rightArm=(-54, -29, 0), leftArm=(-54, 29, 0), pos=(0, -0.9, 0))
-    an = strike([(0.0, base, "lin"), (0.05, a, "io"), (0.1, b, "io"), (0.15, base, "io")], 0.15)
-    an["loop"] = True
+def tail_whip():
+    """Pose 33: Frieza's tail lash - turns his back, the tail cracks across, hands loose."""
+    a = P(N, root=(0, -20, 0), body=(4, -10, 0), rightArm=(-20, 0, 30), leftArm=(-20, 0, -30), **WIDE)
+    b = P(a, root=(0, 150, 0), body=(8, 10, 0))
+    c = P(a, root=(0, 175, 0), body=(6, 6, 0))
+    an = strike([(0.0, a, "lin"), (0.1, b, "in"), (0.2, c, "out")], 0.2,
+                tail={"rotation": {"0.0": [10, -40, 0], "0.1": [45, 60, 0], "0.2": [35, 40, 0]}})
+    an["bones"]["head"]["rotation"] = {"0.0": [0, 20, 0], "0.1": [0, -60, 0], "0.2": [0, -70, 0]}
     return an
 
 
+def pump():
+    """Pose 30: Luffy's Gear 2 - crouched low on a wide base, hands toward the ground, legs pumping the blood."""
+    low = P(N, body=(34, 0, 0), rightArm=(-40, 0, 12), leftArm=(-40, 0, -12), rightLeg=(26, 0, 14), leftLeg=(-26, 0, -14),
+            look=(-28, 0, 0))
+    return strike([(0.0, P(N), "lin"), (0.12, low, "out3"), (0.25, low, "lin")], 0.25,
+                  hold_molang={("rightLeg", "rotation"): ["math.sin(query.life_time * 1400.0) * 8", None, None],
+                               ("leftLeg", "rotation"): ["-math.sin(query.life_time * 1400.0) * 8", None, None],
+                               **breathe(3, 700)})
+
+
+def cross():
+    """Pose 31: victory 'Tch.' - arms folded high on the chest, weight on one leg, chin up and turned away."""
+    f = P(N, body=(-3, 0, 0), rightArm=(-62, -52, 0), leftArm=(-54, 52, 0), rightLeg=(2, 0, 4), leftLeg=(-6, 0, -2),
+          head=(-10, 28, 6))
+    return strike([(0.0, P(N), "lin"), (0.14, f, "out3"), (0.3, f, "lin")], 0.3, hold_molang=breathe(1))
+
+
+def scratch():
+    """Pose 34: Goku's sheepish grin - hand to the back of the head, a little bounce."""
+    f = P(N, body=(2, 0, -3), rightArm=(-168, -24, 0), leftArm=(4, 0, -6), head=(-6, 0, -10))
+    return strike([(0.0, P(N), "lin"), (0.12, f, "out3"), (0.3, f, "lin")], 0.3,
+                  hold_molang={("rightArm", "rotation"): [None, "math.sin(query.life_time * 900.0) * 5", None],
+                               ("root", "position"): [None, "math.abs(math.sin(query.life_time * 300.0)) * 0.4", None]})
+
+
+def tie_bandana():
+    """Pose 32: Zoro gets serious - both hands up behind his head tying the bandana, head bowed."""
+    f = P(N, body=(4, 0, 0), rightArm=(-166, -34, 0), leftArm=(-166, 34, 0), look=(14, 0, 0))
+    g = P(f, rightArm=(-160, -24, 0), leftArm=(-170, 40, 0))
+    return strike([(0.0, P(N), "lin"), (0.15, f, "out3"), (0.3, g, "io"), (0.45, f, "io")], 0.45, hold_molang=breathe(1))
+
+
+def flinch():
+    """Hurt recoil (pain face, pose 0): the head snaps back, the torso folds, the arms fly loose, a stagger back,
+    then a hunched, guarded hold while the pain face shows."""
+    hit = P(G, root=(-4, 16, 0), body=(-18, 16, -6), leftArm=(-30, 10, -30), rightArm=(-20, -10, 30),
+            leftLeg=(-8, 0, -4), rightLeg=(18, 0, 4), step=(0, -1.2), look=(-20, 0, 8))
+    fold = P(G, root=(0, 16, 0), body=(16, 10, 4), leftArm=(-70, 30, -10), rightArm=(-60, -40, 10),
+             leftLeg=(-12, 0, -4), rightLeg=(16, 0, 4), step=(0, -1.0), look=(10, 0, -4))
+    return strike([(0.0, G, "lin"), (0.06, hit, "out3"), (0.2, fold, "io"), (0.35, P(fold, body=(12, 10, 2)), "io")], 0.35,
+                  hold_molang=breathe(2.5, 400))
+
+
+# --------------------------------------------------------------- Luffy's rubber attacks (scale = reach)
+def pistol():
+    """Pose 13: Gum-Gum Pistol - the arm flies back behind him, the hips wind, then it snaps out at full stretch."""
+    # the arm winds back high over the shoulder and comes over the top, so the stretched arm never digs into the floor
+    back = P(root=(0, 30, 0), body=(-4, 30, 0), rightArm=(-250, 0, 14), leftArm=(-90, 30, -10), scale={"rightArm": (1, 1, 1)})
+    far = P(back, rightArm=(-262, 0, 10), body=(-6, 34, 0), scale={"rightArm": (1, 3.5, 1)})
+    hit = P(root=(2, -14, 0), body=(10, -24, 0), rightArm=(-92, 24, 0), leftArm=(-30, 10, -30),
+            leftLeg=(-28, 0, -4), rightLeg=(24, 0, 4), step=(0, 0.8), scale={"rightArm": (1, 7.5, 1)})
+    hold = P(hit, rightArm=(-90, 24, 0), scale={"rightArm": (1, 7, 1)})
+    return strike([(0.0, back, "lin"), (0.1, far, "out"), (0.18, hit, "in"), (0.3, hold, "out")], 0.3)
+
+
+def bazooka():
+    """Pose 15: Gum-Gum Bazooka - both arms stretch far back, the body coils, then both palms slam forward."""
+    back = P(root=(0, 0, 0), body=(-10, 0, 0), rightArm=(-250, -10, 0), leftArm=(-250, 10, 0), **WIDE, scale={})
+    far = P(back, rightArm=(-262, -12, 0), leftArm=(-262, 12, 0), body=(-14, 0, 0),
+            scale={"rightArm": (1, 3, 1), "leftArm": (1, 3, 1)})
+    hit = P(back, body=(14, 0, 0), rightArm=(-92, -6, 0), leftArm=(-92, 6, 0), step=(0, 0.8),
+            scale={"rightArm": (1, 5.5, 1), "leftArm": (1, 5.5, 1)})
+    hold = P(hit, body=(10, 0, 0), scale={"rightArm": (1, 5, 1), "leftArm": (1, 5, 1)})
+    return strike([(0.0, back, "lin"), (0.1, far, "out"), (0.18, hit, "in"), (0.3, hold, "out")], 0.3)
+
+
+def giant_fist():
+    """Pose 16: Elephant Gun / giant fist - the huge fist cocked back, then driven forward with the whole body."""
+    back = P(root=(0, 30, 0), body=(-6, 30, 0), rightArm=(-60, -10, 30), leftArm=(-60, 30, -20), scale={"rightArm": (3.2, 3.2, 3.2)})
+    hit = P(root=(2, -14, 0), body=(12, -24, 0), rightArm=(-92, 22, 0), leftArm=(-10, 0, -30),
+            leftLeg=(-30, 0, -5), rightLeg=(26, 0, 5), step=(0, 1.0), scale={"rightArm": (4.4, 4.4, 4.4)})
+    hold = P(hit, body=(9, -20, 0), scale={"rightArm": (4.2, 4.2, 4.2)})
+    return strike([(0.0, back, "lin"), (0.12, P(back, rightArm=(-50, -4, 40), scale={"rightArm": (4, 4, 4)}), "out"),
+                   (0.2, hit, "in"), (0.35, hold, "out")], 0.35)
+
+
+def giant_up():
+    """Pose 18: a giant fist raised high overhead (Gear 5 / Dawn rocket), ready to come down."""
+    up = P(N, body=(-12, 0, 0), rightArm=(-176, 0, -6), leftArm=(-30, 0, -30), rightLeg=(12, 0, 8), leftLeg=(-12, 0, -8),
+           look=(-14, 0, 0), scale={"rightArm": (6, 6, 6)})
+    return strike([(0.0, P(N, scale={"rightArm": (2, 2, 2)}), "lin"), (0.15, up, "out3"), (0.3, P(up, body=(-10, 0, 0)), "io")], 0.3,
+                  hold_molang=tremble(0.15))
+
+
+def whip():
+    """Pose 17: Gum-Gum Whip - the leg stretches out and the hips sweep it across."""
+    a = P(N, root=(0, 40, 0), body=(0, 10, -10), rightLeg=(-60, 0, 50), leftArm=(-30, 0, -40), rightArm=(-20, 0, 50),
+          scale={"rightLeg": (1, 3, 1)})
+    b = P(a, root=(0, -30, 0), body=(0, 10, -14), rightLeg=(-80, 0, 70), scale={"rightLeg": (1, 6, 1)})
+    c = P(b, root=(0, -40, 0))
+    return strike([(0.0, a, "lin"), (0.12, b, "in"), (0.3, c, "out")], 0.3)
+
+
+def spin():
+    """Pose 24: Zoro's Tatsumaki - both swords held out, the whole body whirling."""
+    return {"loop": True, "override_previous_animation": True, "bones": {
+        "root": {"rotation": [0, "query.life_time * 1800.0", 0], "position": [0, -1.2, 0]},
+        "body": {"rotation": [6, 0, 0], "position": list(_num(x) for x in _waist((6, 0, 0)))},
+        "rightArm": {"rotation": [-60, 0, 76]}, "leftArm": {"rotation": [-60, 0, -76]},
+        "rightLeg": {"rotation": [20, 0, 10]}, "leftLeg": {"rotation": [-20, 0, -10]},
+        "head": {"rotation": [-6, 0, 0]}}}
+
+
+def gatling():
+    """Pose 14: Gum-Gum Gatling - stretched fists blur forward in turns, the torso rocking with them."""
+    st = "math.sin(query.life_time * 2400.0)"
+    return {"loop": True, "override_previous_animation": True, "bones": {
+        "root": {"rotation": [4, 0, 0], "position": [0, -1.4, 0]},
+        "body": {"rotation": [10, f"{st} * 14", 0], "position": list(_num(x) for x in _waist((10, 0, 0)))},
+        "head": {"rotation": [-14, f"-{st} * 14", 0]},
+        "rightArm": {"rotation": [f"-90 + {st} * 12", f"20 + {st} * 25", 0], "scale": [1, f"4.5 + {st} * 1.5", 1]},
+        "leftArm": {"rotation": [f"-90 - {st} * 12", f"-20 - {st} * 25", 0], "scale": [1, f"4.5 - {st} * 1.5", 1]},
+        "rightLeg": {"rotation": [24, 0, 6]}, "leftLeg": {"rotation": [-24, 0, -6]}}}
+
+
 ANIMS = {
-    "jab_r": jab_r,
-    "jab_l": jab_l,
-    "kick": kick,
+    "jab_r": jab_r, "jab_l": jab_l, "kick": kick,
     "round": lambda: strike(round_r(), 0.3),
-    "upper": upper,
-    "knee": axe,
-    "rush": rush,
+    "upper": upper, "knee": axe, "rush": rush,
     "elbow": lambda: strike(mirrored(round_r()), 0.3),                 # pose 12 = LEFT roundhouse
     "slash": lambda: strike(slash_frames(), 0.15),
     "slash_l": lambda: strike(mirrored(slash_frames(), keep_last_guard=False), 0.15),  # pose 28
+    "dodge": dodge,
+    "pose_beam": pose_beam,      # pose 1
     "pose_cup": cup,             # pose 2  (beam charge)
-    "pose_point": point,         # pose 4  (aim / one-hand technique)
+    "pose_raise": raise_,        # pose 3
+    "pose_point": point,         # pose 4  (aim / ball / ki blast)
+    "pistol": pistol, "gatling": gatling, "bazooka": bazooka, "giant_fist": giant_fist, "whip": whip,
+    "giant_up": giant_up, "fuga": fuga, "handsign": handsign, "powerup": powerup, "finger_up": finger_up,
+    "spin": spin, "two_fingers": two_fingers, "void_sign": void_sign, "arms_wide": arms_wide,
+    "pump": pump, "cross": cross, "tie_bandana": tie_bandana, "tail_whip": tail_whip, "scratch": scratch,
+    "seal": seal, "rasengan": rasengan, "flinch": flinch,
     "cleave": cleave,            # pose 37
     "thrust": thrust,            # pose 38
     "prayer": prayer,            # pose 39
@@ -617,8 +854,78 @@ ANIMS = {
 NEW_POSES = ["cleave", "thrust", "prayer", "tail_strike", "palm", "beam_fire", "rising", "blade_rush", "sweep", "ground_touch"]
 
 
+# ----------------------------------------------------------------------- recovery (pose -> guard / idle)
+_GUARD_VALUES = None
+
+
+def _target(bone, ch, guard, idle):
+    """Molang target for a recovery: the guard in combat stance, the relaxed idle otherwise."""
+    g, i = guard.get((bone, ch)), idle.get((bone, ch))
+    out = []
+    for a, b in zip(g, i):
+        out.append(_num(a) if abs(a - b) < 1e-6 else f"(query.property('ab:stance') ? {_num(a)} : {_num(b)})")
+    return out
+
+
+def _static_values(pose):
+    b = bake([(0.0, pose, "lin"), (0.1, pose, "lin")], 0.1)
+    out = {}
+    for bone, chans in b.items():
+        for ch, v in chans.items():
+            out[(bone, ch)] = v if isinstance(v, list) else list(v.values())[-1]
+    return out
+
+
+def _eval(expr):
+    """Numeric value of a channel entry at rest (Molang terms with life_time evaluated at 0)."""
+    if isinstance(expr, (int, float)):
+        return float(expr)
+    s = str(expr)
+    s = s.replace("query.life_time", "0").replace("query.property('ab:stance')", "1")
+    s = s.replace("math.sin(", "_s(").replace("math.cos(", "_c(").replace("math.abs(", "abs(")
+    s = s.replace("query.modified_move_speed", "0").replace("query.modified_distance_moved", "0")
+    try:
+        return float(eval(s, {"_s": lambda d: math.sin(math.radians(d)), "_c": lambda d: math.cos(math.radians(d)), "abs": abs}))
+    except Exception:  # noqa: BLE001
+        return 0.0
+
+
+def _last(v):
+    if isinstance(v, dict):
+        k = max(v, key=float)
+        v = v[k]
+        if isinstance(v, dict):
+            v = v.get("post", v.get("pre"))
+    return [_eval(x) for x in v]
+
+
+def recovery(anim, length=0.2):
+    """recover_<pose>: from the pose's last frame back to the guard (stance) or the idle, ease-out."""
+    guard, idle = _static_values(G), _static_values(N)
+    bones = {}
+    for bone, chans in anim["bones"].items():
+        for ch, v in chans.items():
+            start = _last(v)
+            if (bone, ch) not in guard:
+                tgt = [1, 1, 1] if ch == "scale" else [0, 0, 0]
+            else:
+                tgt = _target(bone, ch, guard, idle)
+            if ch == "rotation" and bone == "root":   # spins end a full turn round: take the short way back
+                start[1] = (start[1] + 180) % 360 - 180
+            start = [_num(x) for x in start]
+            mid = [s if isinstance(t, (int, float)) and abs(s - t) < 1e-6 else
+                   (_num(s + (t - s) * 0.72) if isinstance(t, (int, float)) else f"{s} + ({t} - {s}) * 0.72")
+                   for s, t in zip(start, tgt)]
+            bones.setdefault(bone, {})[ch] = {"0.0": start, _key(length * 0.4): mid, _key(length): tgt}
+    for bone, ch in guard:  # bones the pose left alone still settle where the guard puts them
+        if bone not in bones or ch not in bones[bone]:
+            if anim.get("override_previous_animation"):
+                bones.setdefault(bone, {})[ch] = _target(bone, ch, guard, idle)
+    return {"loop": "hold_on_last_frame", "animation_length": length, "override_previous_animation": True, "bones": bones}
+
+
 def apply(animations: dict) -> None:
-    """Replace the strike animations in an ab.animation.json "animations" dict."""
+    """Replace the fighter animations in an ab.animation.json "animations" dict."""
     for name, make in ANIMS.items():
         animations[f"animation.ab.{name}"] = make()
 
@@ -627,7 +934,7 @@ def _validate():
     d = {}
     apply(d)
     for name, a in d.items():
-        L = a["animation_length"]
+        L = a.get("animation_length", 99)
         for bone, chans in a["bones"].items():
             for ch, v in chans.items():
                 frames = v.items() if isinstance(v, dict) else [("0.0", v)]
@@ -642,5 +949,5 @@ if __name__ == "__main__":
     d = _validate()
     for k, a in sorted(d.items()):
         n = sum(len(v) if isinstance(v, dict) else 1 for c in a["bones"].values() for v in c.values())
-        print(k, a["animation_length"], a["loop"], "keys:", n)
+        print(k, a.get("animation_length"), a["loop"], "keys:", n)
     print(len(json.dumps(d)), "bytes")

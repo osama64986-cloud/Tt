@@ -79,6 +79,53 @@
     "blade_rush": "animation.ab.blade_rush",
     "sweep": "animation.ab.sweep",
     "ground_touch": "animation.ab.ground_touch",
+    "recover_pose_beam": "animation.ab.recover_pose_beam",
+    "recover_pose_cup": "animation.ab.recover_pose_cup",
+    "recover_pose_raise": "animation.ab.recover_pose_raise",
+    "recover_pose_point": "animation.ab.recover_pose_point",
+    "recover_jab_r": "animation.ab.recover_jab_r",
+    "recover_jab_l": "animation.ab.recover_jab_l",
+    "recover_kick": "animation.ab.recover_kick",
+    "recover_round": "animation.ab.recover_round",
+    "recover_upper": "animation.ab.recover_upper",
+    "recover_knee": "animation.ab.recover_knee",
+    "recover_rush": "animation.ab.recover_rush",
+    "recover_elbow": "animation.ab.recover_elbow",
+    "recover_pistol": "animation.ab.recover_pistol",
+    "recover_gatling": "animation.ab.recover_gatling",
+    "recover_bazooka": "animation.ab.recover_bazooka",
+    "recover_giant_fist": "animation.ab.recover_giant_fist",
+    "recover_whip": "animation.ab.recover_whip",
+    "recover_giant_up": "animation.ab.recover_giant_up",
+    "recover_slash": "animation.ab.recover_slash",
+    "recover_fuga": "animation.ab.recover_fuga",
+    "recover_handsign": "animation.ab.recover_handsign",
+    "recover_powerup": "animation.ab.recover_powerup",
+    "recover_finger_up": "animation.ab.recover_finger_up",
+    "recover_spin": "animation.ab.recover_spin",
+    "recover_two_fingers": "animation.ab.recover_two_fingers",
+    "recover_void_sign": "animation.ab.recover_void_sign",
+    "recover_arms_wide": "animation.ab.recover_arms_wide",
+    "recover_slash_l": "animation.ab.recover_slash_l",
+    "recover_dodge": "animation.ab.recover_dodge",
+    "recover_pump": "animation.ab.recover_pump",
+    "recover_cross": "animation.ab.recover_cross",
+    "recover_tie_bandana": "animation.ab.recover_tie_bandana",
+    "recover_tail_whip": "animation.ab.recover_tail_whip",
+    "recover_scratch": "animation.ab.recover_scratch",
+    "recover_seal": "animation.ab.recover_seal",
+    "recover_rasengan": "animation.ab.recover_rasengan",
+    "recover_cleave": "animation.ab.recover_cleave",
+    "recover_thrust": "animation.ab.recover_thrust",
+    "recover_prayer": "animation.ab.recover_prayer",
+    "recover_tail_strike": "animation.ab.recover_tail_strike",
+    "recover_palm": "animation.ab.recover_palm",
+    "recover_beam_fire": "animation.ab.recover_beam_fire",
+    "recover_rising": "animation.ab.recover_rising",
+    "recover_blade_rush": "animation.ab.recover_blade_rush",
+    "recover_sweep": "animation.ab.recover_sweep",
+    "recover_ground_touch": "animation.ab.recover_ground_touch",
+    "pose_ctrl": "controller.animation.ab.pose",
     "arms2": "animation.ab.arms2",
     "arms_crossed": "animation.ab.arms_crossed"
    },
@@ -88,152 +135,15 @@
      "move",
      "idle",
      {
-      "attack": "variable.attack_time > 0.0"
+      "stance": "query.property('ab:stance') && query.property('ab:pose') == 0"
      },
      {
-      "stance": "query.property('ab:stance') && query.property('ab:pose') == 0 && variable.attack_time <= 0.0"
+      "attack": "variable.attack_time > 0.0 && query.property('ab:pose') == 0"
      },
      {
       "flinch": "query.property('ab:expr') == 2 && query.property('ab:pose') == 0"
      },
-     {
-      "pose_beam": "query.property('ab:pose') == 1"
-     },
-     {
-      "pose_cup": "query.property('ab:pose') == 2"
-     },
-     {
-      "pose_raise": "query.property('ab:pose') == 3"
-     },
-     {
-      "pose_point": "query.property('ab:pose') == 4"
-     },
-     {
-      "jab_r": "query.property('ab:pose') == 5"
-     },
-     {
-      "jab_l": "query.property('ab:pose') == 6"
-     },
-     {
-      "kick": "query.property('ab:pose') == 7"
-     },
-     {
-      "round": "query.property('ab:pose') == 8"
-     },
-     {
-      "upper": "query.property('ab:pose') == 9"
-     },
-     {
-      "knee": "query.property('ab:pose') == 10"
-     },
-     {
-      "rush": "query.property('ab:pose') == 11"
-     },
-     {
-      "elbow": "query.property('ab:pose') == 12"
-     },
-     {
-      "pistol": "query.property('ab:pose') == 13"
-     },
-     {
-      "gatling": "query.property('ab:pose') == 14"
-     },
-     {
-      "bazooka": "query.property('ab:pose') == 15"
-     },
-     {
-      "giant_fist": "query.property('ab:pose') == 16"
-     },
-     {
-      "whip": "query.property('ab:pose') == 17"
-     },
-     {
-      "giant_up": "query.property('ab:pose') == 18"
-     },
-     {
-      "slash": "query.property('ab:pose') == 19"
-     },
-     {
-      "fuga": "query.property('ab:pose') == 20"
-     },
-     {
-      "handsign": "query.property('ab:pose') == 21"
-     },
-     {
-      "powerup": "query.property('ab:pose') == 22"
-     },
-     {
-      "finger_up": "query.property('ab:pose') == 23"
-     },
-     {
-      "spin": "query.property('ab:pose') == 24"
-     },
-     {
-      "two_fingers": "query.property('ab:pose') == 25"
-     },
-     {
-      "void_sign": "query.property('ab:pose') == 26"
-     },
-     {
-      "arms_wide": "query.property('ab:pose') == 27"
-     },
-     {
-      "slash_l": "query.property('ab:pose') == 28"
-     },
-     {
-      "dodge": "query.property('ab:pose') == 29"
-     },
-     {
-      "pump": "query.property('ab:pose') == 30"
-     },
-     {
-      "cross": "query.property('ab:pose') == 31"
-     },
-     {
-      "tie_bandana": "query.property('ab:pose') == 32"
-     },
-     {
-      "tail_whip": "query.property('ab:pose') == 33"
-     },
-     {
-      "scratch": "query.property('ab:pose') == 34"
-     },
-     {
-      "seal": "query.property('ab:pose') == 35"
-     },
-     {
-      "rasengan": "query.property('ab:pose') == 36"
-     },
-     {
-      "cleave": "query.property('ab:pose') == 37"
-     },
-     {
-      "thrust": "query.property('ab:pose') == 38"
-     },
-     {
-      "prayer": "query.property('ab:pose') == 39"
-     },
-     {
-      "tail_strike": "query.property('ab:pose') == 40"
-     },
-     {
-      "palm": "query.property('ab:pose') == 41"
-     },
-     {
-      "beam_fire": "query.property('ab:pose') == 42"
-     },
-     {
-      "rising": "query.property('ab:pose') == 43"
-     },
-     {
-      "blade_rush": "query.property('ab:pose') == 44"
-     },
-     {
-      "sweep": "query.property('ab:pose') == 45"
-     },
-     {
-      "ground_touch": "query.property('ab:pose') == 46"
-     },
+     "pose_ctrl",
      {
       "arms2": "query.property('ab:form') == 2"
      },

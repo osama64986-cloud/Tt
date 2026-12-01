@@ -436,11 +436,6 @@ def extra_animations():
         "slash": {"rightArm": {"rotation": [-85, 65, 0]}, "leftArm": {"rotation": [-20, 0, 25]}, "body": {"rotation": [0, -35, 0]}},
         "fuga": {"leftArm": {"rotation": [-90, 0, 0]}, "rightArm": {"rotation": [-90, -55, 0]}, "body": {"rotation": [0, 30, 0]}},
         "handsign": {"rightArm": {"rotation": [-75, -35, 0]}, "leftArm": {"rotation": [-75, 35, 0]}},
-        # fighting stance while in a team: fists up, lead hand forward, light bounce on the toes
-        "stance": {"rightArm": {"rotation": ["-42 + math.sin(query.life_time * 400.0) * 3", -30, -6]},
-                   "leftArm": {"rotation": ["-74 + math.sin(query.life_time * 400.0 + 60) * 3", 8, 0]},
-                   "body": {"rotation": [3, 22, 0]},
-                   "rightLeg": {"rotation": [10, 0, 4]}, "leftLeg": {"rotation": [-10, 0, -4]}},
         # recoil while the pain face is showing
         "flinch": {"body": {"rotation": [-10, 0, 0]}, "head": {"rotation": [-14, 0, 6]},
                    "rightArm": {"rotation": [-20, 0, 18]}, "leftArm": {"rotation": [-20, 0, -18]},
@@ -475,10 +470,10 @@ def extra_animations():
         "scratch": {"rightArm": {"rotation": [-168, "-24 + math.sin(query.life_time * 900.0) * 5", 0]}, "head": {"rotation": [-6, 0, -8]}},
         # style-2 (jointed) poses — Naruto
         "seal": {"rightArm": {"rotation": [-75, -35, 0]}, "leftArm": {"rotation": [-75, 35, 0]}, "head": {"rotation": [6, 0, 0]}},
-        "rasengan": {"rightArm": {"rotation": [-78, -12, 0]}, "rightForearm": {"rotation": [-10, 0, 0]},
-                     "leftArm": {"rotation": [-60, 34, 0]}, "leftForearm": {"rotation": [-42, 0, 0]}, "body": {"rotation": [0, -15, 0]}},
-        "nrun": {"rightArm": {"rotation": [64, 0, -8]}, "leftArm": {"rotation": [64, 0, 8]}, "rightForearm": {"rotation": [14, 0, 0]},
-                 "leftForearm": {"rotation": [14, 0, 0]}, "body": {"rotation": [28, 0, 0]}, "head": {"rotation": [-24, 0, 0]}},
+        "rasengan": {"rightArm": {"rotation": [-78, -12, 0]}, "leftArm": {"rotation": [-60, 34, 0]}, "body": {"rotation": [0, -15, 0]}},
+        # ninja run: arms swept back, torso pitched forward from the waist, chin up
+        "nrun": {"rightArm": {"rotation": [64, 0, -8]}, "leftArm": {"rotation": [64, 0, 8]},
+                 "body": {"rotation": [28, 0, 0], "position": [0, -1.41, -5.63]}, "head": {"rotation": [-24, 0, 0]}},
         "knees": {"rightShin": {"rotation": ["math.max(0, math.sin(query.modified_distance_moved * 38.17) * 70.0 * query.modified_move_speed)", 0, 0]},
                   "leftShin": {"rotation": ["math.max(0, -math.sin(query.modified_distance_moved * 38.17) * 70.0 * query.modified_move_speed)", 0, 0]}},
         "cape_sway": {"cape": {"rotation": ["6 + math.sin(query.life_time * 150.0) * 3 + query.modified_move_speed * 45", 0, 0]}},
@@ -578,8 +573,6 @@ def extra_animations():
         "root": {"rotation": {"0.0": [0, 0, 0], "0.1": [0, 150, 0], "0.2": [0, 180, 0]}},
         "tail": {"rotation": {"0.0": [10, -40, 0], "0.1": [45, 60, 0], "0.2": [35, 40, 0]}},
         "rightArm": {"rotation": [-20, 0, 40]}, "leftArm": {"rotation": [-20, 0, -40]}}, 0.2)
-    def joints(name, bones):
-        out[f"animation.ab.{name}"]["bones"].update(bones)
     out["animation.ab.upper"] = strike({
         "rightArm": {"rotation": {"0.0": [-15, 0, -10], "0.08": [-176, 0, -10], "0.16": [-168, 0, -10]}},
         "leftArm": {"rotation": [-30, 0, 20]},
@@ -589,18 +582,93 @@ def extra_animations():
     out["animation.ab.arms2"] = {"loop": True, "bones": {
         "rightArm2": {"rotation": ["math.sin(query.life_time * 120.0) * 12.0 - 10.0", 0, 0]},
         "leftArm2": {"rotation": ["-math.sin(query.life_time * 120.0) * 12.0 - 10.0", 0, 0]}}}
-    joints("stance", {"rightForearm": {"rotation": [-82, 0, 0]}, "leftForearm": {"rotation": [-48, 0, 0]}})
-    joints("jab_r", {"rightForearm": {"rotation": {"0.0": [-110, 0, 0], "0.06": [0, 0, 0]}}, "leftForearm": {"rotation": [-70, 0, 0]}})
-    joints("jab_l", {"leftForearm": {"rotation": {"0.0": [-110, 0, 0], "0.06": [0, 0, 0]}}, "rightForearm": {"rotation": [-70, 0, 0]}})
-    joints("kick", {"rightShin": {"rotation": {"0.0": [85, 0, 0], "0.07": [0, 0, 0]}}})
-    joints("round", {"rightShin": {"rotation": {"0.0": [75, 0, 0], "0.08": [5, 0, 0]}}})
-    joints("elbow", {"leftShin": {"rotation": {"0.0": [75, 0, 0], "0.08": [5, 0, 0]}}})
-    joints("upper", {"rightForearm": {"rotation": {"0.0": [-100, 0, 0], "0.08": [-25, 0, 0]}}})
-    joints("powerup", {"rightForearm": {"rotation": [-30, 0, 0]}, "leftForearm": {"rotation": [-30, 0, 0]}})
-    joints("flinch", {"rightForearm": {"rotation": [-35, 0, 0]}, "leftForearm": {"rotation": [-35, 0, 0]}})
-    out["_joints_rush"] = {"rightForearm": {"rotation": ["-60 + math.sin(query.life_time * 2200.0) * 55", 0, 0]},
-                           "leftForearm": {"rotation": ["-60 - math.sin(query.life_time * 2200.0) * 55", 0, 0]}}
     return out
+
+
+# pose index -> animation (ab:pose, set by the script); 0 = no pose
+POSE_NAMES = ["", "pose_beam", "pose_cup", "pose_raise", "pose_point",
+              "jab_r", "jab_l", "kick", "round", "upper", "knee", "rush", "elbow"] + EXTRA_POSES
+
+
+def pose_controller():
+    """One state per pose. Entering a pose plays it from frame 0 (its anticipation); leaving it for pose 0 plays
+    recover_<pose>, an eased 0.2 s return to the guard (or the idle out of combat), so the fighter never pops
+    back to the stance; a new pose can cut in at any moment, including mid-recovery."""
+    P = "query.property('ab:pose')"
+    to = lambda skip: [{n: f"{P} == {i}"} for i, n in enumerate(POSE_NAMES) if i and n != skip]
+    states = {"default": {"transitions": to(None)}}
+    for i, n in enumerate(POSE_NAMES):
+        if not i:
+            continue
+        states[n] = {"animations": [n], "transitions": [{f"r_{n}": f"{P} == 0"}] + to(n)}
+        states[f"r_{n}"] = {"animations": [f"recover_{n}"],
+                            "transitions": to(None) + [{"default": "query.all_animations_finished || query.anim_time > 0.25"}]}
+    return {"format_version": "1.10.0", "animation_controllers": {
+        "controller.animation.ab.pose": {"initial_state": "default", "states": states}}}
+
+
+def base_animations():
+    """Idle breathing, the fighting-stance guard, walk/run and the plain melee swing (all additive layers)."""
+    import combat_anims as ca
+    gv = ca._static_values(ca.G)
+    S = "math.min(query.modified_move_speed, 0.75)"   # a full sprint still keeps the stride plausible
+    D = "query.modified_distance_moved * 38.17"
+    I = f"math.clamp(1.0 - {S} * 6.0, 0.0, 1.0)"         # 1 standing still, 0 once walking
+    br = "math.sin(query.life_time * 150.0)"              # breathing
+    sw = "math.sin(query.life_time * 70.0)"               # slow weight shift
+    LEG, ARM = 58.0, 44.0
+    leg = f"math.cos({D}) * {LEG} * {S}"
+    lean = f"math.clamp({S} * 1.6, 0.0, 1.0) * 13.0"      # forward lean grows into the run
+    n = lambda v: combat_anims_num(v)
+    g = {k: [n(x) for x in v] for k, v in gv.items()}
+    A = {}
+    # stance: the guard of combat_anims.G (so strikes start and end exactly here), alive: breathing, a light
+    # bounce on the toes, the weight rocking between the feet, the lead fist circling. While walking the legs
+    # and hips hand over to the walk cycle and the arm swing is mostly cancelled so the guard stays up.
+    A["stance"] = {"loop": True, "override_previous_animation": False, "bones": {
+        "root": {"rotation": [0, f"{g[('root', 'rotation')][1]} * {I}", f"{sw} * 1.2 * {I}"],
+                 "position": [f"{sw} * 0.25 * {I}", f"({g[('root', 'position')][1]} + math.abs(math.sin(query.life_time * 220.0)) * 0.35) * {I}", 0]},
+        "body": {"rotation": [f"{g[('body', 'rotation')][0]} + {br} * 1.5", f"{g[('body', 'rotation')][1]} + {sw} * 3", 0],
+                 "position": g[("body", "position")]},
+        "head": {"rotation": [f"{g[('head', 'rotation')][0]} - {br} * 1.2", f"-{g[('body', 'rotation')][1]} - {g[('root', 'rotation')][1]} * {I} - {sw} * 3", f"-{sw} * 1.2 * {I}"]},
+        "rightArm": {"rotation": [f"{g[('rightArm', 'rotation')][0]} + {br} * 2.5 - math.cos({D}) * {ARM} * {S} * 0.85",
+                                  f"{g[('rightArm', 'rotation')][1]} + math.cos(query.life_time * 190.0) * 2", 0]},
+        "leftArm": {"rotation": [f"{g[('leftArm', 'rotation')][0]} + math.sin(query.life_time * 190.0) * 3 + math.cos({D}) * {ARM} * {S} * 0.85",
+                                 f"{g[('leftArm', 'rotation')][1]} + math.cos(query.life_time * 190.0) * 3", 0]},
+        "rightLeg": {"rotation": [f"{g[('rightLeg', 'rotation')][0]} * {I}", 0, f"{g[('rightLeg', 'rotation')][2]} * {I} - {sw} * 1.2 * {I}"]},
+        "leftLeg": {"rotation": [f"{g[('leftLeg', 'rotation')][0]} * {I}", 0, f"{g[('leftLeg', 'rotation')][2]} * {I} - {sw} * 1.2 * {I}"]},
+    }}
+    # idle: always on underneath - chest breathing, arms hanging loose and swaying a little
+    A["idle"] = {"loop": True, "bones": {
+        "body": {"rotation": [f"{br} * 1.2", 0, 0]},
+        "head": {"rotation": [f"-{br} * 1.0", f"math.sin(query.life_time * 40.0) * 2", 0]},
+        "rightArm": {"rotation": [f"-{br} * 1.5", 0, f"math.cos(query.life_time * 90.0) * 2.5 + 3.0"]},
+        "leftArm": {"rotation": [f"-{br} * 1.5", 0, f"-math.cos(query.life_time * 90.0) * 2.5 - 3.0"]}}}
+    # walk / run: legs and arms in opposition, the shoulders counter-rotating against the hips, the hips
+    # dropping as the straight legs split (feet stay on the ground) and a forward lean that grows into a run
+    A["move"] = {"loop": True, "bones": {
+        "root": {"position": [0, f"-12.0 * (1.0 - math.cos({leg}))", 0]},
+        "body": {"rotation": [lean, f"math.cos({D}) * 9.0 * {S}", 0],
+                 "position": [0, f"-12.0 * (1.0 - math.cos({lean}))", f"-12.0 * math.sin({lean})"]},
+        "head": {"rotation": [f"-{lean} * 0.8", f"-math.cos({D}) * 9.0 * {S}", 0]},
+        "rightLeg": {"rotation": [f"-{leg}", 0, 0]},
+        "leftLeg": {"rotation": [leg, 0, 0]},
+        "rightArm": {"rotation": [f"math.cos({D}) * {ARM} * {S}", 0, f"{S} * 6.0"]},
+        "leftArm": {"rotation": [f"-math.cos({D}) * {ARM} * {S}", 0, f"-{S} * 6.0"]}}}
+    # plain melee swing (behaviour attack): a rear cross thrown from the guard - hips, shoulders, then the fist
+    at = "math.sin(variable.attack_time * 180.0)"
+    A["attack"] = {"loop": True, "bones": {
+        "root": {"rotation": [0, f"-{at} * 18", 0]},
+        "body": {"rotation": [f"{at} * 5", f"-{at} * 30", 0]},
+        "head": {"rotation": [0, f"{at} * 44", 0]},
+        "rightArm": {"rotation": [f"-{at} * (query.property('ab:stance') ? 14 : 90)", f"{at} * 56", 0], "scale": [1, f"1 + {at} * 0.1", 1]},
+        "leftArm": {"rotation": [f"-{at} * 6", f"{at} * 16", 0]}}}
+    return {f"animation.ab.{k}": v for k, v in A.items()}
+
+
+def combat_anims_num(v):
+    v = round(float(v), 2)
+    return int(v) if v == int(v) else v
 
 
 IDLE_COND = "!query.property('ab:stance') && query.property('ab:pose') == 0 && query.modified_move_speed < 0.1 && variable.attack_time <= 0.0"
@@ -677,18 +745,16 @@ def _client_entity(name, cfg, textures, geometry):
                     "round": "animation.ab.round", "upper": "animation.ab.upper", "knee": "animation.ab.knee",
                     "rush": "animation.ab.rush", "elbow": "animation.ab.elbow",
                     **{k: f"animation.ab.{k}" for k in EXTRA_POSES},
+                    **{f"recover_{k}": f"animation.ab.recover_{k}" for k in POSE_NAMES[1:]},
+                    "pose_ctrl": "controller.animation.ab.pose",
                 },
                 "scripts": {"animate": [
                     "look", "move", "idle",
-                    {"attack": "variable.attack_time > 0.0"},
-                    {"stance": "query.property('ab:stance') && query.property('ab:pose') == 0 && variable.attack_time <= 0.0"},
+                    {"stance": "query.property('ab:stance') && query.property('ab:pose') == 0"},
+                    {"attack": "variable.attack_time > 0.0 && query.property('ab:pose') == 0"},
                     {"flinch": "query.property('ab:expr') == 2 && query.property('ab:pose') == 0"},
-                    {"pose_beam": "query.property('ab:pose') == 1"},
-                    {"pose_cup": "query.property('ab:pose') == 2"},
-                    {"pose_raise": "query.property('ab:pose') == 3"},
-                    {"pose_point": "query.property('ab:pose') == 4"},
-                ] + [{k: f"query.property('ab:pose') == {i}"} for i, k in
-                     enumerate(["jab_r", "jab_l", "kick", "round", "upper", "knee", "rush", "elbow"] + EXTRA_POSES, start=5)]},
+                    "pose_ctrl",
+                ]},
                 "render_controllers": [f"controller.render.ab.{name}"],
                 "spawn_egg": {"texture": f"ab_egg_{name}", "texture_index": 0},
             }
@@ -715,9 +781,8 @@ def build_entities():
     an_path = os.path.join(RP, "animations", "ab.animation.json")
     an = json.load(open(an_path))
     extra = extra_animations()
-    rush_joints = extra.pop("_joints_rush")
     an["animations"].update(extra)
-    an["animations"]["animation.ab.rush"]["bones"].update(rush_joints)
+    an["animations"].update(base_animations())
     D = "query.modified_distance_moved * 38.17"
     an["animations"]["animation.ab.beast_run"] = {"loop": True, "override_previous_animation": True, "bones": {
         "body": {"rotation": [40, 0, 0]}, "head": {"rotation": [-34, 0, 0]},
@@ -727,14 +792,16 @@ def build_entities():
         "rightArm": {"rotation": [-32, 8, -8]}, "leftArm": {"rotation": [-32, -8, 8]}}}
     an["animations"]["animation.ab.jaw"] = {"loop": True, "override_previous_animation": False, "bones": {
         "jaw": {"rotation": ["query.property('ab:expr') == 1 ? 34 : 12", 0, 0]}}}
-    try:  # hand-tuned combat animations (strikes, boxing combos, barrages) override the defaults, if present
-        import combat_anims
-        combat_anims.apply(an["animations"])
-    except ImportError:
-        pass
+    import combat_anims  # hand-tuned strikes, sword work and ability poses override the defaults
+    combat_anims.apply(an["animations"])
     missing = [k for k in EXTRA_POSES if f"animation.ab.{k}" not in an["animations"]]
     assert not missing, f"poses without an animation: {missing}"
+    for k in POSE_NAMES[1:]:  # eased return from every pose to the guard / idle, played by the pose controller
+        an["animations"][f"animation.ab.recover_{k}"] = combat_anims.recovery(an["animations"][f"animation.ab.{k}"])
     json.dump(an, open(an_path, "w"), indent=1)
+    os.makedirs(os.path.join(RP, "animation_controllers"), exist_ok=True)
+    with open(os.path.join(RP, "animation_controllers", "ab.animation_controllers.json"), "w") as f:
+        json.dump(pose_controller(), f, separators=(",", ":"))
     for name, cfg in FIGHTERS.items():
         with open(os.path.join(BP, "entities", f"{name}.json"), "w") as f:
             json.dump(behavior_entity(name, cfg), f, indent=1)
