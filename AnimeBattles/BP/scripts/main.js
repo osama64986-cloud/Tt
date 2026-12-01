@@ -5557,7 +5557,7 @@ const MERUEM = {
   // the King's speed; inside his En, or reading the fight like a gungi board, he slips nearly everything
   dodge: (e) => { const s = state(e); return now() < (s.enUntil ?? 0) || now() < (s.gungiUntil ?? 0) ? 0.55 : 0.3; },
   forms: [{ label: "The King", power: 140 }, { label: "Reborn", power: 170, aura: C.purple }],
-  thresholds: [0.5], transformCd: 140, formSound: [null, "mob.wither.spawn"],
+  thresholds: [], transformCd: 140, formSound: [null, "mob.wither.spawn"],  // no plain power-up: he is reborn only by Absorbing the Royal Guards
   abilities: [
     { id: "tail", label: "Tail Strike", cd: 150, cost: 70, min: 0, max: 10, weight: 7,
       run(e, s, t) {  // the tail lashes faster than the eye can follow: a sweep that cuts, then the spike drives through
@@ -5658,7 +5658,7 @@ const MERUEM = {
         });
       } },
     { id: "absorb", label: "Absorbing the Royal Guards", cd: 1200, cost: 0, min: 0, max: 60, weight: 9,
-      cond: (e, s, c) => formOf(e) === 0 && c.hp < 0.6 && !s.cloneUntil && now() >= s.transformUntil,
+      cond: (e, s, c) => formOf(e) === 0 && (c.hp < 0.6 || c.tPower > c.power * 1.02) && !s.cloneUntil && now() >= s.transformUntil,
       run(e, s) {  // Pouf and Youpi give themselves to him: he devours their cells and is reborn stronger
         busy(s, 34); setPose(e, 22); announce(e, "§5§lPouf... Youpi... §7— he devours his Royal Guards");
         const dim = e.dimension;
