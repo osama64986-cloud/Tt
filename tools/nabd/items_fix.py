@@ -263,3 +263,299 @@ def build(out):
     for nm, m in slot_shapes().items():
         if nm in out:
             out[nm] = outline(m)
+
+
+# ======================================================================
+# Second drawing pass: hand-laid 16x16 grids with a crisp dark outline and
+# light from the upper left.  Letters map to palette tones; '.' is empty.
+# ======================================================================
+
+def draw(rows, pal):
+    rgb = np.zeros((N, N, 3))
+    a = np.zeros((N, N))
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                rgb[y, x] = pal[ch]
+                a[y, x] = 255
+    return item(rgb, a)
+
+
+CHEST = [
+    "................",
+    "..OOOO....OOOO..",
+    ".O4433O..O3322O.",
+    ".O4333OOOO3222O.",
+    "O43333344333221O",
+    "O43O333443332O1O",
+    "OOOO333s4s333OOO",
+    "...O333s3s332O..",
+    "...O4333s33321O.",
+    "...O433s3s3221O.",
+    "...O4333s33321O.",
+    "...O433s3s3221O.",
+    "...O43333333221O",
+    "...O43333333221O",
+    "...OO11111111OO.",
+    "....OOOOOOOOOO..",
+]
+
+HELMET = [
+    "................",
+    "................",
+    "....OOOOOOOO....",
+    "...O44433332O...",
+    "..O443r333r22O..",
+    "..O43333333322O.",
+    ".O433333333332O.",
+    ".O43OOOOOOOO32O.",
+    ".O4O........O2O.",
+    ".O4O........O2O.",
+    ".O3O........O1O.",
+    ".OOO........OOO.",
+    "................",
+    "................",
+    "................",
+    "................",
+]
+HELMET_IN = (40, 40, 46)
+
+LEGS = [
+    "................",
+    "..OOOOOOOOOOOO..",
+    "..O4433r332221O.",
+    "..O4OOOOOOOO21O.",
+    "..O4333333332 1O",
+    "..O433OOOO3321O.",
+    "..O433O..O3321O.",
+    "..O433O..O3321O.",
+    "..O43rO..O3r21O.",
+    "..O433O..O3321O.",
+    "..O433O..O3321O.",
+    "..O433O..O3321O.",
+    "..O433O..O3321O.",
+    "..O411O..O1111O.",
+    "..OOOOO..OOOOOO.",
+    "................",
+]
+
+BOOTS = [
+    "................",
+    "................",
+    "................",
+    "................",
+    "..OOOO....OOOO..",
+    "..O43O....O43O..",
+    "..O43O....O43O..",
+    "..O43O....O43O..",
+    "..O43O....O43O..",
+    ".OO43O...OO43O..",
+    "O4333O..O4333O..",
+    "O4r332O.O4r332O.",
+    "O43332O.O43332O.",
+    "O11111O.O11111O.",
+    "OOOOOOO.OOOOOOO.",
+    "................",
+]
+
+
+def armour_pal(base, outline=(26, 26, 30)):
+    r = make_ramp(base, 4, 0.45, sat=1.0, warm=0.0)
+    return {"O": outline, "1": r[0], "2": r[1], "3": r[2], "4": r[3],
+            "r": shift(r[3], dv=0.12), "s": shift(r[0], dv=-0.08), " ": r[2]}
+
+
+def iron_piece(part):
+    pal = armour_pal((176, 176, 182))
+    rows = {"helmet": HELMET, "chestplate": CHEST, "leggings": LEGS, "boots": BOOTS}[part]
+    t = draw(rows, pal)
+    if part == "helmet":                                      # the dark inside of the helmet
+        t.rgb[8:11, 4:12] = HELMET_IN
+        t.alpha[8:11, 4:12] = 255
+    return t
+
+
+def leather_chest():
+    # mid greys so the game's dye tints it to the true colour; 's' are stitches
+    pal = armour_pal((150, 150, 150), outline=(40, 40, 40))
+    pal["s"] = (104, 104, 104)
+    return draw(CHEST, pal)
+
+
+EGG_ROWS = [
+    "................",
+    "......OOOO......",
+    ".....O4433O.....",
+    "....O443333O....",
+    "...O44333332O...",
+    "...O43333332O...",
+    "..O4333333322O..",
+    "..O4333333322O..",
+    "..O3333333322O..",
+    "..O3333333222O..",
+    "..O3333332221O..",
+    "...O33332221O...",
+    "...O22222211O...",
+    "....OO1111OO....",
+    "......OOOO......",
+    "................",
+]
+EGG_SPOTS = [
+    ((7, 4, 2), (5, 8, 2), (9, 7, 3), (7, 11, 2), (10, 10, 2)),
+    ((6, 5, 2), (9, 4, 2), (8, 8, 3), (5, 10, 2), (10, 11, 2)),
+    ((8, 3, 2), (5, 6, 2), (10, 7, 2), (7, 9, 3), (9, 12, 2)),
+]
+
+
+def egg(name, shape_alpha=None):
+    mob = name.split("spawn_egg_")[-1]
+    cols = (hexc(EGG[mob][0]), hexc(EGG[mob][1])) if mob in EGG else two_colours(name)
+    if cols is None:
+        return None
+    base, spot = cols
+    r = make_ramp(base, 4, 0.38, sat=1.0, warm=0.0)
+    sr = make_ramp(spot, 3, 0.3, sat=1.0, warm=0.0)
+    out_col = tuple(int(c * 0.35) for c in r[0])
+    t = draw(EGG_ROWS, {"O": out_col, "1": r[0], "2": r[1], "3": r[2], "4": r[3]})
+    inner = (t.alpha > 0) & ~np.all(t.rgb == np.array(out_col, np.uint8), -1)
+    for (x, y, s) in EGG_SPOTS[sum(map(ord, name)) % 3]:
+        for oy in range(s):
+            for ox in range(s):
+                if s == 3 and (ox, oy) in ((0, 0), (2, 0), (0, 2), (2, 2)):
+                    continue                                  # round the bigger spots
+                xx_, yy_ = x + ox, y + oy
+                if inner[yy_, xx_]:
+                    t.rgb[yy_, xx_] = sr[2] if (ox == 0 and oy == 0) else (sr[0] if (ox + oy) >= s else sr[1])
+    t.rgb[4, 6] = np.minimum(np.array(r[3]) + 40, 255)        # glint
+    t.rgb[5, 5] = np.minimum(np.array(r[3]) + 20, 255)
+    return t
+
+
+BOOK = [
+    "................",
+    "...........R....",
+    "...OOOOOOOOROO..",
+    "..O4433333R32O..",
+    "..O43333333R2OO.",
+    ".O43333g33332OpO",
+    ".O4333ggg3332OpO",
+    ".O43333g33322OpO",
+    "O4333333333322OpO",
+    "O433333333322OppO",
+    "O33333333332OppO.",
+    "O2222222222OppO..",
+    "OOOOOOOOOOOpppO..",
+    ".OppppppppppOO...",
+    "..OOOOOOOOOOO....",
+    "................",
+]
+
+
+def enchanted_book():
+    lr = make_ramp((128, 72, 38), 4, 0.42)
+    pal = {"O": (36, 20, 12), "1": lr[0], "2": lr[1], "3": lr[2], "4": lr[3],
+           "R": (200, 36, 40), "g": (246, 206, 80), "p": (232, 222, 192)}
+    rows = [row[:16] for row in BOOK]
+    return draw(rows, pal)
+
+
+MAP = [
+    "................",
+    ".OOOOOOOOOOOOOO.",
+    ".OPPPPPPPPPPPPO.",
+    ".OPsssssLLsssPO.",
+    ".OPssLLLLLsssPO.",
+    ".OPsLLGGLLssssPO",
+    ".OPsLLGGLssssPPO",
+    ".OPssLLLsssLsPO.",
+    ".OPsssssssLLLPO.",
+    ".OPssxssssLGLPO.",
+    ".OPsssssssLLsPO.",
+    ".OPsssssssssPPO.",
+    ".OPPPPPPPPPPPdO.",
+    ".OOOOOOOOOOOddO.",
+    "............OO..",
+    "................",
+]
+
+
+def filled_map():
+    pal = {"O": (70, 52, 30), "P": (226, 212, 172), "s": (76, 128, 212), "L": (96, 170, 72),
+           "G": (60, 130, 50), "x": (250, 246, 230), "d": (176, 156, 112)}
+    return draw([row[:16] for row in MAP], pal)
+
+
+SPROUTS = [
+    "................",
+    "................",
+    "................",
+    "................",
+    ".......l........",
+    "......lO..l.....",
+    "...l..O3..lO....",
+    "...Ol.O3.lO3....",
+    "..lO3..3.O3...l.",
+    "..O3.3.32O3..lO.",
+    "...3.3.3..3.lO3.",
+    "...3..3.3.3.O3..",
+    "...2..3.3.2..3..",
+    "...2.2.2.2..2...",
+    "..2222222222222.",
+    "................",
+]
+
+
+def nether_sprouts():
+    pal = {"O": (8, 60, 56), "2": (14, 100, 90), "3": (24, 150, 132), "l": (110, 226, 200)}
+    return draw(SPROUTS, pal)
+
+
+SLOTS = {
+    "empty_armor_slot_helmet": [
+        "................", "................", "....XXXXXXXX....", "...X........X...", "..X..........X..",
+        "..X..........X..", ".X............X.", ".X...XXXXXX...X.", ".X..X......X..X.", ".X..X......X..X.",
+        ".X..X......X..X.", ".XXXX......XXXX.", "................", "................", "................",
+        "................"],
+    "empty_armor_slot_chestplate": [
+        "................", "..XXXX....XXXX..", ".X....XXXX....X.", ".X............X.", "X..............X",
+        "X..XX......XX..X", "XXXX........XXXX", "...X........X...", "...X........X...", "...X........X...",
+        "...X........X...", "...X........X...", "...X........X...", "...X........X...", "...XXXXXXXXXX...",
+        "................"],
+    "empty_armor_slot_leggings": [
+        "................", "..XXXXXXXXXXXX..", "..X..........X..", "..X..........X..", "..X..XXXXXX..X..",
+        "..X..X....X..X..", "..X..X....X..X..", "..X..X....X..X..", "..X..X....X..X..", "..X..X....X..X..",
+        "..X..X....X..X..", "..X..X....X..X..", "..X..X....X..X..", "..XXXX....XXXX..", "................",
+        "................"],
+    "empty_armor_slot_boots": [
+        "................", "................", "................", "................", "..XXXX....XXXX..",
+        "..X..X....X..X..", "..X..X....X..X..", "..X..X....X..X..", "..X..X....X..X..", ".XX..X...XX..X..",
+        "X....X..X....X..", "X.....X.X.....X.", "X.....X.X.....X.", "XXXXXXX.XXXXXXX.", "................",
+        "................"],
+    "empty_armor_slot_shield": [
+        "................", ".XXXXXXXXXXXXXX.", ".X............X.", ".X............X.", ".X............X.",
+        ".X............X.", ".X............X.", ".X............X.", ".X............X.", "..X..........X..",
+        "..X..........X..", "...X........X...", "....X......X....", ".....X....X.....", "......XXXX......",
+        "................"],
+}
+
+
+def build(out):
+    if "leather_chestplate" in out:
+        out["leather_chestplate"] = leather_chest()
+    for part in ("helmet", "chestplate", "leggings", "boots"):
+        if "iron_" + part in out:
+            out["iron_" + part] = iron_piece(part)
+    for nm in list(out):
+        if nm.startswith("spawn_eggs/"):
+            e = egg(nm)
+            if e is not None:
+                out[nm] = e
+    if "book_enchanted" in out:
+        out["book_enchanted"] = enchanted_book()
+    if "map_filled" in out:
+        out["map_filled"] = filled_map()
+    if "nether_sprouts" in out:
+        out["nether_sprouts"] = nether_sprouts()
+    for nm, rows in SLOTS.items():
+        if nm in out:
+            out[nm] = draw(rows, {"X": (36, 44, 48)})

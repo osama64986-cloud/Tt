@@ -235,12 +235,37 @@ def vault(face, ominous, state):
     return t
 
 
+def fill_gaps(t):
+    """Close holes inside a crown: any empty pixel that cannot reach the edge of
+    the picture through empty pixels is enclosed by leaves, so it is filled with
+    a shaded leaf tone."""
+    a = t.alpha > 0
+    outside = np.zeros((N, N), bool)
+    stack = [(y, x) for y in range(N) for x in (0, N - 1)] + [(y, x) for x in range(N) for y in (0, N - 1)]
+    while stack:
+        y, x = stack.pop()
+        if 0 <= y < N and 0 <= x < N and not a[y, x] and not outside[y, x]:
+            outside[y, x] = True
+            stack += [(y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)]
+    hole = ~a & ~outside
+    rgb = t.rgb.astype(float)
+    for y, x in zip(*np.nonzero(hole)):
+        cs = [rgb[y + dy, x + dx] for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1))
+              if 0 <= y + dy < N and 0 <= x + dx < N and a[y + dy, x + dx]]
+        rgb[y, x] = (min(cs, key=lambda c: c.sum()) if cs else rgb[y, x]) * 0.9
+    a = a | hole
+    t.rgb = np.clip(rgb, 0, 255).astype(np.uint8)
+    t.alpha = np.where(a, 255, 0).astype(np.uint8)
+    t.height = np.where(a, np.maximum(t.height, 0.5), 0)
+    return t
+
+
 def build(out, flip, variations):
     for nm in [k for k in out if k.startswith("bubble_column")]:
-        out[nm] = bubbles(recolour(out[nm], nm))
+        out[nm] = recolour(bubbles(recolour(out[nm], nm)), nm)   # keep the new bubbles, in the game's blues
     for nm, (leaf, bark, style) in SAPLINGS.items():
         if nm in STATS:
-            out[nm] = sapling(nm, leaf, bark, style)
+            out[nm] = fill_gaps(sapling(nm, leaf, bark, style))
     if "double_plant_syringa_bottom" in out:
         out["double_plant_syringa_bottom"] = lilac_bottom(out["double_plant_syringa_bottom"])
     for om in (False, True):

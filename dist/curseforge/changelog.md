@@ -1,4 +1,4 @@
-# Nabd 1.0.85 — the big update
+# Nabd 1.0.87 — the big update
 
 ### Textures
 - Leather chestplate is grey again so dyes colour it properly; iron armour toned to iron grey.
