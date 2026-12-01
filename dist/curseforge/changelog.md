@@ -1,6 +1,8 @@
-# Nabd 1.0.87 — the big update
+# Nabd 1.0.91 — the big update
 
 ### Textures
+- Polish pass: deepslate bricks/tiles/chiseled, quartz family, polished and smooth stones, end stone and end bricks, bone block, mud, powder snow, pale moss, mushroom blocks, dirt path, netherite/iron blocks, cauldron, hopper, anvil, furnace top and the trial spawner.
+- Grass top keeps its look but fields no longer show a repeating grid.
 - Leather chestplate is grey again so dyes colour it properly; iron armour toned to iron grey.
 - Every spawn egg in its creature's own two colours; new enchanted book, filled map, nether sprouts and armour slot outlines.
 - Saplings as small bushy plants; blue bubble columns; lilac flowers on both halves; the trial chambers' vault redrawn.
