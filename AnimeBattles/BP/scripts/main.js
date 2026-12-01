@@ -1503,7 +1503,7 @@ const GOKU = {
       },
     },
     {
-      id: "kaioken", label: "Kaioken", cd: 900, cost: 120, min: 0, max: 48, weight: 2,
+      id: "kaioken", label: "Kaioken", cd: 900, cost: 120, min: 0, max: 48, weight: 5,
       cond: (e, s, c) => (formOf(e) === 0 || formOf(e) === 5) && s.kaiokenUntil < now() && c.tPower >= c.power * 0.85,
       run(e, s) {
         busy(s, 10); s.kaiokenUntil = now() + 240;
@@ -1680,7 +1680,7 @@ const VEGETA = {
       },
     },
     {
-      id: "hakai", label: "Hakai", cd: 700, cost: 450, min: 2, max: 12, weight: 4,
+      id: "hakai", label: "Hakai", cd: 700, cost: 320, min: 0, max: 12, weight: 6,
       cond: (e) => formOf(e) === 5,
       run(e, s, t) {
         busy(s, 24); face(e, aim(t)); setPose(e, 4);
@@ -1893,7 +1893,7 @@ const GOJO = {
     },
     {
       // Shinjuku: the full incantation doubles the output — Hollow Purple at 200%
-      id: "purple200", label: "Hollow Purple 200%", cd: 1400, cost: 900, min: 5, max: 60, weight: 4, technique: true,
+      id: "purple200", label: "Hollow Purple 200%", cd: 1400, cost: 520, min: 5, max: 60, weight: 6, technique: true,
       cond: (e) => formOf(e) === 1,
       run(e, s, t) {
         const dim = e.dimension;
@@ -1914,7 +1914,7 @@ const GOJO = {
       },
     },
     {
-      id: "purple", label: "Hollow Purple", cd: 700, cost: 600, min: 5, max: 60, weight: 5, technique: true,
+      id: "purple", label: "Hollow Purple", cd: 600, cost: 420, min: 4, max: 60, weight: 7, technique: true,
       cond: () => true,
       run(e, s, t) {
         const dim = e.dimension;
@@ -1955,7 +1955,7 @@ const GOJO = {
       run: (e, s) => domain(e, s),
     },
     {
-      id: "rct", label: "Reverse Cursed Technique", cd: 400, cost: 300, min: 0, max: 64, weight: 5,
+      id: "rct", label: "Reverse Cursed Technique", cd: 400, cost: 200, min: 0, max: 64, weight: 5,
       cond: (e, s, c) => c.hp < 0.95,
       run(e, s) {
         busy(s, 10);
@@ -1967,7 +1967,7 @@ const GOJO = {
       },
     },
     {
-      id: "tp", label: "Teleport", cd: 100, cost: 40, min: 12, max: 48, weight: 3, technique: true,
+      id: "tp", label: "Teleport", cd: 240, cost: 40, min: 12, max: 48, weight: 1, technique: true,
       run(e, s, t) { busy(s, 6); teleportNear(e, t, Math.random() < 0.5, 2); },
     },
   ],
@@ -2141,21 +2141,6 @@ const YUJI = {
     SIG.rush("slaughter", "Slaughter Demon", { say: "§c§lSlaughter Demon! §7— the knife from Nanami", color: C.blood, dmg: 6, finisher: 18, hits: 4, poses: [19, 28, 19, 5] }),divergent, yujiCommon(0.2), {
     id: "manji", label: "Manji Kick", cd: 140, cost: 40, min: 0, max: 4, weight: 3,
     run(e, s, t) { stretch(e, s, t, { pose: 7, ticks: 8, reach: 2.6, dmg: 16, color: C.ce, knock: 1.6, strong: true }); },
-  }, {
-    // cursed energy hits within 0.000001 s of the punch: space bends and the blow lands at 2.5x
-    id: "blackflash", label: "Black Flash", cd: 240, cost: 120, min: 0, max: 10, weight: 4,
-    run(e, s, t) {
-      busy(s, 14); afterimage(e); teleportNear(e, t, false, 1.3); face(e, aim(t)); setPose(e, 5);
-      announce(e, "§0§l§kX§r §4§lBlack Flash! §0§l§kX");
-      const c = aim(t), dim = e.dimension;
-      deal(e, t, 2.5 * 14 * powerOf(e) / 100);
-      fx(dim, "orb_solid", c, C.black, 1.8, 0.35);
-      fx(dim, "streak", c, C.red, 1.8, 0.4, { count: 18, speed: 12 });
-      fx(dim, "shock_v", c, C.red, 3.6, 0.3);
-      burst(dim, c, C.black, 16, 4, 0.4, 0.45);
-      shake(dim, c, 0.35, 0.35);
-      later(8, () => { if (e.isValid) setPose(e, 0); });
-    },
   }],
 };
 const YUJI_FINAL = {
@@ -2348,7 +2333,7 @@ const SUKUNA = {
     id: "cleave", label: "Cleave", cd: 180, cost: 140, min: 0, max: 4, weight: 4, technique: true,
     run(e, s, t) { busy(s, 16); setPose(e, 19); announce(e, "§4§lCleave"); const h = health(t); slashMarks(e, t, C.red, 6, 6 * powerOf(e) / 100 + (h ? Math.min(9, h.effectiveMax * 0.012) : 0)); later(12, () => setPose(e, 0)); },
   }, {
-    id: "fuga", label: "Fuga", cd: 700, cost: 500, min: 5, max: 40, weight: 4, technique: true,
+    id: "fuga", label: "Fuga", cd: 600, cost: 380, min: 3, max: 40, weight: 6, technique: true,
     cond: () => true,
     run(e, s, t) {
       // ■ Open: flame gathers in his hands and is drawn into a bow and arrow of fire; one arrow, then a dome of flame
@@ -2486,7 +2471,7 @@ const LUFFY = {
       run(e, s, t) { stretch(e, s, t, { pose: 13, ticks: 10, reach: 6, radius: 2.2, dmg: 46, color: C.fire, knock: 2.6, strong: true, say: "§c§lGum-Gum RED HAWK!" });
         later(8, () => { if (alive(t)) explosion(e, aim(t), { radius: 2.5, dmg: 14 * powerOf(e) / 100, color: C.fire, knock: 1 }); }); } },
     SIG.rush("jetgatling", "Jet Gatling", { cond: G(1), say: "§c§lGum-Gum JET GATLING!", color: C.white, dmg: 5, finisher: 14, hits: 7, poses: [14, 14, 14, 14] }),
-    { id: "culverin", label: "Culverin", cd: 220, cost: 140, min: 0, max: 12, weight: 5, cond: G(3),
+    { id: "culverin", label: "Culverin", cd: 220, cost: 140, min: 0, max: 12, weight: 5, cond: G(4),  // Snakeman: the Culverin snakes round corners
       run(e, s, t) { stretch(e, s, t, { pose: 13, ticks: 12, reach: 7, radius: 2.4, dmg: 60, color: C.haki, knock: 3, strong: true, say: "§8§lGum-Gum CULVERIN! §7— the punch that bends" }); } },
     SIG.rush("rhino", "Rhino Schneider", { cond: G(3), say: "§8§lGum-Gum RHINO SCHNEIDER!", color: C.haki, dmg: 10, finisher: 44, hits: 3, poses: [7, 12, 7], slam: true }),
     SIG.rush("blackmamba", "Black Mamba", { cond: G(4), say: "§8§lGum-Gum BLACK MAMBA! §7— punches that chase you round corners", color: C.haki, dmg: 6, finisher: 22, hits: 8, poses: [13, 14, 13, 14] }),
@@ -2496,7 +2481,7 @@ const LUFFY = {
       run(e, s, t) { const jet = formOf(e) === 1; stretch(e, s, t, { pose: 14, ticks: 22, hits: 10, every: 2, reach: 5, dmg: jet ? 5 : 3.5, color: jet ? C.steam : C.white, knock: 0.15, say: jet ? "§c§lJet Gatling!" : "§c§lGum-Gum Gatling!" }); } },
     { id: "bazooka", label: "Gum-Gum Bazooka", cd: 160, cost: 60, min: 1, max: 5, weight: 3, cond: G(0, 1, 2),
       run(e, s, t) { stretch(e, s, t, { pose: 15, ticks: 10, reach: 4.5, dmg: 20, color: C.white, knock: 3.2, lift: 0.5, strong: true, say: "§c§lGum-Gum Bazooka!" }); } },
-    { id: "whip", label: "Gum-Gum Whip", cd: 110, cost: 30, min: 0, max: 5, weight: 3, cond: G(0, 1, 2, 6),
+    { id: "whip", label: "Gum-Gum Whip", cd: 110, cost: 30, min: 0, max: 5, weight: 3, cond: G(0, 1, 2),
       run(e, s, t) { stretch(e, s, t, { pose: 17, ticks: 8, reach: 4.5, radius: 1.6, dmg: formOf(e) === 6 ? 30 : 13, color: C.white, knock: 2, strong: true, say: formOf(e) === 6 ? "§f§lGum-Gum Dawn Whip!" : "§c§lGum-Gum Whip!" }); } },
     { id: "elephant", label: "Elephant Gun", cd: 220, cost: 150, min: 1, max: 6, weight: 5, cond: G(2),
       run(e, s, t) { stretch(e, s, t, { pose: 16, ticks: 14, reach: 5.5, radius: 2.2, dmg: 48, color: C.haki, knock: 3, lift: 0.4, strong: true, ground: true, say: "§8§lGum-Gum Elephant Gun!" }); } },
@@ -2521,8 +2506,8 @@ const LUFFY = {
       } },
     { id: "python", label: "Python", cd: 160, cost: 120, min: 1, max: 10, weight: 4, cond: G(4),
       run(e, s, t) { stretch(e, s, t, { pose: 14, ticks: 18, hits: 6, every: 3, reach: 9, radius: 1.2, dmg: 12, color: C.haki, knock: 0.6, say: "§4§lGum-Gum Black Mamba!" }); } },
-    { id: "cannon", label: "Cannonball", cd: 160, cost: 120, min: 2, max: 14, weight: 4, cond: G(5),
-      run(e, s, t) { busy(s, 14); afterimage(e); teleportNear(e, t, false, 1.2); later(2, () => { if (alive(t)) explosion(e, t.location, { radius: 3.5, dmg: 45 * powerOf(e) / 100, color: C.haki, slot: 13, knock: 4 }); }); announce(e, "§4§lGum-Gum Cannonball!"); } },
+    { id: "cannon", label: "Tankman: Armament Belly Slam", cd: 160, cost: 120, min: 2, max: 14, weight: 4, cond: G(5),
+      run(e, s, t) { busy(s, 14); afterimage(e); teleportNear(e, t, false, 1.2); later(2, () => { if (alive(t)) explosion(e, t.location, { radius: 3.5, dmg: 45 * powerOf(e) / 100, color: C.haki, slot: 13, knock: 4 }); }); announce(e, "§4§lTankman! §7— the haki-hardened belly crashes down"); } },
     { id: "conqueror", label: "Conqueror's Haki", cd: 900, cost: 200, min: 0, max: 14, weight: 3, cond: (e) => formOf(e) >= 2,
       run(e, s) { conqueror(e, s); } },
     { id: "bajrang", label: "Bajrang Gun", cd: 500, cost: 400, min: 2, max: 14, weight: 6, cond: G(6),
@@ -2714,8 +2699,8 @@ const FRIEZA = {
   formSound: [null, "beacon.power", "mob.wither.spawn"],
   abilities: [
     SIG.beam("blackbeam", "Black Death Beam", { say: "§0§lDeath Beam. §7— black lightning", color: C.void, dmg: 70, width: 0.8, length: 48, charge: 4, cd: 160, cost: 120, cond: G(2), pose: 4 }),
-    SIG.strike("blackchop", "Black Frieza: the instant blow", { say: "§0§l...", color: C.void, blast: true, hits: 1, dmg: 80, cd: 220, cost: 150, poses: [19], launch: 1.2, cond: G(2), weight: 7 }),
-    SIG.wave("blackwave", "Black Frieza: Death Storm", { say: "§0§lDeath Storm. §7— the ground blackens", color: C.void, radius: 8, dmg: 60, cd: 360, cost: 220, cond: G(2) }),
+    SIG.strike("blackchop", "Black Frieza: One Blow", { say: "§0§l...", color: C.void, blast: true, hits: 1, dmg: 80, cd: 220, cost: 150, poses: [19], launch: 1.2, cond: G(2), weight: 7 }),
+    SIG.wave("blackwave", "Black Frieza: Black Storm", { say: "§0§lDeath Storm. §7— the ground blackens", color: C.void, radius: 8, dmg: 60, cd: 360, cost: 220, cond: G(2) }),
     SIG.slash("deathwave", "Death Wave", { say: "§5§lDeath Wave. §7— a flick of the finger", color: C.death, count: 2, dmg: 24, size: 2.0, pose: 4 }),
     SIG.wave("deathstorm", "Death Storm", { say: "§5§lDeath Storm! §7— the ground explodes all round him", color: C.death, radius: 6, dmg: 26, cd: 300 }),
     SIG.ball("deathchaser", "Death Chaser", { say: "§5§lYou can run... §7— a homing ball of death", color: C.death, count: 2, size: 1.2, dmg: 24, homing: true, cd: 240 }),
@@ -3016,7 +3001,7 @@ const summonToad = (cond) => ({ id: "gamabunta", label: "Summoning: Gamabunta", 
       });
     });
   } });
-const rasenRendan = (cond, o = {}) => ({ id: "rendan2", label: o.label ?? "Rasengan Barrage", cd: 300, cost: 200, min: 0, max: 16, weight: 5, cond,
+const rasenRendan = (cond, o = {}) => ({ id: o.id ?? "rendan2", label: o.label ?? "Rasengan Barrage", cd: 300, cost: 200, min: 0, max: 16, weight: 5, cond,
   run(e, s, t) {
     busy(s, 30); announce(e, o.say ?? "§b§lRasengan Barrage!");
     shadowClones(e, s, 3, 80);
@@ -3123,7 +3108,7 @@ const NARUTO_TEEN = {
   thresholds: [0.85, 0.7, 0.5, 0.3], transformCd: 90, formSound: [null, "mob.enderdragon.growl", "mob.enderdragon.growl", "beacon.power", "mob.enderdragon.growl"],
   abilities: [
     SIG.ball("kunai", "Shadow Clone Kunai Barrage", { cond: G(0, 3), say: "§6§lMulti Shadow Clone — kunai!", color: C.silver, count: 8, size: 0.4, dmg: 4, spread: 2, cd: 160, charge: 2, speed: 2 }),
-    rasenRendan(G(3), { label: "Sage Art: Big Ball Rasengan Barrage", say: "§e§lSage Art: Super Big Ball Rasen-Rengan!", dmg: 22 }),
+    rasenRendan(G(3), { id: "rengan", label: "Sage Art: Super Big Ball Rasen-Rengan", say: "§e§lSage Art: Super Big Ball Rasen-Rengan!", dmg: 22 }),
     { id: "shroudrush", label: "Chakra Shroud Rush", cd: 130, cost: 70, min: 0, max: 14, weight: 5, cond: G(1),
       run(e, s, t) {
         busy(s, 18); announce(e, "§c§l(on all fours, the shroud boiling — he pounces)");
@@ -3136,7 +3121,7 @@ const NARUTO_TEEN = {
         });
       } },
     cloneJutsu(3, "§6§lMulti Shadow Clone Jutsu!"),
-    rasenganAbility("rasengan", "Rasengan", { say: "§b§lRasengan!", color: C.blue, size: 1.0, dmg: 34, radius: 2 }, G(0, 3)),
+    rasenganAbility("rasengan", "Rasengan", { say: "§b§lRasengan!", color: C.blue, size: 1.0, dmg: 34, radius: 2 }, G(0, 1, 3)),
     rasenganAbility("odama", "Big Ball Rasengan", { say: "§b§lBig Ball Rasengan!", color: C.blue, size: 1.8, dmg: 52, radius: 3.4, carve: 1, cd: 260, cost: 160 }, G(0, 3)),
     rasenganAbility("wind", "Wind Style: Rasenshuriken", { say: "§f§lWind Style: Rasenshuriken! §7— driven home by hand", color: C.white, size: 1.6, dmg: 64, radius: 3.6, carve: 1, cd: 420, cost: 260 }, G(0)),
     summonToad(G(0, 3)),
@@ -4277,7 +4262,7 @@ const BROLY = {
   dodge: (e) => (formOf(e) >= 2 ? 0.1 : 0.06),
   ego: 3, egoMax: 0.24,  // the angrier he gets, the stronger: every blow he takes feeds his rage (+24% at most)
   forms: [{ label: "Base", power: 180 }, { label: "Wrathful", power: 340, aura: C.red },
-    { label: "Super Saiyan", power: 540, aura: C.gold }, { label: "Legendary Super Saiyan — Full Power", power: 800, aura: BG }],
+    { label: "Super Saiyan", power: 540, aura: C.gold }, { label: "Legendary Super Saiyan — Full Power", power: 700, aura: BG }],
   thresholds: [0.85, 0.65, 0.45], transformCd: 120, formSound: [null, "mob.enderdragon.growl", "mob.enderdragon.growl", "mob.wither.spawn"],
   abilities: [
     SIG.wave("roar", "Gigantic Roar", { say: "§a§lRAAAAAAAGH! §7— the roar alone flattens the ground", color: BG, radius: 7, dmg: 18, cd: 220 }),
@@ -5496,7 +5481,7 @@ const KENPACHI = {
 };
 const ULQUIORRA = {
   name: "Ulquiorra", color: "§a", energy: 1300, regen: 22, energyName: "§aREIATSU", dodge: () => 0.18,
-  forms: [{ label: "Espada No. 4", power: 110 }, { label: "Murcielago", power: 130, aura: N22.cero }, { label: "Segunda Etapa", power: 170, aura: C.black }],
+  forms: [{ label: "Espada No. 4", power: 100 }, { label: "Murcielago", power: 118, aura: N22.cero }, { label: "Segunda Etapa", power: 132, aura: C.black }],  // Vasto Lorde Ichigo (140) beat the Segunda Etapa
   thresholds: [0.7, 0.4], transformCd: 140, formSound: [null, "mob.bat.takeoff", "mob.wither.spawn"],
   abilities: [
     SIG.beam("cero", "Cero", { say: "§a§lCero.", color: N22.cero, dmg: 40, width: 1.2, charge: 6, cd: 180, cost: 100, pose: 4 }),
@@ -5757,6 +5742,20 @@ const AKI = {
         later(16, () => { if (alive(t)) { deal(e, t, 50 * powerOf(e) / 100, true); bindTarget(t, 20); fx(t.dimension, "shock", t.location, C.black, 8, 0.5); } if (e.isValid) setPose(e, 0); });
       } },
     breath("katana", "Katana", C.silver, { say: "§9§l...", hits: 2, dmg: 8, poses: [POSE.CUT, POSE.RISING] }),
+    { id: "future", label: "Future Devil: Foresight", cd: 240, cost: 110, min: 0, max: 14, weight: 6, cond: G(1),
+      run(e, s, t) {  // the right eye sees a few seconds ahead: he is already where the opening will be, and cuts
+        busy(s, 16); announce(e, "§f§lThe future is the best. §7— he has already seen it");
+        if (!alive(t)) return;
+        fx(e.dimension, "flash", V.up(e.location, 1.6), C.white, 1.2, 0.2);
+        afterimage(e); teleportNear(e, t, true, 1.4); face(e, aim(t)); bindTarget(t, 8);
+        every(5, 3, (i) => {
+          if (!alive(t) || !e.isValid) return false;
+          setPose(e, [POSE.CUT, POSE.RISING, POSE.THRUST][i]);
+          deal(e, t, (i === 2 ? 20 : 9) * powerOf(e) / 100);
+          fx(t.dimension, "streak", aim(t), C.silver, 1.4, 0.3, { count: 8, speed: 8 });
+          if (i === 2) { fx(t.dimension, "shock_v", aim(t), C.white, 2.6, 0.3); later(6, () => { if (e.isValid) setPose(e, 0); }); }
+        });
+      } },
   ],
 };
 const REZE = {
