@@ -524,6 +524,7 @@ const POSE_STYLE = {
 };
 function setPose(e, pose) {
   try { e.setProperty("ab:pose", POSE_STYLE[e.typeId]?.[pose] ?? pose); } catch (e2) { /* ignore */ }
+  const st = states.get(e.id); if (st) { st.pose = pose; st.poseAt = now(); }
 }
 function formOf(e) {
   try { return e.getProperty("ab:form") ?? 0; } catch (e2) { return 0; }
@@ -1214,15 +1215,16 @@ function transform(e, s, to, label, color, extraSound) {
 }
 
 function aura(e, s, def) {
+  if (Math.random() < 0.45) return;  // a light aura: the fighter must stay clearly visible while it fights
   const form = formOf(e);
   const c = def.forms[form]?.aura;
   if (s.kaiokenUntil > now()) fx(e.dimension, "aura", e.location, C.kaioken, 1.0, 0.6, { count: 6 * fxLevel(), speed: 1.5 });
   if (c) {
     if (c.red + c.green + c.blue < 1.0) {  // a dark aura (black, haki, blood, destruction) would vanish as glowing light:
-      smoke(e.dimension, e.location, c, 0.9, 1.1, 4 * fxLevel(), 0.7, 0.15, 1.2);  // draw it as dark smoke instead,
+      smoke(e.dimension, e.location, c, 0.8, 1.0, 2 * fxLevel(), 0.5, 0.15, 1.0);  // draw it as thin dark smoke instead,
       const edge = { red: Math.min(1, c.red * 2 + 0.1), green: Math.min(1, c.green * 2 + 0.05), blue: Math.min(1, c.blue * 2 + 0.1) };
-      fx(e.dimension, "aura", e.location, edge, 1.0, 0.5, { count: 2 * fxLevel(), speed: 1.5 });  // with a brighter rim
-    } else fx(e.dimension, "aura", e.location, c, 1.0, 0.6, { count: 5 * fxLevel(), speed: 1.5 });
+      fx(e.dimension, "aura", e.location, edge, 0.9, 0.45, { count: 1 * fxLevel(), speed: 1.5 });  // with a brighter rim
+    } else fx(e.dimension, "aura", e.location, c, 0.85, 0.45, { count: 3 * fxLevel(), speed: 1.5 });
   }
   if (e.typeId === "ab:deku" && form <= 1 && Math.random() < 0.7) saiyanLightning(e, C.ofa);       // Full Cowl: green lightning crackling over him
   if (e.typeId === "ab:killua" && form === 1 && Math.random() < 0.7) saiyanLightning(e, C.volt);   // Godspeed
@@ -1232,10 +1234,10 @@ function aura(e, s, def) {
   }
   if (e.typeId === "ab:frieza" && form === 2 && Math.random() < 0.6) smoke(e.dimension, e.location, C.black, 0.8, 1.0, 3 * fxLevel(), 0.6, 0.2, 1.0);
   if (e.typeId === "ab:gon" && form === 2) {  // the Vow: ominous BLACK nen pouring off him without pause
-    smoke(e.dimension, e.location, C.black, 0.9, 1.4, 6 * fxLevel(), 0.85, 0.15, 1.2);
+    smoke(e.dimension, e.location, C.black, 0.8, 1.2, 3 * fxLevel(), 0.6, 0.15, 1.0);
   }
   if (e.typeId === "ab:gon" && form === 3) {  // Adult Gon: the nen turns GOLD — a tall, mostly see-through aura
-    smoke(e.dimension, e.location, C.gold, 1.1, 1.2, 5 * fxLevel(), 0.3, 0.45, 1.6);
+    smoke(e.dimension, e.location, C.gold, 1.0, 1.1, 3 * fxLevel(), 0.25, 0.45, 1.3);
     if (Math.random() < 0.5) fx(e.dimension, "aura", e.location, C.gold, 1.4, 0.8, { count: 4 * fxLevel(), speed: 2.2 });
   }
   if (e.typeId === "ab:gojo" && e.hasTag("ab_infinity") && Math.random() < 0.25) {
@@ -6296,6 +6298,8 @@ function updateFighter(e, tick) {
     targetType: target.typeId, adaptTotal: Object.values(s.adapt ?? {}).reduce((a, b) => a + b, 0) };
   if (tryTransform(e, s, target, tick)) return;
   if (tick < s.busyUntil) return;
+  // a pose whose reset was skipped (the fighter was busy at that moment) must not stay frozen: arms held out, standing still
+  if (s.pose && tick - (s.poseAt ?? 0) > 16) setPose(e, 0);
   // Never stuck at a distance: a fighter that has not got within reach for a few seconds (lost its path, walled
   // off, knocked far away) closes the gap in a flash.
   if (ctx.dist <= 12 || s.nearSince === undefined) s.nearSince = tick;
@@ -7266,7 +7270,7 @@ world.afterEvents.entitySpawn.subscribe((ev) => {
 world.afterEvents.playerSpawn.subscribe((ev) => {
   try {
     const p = ev.player;
-    if (!ev.initialSpawn || p.getDynamicProperty("ab:kit")) return;
+    if (!ev.initialSpawn || p.getDynamicProperty("ab:kit3")) return;
     p.setDynamicProperty("ab:kit", true);
     giveKit(p);
   } catch (e) { warn("kit", e); }
@@ -7274,10 +7278,13 @@ world.afterEvents.playerSpawn.subscribe((ev) => {
 
 function giveKit(p) {
     const inv = p.getComponent("minecraft:inventory")?.container;
+    const has = new Set();
+    for (let i = 0; i < (inv?.size ?? 0); i++) { const it = inv.getItem(i); if (it) has.add(it.typeId); }
     for (const id of ["ab:team_stick", "ab:kill_stick", "ab:arena_builder", ...MODE_ITEMS]) {
+      if (has.has(id)) continue;  // only what is missing (an older kit had no Boss Crown or Tournament Trophy)
       try { inv?.addItem(new ItemStack(id, 1)); } catch (e) { warn("kit " + id, e); }
     }
-    try { p.setDynamicProperty("ab:kit2", true); } catch (e) { /* ignore */ }
+    try { p.setDynamicProperty("ab:kit3", true); } catch (e) { /* ignore */ }
 }
 function giveEggs(p) {  // every fighter's spawn egg: /scriptevent ab:eggs
     const inv = p.getComponent("minecraft:inventory")?.container;
