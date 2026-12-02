@@ -2976,6 +2976,7 @@ def shigaraki(m, form):
 NET_SKIN = (238, 204, 172)
 MER_SKIN, MER_PLATE, MER_FACE = (174, 184, 170), (126, 138, 124), (198, 206, 194)   # pale grey-green, the plate lines
 MER_BLACK, MER_BLACK_L = (30, 32, 34), (72, 76, 78)
+MER_SKIN_AW, MER_FACE_AW = (196, 206, 194), (216, 224, 212)   # reborn: a lighter, paler shell
 M.FACE32.update({
     "netero": dict(eye="narrow", brow="none", mouth="none", marks=["netero_face"]),
     "netero_serious": dict(eye="narrow", brow="none", mouth="none", marks=["netero_face", "netero_open"]),
@@ -3020,7 +3021,8 @@ def _meruem_face(F):
     """The King's face: pale grey-green skin under the smooth helmet of his head, the helmet's rim dipping to a point
     above the nose, the bases of the two antenna crests on the forehead, deep teal eyes with heavy black lids and dark
     marks running from their outer corners down into the black segmented plates over his cheeks, jaw and neck."""
-    H, Hd, Hl = MER_SKIN, MER_PLATE, light(MER_SKIN, 0.14)
+    S = MER_SKIN_AW if "meruem_glow" in F.marks else MER_SKIN
+    H, Hd, Hl = S, MER_PLATE, light(S, 0.14)
     B, Bl = MER_BLACK, MER_BLACK_L
     for y in range(0, 14):                                  # the helmet over the forehead
         for x in range(32):
@@ -3028,8 +3030,8 @@ def _meruem_face(F):
     for x in range(32):                                     # its rim: a ridge dipping to a point above the nose
         y = 11 + max(0, 3 - int(abs(x - 15.5) // 1.5))
         F.put(x, y, Hd)
-    for x0 in (10, 20):                                     # the antenna crests rising from the forehead
-        for y in range(0, 10):
+    for x0 in (7, 23):                                      # the antenna crests rising from the forehead
+        for y in range(0, 9):
             F.put(x0, y, Hd); F.put(x0 + 1, y, Hl)
     sh = F.sr[1]
     for x in range(5, 14):                                  # brow ridge shadow
@@ -3038,11 +3040,11 @@ def _meruem_face(F):
         for y in range(18, 22):                             # pale sclera
             for x in range(7, 13):
                 F.both(x, y, (226, 232, 222))
-        for y, c in ((18, (16, 60, 56)), (19, (30, 110, 100)), (20, (40, 136, 120)), (21, (30, 110, 100))):
+        for y, c in ((18, (96, 36, 84)), (19, (176, 84, 156)), (20, (214, 128, 196)), (21, (176, 84, 156))):
             for x in (9, 10, 11):
-                F.both(x, y, c)                             # deep teal irises
-        F.both(10, 19, (8, 24, 22)); F.both(10, 20, (8, 24, 22))
-        F.put(9, 19, (230, 246, 238)); F.put(20, 19, (230, 246, 238))
+                F.both(x, y, c)                             # pale magenta-lilac irises (the 2011 anime)
+        F.both(10, 19, (26, 10, 24)); F.both(10, 20, (26, 10, 24))
+        F.put(9, 19, (250, 236, 248)); F.put(20, 19, (250, 236, 248))
         for x in range(6, 12):
             F.both(x, 17, INK)                              # heavy black upper lids, slanting down to the nose
         for x in (11, 12, 13):
@@ -3067,11 +3069,11 @@ def _meruem_face(F):
 
 
 @mark("meruem_glow")
-def _meruem_glow(F):  # reborn: the irises burn a brighter teal
+def _meruem_glow(F):  # reborn: the irises burn a brighter pink
     if F.open:
         for x in (9, 10, 11):
-            F.both(x, 20, (110, 230, 200))
-        F.both(10, 19, (8, 24, 22))
+            F.both(x, 20, (246, 170, 236))
+        F.both(10, 19, (26, 10, 24))
 
 
 @fighter("netero", ["chairman", "bodhisattva"])
@@ -3114,14 +3116,15 @@ def meruem(m, form):
     cloak he wore when he first left the palace, hood down. Reborn (after absorbing Pouf and Youpi): no cloak, the
     irises burn brighter, the tail heavier."""
     awake = form == "awakened"
-    face = skin_swap(head_paint(MER_SKIN, (30, 110, 100), False, "meruem_awake" if awake else "meruem"), MER_FACE)
+    S = MER_SKIN_AW if awake else MER_SKIN
+    face = skin_swap(head_paint(S, (176, 84, 156), False, "meruem_awake" if awake else "meruem"), MER_FACE_AW if awake else MER_FACE)
     P, B, Bl = MER_PLATE, MER_BLACK, MER_BLACK_L
 
     def head(face_, img):
         if face_ == "north":
             face(face_, img)
             return
-        M.pixel_mat(img, MER_BLACK if face_ == "down" else MER_SKIN, face_)
+        M.pixel_mat(img, MER_BLACK if face_ == "down" else S, face_)
         if face_ in ("down", "up"):
             if face_ == "up":                                       # the seam down the middle of the helmet
                 px = img.load()
@@ -3203,20 +3206,20 @@ def meruem(m, form):
             for y in (int(h * 0.47), int(h * 0.5)):                 # the knee joint
                 _put(px, w, h, x, y, P)
             for y in range(int(h * 0.9), h):                        # dark feet
-                _put(px, w, h, x, y, dark(MER_SKIN, 0.72))
+                _put(px, w, h, x, y, dark(S, 0.72))
         if face_ == "north":
             for y in range(int(h * 0.12), int(h * 0.46)):
                 _put(px, w, h, w // 2, y, P)
             for y in range(int(h * 0.53), int(h * 0.88)):           # the shin plate's ridge
-                _put(px, w, h, w // 2, y, light(MER_SKIN, 0.2))
-    base_body(m, layered(MER_SKIN, [torso_plates]), layered(MER_SKIN, [arm_plates]), layered(MER_SKIN, [leg_plates]), head)
+                _put(px, w, h, w // 2, y, light(S, 0.2))
+    base_body(m, layered(S, [torso_plates]), layered(S, [arm_plates]), layered(S, [leg_plates]), head)
     _strip_ears(m)
     m.box("body", [-2.2, 23.2, -2.2], [4.4, 1.0, 4.4], solid(MER_BLACK))                       # the black neck plates
-    m.box("head", [-3.4, 25.2, 3.9], [6.8, 6.2, 0.8], layered(MER_SKIN, [lines((("south",), [[(0.5, 0), (0.5, 1)]]), P)]))  # the back of the helmet
-    skin, plate = SC.swatch(MER_SKIN), SC.swatch(MER_PLATE)
+    m.box("head", [-3.4, 25.2, 3.9], [6.8, 6.2, 0.8], layered(S, [lines((("south",), [[(0.5, 0), (0.5, 1)]]), P)]))  # the back of the helmet
+    skin, plate = SC.swatch(S), SC.swatch(MER_PLATE)
     for s_ in (1, -1):  # the two antenna crests: from the top of the forehead, back along the skull and far behind the head
-        SC.curve_tube(m, "head", [[s_ * 1.5, 31.0, -4.1], [s_ * 1.6, 32.6, -3.0], [s_ * 1.8, 33.1, -0.4], [s_ * 2.1, 33.2, 2.8],
-                                   [s_ * 2.6, 32.6, 6.2], [s_ * 3.1, 31.2, 9.6], [s_ * 3.5, 29.4, 12.6]], 0.8, 0.18, skin, n=2, knuckles=False)
+        SC.curve_tube(m, "head", [[s_ * 2.2, 31.6, -3.4], [s_ * 2.5, 32.5, -2.2], [s_ * 2.7, 32.7, 0.8], [s_ * 2.9, 32.2, 3.8],
+                                   [s_ * 3.1, 30.4, 6.4], [s_ * 3.3, 27.4, 7.8], [s_ * 3.4, 23.8, 8.4]], 0.62, 0.22, skin, n=2, knuckles=False)
     # the tail, on its own bone so it lashes in the tail strike: thick at the base of the spine, down to the ground, back
     # along it and rising to the spike; a dark ring between the segments of its shell
     m.bones = M.BONES + [{"name": "tail", "parent": "body", "pivot": [0, 11.4, 1.8]}]
@@ -3234,12 +3237,17 @@ def meruem(m, form):
             for sp in (0, 45):
                 SC.obox(m, "tail", a, [2 * r * 1.02, 0.45, 2 * r * 1.02], plate, dd, sp)
     d = M.norm([pts[-1][i] - pts[-2][i] for i in range(3)])
-    tip = SC.swatch(light(MER_SKIN, 0.1))
+    tip = SC.swatch(light(S, 0.1))
     SC.box_at(m, "tail", pts[-1], [1.5 * big, 1.5 * big, 1.5 * big], plate, rot=[45, 45, 0])
     w2 = M.norm([0, d[2], -d[1]])                                                   # across the spike, upright
     SC.blade(m, "tail", pts[-1], d, 5.0 * big, 2.8 * big, 0.7, tip, width_dir=[1, 0, 0])      # the broad pointed spike
     SC.blade(m, "tail", pts[-1], d, 5.0 * big, 1.4 * big, 0.6, plate, width_dir=w2)
-    if awake:
+    if awake:   # reborn with Pouf's cells: a pair of thin, translucent lilac wings from the shoulder blades
+        wing, vein = SC.swatch((206, 176, 236), 150), SC.swatch((150, 110, 190), 200)
+        for s_ in (1, -1):
+            SC.blade(m, "body", [s_ * 1.4, 20.6, 2.6], [s_ * 1.0, 0.6, 0.45], 9.0, 5.0, 0.3, wing, width_dir=[s_ * 0.5, -0.85, 0])
+            SC.blade(m, "body", [s_ * 1.2, 17.6, 2.6], [s_ * 1.0, -0.45, 0.45], 6.0, 3.4, 0.3, wing, width_dir=[s_ * 0.4, 0.9, 0])
+            SC.tube(m, "body", [[s_ * 1.4, 20.6, 2.7], [s_ * 7.4, 24.4, 5.6]], [0.2, 0.12], vein, knuckles=False)
         return
     cl, ln = (62, 62, 68), (98, 98, 106)
     cloak = layered(cl, [lines((("south", "east", "west"), [[(x, 0.05), (x, 1)] for x in (0.2, 0.42, 0.62, 0.84)]), dark(cl, 0.8))])
