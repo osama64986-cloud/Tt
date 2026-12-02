@@ -6182,16 +6182,18 @@ function tryTransform(e, s, target, tick, defensive = false) {
   if (s.cloneUntil || form >= def.forms.length - 1 || def.thresholds[form] === undefined || tick < s.transformUntil ||
       s.busyUntil - tick > 4 || inClash(e) || !alive(target)) return false;
   const power = powerOf(e), tPower = powerOf(target), hp = hpPct(e);
-  const outmatched = tPower > power * 1.02;
+  const pMine = potentialOf(e), pTheirs = isFighter(target) ? potentialOf(target) : tPower;
+  // a fighter far above in potential answers a little early (the opponent's form at 85% of its own), so a sudden
+  // jump of the weaker side never catches it a form behind
+  const outmatched = tPower > power * (pMine >= CASUAL_GAP * pTheirs ? 0.85 : 1.02);
   const inForm = tick - (s.formSince ?? s.combatSince);
   // Against a near-equal (close full potential) the climb is a duel of its own: each form is held a few seconds and
   // fought in before the next answer, so the transformations are spread over the fight instead of a race in the
   // first ten seconds. Against a far stronger opponent the answer comes at once.
-  const pMine = potentialOf(e), pTheirs = isFighter(target) ? potentialOf(target) : tPower;
   const nearEqual = Math.max(pMine, pTheirs) / Math.max(1, Math.min(pMine, pTheirs)) < 1.3;
   // Power dynamics: a fighter far above its opponent does not power up for it. Already beyond everything the
   // opponent can ever reach: never. Far above in full potential: only as far as it has to (when the opponent's
-  // current form outclasses its own, or it is in real trouble), not just because a few blows landed.
+  // current form comes close to its own, or it is in real trouble), not just because a few blows landed.
   if (casualVs(e, target)) return false;
   if (pMine >= CASUAL_GAP * pTheirs && !outmatched && hp > 0.3) return false;
   // ...but a starting form far below the opponent's (Denji before the cord, Gon before the Vow) is answered at once
@@ -6274,7 +6276,7 @@ function casualBlow(e, s, t) {
   face(e, aim(t)); setPose(e, pose); busy(s, 10);
   later(2, () => {
     if (!alive(t) || !e.isValid) return;
-    deal(e, t, 20 * powerOf(e) / 100);
+    deal(e, t, 34 * powerOf(e) / 100);  // little effort, but a blow from far above lands hard
     impact(e, t, true, HIT_COLOR[e.typeId] ?? C.white);
     if (Math.random() < 0.5) launch(e, t, 1);
   });
@@ -6288,7 +6290,7 @@ function footwork(e, s, t, ctx, style, iq, casual) {
   if (tick < (s.cd.foot ?? 0)) return;
   const d = ctx.dist, r = Math.random();
   if (casual) {  // a calm walk, now and then simply there in front of the opponent; a single blow once in reach
-    s.cd.foot = tick + 22 + Math.floor(Math.random() * 16);
+    s.cd.foot = tick + 18 + Math.floor(Math.random() * 14);
     slow(e, 30, 1);
     if (d > 7 && r < 0.35) { dashIn(e, t, 2); busy(s, 3); } else if (d <= 3.4) casualBlow(e, s, t);
     return;
