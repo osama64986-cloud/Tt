@@ -5574,47 +5574,126 @@ def _bf_head(face, img):
                     px[xx, yy] = mix(t[2], (118, 124, 156), 0.5) + (255,)
 
 
+BF_WHITE = (226, 226, 234)   # the pale face and chest plate (reference art: white mask, white pecs)
+BF_MAG = (190, 44, 198)      # glossy magenta dome and gems
+
+
+def _bf_mag(face, img):
+    """Glossy magenta bio-gem with a pink-white glint."""
+    w, h = img.size
+    px = img.load()
+    t = tones(BF_MAG)
+    k = {"up": 3, "north": 2, "west": 2, "east": 1, "south": 1, "down": 0}[face]
+    for y in range(h):
+        for x in range(w):
+            c = t[k]
+            u, v = (x + 0.5) / w, (y + 0.5) / h
+            if face in ("north", "west", "up") and 0.15 < u < 0.42 and 0.12 < v < 0.38:
+                c = (250, 190, 250)
+            elif v > 0.7:
+                c = dark(c, 0.8)
+            px[x, y] = c + (255,)
+
+
+def _bf_white(face, img):
+    t = tones(BF_WHITE)
+    w, h = img.size
+    px = img.load()
+    k = {"up": 3, "north": 2, "west": 2, "east": 1, "south": 1, "down": 0}[face]
+    for y in range(h):
+        for x in range(w):
+            c = t[k]
+            if x == 0 or y == 0 or x == w - 1 or y == h - 1:
+                c = dark(c, 0.82)
+            px[x, y] = c + (255,)
+
+
+def _bf_face(face, img):
+    """White face (Frieza's eyes, brows and mouth, red irises) framed by the black cowl; black at the sides and back."""
+    if face != "north":
+        _gloss(BF_BLACK)(face, img)
+        return
+    frieza_head_x(BF_WHITE, False)(face, img)
+    w, h = img.size
+    px = img.load()
+    t = tones(BF_BLACK)
+    for y in range(h):
+        for x in range(w):
+            if x < w * 0.1 or x >= w * 0.9:
+                px[x, y] = t[2] + (255,)
+
+
+def _bf_chest(face, img):
+    """White pecs on a black torso with the magenta shield gem in the middle of the chest."""
+    w, h = img.size
+    px = img.load()
+    if face in ("north", "east", "west"):
+        _bf_white(face, img)
+    else:
+        _gloss(BF_BLACK)(face, img)
+        return
+    if face != "north":
+        return
+    tw, tm = tones(BF_WHITE), tones(BF_MAG)
+    for x in range(1, w - 1):  # the line under the pecs
+        if abs(x - w // 2) > 1:
+            px[x, int(h * 0.42)] = dark(tw[2], 0.8) + (255,)
+    for y in range(h):          # the shield gem: wide under the pecs, narrowing to a point
+        v = (y + 0.5) / h
+        if v < 0.45:
+            continue
+        half = (1 - (v - 0.45) / 0.58) * w * 0.24
+        for x in range(w):
+            dx = abs(x + 0.5 - w / 2)
+            if dx < half:
+                c = tm[2] if dx < half - 0.8 else tm[0]
+                if x < w / 2 and v < 0.62 and dx > half * 0.35:
+                    c = (250, 190, 250)
+                px[x, y] = c + (255,)
+
+
 def black_frieza():
     m = Model()
     blk = _gloss(BF_BLACK)
-    m.box("head", [-4, 24, -4], [8, 8, 8], _bf_head)
-    # the purple dome is a crown on top of the black skull (same shape as the final form's), not a helmet
-    m.box("head", [-3.2, 29.4, -4.3], [6.4, 3.0, 8.2], _bf_dome_front)
-    m.box("head", [-2.6, 32.4, -3.6], [5.2, 0.6, 6.8], _bf_gem)                 # its rounded top
-    # slim torso: a broad chest tapering to a narrow waist, painted pecs and abs (no chest gem)
-    def chest(face, px, w, h, base):
-        if face != "north":
-            return
-        t = tones(BF_BLACK)
-        ln = (58, 58, 76)  # soft, unbroken muscle lines (no scattered dashes)
-        for x in range(2, w - 2):
-            if abs(x - w // 2) > 1:
-                _put(px, w, h, x, int(h * 0.55), ln)
-        for y in range(int(h * 0.58), h - 1):
-            _put(px, w, h, w // 2, y, ln)
-    m.box("body", [-3.7, 17.2, -1.9], [7.4, 6.8, 3.8], _gloss_detail(chest))
-    m.box("body", [-3.1, 12.0, -1.7], [6.2, 5.4, 3.4], blk)                     # narrow waist
-    m.box("body", [-3.5, 11.0, -1.8], [7.0, 1.4, 3.6], blk)                     # hips
+    m.box("head", [-4, 24, -4], [8, 8, 8], _bf_face)
+    # the magenta dome on top of the head (glossy), as in the reference art
+    m.box("head", [-3.4, 29.2, -4.3], [6.8, 3.2, 8.4], _bf_dome_mag)
+    m.box("head", [-2.8, 32.4, -3.8], [5.6, 0.7, 7.2], _bf_mag)
+    # torso: white chest plate with the magenta gem, black waist and hips
+    m.box("body", [-3.8, 17.2, -2.0], [7.6, 6.8, 4.0], _bf_chest)
+    m.box("body", [-3.1, 12.0, -1.7], [6.2, 5.4, 3.4], blk)
+    m.box("body", [-3.5, 11.0, -1.8], [7.0, 1.4, 3.6], blk)
     for s_, arm in ((1, "rightArm"), (-1, "leftArm")):
         x0 = 4.5 if s_ > 0 else -7.5
-        m.box(arm, [x0, 12.0, -1.5], [3.0, 11.0, 3.0], blk)                     # slim arm
-        m.box(arm, [x0 - 0.5, 19.8, -2.1], [4.0, 3.9, 4.2], _bf_gem)            # purple shoulder cap
-        m.box(arm, [x0 - 0.1, 23.6, -1.7], [3.2, 0.6, 3.4], _bf_gem)
-        m.box(arm, [x0 - 0.2, 13.6, -1.7], [3.4, 3.8, 3.4], _bf_cuff(("north", "east" if s_ > 0 else "west")))  # forearm gem
+        m.box(arm, [x0, 12.0, -1.5], [3.0, 11.0, 3.0], blk)                     # black arm
+        m.box(arm, [x0 - 0.5, 19.6, -2.1], [4.0, 3.6, 4.2], _bf_white)          # white round shoulder pad
+        m.box(arm, [x0 - 0.2, 23.2, -1.8], [3.4, 1.0, 3.6], _bf_mag)            # its magenta gem on top
         m.box(arm, [x0 + 0.1, 11.2, -1.4], [2.8, 1.2, 2.8], blk)                # black hand
     for s_, leg in ((1, "rightLeg"), (-1, "leftLeg")):
         x0 = 0.3 if s_ > 0 else -3.5
         m.box(leg, [x0, 1.0, -1.6], [3.2, 11.0, 3.2], blk)
-        m.box(leg, [x0 - 0.25, 2.4, -1.85], [3.7, 5.2, 3.7], _bf_cuff(("north",)))   # shin gem
+        m.box(leg, [x0 + 0.5, 4.2, -2.05], [2.2, 3.2, 0.6], _bf_mag)                 # magenta knee/shin gem
         m.box(leg, [x0 - 0.1, 0, -2.4], [3.4, 1.2, 4.0], blk)                        # foot
         m.box(leg, [x0 + 0.1, 0, -3.5], [1.3, 0.9, 1.2], blk)                        # two toes
         m.box(leg, [x0 + 1.8, 0, -3.5], [1.3, 0.9, 1.2], blk)
-    # the long black tail, thick at the root, tapering and curling up at its tip
     import sculpt as SC_
     m.bones = BONES + [{"name": "tail", "parent": "body", "pivot": [0, 12.4, 1.6]}]
     SC_.curve_tube(m, "tail", [[0, 12.4, 1.6], [0, 9.2, 5.0], [0.6, 6.0, 8.4], [2.4, 4.4, 10.4], [4.6, 5.6, 10.6], [5.6, 8.0, 9.4]],
-                   1.35, 0.35, [SC_.swatch(BF_BLACK), SC_.swatch((40, 40, 54))], n=3)
+                   1.35, 0.35, [SC_.swatch(BF_BLACK), SC_.swatch((44, 36, 56))], n=3)
     return m
+
+
+def _bf_dome_mag(face, img):
+    _bf_mag(face, img)
+    if face != "north":
+        return
+    w, h = img.size
+    px = img.load()
+    for y in range(h):
+        for x in range(w):
+            dx = (x + 0.5 - w / 2) / (w / 2)
+            if (y + 0.5) / h > 0.3 + 0.7 * (1 - dx * dx) ** 0.5:
+                px[x, y] = (0, 0, 0, 0)
 
 
 def _gloss_detail(detail):

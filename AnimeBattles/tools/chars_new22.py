@@ -2974,9 +2974,11 @@ def shigaraki(m, form):
 # HUNTER x HUNTER — Isaac Netero, Meruem
 # ==================================================================================
 NET_SKIN = (238, 204, 172)
-MER_SKIN, MER_PLATE, MER_FACE = (174, 184, 170), (126, 138, 124), (198, 206, 194)   # pale grey-green, the plate lines
+MER_SKIN, MER_PLATE, MER_FACE = (194, 208, 148), (146, 160, 108), (204, 216, 160)   # pale yellow-green skin (2011 anime), its plate lines
 MER_BLACK, MER_BLACK_L = (30, 32, 34), (72, 76, 78)
-MER_SKIN_AW, MER_FACE_AW = (196, 206, 194), (216, 224, 212)   # reborn: a lighter, paler shell
+MER_SKIN_AW, MER_FACE_AW = (204, 218, 160), (214, 226, 172)   # reborn: a touch lighter
+MER_HELM, MER_HELM_L = (58, 88, 86), (92, 126, 120)            # the dark teal helmet and its segment lines
+MER_PURP, MER_VEST, MER_LEG = (112, 70, 168), (30, 32, 46), (46, 50, 68)  # purple armour, black vest, dark navy legs
 M.FACE32.update({
     "netero": dict(eye="narrow", brow="none", mouth="none", marks=["netero_face"]),
     "netero_serious": dict(eye="narrow", brow="none", mouth="none", marks=["netero_face", "netero_open"]),
@@ -3056,12 +3058,10 @@ def _meruem_face(F):
     else:
         for x in range(6, 14):
             F.both(x, 19, INK)
-    for x, y in ((6, 22), (5, 22), (5, 23), (4, 23), (4, 24), (6, 21)):  # dark marks from the outer corners
-        F.both(x, y, B)
-    for y in range(18, 32):                                 # black segmented plates: cheeks, jaw, neck
-        half = 2 if y < 21 else 3 if y < 24 else 4 + (y - 24) // 2
-        for x in range(0, min(half, 9)):
-            F.both(x, y, Bl if (y % 3 == 0 and x < half - 1) else B)
+    for x, y in ((6, 22), (5, 22), (6, 21)):                # dark marks from the outer corners
+        F.both(x, y, MER_PLATE)
+    for y in range(23, 28):                                 # a thin dark line down each cheek (2011 anime)
+        F.both(4 + (y - 23) // 2, y, MER_PLATE)
     F.put(16, 23, F.sr[1]); F.put(16, 24, F.sr[1]); F.put(15, 24, F.sr[0])
     if F.mouth_free:
         for x in range(13, 19):
@@ -3117,7 +3117,7 @@ def meruem(m, form):
     irises burn brighter, the tail heavier."""
     awake = form == "awakened"
     S = MER_SKIN_AW if awake else MER_SKIN
-    face = skin_swap(head_paint(S, (176, 84, 156), False, "meruem_awake" if awake else "meruem"), MER_FACE_AW if awake else MER_FACE)
+    face = skin_swap(head_paint(S, (150, 90, 200), False, "meruem_awake" if awake else "meruem"), MER_FACE_AW if awake else MER_FACE)
     P, B, Bl = MER_PLATE, MER_BLACK, MER_BLACK_L
 
     def head(face_, img):
@@ -3134,7 +3134,7 @@ def meruem(m, form):
             return
         px = img.load()
         w, h = img.size
-        if face_ in ("east", "west"):     # the jaw plates reach round to below the ear, segmented
+        if False:                         # (no black jaw plates: the 2011 anime face is pale up to the helmet)
             for y in range(int(h * 0.5), h):
                 t = (y - h * 0.5) / (h * 0.5)
                 reach = int(w * (0.3 + 0.4 * t))
@@ -3186,78 +3186,84 @@ def meruem(m, form):
             for y in range(int(h * 0.4), h):
                 _put(px, w, h, w // 2, y, P)
 
-    def arm_plates(face_, px, w, h, base):
-        if face_ not in SIDES:
-            return
-        for x in range(w):                                          # shoulder plate, elbow joint, forearm plate, wrist
-            _put(px, w, h, x, int(h * 0.3) + (1 if abs(x - w / 2) < w / 4 else 0), P)
-            for y in (int(h * 0.52), int(h * 0.53)):
-                _put(px, w, h, x, y, P)
-            _put(px, w, h, x, int(h * 0.84), P)
-        if face_ in ("north", "south"):
-            for y in range(int(h * 0.55), int(h * 0.84)):
-                _put(px, w, h, w // 2, y, P)
+    def vest(face_, px, w, h, base):   # the open black vest: covers the sides and back, the chest open down the middle
+        torso_plates(face_, px, w, h, base)
+        for y in range(h):
+            for x in range(w):
+                u = (x + 0.5) / w
+                if face_ in ("east", "west", "south") or (face_ == "north" and (u < 0.22 or u > 0.78) and y < h * 0.72):
+                    _put(px, w, h, x, y, MER_VEST if not (face_ == "north" and abs(u - 0.5) > 0.27 and abs(u - 0.5) < 0.29) else (60, 62, 80))
+        if face_ == "up":
+            for y in range(h):
+                for x in range(w):
+                    _put(px, w, h, x, y, MER_VEST)
 
-    def leg_plates(face_, px, w, h, base):
-        if face_ not in SIDES:
-            return
-        for x in range(w):
-            _put(px, w, h, x, int(h * 0.08), P)                     # hip plate
-            for y in (int(h * 0.47), int(h * 0.5)):                 # the knee joint
-                _put(px, w, h, x, y, P)
-            for y in range(int(h * 0.9), h):                        # dark feet
-                _put(px, w, h, x, y, dark(S, 0.72))
-        if face_ == "north":
-            for y in range(int(h * 0.12), int(h * 0.46)):
-                _put(px, w, h, w // 2, y, P)
-            for y in range(int(h * 0.53), int(h * 0.88)):           # the shin plate's ridge
-                _put(px, w, h, w // 2, y, light(S, 0.2))
-    base_body(m, layered(S, [torso_plates]), layered(S, [arm_plates]), layered(S, [leg_plates]), head)
+    def arm(face_, px, w, h, base):   # purple armoured arm with dark segment rings; pale hand in a dark fingerless glove
+        for y in range(h):
+            v = (y + 0.5) / h
+            for x in range(w):
+                if v < 0.84:
+                    c = MER_PURP if face_ != "down" else dark(MER_PURP, 0.8)
+                    if 0.5 < v < 0.84 and int(v * h) % 3 == 0:
+                        c = MER_HELM                                # the segmented forearm
+                    if face_ in ("north", "south", "east", "west") and abs(x + 0.5 - w / 2) < 0.6 and v > 0.5:
+                        c = dark(MER_PURP, 0.75)
+                elif v < 0.92:
+                    c = (52, 56, 62)                                # glove
+                else:
+                    c = S
+                _put(px, w, h, x, y, c)
+
+    def leg(face_, px, w, h, base):   # dark navy thighs, dark knee pad, pale shins banded with purple, dark feet
+        for y in range(h):
+            v = (y + 0.5) / h
+            for x in range(w):
+                u = (x + 0.5) / w
+                if v < 0.46:
+                    c = MER_LEG
+                    if face_ == "north" and 0.15 < v < 0.44 and 0.38 < u < 0.62:
+                        c = S                                       # the pale inner plate down the thigh
+                elif v < 0.56:
+                    c = (34, 36, 50)                                # knee pad
+                elif v < 0.9:
+                    c = MER_PURP if int((v - 0.56) * h) % 3 == 0 else S   # striped shins
+                else:
+                    c = MER_VEST                                    # feet
+                _put(px, w, h, x, y, c)
+    base_body(m, layered(S, [vest]), layered(S, [arm]), layered(S, [leg]), head)
     _strip_ears(m)
-    m.box("body", [-2.2, 23.2, -2.2], [4.4, 1.0, 4.4], solid(MER_BLACK))                       # the black neck plates
-    m.box("head", [-3.4, 25.2, 3.9], [6.8, 6.2, 0.8], layered(S, [lines((("south",), [[(0.5, 0), (0.5, 1)]]), P)]))  # the back of the helmet
-    skin, plate = SC.swatch(S), SC.swatch(MER_PLATE)
-    for s_ in (1, -1):  # the two antenna crests: from the top of the forehead, back along the skull and far behind the head
-        SC.curve_tube(m, "head", [[s_ * 2.2, 31.6, -3.4], [s_ * 2.5, 32.5, -2.2], [s_ * 2.7, 32.7, 0.8], [s_ * 2.9, 32.2, 3.8],
-                                   [s_ * 3.1, 30.4, 6.4], [s_ * 3.3, 27.4, 7.8], [s_ * 3.4, 23.8, 8.4]], 0.62, 0.22, skin, n=2, knuckles=False)
-    # the tail, on its own bone so it lashes in the tail strike: thick at the base of the spine, down to the ground, back
-    # along it and rising to the spike; a dark ring between the segments of its shell
+    m.box("body", [-2.2, 23.2, -2.2], [4.4, 1.0, 4.4], solid(MER_VEST))                        # the dark neck
+    # the helmet: a dark teal dome with segment lines over the top of the head, a brim above the eyes
+    helm = layered(MER_HELM, [lines((("up",), [[(0.5, 0), (0.5, 1)], [(0, 0.35), (1, 0.35)], [(0, 0.7), (1, 0.7)]]), MER_HELM_L),
+                              lines((("east", "west", "south"), [[(0, 0.5), (1, 0.5)]]), MER_HELM_L)])
+    m.box("head", [-4.4, 28.6, -4.4], [8.8, 3.8, 8.8], helm)
+    m.box("head", [-3.6, 32.4, -3.6], [7.2, 0.8, 7.2], helm)
+    m.box("head", [-4.9, 28.2, -4.9], [9.8, 0.8, 9.8], solid(dark(MER_HELM, 0.8)))            # the brim
+    m.box("head", [-4.4, 24.6, 0.4], [8.8, 4.0, 4.0], helm)                                   # covering the back of the head
+    purp = SC.swatch(MER_PURP)
+    for s_ in (1, -1):  # the two purple crests on the front of the helmet, sweeping up and back over it
+        SC.curve_tube(m, "head", [[s_ * 1.5, 29.0, -4.7], [s_ * 1.7, 31.2, -4.5], [s_ * 1.9, 32.6, -2.6], [s_ * 2.0, 33.1, 0.4],
+                                   [s_ * 2.0, 32.6, 3.2]], 0.6, 0.35, purp, n=2, knuckles=False)
+    # round pale shoulder pads with a purple ring
+    for s_, arm_b in ((1, "rightArm"), (-1, "leftArm")):
+        x0 = 4.0 if s_ > 0 else -8.6
+        pad = layered(S, [region((0.2, 0.2, 0.8, 0.8), MER_PURP, faces=("east",) if s_ > 0 else ("west",)),
+                          region((0.35, 0.35, 0.65, 0.65), S, faces=("east",) if s_ > 0 else ("west",))])
+        m.box(arm_b, [x0, 20.2, -2.3], [4.6, 3.6, 4.6], pad)
+    # the tail: thick, banded pale teal and dark teal, sweeping out behind and up to a white stinger
     m.bones = M.BONES + [{"name": "tail", "parent": "body", "pivot": [0, 11.4, 1.8]}]
     big = 1.15 if awake else 1.0
     ctrl = [[0, 11.4, 1.8], [0.2, 8.6, 4.8], [0.8, 5.4, 7.8], [1.8, 2.6, 11.2], [3.0, 1.6, 15.0], [4.4, 2.0, 18.8],
             [5.4, 4.0, 21.8], [5.8, 7.2, 23.4]]
     pts = SC.spline(ctrl, 2)
     n = len(pts) - 1
+    lite, darkb = SC.swatch((150, 186, 178)), SC.swatch((46, 72, 76))
     for i in range(n):
-        a, b = pts[i], pts[i + 1]
-        r = (1.65 - 1.05 * (i + 0.5) / n) * big
-        SC.tube(m, "tail", [a, b], [r, r], skin, knuckles=False)
-        if 0 < i:
-            dd = M.norm([b[k] - a[k] for k in range(3)])
-            for sp in (0, 45):
-                SC.obox(m, "tail", a, [2 * r * 1.02, 0.45, 2 * r * 1.02], plate, dd, sp)
+        a_, b_ = pts[i], pts[i + 1]
+        r = (1.75 - 1.05 * (i + 0.5) / n) * big
+        SC.tube(m, "tail", [a_, b_], [r, r], lite if i % 2 == 0 else darkb, knuckles=False)
     d = M.norm([pts[-1][i] - pts[-2][i] for i in range(3)])
-    tip = SC.swatch(light(S, 0.1))
-    SC.box_at(m, "tail", pts[-1], [1.5 * big, 1.5 * big, 1.5 * big], plate, rot=[45, 45, 0])
-    w2 = M.norm([0, d[2], -d[1]])                                                   # across the spike, upright
-    SC.blade(m, "tail", pts[-1], d, 5.0 * big, 2.8 * big, 0.7, tip, width_dir=[1, 0, 0])      # the broad pointed spike
-    SC.blade(m, "tail", pts[-1], d, 5.0 * big, 1.4 * big, 0.6, plate, width_dir=w2)
-    if awake:   # reborn with Pouf's cells: a pair of thin, translucent lilac wings from the shoulder blades
-        wing, vein = SC.swatch((206, 176, 236), 150), SC.swatch((150, 110, 190), 200)
-        for s_ in (1, -1):
-            SC.blade(m, "body", [s_ * 1.4, 20.6, 2.6], [s_ * 1.0, 0.6, 0.45], 9.0, 5.0, 0.3, wing, width_dir=[s_ * 0.5, -0.85, 0])
-            SC.blade(m, "body", [s_ * 1.2, 17.6, 2.6], [s_ * 1.0, -0.45, 0.45], 6.0, 3.4, 0.3, wing, width_dir=[s_ * 0.4, 0.9, 0])
-            SC.tube(m, "body", [[s_ * 1.4, 20.6, 2.7], [s_ * 7.4, 24.4, 5.6]], [0.2, 0.12], vein, knuckles=False)
-        return
-    cl, ln = (62, 62, 68), (98, 98, 106)
-    cloak = layered(cl, [lines((("south", "east", "west"), [[(x, 0.05), (x, 1)] for x in (0.2, 0.42, 0.62, 0.84)]), dark(cl, 0.8))])
-    m.box("body", [-8.4, 3.2, 2.3], [16.8, 21.6, 0.6], cloak)                                   # the cloak behind
-    for s_ in (1, -1):
-        m.box("body", [s_ * 8.1 - 0.3, 3.2, -2.6], [0.6, 21.6, 5.2], cloak)                     # its sides round the arms
-        m.box("body", [s_ * 6.1 - 2.4, 22.4, -2.9], [4.8, 2.4, 5.8], layered(cl, [region((0, 0.8, 1, 1), dark(cl, 0.8))]))  # over the shoulders
-        m.box("body", [s_ * 7.2 - 1.2, 6.0, -3.0], [2.4, 17.0, 0.4], layered(cl, [region((0.85 if s_ > 0 else 0, 0, 1 if s_ > 0 else 0.15, 1), ln, faces=("north",))]))  # the front edges
-    m.box("body", [-4.0, 22.4, 1.8], [8.0, 3.4, 2.8], layered(cl, [lines((SIDES + ("up",), [[(0, 0.3), (1, 0.4)], [(0, 0.65), (1, 0.7)]]), dark(cl, 0.75)),
-                                                                  region((0, 0, 1, 0.25), ln, faces=("up",))]))  # the hood, down on his back
+    SC.blade(m, "tail", pts[-1], d, 4.0 * big, 1.6 * big, 0.6, SC.swatch((232, 236, 236)), width_dir=[1, 0, 0])   # the stinger
 
 
 # ==================================================================================
