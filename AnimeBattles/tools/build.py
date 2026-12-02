@@ -1233,7 +1233,7 @@ def build_summons():
 
 
 def build_egg_icons():
-    """Spawn eggs show the fighter's own face (32x32) in a coloured frame."""
+    """Spawn eggs show the fighter's real model (tools/egg_art, rendered from the models) on a badge in its colours."""
     import models
     data = {"ab_kill_stick": {"textures": "textures/items/kill_stick"},
             "ab_team_stick": {"textures": "textures/items/team_stick"},
@@ -1241,18 +1241,35 @@ def build_egg_icons():
             "ab_boss_crown": {"textures": "textures/items/boss_crown"},
             "ab_tournament_trophy": {"textures": "textures/items/tournament_trophy"}}
     idir = os.path.join(RP, "textures", "items")
+    art = os.path.join(os.path.dirname(os.path.abspath(__file__)), "egg_art")
     for ch, forms in models.FORMS.items():
+        base = tuple(int(FIGHTERS[ch]["egg"][0][i:i + 2], 16) for i in (1, 3, 5)) if ch in FIGHTERS else (90, 90, 90)
+        edge = tuple(int(FIGHTERS[ch]["egg"][1][i:i + 2], 16) for i in (1, 3, 5)) if ch in FIGHTERS else (40, 40, 40)
+        pf = os.path.join(art, f"{ch}.png")
+        if os.path.exists(pf):  # the fighter's real model (head, hair, shoulders) on a badge in its colours, 64x64
+            N = 64
+            icon = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+            for y in range(N):
+                for x in range(N):
+                    dx, dy = abs(x - 31.5), abs(y - 31.5)
+                    rr = max(0.0, dx - 22) ** 2 + max(0.0, dy - 22) ** 2
+                    if rr <= 9.5 ** 2:
+                        k = 0.55 + 0.45 * (1 - y / N)
+                        rim = rr > 8 ** 2 or max(dx, dy) > 30
+                        icon.putpixel((x, y), (shade(edge, 0.6) if rim else tuple(int(c * k) for c in shade(base, 0.85))) + (255,))
+            por = Image.open(pf).convert("RGBA").resize((62, 62), Image.LANCZOS)
+            icon.alpha_composite(por, (1, 2))
+            icon.save(os.path.join(idir, f"egg_{ch}.png"))
+            data[f"ab_egg_{ch}"] = {"textures": f"textures/items/egg_{ch}"}
+            continue
         src = HEADS[(ch, "eyes" if ch == "gojo" else forms[0])].convert("RGBA")
         if src.width != src.height:  # style-2 faces are wider than tall: keep the aspect, show the eyes
-            src = src.crop((0, max(0, src.height - src.width * 26 // 26 // 1), src.width, src.height)) if False else src
             k = min(26 / src.width, 26 / src.height)
             fw, fh = max(1, round(src.width * k)), max(1, round(src.height * k))
             face = Image.new("RGBA", (26, 26), (0, 0, 0, 0))
             face.paste(src.resize((fw, fh), Image.LANCZOS), ((26 - fw) // 2, (26 - fh) // 2))
         else:
             face = src.resize((26, 26), Image.NEAREST)
-        base = tuple(int(FIGHTERS[ch]["egg"][0][i:i + 2], 16) for i in (1, 3, 5))
-        edge = tuple(int(FIGHTERS[ch]["egg"][1][i:i + 2], 16) for i in (1, 3, 5))
         icon = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
         for y in range(32):
             for x in range(32):
