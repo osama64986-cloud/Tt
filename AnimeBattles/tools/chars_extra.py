@@ -621,8 +621,9 @@ def naruto(m, char, form):
     baryon = form == "baryon"
     key = "naruto_adult_sage" if form == "sage" else "naruto_adult"
     iris = (255, 90, 40) if baryon else (246, 206, 46) if form == "sage" else (46, 120, 230)
-    torso = layered(ORANGE, [zipper((40, 40, 46)), region((0, 0.82, 1, 0.88), BLACK), region((0, 0.92, 1, 0.98), BLACK)])
-    base_body(m, torso, arm_paint(ORANGE, cuff=BLACK), leg_paint(BLACK, (28, 28, 34), band=((70, 70, 80), 0.6, 0.7)),
+    # his Boruto-era jacket: orange, black over the shoulders
+    torso = layered(ORANGE, [region((0, 0, 1, 0.3), BLACK), zipper((40, 40, 46)), region((0, 0.82, 1, 0.88), BLACK), region((0, 0.92, 1, 0.98), BLACK)])
+    base_body(m, torso, arm_paint(ORANGE, cuff=BLACK, top=(BLACK, 0.3)), leg_paint(BLACK, (28, 28, 34), band=((70, 70, 80), 0.6, 0.7)),
               head_paint(N_HAIR, iris, True, key if not baryon else "naruto_baryon"))
     m.box("body", [-2.2, 22.9, -2.3], [4.4, 1.6, 4.6], solid(BLACK))
     naruto_hair(m, N_HAIR, "adult")
