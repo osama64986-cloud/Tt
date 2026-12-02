@@ -5050,8 +5050,8 @@ const BEERUS = {
   dodge: () => 0.18,  // his imperfect Ultra Instinct: he leans out of the way without looking
   // Ladder: Whis > Beerus > Black Frieza > Ultra Instinct Goku / Ultra Ego Vegeta. Even relaxed, Beerus outclasses Goku and
   // Vegeta (they still train under Whis to close that gap); Black Frieza dreams of beating him but has not done it yet.
-  forms: [{ label: "Lord Beerus", power: 1400 }, { label: "God of Destruction", power: 1700, aura: C.hakai },
-    { label: "Full Power", power: 2000, aura: C.ego }],
+  forms: [{ label: "Lord Beerus", power: 2400 }, { label: "God of Destruction", power: 2900, aura: C.hakai },
+    { label: "Full Power", power: 3400, aura: C.ego }],  // far above Black Frieza: even bored, he toys with him
   thresholds: [0.7, 0.4], transformCd: 120, formSound: [null, "mob.wither.ambient", "mob.wither.spawn"],
   abilities: [
     { id: "hakai", label: "Hakai", cd: 900, cost: 500, min: 0, max: 16, weight: 6, cond: G(1, 2),
@@ -5099,7 +5099,7 @@ const BEERUS = {
 const WHIS = {
   name: "Whis", color: "§b", energy: 3000, regen: 50, energyName: "§bANGEL",
   dodge: (e) => [0.75, 0.9][formOf(e)] ?? 0.75,  // Autonomous Ultra Instinct
-  forms: [{ label: "Attendant", power: 2400 }, { label: "Angel", power: 3200, aura: C.silver }],
+  forms: [{ label: "Attendant", power: 4800 }, { label: "Angel", power: 6000, aura: C.silver }],  // an angel: far above Beerus
   thresholds: [0.5], transformCd: 200, formSound: [null, "beacon.activate"],
   abilities: [
     { id: "rewind", label: "Temporal Do-Over", cd: 1600, cost: 600, min: 0, max: 60, weight: 7, cond: (e) => hpPct(e) < 0.85,

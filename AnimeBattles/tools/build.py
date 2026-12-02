@@ -706,7 +706,7 @@ def base_animations():
     # airborne (jumps, falls, being hurled): legs tucked under, arms out for balance; layered over walk/stance
     A["airborne"] = {"loop": True, "override_previous_animation": False, "bones": {
         "rightLeg": {"rotation": [-34, 0, 4]}, "leftLeg": {"rotation": [14, 0, -4]},
-        "rightArm": {"rotation": [-18, 0, 16]}, "leftArm": {"rotation": [-18, 0, -16]},
+        "rightArm": {"rotation": [-8, 0, 7]}, "leftArm": {"rotation": [-8, 0, -7]},  # a slight lift, not arms flung wide
         "body": {"rotation": [6, 0, 0]}}}
     # plain melee swing (behaviour attack): a rear cross thrown from the guard - hips, shoulders, then the fist
     at = "math.sin(variable.attack_time * 180.0)"
