@@ -757,9 +757,10 @@ def tie_bandana():
 def flinch():
     """Hurt recoil (pain face, pose 0): the head snaps back, the torso folds, the arms fly loose, a stagger back,
     then a hunched, guarded hold while the pain face shows."""
-    hit = P(G, root=(-4, 16, 0), body=(-18, 16, -6), leftArm=(-30, 10, -30), rightArm=(-20, -10, 30),
+    # (the arms stay LOW: the hold lasts as long as the pain face, and arms held up in front read as zombie arms)
+    hit = P(G, root=(-4, 16, 0), body=(-18, 16, -6), leftArm=(-10, 6, -26), rightArm=(-6, -6, 24),
             leftLeg=(-8, 0, -4), rightLeg=(18, 0, 4), step=(0, -1.2), look=(-20, 0, 8))
-    fold = P(G, root=(0, 16, 0), body=(16, 10, 4), leftArm=(-70, 30, -10), rightArm=(-60, -40, 10),
+    fold = P(G, root=(0, 16, 0), body=(16, 10, 4), leftArm=(-22, 14, -8), rightArm=(-16, -14, 8),
              leftLeg=(-12, 0, -4), rightLeg=(16, 0, 4), step=(0, -1.0), look=(10, 0, -4))
     return strike([(0.0, G, "lin"), (0.06, hit, "out3"), (0.2, fold, "io"), (0.35, P(fold, body=(12, 10, 2)), "io")], 0.35,
                   hold_molang=breathe(2.5, 400))
@@ -1328,6 +1329,54 @@ def recovery(anim, length=0.2):
             if anim.get("override_previous_animation"):
                 bones.setdefault(bone, {})[ch] = _target(bone, ch, guard, idle)
     return {"loop": "hold_on_last_frame", "animation_length": length, "override_previous_animation": True, "bones": bones}
+
+
+# ------------------------------------------------- arms never stay up: every pose drops back to the guard by itself
+# A pose is only set by the script, and only the script puts it back to 0. Any reset that comes late or is skipped
+# (busy, stunned, a technique cut short, a clash) used to leave the fighter walking about with both arms held
+# straight out like a zombie (pose_point / pose_beam / block hold them at 80-110 degrees). So every one-shot pose now
+# returns to the guard (idle out of combat) on its own, client side: a melee strike right after the blow lands, any
+# other pose after a short hold. Beams (pose_beam, beam_fire: the arms ARE the attack while it fires) and the looped
+# multi-hit / charge poses keep their hold; the script ends those.
+QUICK = {"jab_r", "jab_l", "kick", "round", "upper", "knee", "elbow", "slash", "slash_l", "dodge", "tail_whip", "cleave",
+         "thrust", "tail_strike", "palm", "rising", "sweep", "flick_r", "flick_l", "block", "guard_break", "haymaker",
+         "big_slash", "leap_cleave", "vspin", "onigiri", "chidori_thrust", "pistol", "bazooka", "giant_fist", "whip"}
+KEEP_HOLD = {"pose_beam", "beam_fire"}
+QUICK_HOLD, POSE_HOLD, RETURN = 0.12, 1.2, 0.25
+
+
+def settle(anim, hold, ret=RETURN):
+    """Append to a hold_on_last_frame pose: keep the last frame `hold` s more, then ease back to the guard / idle."""
+    L = float(anim["animation_length"])
+    rec = recovery(anim, ret)
+    bones = {}
+    for bone, chans in anim["bones"].items():
+        for ch, v in chans.items():
+            keys = dict(v) if isinstance(v, dict) else {"0.0": v}
+            last = keys[max(keys, key=float)]
+            if isinstance(last, dict):
+                last = last.get("post", last.get("pre"))
+            keys[_key(L + hold)] = last
+            for t, val in rec["bones"].get(bone, {}).get(ch, {}).items():
+                if float(t) > 0:
+                    keys[_key(L + hold + float(t))] = val
+            bones.setdefault(bone, {})[ch] = keys
+    end = L + hold + ret
+    for bone, chans in rec["bones"].items():  # guard bones the pose left alone (already at the guard: unchanged)
+        for ch, v in chans.items():
+            if ch not in bones.get(bone, {}):
+                bones.setdefault(bone, {})[ch] = v
+    out = dict(anim)
+    out["bones"], out["animation_length"] = bones, round(end, 4)
+    return out
+
+
+def settle_all(animations: dict, pose_names) -> None:
+    for k in pose_names:
+        a = animations[f"animation.ab.{k}"]
+        if k in KEEP_HOLD or a.get("loop") != "hold_on_last_frame":
+            continue
+        animations[f"animation.ab.{k}"] = settle(a, QUICK_HOLD if k in QUICK else POSE_HOLD)
 
 
 def apply(animations: dict) -> None:

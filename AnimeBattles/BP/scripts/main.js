@@ -388,7 +388,11 @@ function shake(dim, loc, power = 0.25, secs = 0.3) {
 const VFX_SCALE = 1.3;  // every technique drawn bigger and clearer
 // ...but never so big that it walls off the camera: the glowing, camera-facing particles are capped (blocks, before
 // VFX_SCALE). Flat ground rings may stay wide; a white star or orb the size of a house hides the whole fight.
-const FX_MAX = { flash: 3.2, orb: 2.2, orb_solid: 2.4, shock_v: 4, burst: 0.6, aura: 2.4, streak: 2.6, shock: 16 };
+const FX_MAX = { flash: 3.2, orb: 2.2, orb_solid: 2.4, shock_v: 4, burst: 0.6, aura: 1.6, streak: 2.6, shock: 16 };
+// Energy auras (every "aura" cloud: the body aura, power-ups, charging, transformations) are drawn thin: about a third
+// of the particles, and the particle itself is small and faint (RP/particles/aura.json), so the fighter is always
+// clearly visible inside it - how it moves, how it strikes.
+const AURA_THIN = 0.35;
 // Particle budget (phones): at most FX_CAP emitters a tick (half on low effects). The big readable accents (flashes,
 // shock rings) are kept first; once several techniques pile up the small decorative particles are thinned, and when
 // the load stays high for a while (a team war) every emitter sheds part of its particles. The look of a single duel
@@ -417,6 +421,7 @@ function fx(dim, kind, loc, color, size, life, extra) {
   const keep = fxBudget(kind);
   if (keep <= 0) return;
   let count = extra?.count ?? 1;
+  if (kind === "aura" && count > 1) count = Math.max(1, Math.round(count * AURA_THIN));
   if (keep < 1) {
     if (count > 1.5) count = Math.max(1, Math.round(count * keep));  // a cloud of particles: fewer of them
     else if (Math.random() > keep) return;                         // a single orb: drop some of them
@@ -522,6 +527,8 @@ const POSE_STYLE = {
   "ab:meruem": { 9: POSE.TAIL },
   "ab:mahito": { 4: POSE.PALM },
 };
+// strikes and blocks: set for a blow, never held (see the stale-pose check in updateFighter)
+const MELEE_POSES = new Set([5, 6, 7, 8, 9, 10, 11, 12, 19, 28, 33, 37, 38, 40, 41, 43, 44, 45, 57, 58, 60, 61, 62, 65, 70, 71, 75, 76]);
 function setPose(e, pose) {
   // a technique's own "back to guard" timer must not drop the arms in the middle of a clash it got locked into
   // (the fighter stood there, arms down, while the beams pushed): the clash puts the pose back itself when it ends
@@ -1162,7 +1169,7 @@ function transform(e, s, to, label, color, extraSound) {
     every(2, 8, (i) => { if (e.isValid) ring(dim, V.up(e.location, 0.1), 1 + i * 0.9, C.bigBang, 30, 0.4); });
   }
   if (e.typeId === "ab:frieza" && to === 2) {  // Black Frieza: the gold drains to black in a storm of dark energy
-    later(4, () => { if (e.isValid) { smoke(dim, e.location, C.black, 1.6, 1.6, 40 * fxLevel(), 0.9, 1.0, 3); fx(dim, "shock", e.location, C.void, 10, 0.6); shake(dim, e.location, 0.6, 0.8); } });
+    later(4, () => { if (e.isValid) { smoke(dim, e.location, C.black, 1.2, 1.2, 12 * fxLevel(), 0.5, 0.6, 3); fx(dim, "shock", e.location, C.void, 10, 0.6); shake(dim, e.location, 0.6, 0.8); } });
   }
   if (e.typeId === "ab:frieza" && to === 1) {  // Golden Frieza is born inside a cocoon of golden light
     const cocoon = spawnVfx(dim, 1, V.up(e.location, 1.1), { slot: 9, size: 1.7, life: 34 });
@@ -1181,12 +1188,12 @@ function transform(e, s, to, label, color, extraSound) {
   if (e.typeId === "ab:gohan") every(3, 8, (i) => { if (e.isValid) fx(dim, "streak", V.up(e.location, 1), to === 4 ? C.silver : to === 2 ? C.kameBlue : C.gold, 1.2, 0.3, { count: 10, speed: 7 }); });
   if (e.typeId === "ab:bakugo") every(4, 5, () => { if (e.isValid) { fx(dim, "flash", V.up(e.location, 1), C.fire, 3, 0.2); burst(dim, V.up(e.location, 1), C.ember, 16, 3, 0.4, 0.5); } });
   if (e.typeId === "ab:gon" && to === 2) {  // the Vow: black nen bursts out of him, he goes grey — and about two seconds later he is normal again, his aura gold
-    later(4, () => { if (e.isValid) smoke(dim, e.location, C.black, 1.4, 1.6, 30 * fxLevel(), 0.9, 0.8, 3); });
+    later(4, () => { if (e.isValid) smoke(dim, e.location, C.black, 1.2, 1.2, 10 * fxLevel(), 0.5, 0.6, 3); });
     sound(dim, "mob.wither.spawn", e.location, 0.5, 0.8);
     later(45, () => { if (e.isValid && formOf(e) === 2) { const st = state(e); st.formSince = now(); transform(e, st, 3, def.forms[3].label, C.gold, def.formSound[3]); } });
   }
   if (e.typeId === "ab:gon" && to === 3) {  // grown in an instant: the black nen turns gold
-    later(4, () => { if (e.isValid) { fx(dim, "shock", e.location, C.gold, 9, 0.6); smoke(dim, e.location, C.gold, 1.6, 1.4, 30 * fxLevel(), 0.45, 1.0, 3); } });
+    later(4, () => { if (e.isValid) { fx(dim, "shock", e.location, C.gold, 9, 0.6); smoke(dim, e.location, C.gold, 1.2, 1.2, 10 * fxLevel(), 0.3, 0.6, 3); } });
   }
   if (e.typeId === "ab:akaza" && to === 1) every(2, 6, (i) => { if (e.isValid) ring(dim, V.up(e.location, 0.1), 1.5 + i * 0.8, C.kameBlue, 24, 0.5); });
   if (e.typeId === "ab:megumi") every(3, 6, (i) => { if (e.isValid) ring(dim, V.up(e.location, 0.1), 1 + i * 0.6, C.black, 20, 0.5); });
@@ -1206,16 +1213,16 @@ function transform(e, s, to, label, color, extraSound) {
   if (!calm) sound(dim, "ambient.weather.thunder", e.location, 1.5, 1.2);
   every(4, 7, (i) => {
     if (!e.isValid) return false;
-    fx(dim, "aura", e.location, color, 1.2, 0.8, { count: 18 * fxLevel(), speed: 2 });
-    implode(dim, V.up(e.location, 1), color, 4, 10);
+    fx(dim, "aura", e.location, color, 1.0, 0.6, { count: 12 * fxLevel(), speed: 1.5 });
+    implode(dim, V.up(e.location, 1), color, 4, 5);
     if (i === 6) {
       try { e.triggerEvent(`ab:form_${to}`); } catch (err) { warn("transform", err); }
       if (!calm) groundTear(dim, e.location, to === def.forms.length - 1 ? 2.8 : 1.8);
       setPose(e, 0);
       // the new form is here: straight back into the fight (it used to stand rooted for a few more ticks)
       if (s.busyUntil > now() + 2) { s.busyUntil = now() + 2; unroot(e, s); }
-      burst(dim, V.up(e.location, 1), color, 60, 6, 0.6, 0.9);
-      burst(dim, V.up(e.location, 1), C.white, 30, 4, 0.4, 0.6);
+      burst(dim, V.up(e.location, 1), color, 22, 6, 0.45, 0.7);
+      burst(dim, V.up(e.location, 1), C.white, 10, 4, 0.3, 0.5);
       ring(dim, V.up(e.location, 0.1), 3, color, 24, 0.6);
       sound(dim, extraSound ?? (calm ? "beacon.activate" : "random.explode"), e.location, calm ? 0.8 : 1.5, 0.7);
       if (!calm) hitArea(e, e.location, 4, 0, null, { knock: 1.5, lift: 0.3 });
@@ -1229,27 +1236,27 @@ function aura(e, s, def) {
   if (Math.random() < 0.45) return;  // a light aura: the fighter must stay clearly visible while it fights
   const form = formOf(e);
   const c = def.forms[form]?.aura;
-  if (s.kaiokenUntil > now()) fx(e.dimension, "aura", e.location, C.kaioken, 1.0, 0.6, { count: 6 * fxLevel(), speed: 1.5 });
+  if (s.kaiokenUntil > now()) fx(e.dimension, "aura", e.location, C.kaioken, 0.8, 0.45, { count: 3 * fxLevel(), speed: 1.0 });
   if (c) {
     if (c.red + c.green + c.blue < 1.0) {  // a dark aura (black, haki, blood, destruction) would vanish as glowing light:
-      smoke(e.dimension, e.location, c, 0.8, 1.0, 2 * fxLevel(), 0.5, 0.15, 1.0);  // draw it as thin dark smoke instead,
+      smoke(e.dimension, e.location, c, 0.5, 0.8, 1, 0.25, 0, 0.8);  // draw it as a thin wisp of dark smoke instead,
       const edge = { red: Math.min(1, c.red * 2 + 0.1), green: Math.min(1, c.green * 2 + 0.05), blue: Math.min(1, c.blue * 2 + 0.1) };
-      fx(e.dimension, "aura", e.location, edge, 0.9, 0.45, { count: 1 * fxLevel(), speed: 1.5 });  // with a brighter rim
-    } else fx(e.dimension, "aura", e.location, c, 0.85, 0.45, { count: 3 * fxLevel(), speed: 1.5 });
+      if (Math.random() < 0.5) fx(e.dimension, "aura", e.location, edge, 0.8, 0.4, { count: 1, speed: 1.0 });  // with a faint brighter rim
+    } else fx(e.dimension, "aura", e.location, c, 0.8, 0.4, { count: 1, speed: 1.0 });
   }
   if (e.typeId === "ab:deku" && form <= 1 && Math.random() < 0.7) saiyanLightning(e, C.ofa);       // Full Cowl: green lightning crackling over him
   if (e.typeId === "ab:killua" && form === 1 && Math.random() < 0.7) saiyanLightning(e, C.volt);   // Godspeed
-  if (((e.typeId === "ab:gohan" && form === 2) || (e.typeId === "ab:goku" && (form === 2 || form === 3)) || (e.typeId === "ab:vegeta" && form === 2)) && Math.random() < 0.7) saiyanLightning(e);  // SSJ2 / SSJ3 lightning
+  if (((e.typeId === "ab:gohan" && form === 2) || (e.typeId === "ab:goku" && (form === 2 || form === 3)) || (e.typeId === "ab:vegeta" && form === 2)) && Math.random() < 0.4) saiyanLightning(e);  // SSJ2 / SSJ3 lightning
   if (((e.typeId === "ab:naruto_teen" && form === 3) || (e.typeId === "ab:naruto_adult" && form === 1)) && Math.random() < 0.35) {
     implode(e.dimension, V.up(e.location, 1), NATURE, 3, 4);  // Sage Mode: no flame — natural energy drawn quietly inward
   }
-  if (e.typeId === "ab:frieza" && form === 2 && Math.random() < 0.6) smoke(e.dimension, e.location, C.black, 0.8, 1.0, 3 * fxLevel(), 0.6, 0.2, 1.0);
+  if (e.typeId === "ab:frieza" && form === 2 && Math.random() < 0.4) smoke(e.dimension, e.location, C.black, 0.5, 0.8, 1, 0.3, 0, 0.8);
   if (e.typeId === "ab:gon" && form === 2) {  // the Vow: ominous BLACK nen pouring off him without pause
-    smoke(e.dimension, e.location, C.black, 0.8, 1.2, 3 * fxLevel(), 0.6, 0.15, 1.0);
+    smoke(e.dimension, e.location, C.black, 0.5, 0.9, 1, 0.3, 0, 0.8);
   }
   if (e.typeId === "ab:gon" && form === 3) {  // Adult Gon: the nen turns GOLD — a tall, mostly see-through aura
-    smoke(e.dimension, e.location, C.gold, 1.0, 1.1, 3 * fxLevel(), 0.25, 0.45, 1.3);
-    if (Math.random() < 0.5) fx(e.dimension, "aura", e.location, C.gold, 1.4, 0.8, { count: 4 * fxLevel(), speed: 2.2 });
+    if (Math.random() < 0.5) smoke(e.dimension, e.location, C.gold, 0.6, 0.9, 1, 0.15, 0, 1.0);
+    if (Math.random() < 0.5) fx(e.dimension, "aura", e.location, C.gold, 0.9, 0.5, { count: 1, speed: 1.2 });
   }
   if (e.typeId === "ab:gojo" && e.hasTag("ab_infinity") && Math.random() < 0.25) {
     fx(e.dimension, "orb", V.add(V.up(e.location, 1), V.mul(V.randSphere(), 0.9)), C.blue, 0.15, 0.4);
@@ -6389,6 +6396,9 @@ function updateFighter(e, tick) {
       fx(e.dimension, "flash", { x: hp.x + vd.x * 0.32, y: hp.y + 0.05, z: hp.z + vd.z * 0.32 }, C.blue, 0.35, 0.2);
     } catch (err) { /* ignore */ }
   }
+  // A melee blow, a flurry or a block whose "back to guard" got skipped (stunned or busy at that moment: the brain
+  // returns early below) must not stay set: the arms would hang in the air while the fighter walks about.
+  if (s.pose && MELEE_POSES.has(s.pose) && tick - (s.poseAt ?? 0) > 24 && !inClash(e)) setPose(e, 0);
   if (!s.expr && onBeat(70) && team) {  // worn out: below 20% health the fighter winces and staggers now and then
     const hh = health(e);
     if (hh && hh.currentValue < hh.effectiveMax * 0.2) setExpr(e, 2, 10);
@@ -7658,7 +7668,8 @@ function startClash(A, B, opt = {}) {
     s.clashUntil = now() + T + 6; s.nextClash = now() + T + CLASH_REST; s.charging = undefined;
     busy(s, T + 8); slow(S.e, T + 8, 255);
     face(S.e, aim(o));
-    setPose(S.e, S.kind === "beam" ? POSE.BEAM_FIRE : S.kind === "ball" ? 4 : S.blade ? POSE.CUT : 5);
+    // a ball clash pushes with both palms like a beam (the aiming pose drops back to the guard on its own after a moment)
+    setPose(S.e, S.kind === "beam" || S.kind === "ball" ? POSE.BEAM_FIRE : S.blade ? POSE.CUT : 5);
     setExpr(S.e, 1, T + 6);
   }
   const ends = () => {

@@ -470,6 +470,7 @@ EXTRA_POSES = ["pistol", "gatling", "bazooka", "giant_fist", "whip", "giant_up",
 
 def extra_animations():
     st = "math.sin(query.life_time * 2400.0)"
+    SCR = "math.clamp(math.sin(query.life_time * 60.0) * 4.0 - 2.8, 0.0, 1.0)"  # 0..1, on for ~1.5 s every 6 s
     A = {
         "pistol": {"rightArm": {"rotation": [-90, 0, 0], "scale": [1, 7, 1]}, "leftArm": {"rotation": [-30, 0, 20]}, "body": {"rotation": [0, -20, 0]}},
         "gatling": {"rightArm": {"rotation": [f"-90 + {st} * 12", f"{st} * 25", 0], "scale": [1, f"4.5 + {st} * 1.5", 1]},
@@ -524,7 +525,7 @@ def extra_animations():
         "cape_sway": {"cape": {"rotation": ["6 + math.sin(query.life_time * 150.0) * 3 + query.modified_move_speed * 45", 0, 0]}},
         "orbs_spin": {"orbs": {"rotation": [0, 0, "query.life_time * 40.0"]}},
         # signature idles out of combat
-        "arms_crossed": {"rightArm": {"rotation": [-60, -50, 0]}, "leftArm": {"rotation": [-52, 50, 0]}, "head": {"rotation": [-4, 0, 0]}},
+        "arms_crossed": {"rightArm": {"rotation": [-48, -52, 0]}, "leftArm": {"rotation": [-42, 52, 0]}, "head": {"rotation": [-4, 0, 0]}},
         "cool_idle": {"head": {"rotation": [-6, 0, 10]}, "rightArm": {"rotation": [6, 0, 4]}, "leftArm": {"rotation": [6, 0, -4]}},
         "hover": {"root": {"position": [0, "2.2 + math.sin(query.life_time * 110.0) * 0.6", 0]},
                    "rightLeg": {"rotation": [6, 0, 0]}, "leftLeg": {"rotation": [-4, 0, 0]}},
@@ -535,8 +536,9 @@ def extra_animations():
         "happy_bounce": {"root": {"position": [0, "math.abs(math.sin(query.life_time * 200.0)) * 0.7", 0]},
                          "head": {"rotation": [0, 0, "math.sin(query.life_time * 100.0) * 4"]}},
         # base Goku off duty: scratching the back of his head with a grin
-        "head_scratch": {"rightArm": {"rotation": [-168, "-24 + math.sin(query.life_time * 900.0) * 5", 0]},
-                         "head": {"rotation": [-4, 0, -8]}},
+        # ...now and then (about 1.5 s of every 6 s): the arm is not held up the whole time he stands there
+        "head_scratch": {"rightArm": {"rotation": [f"-168 * {SCR}", f"(-24 + math.sin(query.life_time * 900.0) * 5) * {SCR}", 0]},
+                         "head": {"rotation": [f"-4 * {SCR}", 0, f"-8 * {SCR}"]}},
         "tail_sway": {"tail": {"rotation": ["math.sin(query.life_time * 120.0) * 6", "math.sin(query.life_time * 80.0) * 18", 0]}},
     }
     additive = {"stance", "flinch", "arms_crossed", "cool_idle", "tail_sway", "hover", "toon", "happy_bounce", "head_scratch",
@@ -661,7 +663,7 @@ def base_animations():
     I = f"math.clamp(1.0 - {S} * 6.0, 0.0, 1.0)"         # 1 standing still, 0 once walking
     br = "math.sin(query.life_time * 150.0)"              # breathing
     sw = "math.sin(query.life_time * 70.0)"               # slow weight shift
-    LEG, ARM = 58.0, 44.0
+    LEG, ARM = 58.0, 28.0  # arm swing kept modest: a run never throws the arms up in front
     leg = f"math.cos({D}) * {LEG} * {S}"
     R = f"math.clamp(({S} - 0.3) * 3.0, 0.0, 1.0)"       # 0 walking, 1 sprinting
     lean = f"(math.clamp({S} * 1.6, 0.0, 1.0) * 13.0 + {R} * 9.0)"  # forward lean grows into the run
@@ -701,20 +703,23 @@ def base_animations():
         "rightLeg": {"rotation": [f"-{leg}", 0, 0]},
         "leftLeg": {"rotation": [leg, 0, 0]},
         # arms pump harder (and a little wider) in the sprint, driving against the legs
-        "rightArm": {"rotation": [f"math.cos({D}) * {ARM} * {S} * (1.0 + {R} * 0.5) - {R} * 10.0", 0, f"{S} * 6.0 + {R} * 4.0"]},
-        "leftArm": {"rotation": [f"-math.cos({D}) * {ARM} * {S} * (1.0 + {R} * 0.5) - {R} * 10.0", 0, f"-{S} * 6.0 - {R} * 4.0"]}}}
+        # (the arms hang from the leaning torso: half the lean is given back so they hang down instead of trailing behind)
+        "rightArm": {"rotation": [f"math.cos({D}) * {ARM} * {S} * (1.0 + {R} * 0.25) - {lean} * 0.5", 0, f"{S} * 6.0 + {R} * 4.0"]},
+        "leftArm": {"rotation": [f"-math.cos({D}) * {ARM} * {S} * (1.0 + {R} * 0.25) - {lean} * 0.5", 0, f"-{S} * 6.0 - {R} * 4.0"]}}}
     # airborne (jumps, falls, being hurled): legs tucked under, arms out for balance; layered over walk/stance
     A["airborne"] = {"loop": True, "override_previous_animation": False, "bones": {
         "rightLeg": {"rotation": [-34, 0, 4]}, "leftLeg": {"rotation": [14, 0, -4]},
-        "rightArm": {"rotation": [-8, 0, 7]}, "leftArm": {"rotation": [-8, 0, -7]},  # a slight lift, not arms flung wide
+        "rightArm": {"rotation": [0, 0, 7]}, "leftArm": {"rotation": [0, 0, -7]},  # out a little to the side, never lifted
         "body": {"rotation": [6, 0, 0]}}}
-    # plain melee swing (behaviour attack): a rear cross thrown from the guard - hips, shoulders, then the fist
+    # plain melee swing (behaviour attack): a rear cross thrown from the guard - hips, shoulders, then the fist.
+    # The arm only comes up for the middle of the swing (sin squared): a short punch, straight back to the guard.
     at = "math.sin(variable.attack_time * 180.0)"
+    at2 = f"math.pow({at}, 2)"
     A["attack"] = {"loop": True, "bones": {
         "root": {"rotation": [0, f"-{at} * 18", 0]},
         "body": {"rotation": [f"{at} * 5", f"-{at} * 30", 0]},
         "head": {"rotation": [0, f"{at} * 44", 0]},
-        "rightArm": {"rotation": [f"-{at} * (query.property('ab:stance') ? 14 : 90)", f"{at} * 56", 0], "scale": [1, f"1 + {at} * 0.1", 1]},
+        "rightArm": {"rotation": [f"-{at2} * (query.property('ab:stance') ? 14 : 60)", f"{at2} * 50", 0], "scale": [1, f"1 + {at2} * 0.1", 1]},
         "leftArm": {"rotation": [f"-{at} * 6", f"{at} * 16", 0]}}}
     return {f"animation.ab.{k}": v for k, v in A.items()}
 
@@ -724,7 +729,8 @@ def combat_anims_num(v):
     return int(v) if v == int(v) else v
 
 
-IDLE_COND = "!query.property('ab:stance') && query.property('ab:pose') == 0 && query.modified_move_speed < 0.1 && variable.attack_time <= 0.0"
+IDLE_COND = ("!query.property('ab:stance') && query.property('ab:pose') == 0 && query.modified_move_speed < 0.1 && variable.attack_time <= 0.0"
+             " && query.property('ab:expr') != 2")  # never layered on the hurt flinch (crossed arms + flinch = arms up)
 CHAR_ANIMS = {
     "luffy": [("bounce", "animation.ab.bounce", "query.property('ab:form') == 3"), ("toon", "animation.ab.toon", "query.property('ab:form') == 6"), ("happy_bounce", "animation.ab.happy_bounce", "query.property('ab:form') == 0 && " + IDLE_COND)],
     "sukuna": [("arms2", "animation.ab.arms2", "query.property('ab:form') == 2"), ("arms_crossed", "animation.ab.arms_crossed", IDLE_COND)],
@@ -849,6 +855,7 @@ def build_entities():
         "jaw": {"rotation": ["query.property('ab:expr') == 1 ? 34 : 12", 0, 0]}}}
     import combat_anims  # hand-tuned strikes, sword work and ability poses override the defaults
     combat_anims.apply(an["animations"])
+    combat_anims.settle_all(an["animations"], POSE_NAMES[1:])  # every pose drops back to the guard on its own
     missing = [k for k in EXTRA_POSES if f"animation.ab.{k}" not in an["animations"]]
     assert not missing, f"poses without an animation: {missing}"
     for k in POSE_NAMES[1:]:  # eased return from every pose to the guard / idle, played by the pose controller
