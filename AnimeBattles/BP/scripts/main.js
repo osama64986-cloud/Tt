@@ -8162,15 +8162,8 @@ world.afterEvents.entityHitEntity.subscribe((ev) => {
     if (p.typeId === "minecraft:player" && heldItem(p) === "ab:boss_crown") crownBoss(p, ev.hitEntity);
   } catch (e) { warn("crown", e); }
 });
-world.afterEvents.playerSpawn.subscribe((ev) => {  // players who got the kit before these items existed get them too
-  try {
-    const p = ev.player;
-    if (!ev.initialSpawn || p.getDynamicProperty("ab:kit2")) return;
-    p.setDynamicProperty("ab:kit2", true);
-    const inv = p.getComponent("minecraft:inventory")?.container;
-    for (const id of MODE_ITEMS) inv?.addItem(new ItemStack(id, 1));
-  } catch (e) { warn("kit2", e); }
-});
+// (players who got an older kit receive the missing items from giveKit, which only hands out what is not in the
+// inventory yet; a second spawn handler here used to hand new players the Crown and Trophy twice)
 system.afterEvents.scriptEventReceive.subscribe((ev) => {
   try {
     const p = ev.sourceEntity && ev.sourceEntity.typeId === "minecraft:player" ? ev.sourceEntity : world.getPlayers()[0];
