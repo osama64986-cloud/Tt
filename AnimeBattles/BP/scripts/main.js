@@ -7060,7 +7060,9 @@ function setTeam(e, team) {
   // opponent (with the stick that can take a few seconds), so the 3-2-1 never runs out before the fight exists.
   if (isFighter(e) && !inCountdown() && now() - LAST_FIGHT_ACTION > 200 && hasFoeNear(e, team)) startCountdown(e.dimension, e.location);
   if (isFighter(e)) {
-    try { e.triggerEvent("ab:enter_combat"); e.setProperty("ab:stance", true); } catch (err) { /* ignore */ }
+    try { e.triggerEvent("ab:enter_combat"); } catch (err) { /* ignore */ }
+    // the stance goes up once there is someone to face (the brain relaxes it again when nobody is there)
+    setStance(e, state(e), hasFoeNear(e, team));
   }
   const c = C.team[team];
   ring(e.dimension, V.up(e.location, 0.1), 1.2, c, 20, 0.35);
