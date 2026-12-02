@@ -4078,8 +4078,8 @@ def frieza_body(m, golden=False):
     m.box("rightLeg", [-0.1, 0, -2], [4, 12, 4], limb)
     m.box("leftLeg", [-3.9, 0, -2], [4, 12, 4], limb)
     both_arms(m, [3.6, 20, -2.6], [4.4, 3.8, 5.2], solid(skin) if golden else gem)  # shoulder domes (gold when golden)
-    if golden:
-        both_arms(m, [3.75, 13.4, -2.25], [3.9, 4.2, 4.5], oval_cuff(skin, ("north", "east", "west")))  # forearm bracers
+    # forearm gems: purple ovals on the forearms in every form (final form included, as in the anime)
+    both_arms(m, [3.75, 13.4, -2.25], [3.9, 4.2, 4.5], oval_cuff(skin, ("north", "east", "west")))
     both_legs(m, [-0.35, 2.2, -2.45], [4.5, 5.6, 4.9], oval_cuff(skin))              # shin bracers with oval gems
     if golden:
         both_arms(m, [3.85, 11.6, -2.1], [3.7, 2, 4.2], solid(FRIEZA_PURPLE))       # purple hands
@@ -5455,7 +5455,7 @@ katana2 = weapons.katana_v1_call
 # and feet included), lit with cool blue-grey highlights; a deep purple head dome and shoulder caps; purple oval gems
 # on the forearms and shins; red eyes with white sclerae; the long black tail. No chest gem, no purple face.
 BF_BLACK = (24, 22, 30)
-BF_PURPLE = (92, 34, 150)
+BF_PURPLE = (112, 40, 156)  # violet-magenta, as in Toyotaro's colour pages
 
 
 def _gloss(base, hl=(118, 124, 156), band=(0.16, 0.3), rim=True):
@@ -5553,8 +5553,16 @@ def _bf_head(face, img):
         for x in range(w):
             r, g, b, a = px[x, y]
             if a and max(r, g, b) < 70 and abs(r - b) < 30 and (r, g, b) not in ((20, 12, 18),):
-                if face != "north" or (x < w * 0.2 or x > w * 0.8 or y < h * 0.4):
+                if face != "north":
                     px[x, y] = tp[x, y]
+                elif x < w * 0.2 or x > w * 0.8 or y < h * 0.4:
+                    px[x, y] = (t[2] if 0 < x < w - 1 else dark(t[2], 0.7)) + (255,)  # no gloss streak across the face
+    if face == "north":  # eye outlines and brow ridges in a dark violet-grey so they read on the black face
+        for y in range(h):
+            for x in range(w):
+                if px[x, y][:3] == (20, 12, 18) or px[x, y][:3] == (0, 0, 0):
+                    if x > w * 0.12 and x < w * 0.88 and h * 0.35 < y < h * 0.7:
+                        px[x, y] = (112, 96, 140, 255)
     if face == "north":  # a slim purple-grey lip line and a glint on each cheek
         k = w / 32.0
         for xx in range(int(13 * k), int(19 * k)):
@@ -5570,23 +5578,20 @@ def black_frieza():
     m = Model()
     blk = _gloss(BF_BLACK)
     m.box("head", [-4, 24, -4], [8, 8, 8], _bf_head)
-    m.box("head", [-4.3, 28.4, -4.4], [8.6, 3.9, 8.8], _bf_dome_front)          # the deep purple dome: crown, sides, back
-    m.box("head", [-3.5, 32.3, -3.6], [7.0, 0.6, 7.2], _bf_gem)                 # its rounded top
-    m.box("head", [-3.9, 25.6, 1.2], [7.8, 2.9, 3.2], _bf_gem)                  # down the back of the skull
+    # the purple dome is a crown on top of the black skull (same shape as the final form's), not a helmet
+    m.box("head", [-3.2, 29.4, -4.3], [6.4, 3.0, 8.2], _bf_dome_front)
+    m.box("head", [-2.6, 32.4, -3.6], [5.2, 0.6, 6.8], _bf_gem)                 # its rounded top
     # slim torso: a broad chest tapering to a narrow waist, painted pecs and abs (no chest gem)
     def chest(face, px, w, h, base):
         if face != "north":
             return
         t = tones(BF_BLACK)
+        ln = (58, 58, 76)  # soft, unbroken muscle lines (no scattered dashes)
         for x in range(2, w - 2):
             if abs(x - w // 2) > 1:
-                _put(px, w, h, x, int(h * 0.4) - abs(x - w // 2) // 4, (70, 74, 96))
-        for y in range(int(h * 0.48), h - 2):
-            _put(px, w, h, w // 2, y, (60, 62, 84))
-        for row in (0.62, 0.78):
-            for x in range(w // 2 - 4, w // 2 + 5):
-                if x != w // 2:
-                    _put(px, w, h, x, int(h * row), t[1])
+                _put(px, w, h, x, int(h * 0.55), ln)
+        for y in range(int(h * 0.58), h - 1):
+            _put(px, w, h, w // 2, y, ln)
     m.box("body", [-3.7, 17.2, -1.9], [7.4, 6.8, 3.8], _gloss_detail(chest))
     m.box("body", [-3.1, 12.0, -1.7], [6.2, 5.4, 3.4], blk)                     # narrow waist
     m.box("body", [-3.5, 11.0, -1.8], [7.0, 1.4, 3.6], blk)                     # hips
