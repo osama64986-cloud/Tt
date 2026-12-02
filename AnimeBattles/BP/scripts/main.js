@@ -6830,7 +6830,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
 });
 const TOUGHNESS = 6.5;
 const DUEL_PACE = 100;
-const CLOSE_PACE = 0.3;   // damage multiplier between exact equals (fades to 1 at CLOSE_GAP)
+const CLOSE_PACE = 0.33;  // damage multiplier between exact equals (fades to 1 at CLOSE_GAP)
 const CLOSE_GAP = 1.7;    // power ratio from which a fight is a mismatch and runs at full pace
 const MAX_HIT = 0.12;     // largest share of the health bar one blow can take between exact equals
 const MAX_HIT_MISMATCH = 0.2;  // ...and against a far weaker fighter

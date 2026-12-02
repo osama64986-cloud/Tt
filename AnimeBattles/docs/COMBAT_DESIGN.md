@@ -19,3 +19,9 @@ Extra rules from the player (must always hold):
 - Transformations climb step by step, never straight to the last form.
 - The stronger fighter always wins; Goku stays the strongest. Fights must last (high toughness).
 - Health stays <= 1000 (higher values may break the entity in Bedrock); durability comes from toughness.
+- Nobody stands around while an enemy is alive: a beat without a combo or a technique goes to footwork (dash in,
+  short exchanges with knockback, circling, feints, guard); a technique cut short frees the fighter at once; a walk
+  that makes no ground ends in a dash. With no enemy left, a fighter relaxes into its idle (no fighting stance).
+- Power dynamics: a fighter whose current power is 1.4x everything the opponent can reach does not exert itself —
+  no transformation, no stance, a calm walk, single effortless blows, big moves only for the finish — and the fight
+  is short. Near-equals fight long (40-90 s) and intense, forms step by step, signature moves on show.
