@@ -1100,7 +1100,18 @@ def ichigo(m, form):
 
 
 # ------------------------------------------------------------------ Tanjiro (Demon Slayer)
-TAN_HAIR = (124, 36, 40)
+TAN_HAIR = (124, 37, 41)   # key for his hair ramp below (kept above the "black hair" threshold of hair_paint)
+TAN_HAIR_FACE = (70, 24, 30)
+# Tanjiro's hair is a very dark burgundy, near black in shadow, lighter red only where light catches the tips
+_TAN_TONES = [(20, 9, 13), (42, 15, 21), (70, 24, 30), (112, 34, 38), (156, 54, 50)]
+_tones_prev_tan = M.tones
+
+
+def _tones_tan(base):
+    return list(_TAN_TONES) if tuple(base) == TAN_HAIR else _tones_prev_tan(base)
+
+
+M.tones = _tones_tan
 # Tanjiro's Nichirin blade is jet black (only the cutting edge shows steel); black silk over white rayskin; at first a
 # black round guard with six spokes, from the Entertainment District on Rengoku's flame guard
 NICHIRIN = dict(wrap=(26, 26, 32), diamond=(214, 214, 206), tsuba="wheel", metal=(38, 38, 44), tsuba_hi=(96, 98, 110),
@@ -1109,7 +1120,7 @@ NICHIRIN = dict(wrap=(26, 26, 32), diamond=(214, 214, 206), tsuba="wheel", metal
 FLAME_TSUBA = dict(tsuba="flame", metal=(232, 104, 34), tsuba_hi=(255, 206, 80), tsuba_accent=(150, 24, 16))
 # Demon Slayer Mark: gripped hard enough, the black blade turns crimson
 CRIMSON = dict(NICHIRIN, **FLAME_TSUBA, blade=(178, 28, 24), spine=(104, 12, 10), hamon=(222, 62, 44), edge=(255, 176, 130), kind="steel")
-UNIFORM = (86, 44, 50)
+UNIFORM = (36, 36, 46)   # the Demon Slayer Corps uniform: black with a faint blue cast
 
 
 def tanjiro(m, form):
@@ -1121,7 +1132,7 @@ def tanjiro(m, form):
               layered(uni, [region((0, 0.42, 1, 0.84), (232, 230, 222)),                                         # white kyahan leg wraps
                             lines((SIDES, [[(0, 0.5), (1, 0.52)], [(0, 0.62), (1, 0.64)], [(0, 0.74), (1, 0.76)]]), (196, 194, 186)),
                             region((0, 0.84, 1, 0.94), (236, 234, 228)), region((0, 0.94, 1, 1), (150, 40, 44))]),  # white tabi, red sandals
-              head_paint(TAN_HAIR, (150, 30, 44), True, "tanjiro_mark" if mark else "tanjiro"))
+              head_paint(TAN_HAIR_FACE, (150, 30, 44), True, "tanjiro_mark" if mark else "tanjiro"))
     both_legs(m, [-0.7, 4.2, -2.7], [5.1, 8.0, 5.4], layered(uni, [lines((SIDES, [[(0.3, 0), (0.25, 1)], [(0.7, 0), (0.75, 1)]]), dark(uni, 0.78))]))  # baggy trousers
     m.box("body", [-4.4, 11.6, -2.5], [8.8, 1.4, 5.0], layered((240, 240, 236), [region((0.4, 0, 0.6, 1), (170, 172, 180), faces=("north",))]))  # white belt, buckle
     m.box("body", [-2.2, 22.6, -2.4], [4.4, 1.8, 4.8], solid(uni))                                                # high collar
@@ -1175,7 +1186,7 @@ def tanjiro_demon(m, form):
     base_body(m, layered(uni, [stains, region((0.47, 0, 0.53, 1), dark(uni, 0.8), faces=("north",))]),
               arm_paint(uni, sleeve_to=0.88),
               layered(uni, [stains, region((0, 0.42, 1, 0.84), (214, 206, 196)), region((0, 0.94, 1, 1), (150, 40, 44))]),
-              head_paint(TAN_HAIR, (214, 40, 64), True, "tanjiro_demon_sun" if sun else "tanjiro_demon"))
+              head_paint(TAN_HAIR_FACE, (214, 40, 64), True, "tanjiro_demon_sun" if sun else "tanjiro_demon"))
     both_legs(m, [-0.7, 4.2, -2.7], [5.1, 8.0, 5.4], layered(uni, [stains]))
     m.box("body", [-4.4, 11.6, -2.5], [8.8, 1.4, 5.0], layered((226, 224, 218), [stains]))
     # the left sleeve is torn away: the regrown arm is bare, veined
