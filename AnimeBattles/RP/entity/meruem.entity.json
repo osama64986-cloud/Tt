@@ -183,7 +183,8 @@
     "recover_block": "animation.ab.recover_block",
     "recover_guard_break": "animation.ab.recover_guard_break",
     "recover_knocked": "animation.ab.recover_knocked",
-    "pose_ctrl": "controller.animation.ab.pose"
+    "pose_ctrl": "controller.animation.ab.pose",
+    "tail_sway": "animation.ab.tail_sway"
    },
    "scripts": {
     "animate": [
@@ -202,7 +203,10 @@
      {
       "airborne": "!query.is_on_ground && query.property('ab:pose') == 0"
      },
-     "pose_ctrl"
+     "pose_ctrl",
+     {
+      "tail_sway": "1.0"
+     }
     ]
    },
    "render_controllers": [

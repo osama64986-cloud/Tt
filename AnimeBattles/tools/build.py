@@ -757,6 +757,7 @@ CHAR_ANIMS = {
     "killua": [("nrun", "animation.ab.nrun", "query.modified_move_speed > 0.45 && query.property('ab:pose') == 0")],
     "rengoku": [("nrun", "animation.ab.nrun", "query.modified_move_speed > 0.45 && query.property('ab:pose') == 0")],
     "goku": [("head_scratch", "animation.ab.head_scratch", "query.property('ab:form') == 0 && " + IDLE_COND)],
+    "meruem": [("tail_sway", "animation.ab.tail_sway", "1.0")],
     "frieza": [("tail_sway", "animation.ab.tail_sway", "1.0"), ("hover", "animation.ab.hover", "query.property('ab:pose') != 24"), ("arms_crossed", "animation.ab.arms_crossed", IDLE_COND)],
     "vegeta": [("arms_crossed", "animation.ab.arms_crossed", IDLE_COND)],
     "beerus": [("arms_crossed", "animation.ab.arms_crossed", IDLE_COND)],
