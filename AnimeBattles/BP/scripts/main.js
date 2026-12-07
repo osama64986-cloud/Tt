@@ -1215,6 +1215,7 @@ function transform(e, s, to, label, color, extraSound) {
     fx(dim, "aura", e.location, color, 1.0, 0.6, { count: 12 * fxLevel(), speed: 1.5 });  // the body glow swells (no dots)
     if (i === 6) {
       try { e.triggerEvent(`ab:form_${to}`); } catch (err) { warn("transform", err); }
+      s.formSince = now();  // the hold in a form counts from when it appears, not from when the power-up began
       if (!calm) groundTear(dim, e.location, to === def.forms.length - 1 ? 2.8 : 1.8);
       setPose(e, 0);
       // the new form is here: straight back into the fight (it used to stand rooted for a few more ticks)
@@ -1399,7 +1400,7 @@ const GOKU = {
     { label: "Super Saiyan", power: 250, aura: C.gold },
     { label: "Super Saiyan 2", power: 295, aura: C.gold },
     { label: "Super Saiyan 3", power: 340, aura: C.gold },
-    { label: "Super Saiyan God", power: 480, aura: C.red },
+    { label: "Super Saiyan God", power: 480, aura: C.red, gate: true },  // gate: never skipped on the way up
     { label: "Super Saiyan Blue", power: 640, aura: C.ssbBlue },
     { label: "Ultra Instinct", power: 1000, aura: C.silver },
   ],
@@ -1583,7 +1584,7 @@ const VEGETA = {
     { label: "Base", power: 160 },
     { label: "Super Saiyan", power: 240, aura: C.gold },
     { label: "Super Saiyan 2", power: 285, aura: C.gold },
-    { label: "Super Saiyan God", power: 460, aura: C.red },
+    { label: "Super Saiyan God", power: 460, aura: C.red, gate: true },
     { label: "Super Saiyan Blue", power: 600, aura: C.ssbBlue },
     { label: "Ultra Ego", power: 820, aura: C.ego },
   ],
@@ -6189,7 +6190,8 @@ function tryTransform(e, s, target, tick, defensive = false) {
   if (casualVs(e, target)) return false;
   if (pMine >= CASUAL_GAP * pTheirs && !outmatched && hp > 0.3) return false;
   // ...but a starting form far below the opponent's (Denji before the cord, Gon before the Vow) is answered at once
-  const hold = outmatched ? (nearEqual && tPower < power * 1.6 ? 60 : 20) : 100;
+  // a gate form (Super Saiyan God) is always held long enough to be seen and fought in
+  const hold = def.forms[form]?.gate ? 140 : outmatched ? (nearEqual && tPower < power * 1.6 ? 100 : 20) : 100;
   const thr = def.thresholds[form] + (defensive ? 0.12 : 0);
   if (!(tick - s.combatSince > (outmatched ? 20 : 40) && inForm >= hold && (outmatched || tick >= s.nextTransform) &&
       (outmatched || hp < thr || (inForm > 400 && tPower > power * 0.8)))) { if (!defensive) s.wantFormAt = undefined; return false; }
@@ -6206,12 +6208,18 @@ function tryTransform(e, s, target, tick, defensive = false) {
     const match = def.forms.findIndex((f, i) => i > form && f.power * (def.ego && i === def.ego ? 1.05 : 1) >= tPower * 1.05);
     const last = def.forms.length - 1;
     next = Math.min(match >= 0 ? match : last, Math.max(form + 1, last - 1));
-    // sibling forms of about the same strength (Luffy's three Gear 4 forms): any one of them, not always the same
-    if (def.variants?.includes(next)) next = def.variants[Math.floor(Math.random() * def.variants.length)];
+    // a gate form (Super Saiyan God) is never leapt over: the climb always passes through it
+    const gate = def.forms.findIndex((f, i) => i > form && f.gate);
+    if (gate >= 0) next = Math.min(next, gate);
+    // sibling forms of about the same strength (Luffy's three Gear 4 forms): any one of them, not always the same —
+    // but only when stepping INTO them; from one of them the next step is always the form after them (Gear 5)
+    if (def.variants?.includes(form)) next = def.nextForm ? def.nextForm(form) : form + 1;
+    else if (def.variants?.includes(next)) next = def.variants[Math.floor(Math.random() * def.variants.length)];
     // between near-equals every form is shown, one step at a time (each with its own techniques), instead of
     // leaping over the middle forms; the answer to each step comes quicker to make up for it
     if (nearEqual) next = def.nextForm ? def.nextForm(form) : form + 1;
   }
+  if (next <= form || next >= def.forms.length) return false;  // never a step down (or sideways) by accident
   s.wantFormAt = undefined;
   s.formSince = tick;
   const nf = def.forms[next];
