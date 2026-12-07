@@ -116,12 +116,7 @@
     ]
    },
    "render_controllers": [
-    {
-     "controller.render.ab.summon_glow": "query.property('ab:kind') != 2 && query.property('ab:kind') != 5 && query.property('ab:kind') != 6 && query.property('ab:kind') != 10 && query.property('ab:kind') != 11 && query.property('ab:kind') != 13 && query.property('ab:kind') != 16 && query.property('ab:kind') != 17 && query.property('ab:kind') != 19 && query.property('ab:kind') != 21"
-    },
-    {
-     "controller.render.ab.summon_solid": "query.property('ab:kind') == 2 || query.property('ab:kind') == 5 || query.property('ab:kind') == 6 || query.property('ab:kind') == 10 || query.property('ab:kind') == 11 || query.property('ab:kind') == 13 || query.property('ab:kind') == 16 || query.property('ab:kind') == 17 || query.property('ab:kind') == 19 || query.property('ab:kind') == 21"
-    }
+    "controller.render.ab.summon"
    ]
   }
  }

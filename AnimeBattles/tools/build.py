@@ -1156,8 +1156,9 @@ def build_summons():
                                         {"leap": "query.property('ab:pose') == 3"}, {"bite": "query.property('ab:pose') == 4"},
                                         {"swipe": "query.property('ab:pose') == 5"}, {"spin": "query.property('ab:pose') == 6"}, {"barrage": "query.property('ab:pose') == 7"},
                                         {"blade": f"{K} == {names.index('mahoraga')}"}]},
-                "render_controllers": [{"controller.render.ab.summon_glow": " && ".join(f"{K} != {i}" for i, n in enumerate(names) if n in summons.SOLID)},
-                                       {"controller.render.ab.summon_solid": " || ".join(f"{K} == {i}" for i, n in enumerate(names) if n in summons.SOLID)}],
+                # ONE unconditional render controller (like every fighter and ab:vfx) that picks geometry, texture and
+                # material by kind; no Molang conditions on the controller list itself
+                "render_controllers": ["controller.render.ab.summon"],
             }
         },
     }
@@ -1165,18 +1166,20 @@ def build_summons():
         json.dump(client, f, indent=1)
     rc_path = os.path.join(RP, "render_controllers", "ab.render_controllers.json")
     rc = json.load(open(rc_path))
-    for key, mat in (("glow", "Material.glow"), ("solid", "Material.solid")):
-        rc["render_controllers"][f"controller.render.ab.summon_{key}"] = {
-            "arrays": {"textures": {"Array.t": [f"Texture.{n}" for n in names]}, "geometries": {"Array.g": [f"Geometry.{n}" for n in names]}},
-            "geometry": f"Array.g[{K}]", "textures": [f"Array.t[{K}]"], "materials": [{"*": mat}],
-
-        }
+    for key in ("glow", "solid"):
+        rc["render_controllers"].pop(f"controller.render.ab.summon_{key}", None)
+    rc["render_controllers"]["controller.render.ab.summon"] = {
+        "arrays": {"textures": {"Array.t": [f"Texture.{n}" for n in names]}, "geometries": {"Array.g": [f"Geometry.{n}" for n in names]},
+                   "materials": {"Array.m": ["Material.solid" if n in summons.SOLID else "Material.glow" for n in names]}},
+        "geometry": f"Array.g[{K}]", "textures": [f"Array.t[{K}]"], "materials": [{"*": f"Array.m[{K}]"}],
+    }
     json.dump(rc, open(rc_path, "w"), indent=1)
     an_path = os.path.join(RP, "animations", "ab.animation.json")
     an = json.load(open(an_path))
     W = "query.property('ab:size')"
     an["animations"]["animation.ab.summon_base"] = {"loop": True, "bones": {
-        "root": {"scale": [W, W, W]},
+        # never a zero scale: a degenerate (all-zero) bone transform is not something to hand the renderer
+        "root": {"scale": [f"math.max({W}, 0.01)"] * 3},
         "body": {"position": [0, "math.sin(query.life_time * 120.0) * 0.6", 0]},
         "head": {"rotation": ["math.sin(query.life_time * 70.0) * 2", "math.sin(query.life_time * 45.0) * 4", 0]},
         "rightArm": {"rotation": ["math.sin(query.life_time * 90.0) * 3", 0, 0]},

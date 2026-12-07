@@ -25,7 +25,7 @@ const loader = new TextureLoader();
 const load = (src) => new Promise((r) => loader.load(src, r));
 const boxRects = (u, v, s) => { const [w, h, d] = s; return { px: [u, v + d, d, h], nx: [u + d + w, v + d, d, h], py: [u + d, v, w, d], ny: [u + d + w, v, w, d], pz: [u + 2 * d + w, v + d, w, h], nz: [u + d, v + d, w, h] }; };
 // Bedrock per-face keys in Blockbench space: east=+X ... but Bedrock "east" is model -X; after the X mirror it lands on +X.
-const faceKey = { px: "west", nx: "east", py: "up", ny: "down", pz: "south", nz: "north" };
+const faceKey = { px: "east", nx: "west", py: "up", ny: "down", pz: "south", nz: "north" };
 const order = ["px", "nx", "py", "ny", "pz", "nz"];
 (async () => {
   for (let i = 0; i < models.length; i++) {
@@ -42,7 +42,7 @@ const order = ["px", "nx", "py", "ny", "pz", "nz"];
         const r = per ? null : boxRects(c.uv[0], c.uv[1], c.size);
         order.forEach((f, fi) => {
           let x, y, w, h;
-          if (per) { const fd = c.uv[faceKey[f]]; if (!fd) { for (let k = 0; k < 4; k++) uv.setXY(fi * 4 + k, 0, 0); return; } [x, y] = fd.uv; [w, h] = fd.uv_size; }
+          if (per) { const fd = c.uv[faceKey[f]]; if (!fd) { for (let k = 0; k < 4; k++) uv.setXY(fi * 4 + k, 0, 0); return; } [x, y] = fd.uv; [w, h] = fd.uv_size; if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; } }
           else [x, y, w, h] = r[f];
           const u0 = x / TW, u1 = (x + w) / TW, vt = 1 - y / TH, vb = 1 - (y + h) / TH;
           const q = [[u0, vt], [u1, vt], [u0, vb], [u1, vb]];
