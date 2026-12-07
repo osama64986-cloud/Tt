@@ -1060,9 +1060,11 @@ def ichigo(m, form):
                 for x in range(w):
                     _put(px, w, h, x, int(h * 0.2 + abs(x - w / 2) * 0.3), BLACK)
         arm = layered(MASK_W, [region((0, 0.12, 1, 0.2), BLACK), region((0, 0.3, 1, 0.36), BLACK)])
-        base_body(m, layered(MASK_W, [markings]), arm, layered(SHIHAK, [region((0, 0.9, 1, 1), MASK_W)]),
-                  skin_swap(head_paint(MASK_W, iris, False, key), MASK_W))
-        both_legs(m, [-0.6, 1.6, -2.6], [4.9, 10.4, 5.2], layered(SHIHAK, [tatters]))                           # torn hakama
+        # his legs are hollow-white too (with black bands like his arms): only the torn black hakama to mid-shin
+        # covers them, so the white shins and feet show under its ragged hem (they used to read as solid black legs)
+        legs = layered(MASK_W, [region((0, 0.55, 1, 0.6), BLACK), region((0, 0.72, 1, 0.77), BLACK)])
+        base_body(m, layered(MASK_W, [markings]), arm, legs, skin_swap(head_paint(MASK_W, iris, False, key), MASK_W))
+        both_legs(m, [-0.6, 6.4, -2.6], [4.9, 5.6, 5.2], layered(SHIHAK, [tatters]))                            # torn hakama
         m.box("body", [-4.5, 11.6, -2.6], [9.0, 1.4, 5.2], solid(WHITE))                                       # white sash and its knot
         m.box("body", [-1.0, 8.4, -3.2], [2.0, 3.6, 0.6], solid(WHITE))
         fur = solid(FUR)
@@ -2344,11 +2346,8 @@ def gohan(m, form):
     m.box("body", [-4.4, 11.0, -2.5], [8.8, 2.0, 5.0], solid((200, 36, 36)))  # red sash
     m.box("body", [2.0, 6.5, -2.6], [1.6, 4.6, 0.6], solid((200, 36, 36)))    # the sash's hanging end
     gohan_hair(m, form)
-    if form == "beast":  # a crackling white-purple aura of spikes round his shoulders
-        au = SC.swatch((230, 210, 255), 170)
-        for k in range(5):
-            a = math.pi * (0.15 + 0.7 * k / 4)
-            SC.blade(m, "body", [math.cos(a) * 5.2, 21, math.sin(a) * 2.5 + 2.4], [math.cos(a) * 0.3, 1, 0.25], 4.0, 1.4, 0.5, au)
+    # (Beast's white-purple aura is the in-game body glow; the lilac aura spikes that used to sit on his shoulders
+    # floated detached behind his neck, so they are gone)
 
 
 # ------------------------------------------------------------------ Katsuki Bakugo — My Hero Academia
