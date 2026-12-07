@@ -210,7 +210,8 @@ for p in sorted(glob.glob(f"{RP}/entity/*.json")):
 for p in glob.glob(f"{RP}/particles/*.json"):
     d = load(p)["particle_effect"]
     t = d["description"].get("basic_render_parameters", {}).get("texture")
-    if t and not tex_exists(t): P("ERROR", "particle", f"{p}: texture {t} missing")
+    VANILLA = ("textures/blocks/", "textures/items/", "textures/particle/particles")  # shipped with the game
+    if t and not tex_exists(t) and not t.startswith(VANILLA): P("ERROR", "particle", f"{p}: texture {t} missing")
 # ---------------------------------------------------------------- items
 for p in glob.glob(f"{BP}/items/*.json"):
     d = load(p)["minecraft:item"]

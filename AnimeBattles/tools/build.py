@@ -520,8 +520,6 @@ def extra_animations():
         # ninja run: arms swept back, torso pitched forward from the waist, chin up
         "nrun": {"rightArm": {"rotation": [64, 0, -8]}, "leftArm": {"rotation": [64, 0, 8]},
                  "body": {"rotation": [28, 0, 0], "position": [0, -1.41, -5.63]}, "head": {"rotation": [-24, 0, 0]}},
-        "knees": {"rightShin": {"rotation": ["math.max(0, math.sin(query.modified_distance_moved * 38.17) * 70.0 * query.modified_move_speed)", 0, 0]},
-                  "leftShin": {"rotation": ["math.max(0, -math.sin(query.modified_distance_moved * 38.17) * 70.0 * query.modified_move_speed)", 0, 0]}},
         "cape_sway": {"cape": {"rotation": ["6 + math.sin(query.life_time * 150.0) * 3 + query.modified_move_speed * 45", 0, 0]}},
         "orbs_spin": {"orbs": {"rotation": [0, 0, "query.life_time * 40.0"]}},
         # signature idles out of combat
@@ -542,7 +540,7 @@ def extra_animations():
         "tail_sway": {"tail": {"rotation": ["math.sin(query.life_time * 120.0) * 6", "math.sin(query.life_time * 80.0) * 18", 0]}},
     }
     additive = {"stance", "flinch", "arms_crossed", "cool_idle", "tail_sway", "hover", "toon", "happy_bounce", "head_scratch",
-                "knees", "cape_sway", "orbs_spin"}  # layered on walk/look, never replacing them
+                "cape_sway", "orbs_spin"}  # layered on walk/look, never replacing them
     out = {f"animation.ab.{k}": {"loop": True, "override_previous_animation": k not in additive, "bones": v} for k, v in A.items()}
     # strikes with motion: chamber -> snap out (slight overshoot) -> hold, replayed every time the pose is set
     def strike(bones, length=0.14):
@@ -737,17 +735,17 @@ CHAR_ANIMS = {
     "naruto_kid": [("nrun", "animation.ab.nrun", "query.modified_move_speed > 0.45 && query.property('ab:pose') == 0 && query.property('ab:form') == 0"),
                 ("beast_run", "animation.ab.beast_run", "query.modified_move_speed > 0.3 && query.property('ab:pose') == 0 && query.property('ab:form') == 1"),
                 ("beast_idle", "animation.ab.beast_idle", "query.modified_move_speed <= 0.3 && query.property('ab:pose') == 0 && query.property('ab:form') == 1"),
-                ("knees", "animation.ab.knees", "1.0"), ("cape_sway", "animation.ab.cape_sway", "1.0"), ("tail_sway", "animation.ab.tail_sway", "query.property('ab:form') == 1")],
+                ("tail_sway", "animation.ab.tail_sway", "query.property('ab:form') == 1")],
     "naruto_teen": [("nrun", "animation.ab.nrun", "query.modified_move_speed > 0.45 && query.property('ab:pose') == 0 && !(query.property('ab:form') == 1 || query.property('ab:form') == 2 || query.property('ab:form') == 4)"),
                 ("beast_run", "animation.ab.beast_run", "query.modified_move_speed > 0.3 && query.property('ab:pose') == 0 && (query.property('ab:form') == 1 || query.property('ab:form') == 2 || query.property('ab:form') == 4)"),
                 ("beast_idle", "animation.ab.beast_idle", "query.modified_move_speed <= 0.3 && query.property('ab:pose') == 0 && (query.property('ab:form') == 1 || query.property('ab:form') == 2 || query.property('ab:form') == 4)"),
                 ("jaw", "animation.ab.jaw", "1.0"),
-                ("knees", "animation.ab.knees", "1.0"), ("cape_sway", "animation.ab.cape_sway", "1.0")],
+                ("cape_sway", "animation.ab.cape_sway", "1.0")],
     "naruto_war": [("nrun", "animation.ab.nrun", "query.modified_move_speed > 0.45 && query.property('ab:pose') == 0"),
-                ("knees", "animation.ab.knees", "1.0"), ("cape_sway", "animation.ab.cape_sway", "1.0"), ("orbs_spin", "animation.ab.orbs_spin", "query.property('ab:form') == 3"),
+                ("cape_sway", "animation.ab.cape_sway", "1.0"), ("orbs_spin", "animation.ab.orbs_spin", "query.property('ab:form') == 3"),
                    ("hover", "animation.ab.hover", "query.property('ab:form') == 3")],
     "naruto_adult": [("nrun", "animation.ab.nrun", "query.modified_move_speed > 0.45 && query.property('ab:pose') == 0"),
-                ("knees", "animation.ab.knees", "1.0"), ("cape_sway", "animation.ab.cape_sway", "1.0")],
+                ("cape_sway", "animation.ab.cape_sway", "1.0")],
     "sasuke_kid": [("nrun", "animation.ab.nrun", "query.modified_move_speed > 0.45 && query.property('ab:pose') == 0")],
     "sasuke": [("nrun", "animation.ab.nrun", "query.modified_move_speed > 0.45 && query.property('ab:pose') == 0")],
     "sasuke_war": [("nrun", "animation.ab.nrun", "query.modified_move_speed > 0.45 && query.property('ab:pose') == 0")],

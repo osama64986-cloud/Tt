@@ -35,8 +35,8 @@ for p in glob.glob("BP/entities/*.json"):
         pr.add(tuple(d["ab:pose"]["range"]))
 print("fighter ab:pose ranges:", pr, " max pose used:", max(used))
 # summon kinds vs SUMMON_COLOR
-m = re.search(r"const SUMMON_COLOR = \[(.*?)\];", js)
-ncol = len(re.findall(r"C\.\w+|\{[^}]*\}", m.group(1))) if m else 0
+m = re.search(r"const SUMMON_COLOR = \[(.*?)\];", js, re.S)  # may span lines
+ncol = len(re.findall(r"C\.\w+|\{[^}]*\}", re.sub(r"/\*.*?\*/", "", m.group(1)))) if m else 0
 kinds = {k: int(v) for k, v in re.findall(r"\b(KIND_\w+) = (\d+)", js)}
 summ = json.load(open("BP/entities/summon.json"))["minecraft:entity"]["description"]["properties"]
 print(f"SUMMON_COLOR has {ncol} entries; summon ab:kind range {summ['ab:kind']['range']}; kinds without a colour:",

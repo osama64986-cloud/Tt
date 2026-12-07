@@ -195,7 +195,6 @@
     "recover_knocked": "animation.ab.recover_knocked",
     "pose_ctrl": "controller.animation.ab.pose",
     "nrun": "animation.ab.nrun",
-    "knees": "animation.ab.knees",
     "cape_sway": "animation.ab.cape_sway"
    },
    "scripts": {
@@ -218,9 +217,6 @@
      "pose_ctrl",
      {
       "nrun": "query.modified_move_speed > 0.45 && query.property('ab:pose') == 0"
-     },
-     {
-      "knees": "1.0"
      },
      {
       "cape_sway": "1.0"
