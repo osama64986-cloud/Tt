@@ -9,7 +9,7 @@ export class MolangVariableMap {
   setFloat(n, x) { if (typeof x !== "number" || Number.isNaN(x)) throw new Error("bad float " + n + "=" + x); this.v[n] = x; }
 }
 
-export const stats = { particles: {}, sounds: 0, carved: 0, damage: [], events: [], errors: [] };
+export const stats = { particles: {}, sounds: 0, carved: 0, damage: [], events: [], errors: [], propErrors: {} };
 let tick = 0;
 const timers = [];
 let nextId = 1;
@@ -19,7 +19,7 @@ export const system = {
   runTimeout(fn, delay = 1) { const id = nextId++; timers.push({ id, fn, every: delay, at: tick + delay, repeat: false }); return id; },
   run(fn) { return this.runTimeout(fn, 1); },
   clearRun(id) { const i = timers.findIndex((t) => t.id === id); if (i >= 0) timers.splice(i, 1); },
-  afterEvents: { scriptEventReceive: { subscribe() {} } },
+  afterEvents: { scriptEventReceive: { subscribe(fn) { (handlers.scriptevent ??= []).push(fn); return fn; } } },
 };
 export function step() {
   tick++;
@@ -30,7 +30,7 @@ export function step() {
   }
 }
 
-const handlers = {};
+var handlers = {};
 const signal = (name) => ({ subscribe(fn) { (handlers[name] ??= []).push(fn); return fn; } });
 const dyn = {};
 const entities = [];
@@ -125,6 +125,13 @@ export class Entity {
   }
   getProperty(k) { this.#check(); return this.props[k]; }
   setProperty(k, v) {
+    try { this.#setProperty(k, v); } catch (e) {  // logged even when the script swallows it (try/catch ignore)
+      const key = `${this.typeId} ${e.message}`.replace(/: [-\d.e]+$/, ": " + (typeof v === "number" ? Math.round(v * 100) / 100 : v));
+      stats.propErrors[key] = (stats.propErrors[key] ?? 0) + 1;
+      throw e;
+    }
+  }
+  #setProperty(k, v) {
     this.#check();
     // ranges come from the real BP entity file when AB (the AnimeBattles dir) is set, else a fallback table
     const P = propsOf(this.typeId)?.[k];
@@ -171,6 +178,7 @@ export class Entity {
 
 export const world = {
   getDimension: (id) => dims[id],
+  getPlayers: () => entities.filter((e) => e.isValid && e.typeId === "minecraft:player"),
   getDynamicProperty: (k) => dyn[k],
   setDynamicProperty: (k, v) => { dyn[k] = v; },
   afterEvents: new Proxy({

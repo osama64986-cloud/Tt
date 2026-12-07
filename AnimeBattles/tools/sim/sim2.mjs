@@ -67,3 +67,4 @@ if (process.env.USED_OUT) {
   for (const [id, d] of Object.entries(FIGHTERS)) out[id] = { all: d.abilities.map((a) => a.id), used: [...(used[id] ?? [])] };
   fs.writeFileSync(process.env.USED_OUT, JSON.stringify(out));
 }
+console.log("PROPERTY ERRORS (swallowed by the script):", JSON.stringify(stats.propErrors, null, 1));
