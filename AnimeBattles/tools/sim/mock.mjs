@@ -1,3 +1,4 @@
+import fs from "fs";
 // Minimal fake of @minecraft/server, enough to run Anime Battles' logic headless.
 export const EntityDamageCause = { magic: "magic", override: "override", fall: "fall", entityAttack: "entityAttack" };
 export const EquipmentSlot = { Mainhand: "Mainhand" };
@@ -55,8 +56,14 @@ class Dim {
   playSound() { stats.sounds++; }
   runCommand(c) { stats.cmds = (stats.cmds ?? 0) + 1; return { successCount: 1 }; }
   spawnEntity(id, loc) {
-    if (id !== "ab:vfx") throw new Error("unexpected spawn " + id);
+    if (id !== "ab:vfx" && id !== "ab:summon") {  // a fighter (shadow clones, /scriptevent battles, boss, tournament)
+      if (!process.env.AB || !id.startsWith("ab:")) throw new Error("unexpected spawn " + id);
+      const d = JSON.parse(fs.readFileSync(`${process.env.AB}/BP/entities/${id.slice(3)}.json`))["minecraft:entity"];
+      const e = new Entity(id, loc, { families: d.components["minecraft:type_family"].family, hp: d.components["minecraft:health"]?.value ?? 20 });
+      e.dimension = this; stats.spawned = (stats.spawned ?? 0) + 1; return e;
+    }
     const e = new Entity(id, loc, { families: ["ab_vfx"], hp: 1 });
+    e.props = { "ab:kind": 0, "ab:size": 0, "ab:pose": 0 };
     e.dimension = this; stats.vfx = (stats.vfx ?? 0) + 1; return e;
   }
   getBlock(p) {
@@ -71,6 +78,15 @@ class Dim {
 }
 const dims = { overworld: new Dim("overworld"), nether: new Dim("nether"), the_end: new Dim("the_end") };
 
+const propCache = {};
+function propsOf(typeId) {
+  if (!process.env.AB || !typeId.startsWith("ab:")) return undefined;
+  if (!(typeId in propCache)) {
+    try { propCache[typeId] = JSON.parse(fs.readFileSync(`${process.env.AB}/BP/entities/${typeId.slice(3)}.json`))["minecraft:entity"].description.properties ?? {}; }
+    catch (e) { propCache[typeId] = undefined; }
+  }
+  return propCache[typeId];
+}
 export class Entity {
   constructor(typeId, loc, opts = {}) {
     this.id = String(nextId++);
@@ -110,8 +126,13 @@ export class Entity {
   getProperty(k) { this.#check(); return this.props[k]; }
   setProperty(k, v) {
     this.#check();
-    const R = { "ab:pose": [0, 24], "ab:kind": [0, 2], "ab:color": [0, 14], "ab:len": [0, 80], "ab:size": [0, 40], "ab:pitch": [-90, 90] }[k];
-    if (R && (typeof v !== "number" || Number.isNaN(v) || v < R[0] || v > R[1])) throw new Error(`property ${k} out of range: ${v}`);
+    // ranges come from the real BP entity file when AB (the AnimeBattles dir) is set, else a fallback table
+    const P = propsOf(this.typeId)?.[k];
+    const R = P ? (P.type === "bool" ? null : P.range) : { "ab:pose": [0, 80], "ab:kind": [0, 2], "ab:color": [0, 16], "ab:len": [0, 80], "ab:size": [0, 40], "ab:pitch": [-90, 90] }[k];
+    if (P?.type === "bool" && typeof v !== "boolean") throw new Error(`property ${k} must be bool: ${v}`);
+    if (P?.type === "int" && !Number.isInteger(v)) throw new Error(`property ${k} must be int: ${v}`);
+    if (R && (typeof v !== "number" || Number.isNaN(v) || v < R[0] || v > R[1])) throw new Error(`property ${this.typeId} ${k} out of range: ${v}`);
+    if (propsOf(this.typeId) && !P) throw new Error(`property ${k} not declared on ${this.typeId}`);
     this.props[k] = v;
   }
   triggerEvent(ev) {

@@ -41,6 +41,7 @@ models.forEach((m, i) => loader.load(m.tex, (tex) => {
   tex.magFilter = NearestFilter; tex.minFilter = NearestFilter; tex.colorSpace = SRGBColorSpace;
   const T = m.geo.description.texture_width;
   const mat = new MeshLambertMaterial({ map: tex, transparent: false, alphaTest: 0.5, side: DoubleSide });
+  const hidden = new MeshBasicMaterial({ visible: false });
   const group = new Group();
   const boneHolder = {};
   for (const b of m.geo.bones) {
@@ -56,14 +57,19 @@ models.forEach((m, i) => loader.load(m.tex, (tex) => {
     const inf = c.inflate || 0;
     const g = new BoxGeometry(c.size[0] + 2 * inf, c.size[1] + 2 * inf, c.size[2] + 2 * inf);
     const uv = g.attributes.uv;
-    const r = faceRects(c.uv[0], c.uv[1], c.size);
+    // box UV, or per-face UV ({north: {uv, uv_size}, ...}; faces left out are not drawn)
+    const FACE = { px: "east", nx: "west", py: "up", ny: "down", pz: "south", nz: "north" };
+    const perFace = !Array.isArray(c.uv);
+    const r = perFace ? Object.fromEntries(order.map((f) => { const q = c.uv[FACE[f]]; return [f, q ? [q.uv[0], q.uv[1], q.uv_size[0], q.uv_size[1]] : null]; }))
+      : faceRects(c.uv[0], c.uv[1], c.size);
     order.forEach((f, fi) => {
+      if (!r[f]) return;
       const [x, y, w, h] = r[f];
       const u0 = x / T, u1 = (x + w) / T, vt = 1 - y / T, vb = 1 - (y + h) / T;
       const q = [[u0, vt], [u1, vt], [u0, vb], [u1, vb]];
       for (let k = 0; k < 4; k++) uv.setXY(fi * 4 + k, q[k][0], q[k][1]);
     });
-    const mesh = new Mesh(g, mat);
+    const mesh = new Mesh(g, perFace ? order.map((f) => (r[f] ? mat : hidden)) : mat);
     // Bedrock -> Blockbench space (what you see in game): mirror X, negate X/Y rotation, Euler ZYX.
     const from = [-(c.origin[0] + c.size[0]), c.origin[1], c.origin[2]];
     const center = [from[0] + c.size[0] / 2, from[1] + c.size[1] / 2, from[2] + c.size[2] / 2];
