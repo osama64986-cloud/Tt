@@ -437,14 +437,14 @@ def gold_body(m, key, iris, hair_style="war", band=True, coat=False, orbs=False)
     if coat:  # Kurama Mode / Six Paths: the flared coat with the black flame hem
         g2 = light(GOLD, 0.15)
         hem = region((0, 0.82, 1, 1), MARK)
-        m.box("body", [-4.6, 6.0, 2.1], [9.2, 18.2, 0.5], layered(g2, [hem]))
+        m.box("cape", [-4.6, 6.0, 2.1], [9.2, 18.2, 0.5], layered(g2, [hem]))     # the back flap sways (cape_sway)
         for x0 in (-4.6, 1.7):
             m.box("body", [x0, 6.0, -2.6], [2.9, 18.2, 0.5], layered(g2, [hem]))
         m.box("body", [-4.4, 22.5, -2.5], [8.8, 1.8, 5.0], layered(g2, [lambda f, px, w, h, b: [_put(px, w, h, x, h // 2, MARK) for x in range(1, w - 1, 3)] if f == "north" else None]))
-    if orbs:  # the Truth-Seeking Balls hovering behind his back
+    if orbs:  # the nine Truth-Seeking Balls in a ring behind his back, slowly orbiting (the "orbs" bone, orbs_spin)
         for i in range(9):
-            a = math.pi * (0.1 + 0.8 * i / 8)
-            m.box("body", [math.cos(a) * 6.2 - 0.9, 20 + math.sin(a) * 6 - 0.9, 3.6], [1.8, 1.8, 1.8], solid((18, 16, 22)))
+            a = 2 * math.pi * i / 9
+            m.box("orbs", [math.cos(a) * 6.2 - 0.9, NARUTO_ORBS[1] + math.sin(a) * 6.2 - 0.9, 3.6], [1.8, 1.8, 1.8], solid((18, 16, 22)))
 
 
 def v1_shroud(m, tails, kid=False):
@@ -568,7 +568,15 @@ def sage_toad(m, x, who):
         box("body", [x - 0.7, y + 2.5, -1.3], [1.4, 0.35, 0.2], solid((150, 70, 150)))             # purple lips
 
 
+# Naruto's own bones: "cape" (the back flap of his coats/cloaks, swayed by cape_sway) and "orbs" (the Truth-Seeking
+# Balls, spun by orbs_spin); the shared animations used to point at bones no Naruto geometry had.
+NARUTO_ORBS = (0, 20.0, 4.5)
+NARUTO_BONES = [{"name": "cape", "parent": "body", "pivot": [0, 24.0, 2.4]},
+                {"name": "orbs", "parent": "body", "pivot": list(NARUTO_ORBS)}]
+
+
 def naruto(m, char, form):
+    m.bones = M.BONES + NARUTO_BONES
     kid = char == "naruto_kid"
     if char == "naruto_war" or (char == "naruto_adult" and form == "link"):
         adult = char == "naruto_adult"
@@ -576,7 +584,7 @@ def naruto(m, char, form):
         gold_body(m, key, (255, 140, 20) if form != "spsm" else (250, 180, 50), hair_style="adult" if adult else "war",
                   band=not adult, coat=form in ("kurama", "sagekurama", "spsm", "link"), orbs=form == "spsm")
         if form == "sagekurama":  # Sage + Kurama: the Sage's red-and-black flame cloak flaps over the chakra coat
-            m.box("body", [-4.9, 9.0, 2.7], [9.8, 15.0, 0.5], layered((200, 42, 40), [region((0, 0.78, 1, 1), BLACK)]))
+            m.box("cape", [-4.9, 9.0, 2.7], [9.8, 15.0, 0.5], layered((200, 42, 40), [region((0, 0.78, 1, 1), BLACK)]))
         return
     if kid:
         key = "naruto_fox" if form == "cloak" else "naruto_kid"
@@ -609,7 +617,7 @@ def naruto(m, char, form):
         if sage:  # the red Sage cloak with black flames, and the big scroll on his back
             red = (200, 42, 40)
             hem = region((0, 0.8, 1, 1), BLACK)
-            m.box("body", [-4.6, 7.0, 2.1], [9.2, 17.2, 0.5], layered(red, [hem]))
+            m.box("cape", [-4.6, 7.0, 2.1], [9.2, 17.2, 0.5], layered(red, [hem]))
             for x0 in (-4.6, 1.8):
                 m.box("body", [x0, 7.0, -2.6], [2.8, 17.2, 0.5], layered(red, [hem]))
             both_arms(m, [3.6, 18.6, -2.6], [4.8, 5.6, 5.2], layered(red, [region((0, 0.75, 1, 1), BLACK)]))
@@ -640,7 +648,7 @@ def naruto(m, char, form):
                 for y in range(h):
                     for x in range(w):
                         _put(px, w, h, x, y, (176, 30, 34))
-        m.box("body", [-4.8, 3.0, 2.2], [9.6, 21.2, 0.5], layered(WHITE, [kanji]))
+        m.box("cape", [-4.8, 3.0, 2.2], [9.6, 21.2, 0.5], layered(WHITE, [kanji]))
         m.box("body", [-5.0, 22.4, -2.6], [10.0, 2.0, 5.2], solid(WHITE))
         for x0 in (8.0, -8.6):
             m.box("body", [x0, 5.0, -1.8], [0.6, 18.4, 4.0], solid(WHITE))
@@ -1052,9 +1060,11 @@ def ichigo(m, form):
                 for x in range(w):
                     _put(px, w, h, x, int(h * 0.2 + abs(x - w / 2) * 0.3), BLACK)
         arm = layered(MASK_W, [region((0, 0.12, 1, 0.2), BLACK), region((0, 0.3, 1, 0.36), BLACK)])
-        base_body(m, layered(MASK_W, [markings]), arm, layered(SHIHAK, [region((0, 0.9, 1, 1), MASK_W)]),
-                  skin_swap(head_paint(MASK_W, iris, False, key), MASK_W))
-        both_legs(m, [-0.6, 1.6, -2.6], [4.9, 10.4, 5.2], layered(SHIHAK, [tatters]))                           # torn hakama
+        # his legs are hollow-white too (with black bands like his arms): only the torn black hakama to mid-shin
+        # covers them, so the white shins and feet show under its ragged hem (they used to read as solid black legs)
+        legs = layered(MASK_W, [region((0, 0.55, 1, 0.6), BLACK), region((0, 0.72, 1, 0.77), BLACK)])
+        base_body(m, layered(MASK_W, [markings]), arm, legs, skin_swap(head_paint(MASK_W, iris, False, key), MASK_W))
+        both_legs(m, [-0.6, 6.4, -2.6], [4.9, 5.6, 5.2], layered(SHIHAK, [tatters]))                            # torn hakama
         m.box("body", [-4.5, 11.6, -2.6], [9.0, 1.4, 5.2], solid(WHITE))                                       # white sash and its knot
         m.box("body", [-1.0, 8.4, -3.2], [2.0, 3.6, 0.6], solid(WHITE))
         fur = solid(FUR)
@@ -2336,11 +2346,8 @@ def gohan(m, form):
     m.box("body", [-4.4, 11.0, -2.5], [8.8, 2.0, 5.0], solid((200, 36, 36)))  # red sash
     m.box("body", [2.0, 6.5, -2.6], [1.6, 4.6, 0.6], solid((200, 36, 36)))    # the sash's hanging end
     gohan_hair(m, form)
-    if form == "beast":  # a crackling white-purple aura of spikes round his shoulders
-        au = SC.swatch((230, 210, 255), 170)
-        for k in range(5):
-            a = math.pi * (0.15 + 0.7 * k / 4)
-            SC.blade(m, "body", [math.cos(a) * 5.2, 21, math.sin(a) * 2.5 + 2.4], [math.cos(a) * 0.3, 1, 0.25], 4.0, 1.4, 0.5, au)
+    # (Beast's white-purple aura is the in-game body glow; the lilac aura spikes that used to sit on his shoulders
+    # floated detached behind his neck, so they are gone)
 
 
 # ------------------------------------------------------------------ Katsuki Bakugo — My Hero Academia
@@ -2601,7 +2608,7 @@ def akaza(m, form):
     m.box("body", [-4.4, 11.2, -2.5], [8.8, 1.4, 5.0], solid((120, 160, 220)))
     akaza_hair(m)
     if compass:  # the snowflake compass on the ground at his feet
-        m.box("root", [-12, 0.15, -12], [24, 0, 24], compass_paint)
+        m.box("root", [-10.5, 0.15, -10.5], [21, 0, 21], compass_paint)   # 21: its up+down faces fit the 256 px texture
         m.cubes[-1]["hires"] = 4
 
 

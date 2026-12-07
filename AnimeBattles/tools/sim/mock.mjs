@@ -1,3 +1,4 @@
+import fs from "fs";
 // Minimal fake of @minecraft/server, enough to run Anime Battles' logic headless.
 export const EntityDamageCause = { magic: "magic", override: "override", fall: "fall", entityAttack: "entityAttack" };
 export const EquipmentSlot = { Mainhand: "Mainhand" };
@@ -8,7 +9,7 @@ export class MolangVariableMap {
   setFloat(n, x) { if (typeof x !== "number" || Number.isNaN(x)) throw new Error("bad float " + n + "=" + x); this.v[n] = x; }
 }
 
-export const stats = { particles: {}, sounds: 0, carved: 0, damage: [], events: [], errors: [], spawned: {} };
+export const stats = { particles: {}, sounds: 0, carved: 0, damage: [], events: [], errors: [], propErrors: {}, spawned: {}, fighters: 0 };
 // entity property definitions of the behaviour pack ({typeId: {prop: {type, range, default}}}), written by prep.sh
 import { readFileSync, existsSync } from "node:fs";
 const propsFile = new URL("./props.json", import.meta.url);
@@ -22,7 +23,7 @@ export const system = {
   runTimeout(fn, delay = 1) { const id = nextId++; timers.push({ id, fn, every: delay, at: tick + delay, repeat: false }); return id; },
   run(fn) { return this.runTimeout(fn, 1); },
   clearRun(id) { const i = timers.findIndex((t) => t.id === id); if (i >= 0) timers.splice(i, 1); },
-  afterEvents: { scriptEventReceive: { subscribe() {} } },
+  afterEvents: { scriptEventReceive: { subscribe(fn) { (handlers.scriptevent ??= []).push(fn); return fn; } } },
 };
 export function step() {
   tick++;
@@ -33,7 +34,7 @@ export function step() {
   }
 }
 
-const handlers = {};
+var handlers = {};
 const signal = (name) => ({ subscribe(fn) { (handlers[name] ??= []).push(fn); return fn; } });
 const dyn = {};
 const entities = [];
@@ -51,7 +52,7 @@ class Dim {
   }
   getPlayers(o) { return this.getEntities(o).filter((e) => e.typeId === "minecraft:player"); }
   spawnParticle(id, loc, m) {
-    if (!["ab:orb", "ab:orb_solid", "ab:burst", "ab:aura", "ab:streak", "ab:shock", "ab:shock_v", "ab:flash"].includes(id)) throw new Error("unknown particle " + id);
+    if (!PARTICLES().includes(id)) throw new Error("unknown particle " + id);
     for (const k of ["variable.color", "variable.size", "variable.life"]) if (!(k in m.v)) throw new Error("missing var " + k);
     if (![loc.x, loc.y, loc.z].every(Number.isFinite)) throw new Error("bad particle loc");
     stats.particles[id] = (stats.particles[id] ?? 0) + 1;
@@ -59,13 +60,19 @@ class Dim {
   playSound() { stats.sounds++; }
   runCommand(c) { stats.cmds = (stats.cmds ?? 0) + 1; return { successCount: 1 }; }
   spawnEntity(id, loc) {
-    // effects (ab:vfx) and creatures (an entity type of the pack without the fighters' ab:form)
-    const creature = id !== "ab:vfx" && PROPS[id] && !("ab:form" in PROPS[id]);
-    if (id !== "ab:vfx" && !creature) throw new Error("unexpected spawn " + id);
     if (![loc.x, loc.y, loc.z].every(Number.isFinite)) throw new Error("bad spawn loc");
+    const defs = PROPS[id] ?? propsOf(id);
+    // effects (ab:vfx) and creatures (an entity type of the pack without the fighters' ab:form)
+    const creature = id !== "ab:vfx" && !!defs && !("ab:form" in defs);
+    if (id !== "ab:vfx" && !creature) {  // a fighter (shadow clones, /scriptevent battles, boss, tournament)
+      if (!process.env.AB || !id.startsWith("ab:")) throw new Error("unexpected spawn " + id);
+      const d = JSON.parse(fs.readFileSync(`${process.env.AB}/BP/entities/${id.slice(3)}.json`))["minecraft:entity"];
+      const e = new Entity(id, loc, { families: d.components["minecraft:type_family"].family, hp: d.components["minecraft:health"]?.value ?? 20 });
+      e.dimension = this; stats.fighters++; return e;
+    }
     const e = new Entity(id, loc, { families: [creature ? "ab_creature" : "ab_vfx"], hp: 1 });
     e.props = {};
-    for (const [k, d] of Object.entries(PROPS[id] ?? {})) e.props[k] = d.default;
+    for (const [k, d] of Object.entries(defs ?? {})) e.props[k] = d.default;
     e.dimension = this; stats.vfx = (stats.vfx ?? 0) + 1;
     (stats.spawned[id] ??= []).push(e);
     return e;
@@ -84,12 +91,37 @@ class Dim {
       get typeId() { return blockAt(p.x, p.y, p.z); },
       get isAir() { return blockAt(p.x, p.y, p.z) === "minecraft:air"; },
       isLiquid: false,
+      location: { x: p.x, y: p.y, z: p.z },
+      get permutation() { return BlockPermutation.resolve(blockAt(p.x, p.y, p.z), {}); },
+      getComponent() { return undefined; },
       setType(t) { blocks.set(`${p.x},${p.y},${p.z}`, t); stats.carved++; void self; },
+      setPermutation(pm) { blocks.set(`${p.x},${p.y},${p.z}`, pm.type.id); stats.healed = (stats.healed ?? 0) + 1; },
     };
   }
 }
 const dims = { overworld: new Dim("overworld"), nether: new Dim("nether"), the_end: new Dim("the_end") };
 
+const propCache = {};
+// the particle ids the resource pack really has (AB set), else the known list
+let particleIds;
+function PARTICLES() {
+  if (!particleIds) {
+    particleIds = ["ab:orb", "ab:orb_solid", "ab:burst", "ab:aura", "ab:streak", "ab:shock", "ab:shock_v", "ab:flash", "ab:smoke", "ab:rubble", "ab:rubble_dirt"];
+    if (process.env.AB) try {
+      particleIds = fs.readdirSync(`${process.env.AB}/RP/particles`).filter((f) => f.endsWith(".json"))
+        .map((f) => JSON.parse(fs.readFileSync(`${process.env.AB}/RP/particles/${f}`, "utf8")).particle_effect.description.identifier);
+    } catch (e) { /* keep the known list */ }
+  }
+  return particleIds;
+}
+function propsOf(typeId) {
+  if (!process.env.AB || !typeId.startsWith("ab:")) return undefined;
+  if (!(typeId in propCache)) {
+    try { propCache[typeId] = JSON.parse(fs.readFileSync(`${process.env.AB}/BP/entities/${typeId.slice(3)}.json`))["minecraft:entity"].description.properties ?? {}; }
+    catch (e) { propCache[typeId] = undefined; }
+  }
+  return propCache[typeId];
+}
 export class Entity {
   constructor(typeId, loc, opts = {}) {
     this.id = String(nextId++);
@@ -128,13 +160,22 @@ export class Entity {
   }
   getProperty(k) { this.#check(); return this.props[k]; }
   setProperty(k, v) {
+    try { this.#setProperty(k, v); } catch (e) {  // logged even when the script swallows it (try/catch ignore)
+      const key = `${this.typeId} ${e.message}`.replace(/: [-\d.e]+$/, ": " + (typeof v === "number" ? Math.round(v * 100) / 100 : v));
+      stats.propErrors[key] = (stats.propErrors[key] ?? 0) + 1;
+      throw e;
+    }
+  }
+  #setProperty(k, v) {
     this.#check();
-    // ranges come from the real behaviour pack (props.json, written by prep.sh); Bedrock throws outside them
-    const def = PROPS[this.typeId]?.[k];
-    if (PROPS[this.typeId] && !def) throw new Error(`${this.typeId} has no property ${k}`);
-    const R = def?.range;
-    if (R && (typeof v !== "number" || Number.isNaN(v) || v < R[0] || v > R[1])) throw new Error(`property ${k} out of range: ${v}`);
-    if (def?.type === "int" && !Number.isInteger(v)) throw new Error(`property ${k} must be an integer: ${v}`);
+    // ranges come from the real BP (props.json written by prep.sh, or the entity file when AB is set), else a fallback table
+    const defs = PROPS[this.typeId] ?? propsOf(this.typeId);
+    const P = defs?.[k];
+    const R = P ? (P.type === "bool" ? null : P.range) : { "ab:pose": [0, 80], "ab:kind": [0, 2], "ab:color": [0, 16], "ab:len": [0, 80], "ab:size": [0, 40], "ab:pitch": [-90, 90] }[k];
+    if (P?.type === "bool" && typeof v !== "boolean") throw new Error(`property ${k} must be bool: ${v}`);
+    if (P?.type === "int" && !Number.isInteger(v)) throw new Error(`property ${k} must be int: ${v}`);
+    if (R && (typeof v !== "number" || Number.isNaN(v) || v < R[0] || v > R[1])) throw new Error(`property ${this.typeId} ${k} out of range: ${v}`);
+    if (defs && !P) throw new Error(`property ${k} not declared on ${this.typeId}`);
     this.props[k] = v;
     (this.propLog ??= []).push([tick, k, v]);
   }
@@ -180,6 +221,7 @@ export class Entity {
 
 export const world = {
   getDimension: (id) => dims[id],
+  getPlayers: () => entities.filter((e) => e.isValid && e.typeId === "minecraft:player"),
   getDynamicProperty: (k) => dyn[k],
   setDynamicProperty: (k, v) => { dyn[k] = v; },
   afterEvents: new Proxy({
@@ -191,3 +233,9 @@ export const world = {
 export const fire = (name, ev) => { for (const h of handlers[name] ?? []) h(ev); };
 export const allEntities = entities;
 export class BlockVolume { constructor(a, b) { this.from = a; this.to = b; } }
+export const BlockPermutation = {
+  resolve(id, st = {}) {
+    if (typeof id !== "string" || !id.includes(":")) throw new Error("bad block id " + id);
+    return { type: { id }, getAllStates: () => ({ ...st }) };
+  },
+};

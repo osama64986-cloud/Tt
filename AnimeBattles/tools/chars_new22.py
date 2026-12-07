@@ -1957,11 +1957,11 @@ def kaido(m, form):
     Manchu moustache and the goatee; the red dragon-scale tattoo down his left arm ending in a white skull, spiked
     bracelets; the dark violet coat draped over his shoulders, pale lavender inside; the pale lavender-white trousers
     under a lavender waist-cloth with gold chains, tied with the thick shimenawa rope and its white zigzag shide; black
-    boots; the kanabo Hassaikai. Hybrid: azure dragon scales over his arms and face, lavender horns and antlers,
+    boots; the kanabo Hassaikai. Hybrid: azure dragon scales over his arms (his face stays his own), lavender horns and antlers,
     clawed hands and a long dragon tail."""
     hyb = form == "hybrid"
     skin = KAI_SKIN
-    face_skin = (176, 188, 228) if hyb else skin
+    face_skin = skin  # hybrid too: his own face stays (the azure scales are on his arms and body, as in the anime)
     head = skin_swap(head_paint((26, 24, 30), (236, 200, 40), True, "kaido_hybrid" if hyb else "kaido"), face_skin)
     sh = dark(skin, 0.78)
     R, O = (176, 56, 44), (236, 140, 60)

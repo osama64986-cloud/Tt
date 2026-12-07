@@ -580,6 +580,8 @@ def script_constants(main_js):
         "SUSANOO_CHEST": "{ " + ", ".join(f"{s}: {SUSANOO[s][2]}" for s in (3, 4, 8, 0, 7, 9)) + " }",
         "TOAD_RIDE": str(toad_ride()),
         "TOAD_SIZE": str(_num(TOAD_SIZE)),
+        # the fighters that have the ab:summon property
+        "CONSTRUCT_FIGHTERS": "new Set([" + ", ".join(f'"ab:{f}"' for f in sorted({*SUSANOO_FORMS, *KURAMA_FORMS, *TOAD_FORMS})) + "])",
     }
     bad = [f"const {k} = {v};" for k, v in want.items() if f"const {k} = {v};" not in src]
     assert not bad, f"main.js must declare: {bad}"

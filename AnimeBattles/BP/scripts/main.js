@@ -1,7 +1,7 @@
 // Anime Multiverse Clash (formerly Anime Battles) — anime legends fight in red and blue teams
 // Team Stick: hit = red, next hit = blue (alternates). Use = switch next team. Sneak + use = reset all teams.
 // Kill Stick: hit = instant permanent kill (any mob, even the Warden). Use = toggle block damage. Sneak + use = effects quality.
-import { world, system, MolangVariableMap, EntityDamageCause, EquipmentSlot, ItemStack, BlockVolume } from "@minecraft/server";
+import { world, system, MolangVariableMap, EntityDamageCause, EquipmentSlot, ItemStack, BlockVolume, BlockPermutation } from "@minecraft/server";
 
 // ------------------------------------------------------------------ settings
 const RED = "ab_red";
@@ -296,7 +296,9 @@ function houndAmbush(e, t, n = 3, types = [CR.hound]) {
 // they draw exactly as the fighter does. A Susanoo belongs to its form; Kurama and Gamabunta are shown while
 // ab:summon > 0 (CON.PRESENT idle, or one of their moves, CON.SWING .. CON.SPIN).
 const CON = { SWING: 1, AIM: 2, LEAP: 3, BITE: 4, SWIPE: 5, SPIN: 6, PRESENT: 8 };
-function setSummon(e, v) { try { if (e.isValid) e.setProperty("ab:summon", v); } catch (err) { /* this fighter has no construct */ } }
+// the fighters that have the ab:summon property (tools/constructs.py, checked by the build)
+const CONSTRUCT_FIGHTERS = new Set(["ab:itachi", "ab:kakashi", "ab:madara", "ab:naruto_adult", "ab:naruto_kid", "ab:naruto_teen", "ab:naruto_war", "ab:sasuke", "ab:sasuke_adult", "ab:sasuke_war"]);
+function setSummon(e, v) { try { if (e.isValid && CONSTRUCT_FIGHTERS.has(e.typeId)) e.setProperty("ab:summon", v); } catch (err) { /* ignore */ } }
 // A move of the construct (ab:summon = act) for `ticks`, then back to rest (idle while it is still shown).
 function constructAct(e, act, ticks) {
   if (!e.isValid) return;
@@ -514,7 +516,7 @@ const MELEE_POSES = new Set([5, 6, 7, 8, 9, 10, 11, 12, 19, 28, 33, 37, 38, 40, 
 function setPose(e, pose) {
   // a technique's own "back to guard" timer must not drop the arms in the middle of a clash it got locked into
   // (the fighter stood there, arms down, while the beams pushed): the clash puts the pose back itself when it ends
-  if (pose === 0 && inClash(e)) return;
+  if (!e.isValid || (pose === 0 && inClash(e))) return;  // a "back to guard" timer can outlive a fighter that died
   try { e.setProperty("ab:pose", POSE_STYLE[e.typeId]?.[pose] ?? pose); } catch (e2) { /* ignore */ }
   const st = states.get(e.id); if (st) { st.pose = pose; st.poseAt = now(); }
 }
@@ -590,6 +592,14 @@ function state(e) {
       infinityBrokenUntil: 0, kaiokenUntil: 0, ego: 0, transformUntil: 0, nextTransform: 0, combatSince: 0, lastCombat: 0, meleeCd: 0,
     };
     states.set(e.id, s);
+    if (def) {
+      // A fighter met for the first time since the script (re)started. The timers that end a clone's life and reset a
+      // pose or a face live only in memory, so after a reload: a shadow clone poofs at once (a fresh clone gets its
+      // real lifetime right after this), and a pose/expression saved mid-move goes back to the guard.
+      try { if (e.hasTag?.("ab_clone")) s.cloneUntil = now(); } catch (err) { /* ignore */ }
+      if (e.isValid) try { e.setProperty("ab:pose", 0); e.setProperty("ab:expr", 0); } catch (err) { /* ignore */ }
+      setSummon(e, 0);  // a Kurama / Gamabunta left shown (or a Susanoo move left playing) when the timer was lost
+    }
   }
   return s;
 }
@@ -708,14 +718,15 @@ function carve(dim, center, r, budget = 160, power = 0) {
       if (b.getComponent("minecraft:inventory")) continue;  // never break chests and other containers
       if (inArena(dim, b.location.x, b.location.y, b.location.z)) {  // the arena mostly cracks (and heals after the fight)
         if (core > 0 && d2 <= core2 && arenaBreakOk(dim, b)) {  // the heart of a huge blast: the block is blown out
-          scar(dim, b); b.setType("minecraft:air"); broke++; n++;
+          if (scar(dim, b)) { b.setType("minecraft:air"); broke++; }
+          n++;
           continue;
         }
         const cr = CRACKED[b.typeId];
-        if (cr && Math.random() < 0.6) { scar(dim, b, cr); b.setType(cr); n++; }
+        if (cr && Math.random() < 0.6 && scar(dim, b, cr)) { b.setType(cr); n++; }
         continue;
       }
-      scar(dim, b);
+      if (!scar(dim, b)) { n = budget; continue; }  // the memory is full: nothing more is broken until the ground heals
       b.setType("minecraft:air");
       n++;
     } catch (e) { /* unloaded */ }
@@ -728,11 +739,58 @@ function carve(dim, center, r, budget = 160, power = 0) {
 const SCARS = [];
 let lastScar = 0;
 const regenOn = () => setting("ab:regen", true);
+const SCAR_MAX = 30000;
+// Remembers a block about to be broken or cracked. Returns false when the memory is full: the caller then leaves the
+// block alone, so no block is ever destroyed without being remembered.
 function scar(dim, b, cur = "minecraft:air") {  // cur: what the block is turned into (air, or its cracked form)
-  if (SCARS.length >= 30000) return;
+  if (SCARS.length >= SCAR_MAX) return false;
   SCARS.push({ dim, loc: { x: b.location.x, y: b.location.y, z: b.location.z }, perm: b.permutation, cur });
-  lastScar = now();
+  lastScar = now(); scarsDirty = true;
+  return true;
 }
+// The memory also survives closing the world: every few seconds (when it changed) it is written to world dynamic
+// properties (a table of the distinct blocks + "x,y,z,block,cur" entries, split over several keys), and read back
+// when the script starts, so the ground still heals after a reload.
+let scarsDirty = false;
+const SCAR_KEY = "ab:scars", SCAR_CHUNK = 30000;
+function saveScars() {
+  scarsDirty = false;
+  const blocks = [], index = new Map(), rows = [];
+  const idOf = (key, val) => { if (!index.has(key)) { index.set(key, blocks.length); blocks.push(val); } return index.get(key); };
+  for (const sc of SCARS) {
+    try {
+      const st = sc.perm.getAllStates();
+      const pi = idOf(sc.perm.type.id + JSON.stringify(st), [sc.perm.type.id, st]);
+      const ci = idOf(sc.cur, [sc.cur, {}]);
+      rows.push(`${sc.dim.id}|${sc.loc.x}|${sc.loc.y}|${sc.loc.z}|${pi}|${ci}`);
+    } catch (e) { /* a block without a permutation (never in game): skip */ }
+  }
+  const text = JSON.stringify({ blocks, rows: rows.join(";") });
+  const n = Math.ceil(text.length / SCAR_CHUNK);
+  try {
+    const old = world.getDynamicProperty(SCAR_KEY + "_n") ?? 0;
+    for (let i = 0; i < n; i++) world.setDynamicProperty(`${SCAR_KEY}_${i}`, text.slice(i * SCAR_CHUNK, (i + 1) * SCAR_CHUNK));
+    for (let i = n; i < old; i++) world.setDynamicProperty(`${SCAR_KEY}_${i}`, undefined);
+    world.setDynamicProperty(SCAR_KEY + "_n", rows.length ? n : 0);
+  } catch (e) { warn("scars save", e); }
+}
+function loadScars() {
+  try {
+    const n = world.getDynamicProperty(SCAR_KEY + "_n") ?? 0;
+    if (!n) return;
+    let text = "";
+    for (let i = 0; i < n; i++) text += world.getDynamicProperty(`${SCAR_KEY}_${i}`) ?? "";
+    const { blocks, rows } = JSON.parse(text);
+    const perms = blocks.map(([id, st]) => { try { return BlockPermutation.resolve(id, st); } catch (e) { return undefined; } });
+    for (const r of rows ? rows.split(";") : []) {
+      const [d, x, y, z, pi, ci] = r.split("|");
+      const perm = perms[+pi], dim = world.getDimension(d);
+      if (perm && dim && SCARS.length < SCAR_MAX) SCARS.push({ dim, loc: { x: +x, y: +y, z: +z }, perm, cur: blocks[+ci]?.[0] ?? "minecraft:air" });
+    }
+  } catch (e) { warn("scars load", e); }
+}
+system.run(loadScars);
+system.runInterval(() => { if (scarsDirty || (!SCARS.length && (world.getDynamicProperty(SCAR_KEY + "_n") ?? 0))) saveScars(); }, 100);
 function healArenaSoon(ticks = 60) { lastScar = Math.min(lastScar, now() - 600 + ticks); }
 system.runInterval(() => {
   if (!SCARS.length || !regenOn()) return;
@@ -759,6 +817,7 @@ system.runInterval(() => {
     } catch (e) { /* chunk unloaded: drop it */ }
   }
   if (deferred.length) SCARS.unshift(...deferred);  // someone stands there: try again later
+  scarsDirty = true;
 }, 1);
 // A trench torn along the ground under a fighter sliding back from a hit.
 function groundTear(dim, loc, r = 1.1) {
@@ -1197,6 +1256,7 @@ function transform(e, s, to, label, color, extraSound) {
     fx(dim, "aura", e.location, color, 1.0, 0.6, { count: 12 * fxLevel(), speed: 1.5 });  // the body glow swells (no dots)
     if (i === 6) {
       try { e.triggerEvent(`ab:form_${to}`); } catch (err) { warn("transform", err); }
+      s.formSince = now();  // the hold in a form counts from when it appears, not from when the power-up began
       if (!calm) groundTear(dim, e.location, to === def.forms.length - 1 ? 2.8 : 1.8);
       setPose(e, 0);
       // the new form is here: straight back into the fight (it used to stand rooted for a few more ticks)
@@ -1379,7 +1439,7 @@ const GOKU = {
     { label: "Super Saiyan", power: 250, aura: C.gold },
     { label: "Super Saiyan 2", power: 295, aura: C.gold },
     { label: "Super Saiyan 3", power: 340, aura: C.gold },
-    { label: "Super Saiyan God", power: 480, aura: C.red },
+    { label: "Super Saiyan God", power: 480, aura: C.red, gate: true },  // gate: never skipped on the way up
     { label: "Super Saiyan Blue", power: 640, aura: C.ssbBlue },
     { label: "Ultra Instinct", power: 1000, aura: C.silver },
   ],
@@ -1563,7 +1623,7 @@ const VEGETA = {
     { label: "Base", power: 160 },
     { label: "Super Saiyan", power: 240, aura: C.gold },
     { label: "Super Saiyan 2", power: 285, aura: C.gold },
-    { label: "Super Saiyan God", power: 460, aura: C.red },
+    { label: "Super Saiyan God", power: 460, aura: C.red, gate: true },
     { label: "Super Saiyan Blue", power: 600, aura: C.ssbBlue },
     { label: "Ultra Ego", power: 820, aura: C.ego },
   ],
@@ -4771,7 +4831,7 @@ const MEGUMI = {
         }
       });
     } }))(SIG.wave("garden", "Domain Expansion: Chimera Shadow Garden", { say: "§8§lDomain Expansion: Chimera Shadow Garden", color: C.black, radius: 7, dmg: 30, cd: 900, cost: 400, cond: G(1) })),
-    abFrom(SUKUNA, "mahoraga", { cond: (e, s, c) => formOf(e) === 1 && c.hp < 0.45, weight: 9 }),  // his last resort, as in the anime
+    abFrom(SUKUNA, "mahoraga", { cond: (e, s, c) => formOf(e) === 1 && c.hp < 0.6, weight: 9 }),  // his last resort, as in the anime (once the fight turns)
   ],
 };
 
@@ -6158,7 +6218,7 @@ function comboStep(e, t, mv, last) {
 // Never in the middle of its own technique or a clash. A clever fighter picks its moment: it powers up while the
 // opponent is stunned, committed to a technique or out of reach, or right as a big attack comes in (readIncoming),
 // a little earlier than it otherwise would, letting the transformation's aura take the blow.
-function tryTransform(e, s, target, tick, defensive = false) {
+function tryTransform(e, s, target, tick, defensive = false, stunned = false) {
   const def = FIGHTERS[e.typeId];
   const form = formOf(e);
   if (s.cloneUntil || form >= def.forms.length - 1 || def.thresholds[form] === undefined || tick < s.transformUntil ||
@@ -6176,32 +6236,38 @@ function tryTransform(e, s, target, tick, defensive = false) {
   // Power dynamics: a fighter far above its opponent does not power up for it. Already beyond everything the
   // opponent can ever reach: never. Far above in full potential: only as far as it has to (when the opponent's
   // current form comes close to its own, or it is in real trouble), not just because a few blows landed.
+  // facing a far stronger fighter (full potential 1.3x or more above), it climbs its forms quickly, one after the
+  // other, as if outmatched — even while the opponent is still holding back in a low form
+  const chasing = !nearEqual && pTheirs > pMine;
+  const urgent = outmatched || chasing;
+  if (stunned && !urgent) return false;
   if (casualVs(e, target)) return false;
   if (pMine >= CASUAL_GAP * pTheirs && !outmatched && hp > 0.3) return false;
   // ...but a starting form far below the opponent's (Denji before the cord, Gon before the Vow) is answered at once
-  const hold = outmatched ? (nearEqual && tPower < power * 1.6 ? 60 : 20) : 100;
+  // a gate form (Super Saiyan God) is always held long enough to be seen and fought in
+  // between near-equals each form is fought in for a few seconds even when the opponent's current form is far ahead
+  // (its techniques get their turn); only once badly hurt does the answer come quicker
+  // far behind a much stronger opponent the climb is quick, but every form is still seen: its flare (~1.5 s until the
+  // new form appears) and a second in it, about 2.5 s per form
+  const hold = def.forms[form]?.gate ? 140 : urgent ? (nearEqual ? (tPower < power * 1.6 || hp > 0.55 ? 100 : 40) : 20) : 100;
   const thr = def.thresholds[form] + (defensive ? 0.12 : 0);
-  if (!(tick - s.combatSince > (outmatched ? 20 : 40) && inForm >= hold && (outmatched || tick >= s.nextTransform) &&
-      (outmatched || hp < thr || (inForm > 400 && tPower > power * 0.8)))) { if (!defensive) s.wantFormAt = undefined; return false; }
+  // the next step of a quick climb is due in a moment: no new technique in between (see the AI loop), so it is not
+  // pushed back by seconds
+  if (urgent && !defensive && !stunned && inForm < hold && hold - inForm <= 10 && tick - s.combatSince > 20) { s.climbAt = tick + hold - inForm; return false; }
+  if (!(tick - s.combatSince > (urgent ? 20 : 40) && inForm >= hold && (urgent || tick >= s.nextTransform) &&
+      (urgent || hp < thr || (inForm > 400 && tPower > power * 0.8)))) { if (!defensive) s.wantFormAt = undefined; return false; }
   const iq = iqOf(e);
-  if (!defensive && !outmatched && iq >= 5) {  // wait (a few seconds at most) for a safe moment
+  if (!defensive && !urgent && iq >= 5) {  // wait (a few seconds at most) for a safe moment
     const ts = isFighter(target) ? state(target) : undefined;
     const safe = !ts || tick < ts.stunUntil || ts.busyUntil - tick > 8 || V.dist(e.location, target.location) > 7 || hp < thr - 0.15;
     s.wantFormAt ??= tick;
     if (!safe && tick - s.wantFormAt < 20 + 6 * iq) return false;
   }
-  let next = def.nextForm ? def.nextForm(form) : form + 1;
-  if (outmatched) {  // answer the opponent's CURRENT form with the first form that matches it, skipping middle forms if
-    // needed, but never straight into the LAST form: that one only ever comes after the form before it
-    const match = def.forms.findIndex((f, i) => i > form && f.power * (def.ego && i === def.ego ? 1.05 : 1) >= tPower * 1.05);
-    const last = def.forms.length - 1;
-    next = Math.min(match >= 0 ? match : last, Math.max(form + 1, last - 1));
-    // sibling forms of about the same strength (Luffy's three Gear 4 forms): any one of them, not always the same
-    if (def.variants?.includes(next)) next = def.variants[Math.floor(Math.random() * def.variants.length)];
-    // between near-equals every form is shown, one step at a time (each with its own techniques), instead of
-    // leaping over the middle forms; the answer to each step comes quicker to make up for it
-    if (nearEqual) next = def.nextForm ? def.nextForm(form) : form + 1;
-  }
+  // Every transformation goes ONE step at a time, never skipping a form, whatever the opponent: against a far
+  // stronger one the steps simply come quicker (see hold). Designed branches go through nextForm: Luffy's Gear 3
+  // steps into one of his three Gear 4 forms (picked at random), and from any of them to Gear 5.
+  const next = def.nextForm ? def.nextForm(form) : form + 1;
+  if (next <= form || next >= def.forms.length) return false;  // never a step down (or sideways) by accident
   s.wantFormAt = undefined;
   s.formSince = tick;
   const nf = def.forms[next];
@@ -6382,6 +6448,8 @@ function updateFighter(e, tick) {
   if (!team) return;
   if (tick < s.stunUntil) {
     if (onBeat(10)) ring(e.dimension, V.up(e.location, 2.2), 0.5, C.white, 6, 0.15);
+    // far behind a stronger opponent, it bursts out of the stun into its next form (only then: see tryTransform)
+    if (onBeat(4)) { const t0 = nearestEnemy(e, team, 48); if (t0) tryTransform(e, s, t0, tick, false, true); }
     return;
   }
   const target = nearestEnemy(e, team, 48);
@@ -6411,6 +6479,7 @@ function updateFighter(e, tick) {
   s.lastPos = { x: e.location.x, z: e.location.z };
   if (tryTransform(e, s, target, tick)) return;
   if (tick < s.busyUntil) { s.stillSince = tick; return; }
+  if (tick < (s.climbAt ?? 0)) return;  // gathering itself for the next form, due in a moment
   // a pose whose reset was skipped (the fighter was busy at that moment) must not stay frozen: arms held out, standing still
   if (s.pose && tick - (s.poseAt ?? 0) > 16) setPose(e, 0);
   // Never stuck in front of the opponent either: out of reach (a ranged fighter: out of its range) and no ground made
@@ -6733,6 +6802,10 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
     if (attackerP > 0 && !erasing) {
       const hb = health(v);
       if (hb) ev.damage = Math.min(ev.damage, hb.effectiveMax * (MAX_HIT + (MAX_HIT_MISMATCH - MAX_HIT) * (1 - closeness)));
+      // Sudden death: a duel still going after 90 s (regen, Susanoo, Kamui trading forever) heats up — every blow
+      // lands harder the longer it lasts (x2 at 2 min), so even the sturdiest pairs settle it in well under 3 minutes
+      const age = now() - Math.max(s.combatSince ?? now(), state(src).combatSince ?? now());
+      if (age > SUDDEN_DEATH) ev.damage *= 1 + (age - SUDDEN_DEATH) / SUDDEN_DEATH_RAMP;
     }
     if (BOSS) ev.damage = bossDamage(src, v, ev.damage);  // boss raid: the boss hits harder and has a huge health pool
     if ((v.typeId === "ab:sasuke" && formOf(v) === 2) || v.typeId === "ab:sasuke_war" || (v.typeId === "ab:sasuke_adult" && formOf(v) === 1)) {  // Susanoo takes part of every blow
@@ -6821,6 +6894,8 @@ const CLOSE_PACE = 0.33;  // damage multiplier between exact equals (fades to 1 
 const CLOSE_GAP = 1.7;    // power ratio from which a fight is a mismatch and runs at full pace
 const MAX_HIT = 0.12;     // largest share of the health bar one blow can take between exact equals
 const MAX_HIT_MISMATCH = 0.2;  // ...and against a far weaker fighter
+const SUDDEN_DEATH = 20 * 90;      // ticks of continuous fighting before blows start to land harder
+const SUDDEN_DEATH_RAMP = 20 * 30; // ...+100% for every further 30 s
 // Launch: a heavy blow drives the target back about seven blocks ALONG THE GROUND (no flying): fast at first,
 // then slowing, dust ploughed up behind, a dust shockwave where it stops (or where it hits a wall).
 const DUST = { red: 0.6, green: 0.55, blue: 0.48 };
@@ -7399,11 +7474,16 @@ world.afterEvents.entitySpawn.subscribe((ev) => {
 world.afterEvents.playerSpawn.subscribe((ev) => {
   try {
     const p = ev.player;
+    // a cinematic shot cut short (relog, /reload) must never leave the camera parked: every spawn frees it
+    try { p.runCommand("camera @s clear"); } catch (err) { /* ignore */ }
     if (!ev.initialSpawn || p.getDynamicProperty("ab:kit3")) return;
     p.setDynamicProperty("ab:kit", true);
     giveKit(p);
   } catch (e) { warn("kit", e); }
 });
+
+// ...and when the script (re)starts (a /reload mid-shot loses the timer that would have freed it)
+system.run(() => { for (const p of world.getPlayers()) try { p.runCommand("camera @s clear"); } catch (err) { /* ignore */ } });
 
 function giveKit(p) {
     const inv = p.getComponent("minecraft:inventory")?.container;
@@ -7422,6 +7502,9 @@ function giveEggs(p) {  // every fighter's spawn egg: /scriptevent ab:eggs
     }
 }
 system.afterEvents.scriptEventReceive.subscribe((ev) => {
+  try { onScriptEvent(ev); } catch (err) { warn("scriptevent", err); }
+});
+function onScriptEvent(ev) {
   if (ev.id === "ab:griefing") world.setDynamicProperty("ab:griefing", ev.message.trim() !== "off");
   if (ev.id === "ab:fx") world.setDynamicProperty("ab:fx", ev.message.trim() === "low" ? 0.5 : 1);
   if (ev.id === "ab:vs" || ev.id === "ab:random") {
@@ -7442,7 +7525,7 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
   if (ev.id === "ab:kit") {  // the sticks and the arena builder again: /scriptevent ab:kit
     for (const p of world.getPlayers()) giveKit(p);
   }
-});
+}
 
 // ==================================================================================================================
 // SPECIAL FEATURES: clash of attacks, arena craters, rivalries, Boss Raid, Tournament

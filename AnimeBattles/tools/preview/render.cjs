@@ -40,7 +40,7 @@ const PF_KEY = { px: "east", nx: "west", py: "up", ny: "down", pz: "south", nz: 
 // box UV ([u, v]) or per-face UV ({face: {uv, uv_size}}; a negative size only turns the face, so it is normalised
 // to the rectangle the face was painted into, which is what box UV drew)
 const cubeRects = (c) => { if (Array.isArray(c.uv)) return faceRects(c.uv[0], c.uv[1], FLOOR ? c.size.map(Math.floor) : c.size); const r = {};
-  for (const [k, f] of Object.entries(PF_KEY)) { const fd = c.uv[f]; if (!fd) { r[k] = [0, 0, 0, 0]; continue; }
+  for (const [k, f] of Object.entries(PF_KEY)) { const fd = c.uv[f]; if (!fd) { r[k] = null; continue; }  // faces left out are not drawn
     let [x, y] = fd.uv, [w, h] = fd.uv_size; if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; } r[k] = [x, y, w, h]; }
   return r; };
 let pending = models.length;
@@ -49,6 +49,7 @@ models.forEach((m, i) => loader.load(m.tex, (tex) => {
   const T = m.geo.description.texture_width;
   // BLEND=1: translucent textures blend as entity_alphablend does (Susanoo); otherwise alpha-test like entity_alphatest
   const mat = new MeshLambertMaterial({ map: tex, transparent: !!BLEND, alphaTest: BLEND ? 0.02 : 0.5, side: DoubleSide });
+  const hidden = new MeshBasicMaterial({ visible: false });
   const group = new Group();
   const boneHolder = {};
   for (const b of m.geo.bones) {
@@ -64,14 +65,16 @@ models.forEach((m, i) => loader.load(m.tex, (tex) => {
     const inf = c.inflate || 0;
     const g = new BoxGeometry(c.size[0] + 2 * inf, c.size[1] + 2 * inf, c.size[2] + 2 * inf);
     const uv = g.attributes.uv;
+    const perFace = !Array.isArray(c.uv);
     const r = cubeRects(c);
     order.forEach((f, fi) => {
+      if (!r[f]) return;
       const [x, y, w, h] = r[f];
       const u0 = x / T, u1 = (x + w) / T, vt = 1 - y / T, vb = 1 - (y + h) / T;
       const q = [[u0, vt], [u1, vt], [u0, vb], [u1, vb]];
       for (let k = 0; k < 4; k++) uv.setXY(fi * 4 + k, q[k][0], q[k][1]);
     });
-    const mesh = new Mesh(g, mat);
+    const mesh = new Mesh(g, perFace ? order.map((f) => (r[f] ? mat : hidden)) : mat);
     // Bedrock -> Blockbench space (what you see in game): mirror X, negate X/Y rotation, Euler ZYX.
     const from = [-(c.origin[0] + c.size[0]), c.origin[1], c.origin[2]];
     const center = [from[0] + c.size[0] / 2, from[1] + c.size[1] / 2, from[2] + c.size[2] / 2];

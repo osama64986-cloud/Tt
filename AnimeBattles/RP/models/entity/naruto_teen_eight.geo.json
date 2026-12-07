@@ -48805,6 +48805,24 @@
        "inflate": 0.04
       }
      ]
+    },
+    {
+     "name": "cape",
+     "parent": "body",
+     "pivot": [
+      0,
+      24.0,
+      2.4
+     ]
+    },
+    {
+     "name": "orbs",
+     "parent": "body",
+     "pivot": [
+      0,
+      20.0,
+      4.5
+     ]
     }
    ]
   }

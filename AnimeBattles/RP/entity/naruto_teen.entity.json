@@ -203,7 +203,6 @@
     "beast_run": "animation.ab.beast_run",
     "beast_idle": "animation.ab.beast_idle",
     "jaw": "animation.ab.jaw",
-    "knees": "animation.ab.knees",
     "cape_sway": "animation.ab.cape_sway",
     "toad_idle": "animation.ab.toad_idle",
     "toad_rise": "animation.ab.toad_rise",
@@ -242,9 +241,6 @@
      },
      {
       "jaw": "1.0"
-     },
-     {
-      "knees": "1.0"
      },
      {
       "cape_sway": "1.0"
