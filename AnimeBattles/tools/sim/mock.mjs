@@ -72,7 +72,11 @@ class Dim {
       get typeId() { return blockAt(p.x, p.y, p.z); },
       get isAir() { return blockAt(p.x, p.y, p.z) === "minecraft:air"; },
       isLiquid: false,
+      location: { x: p.x, y: p.y, z: p.z },
+      get permutation() { return BlockPermutation.resolve(blockAt(p.x, p.y, p.z), {}); },
+      getComponent() { return undefined; },
       setType(t) { blocks.set(`${p.x},${p.y},${p.z}`, t); stats.carved++; void self; },
+      setPermutation(pm) { blocks.set(`${p.x},${p.y},${p.z}`, pm.type.id); stats.healed = (stats.healed ?? 0) + 1; },
     };
   }
 }
@@ -202,3 +206,9 @@ export const world = {
 export const fire = (name, ev) => { for (const h of handlers[name] ?? []) h(ev); };
 export const allEntities = entities;
 export class BlockVolume { constructor(a, b) { this.from = a; this.to = b; } }
+export const BlockPermutation = {
+  resolve(id, st = {}) {
+    if (typeof id !== "string" || !id.includes(":")) throw new Error("bad block id " + id);
+    return { type: { id }, getAllStates: () => ({ ...st }) };
+  },
+};

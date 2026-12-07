@@ -1,7 +1,7 @@
 // Anime Multiverse Clash (formerly Anime Battles) — anime legends fight in red and blue teams
 // Team Stick: hit = red, next hit = blue (alternates). Use = switch next team. Sneak + use = reset all teams.
 // Kill Stick: hit = instant permanent kill (any mob, even the Warden). Use = toggle block damage. Sneak + use = effects quality.
-import { world, system, MolangVariableMap, EntityDamageCause, EquipmentSlot, ItemStack, BlockVolume } from "@minecraft/server";
+import { world, system, MolangVariableMap, EntityDamageCause, EquipmentSlot, ItemStack, BlockVolume, BlockPermutation } from "@minecraft/server";
 
 // ------------------------------------------------------------------ settings
 const RED = "ab_red";
@@ -127,7 +127,8 @@ function fadeVfx(v, from, ticks = 5) {
 // Giant summons (ab:summon): 0 Perfect Susanoo, 1 Kurama avatar, 2 Gamabunta. They grow out of a burst of chakra,
 // act (pose 1 swing, 2 aim, 3 leap) and fade away; the cleanup loop removes any that outlive their time.
 // kinds: 0 Perfect Susanoo, 1 Kurama, 2 Gamabunta, 3 Susanoo ribcage, 4 armoured Susanoo, 5 Muzan's giant infant form
-const SUMMON_COLOR = [C.purple, C.gold, C.white, C.purple, C.purple, C.blood, C.white, C.blue, C.red, C.kameBlue, C.black, { red: 0.6, green: 0.45, blue: 0.3 }, C.fire, C.silver, C.fire, C.ofa, C.black, C.white, C.kiYellow];
+const SUMMON_COLOR = [C.purple, C.gold, C.white, C.purple, C.purple, C.blood, C.white, C.blue, C.red, C.kameBlue, C.black, { red: 0.6, green: 0.45, blue: 0.3 }, C.fire, C.silver, C.fire, C.ofa, C.black, C.white, C.kiYellow,
+  C.blue /* 19 Kaido's dragon */, C.gold /* 20 Guanyin */, C.blood /* 21 Fox devil */];
 const KIND_CROW = 10, KIND_HOUND = 11, KIND_TIGER = 12, KIND_YOYO = 13, KIND_FIST = 14, KIND_OFA_FIST = 15, KIND_DOG_BLACK = 16, KIND_DOG_WHITE = 17, KIND_NEN_FIST = 18;
 // Deku's Detroit Smash: he closes in, punches, and a giant fist of green wind blasts out through the target.
 function detroitSmash(e, t, dmg, kind = KIND_OFA_FIST, col = C.ofa) {
@@ -608,6 +609,13 @@ function state(e) {
       infinityBrokenUntil: 0, kaiokenUntil: 0, ego: 0, transformUntil: 0, nextTransform: 0, combatSince: 0, lastCombat: 0, meleeCd: 0,
     };
     states.set(e.id, s);
+    if (def) {
+      // A fighter met for the first time since the script (re)started. The timers that end a clone's life and reset a
+      // pose or a face live only in memory, so after a reload: a shadow clone poofs at once (a fresh clone gets its
+      // real lifetime right after this), and a pose/expression saved mid-move goes back to the guard.
+      try { if (e.hasTag?.("ab_clone")) s.cloneUntil = now(); } catch (err) { /* ignore */ }
+      try { e.setProperty("ab:pose", 0); e.setProperty("ab:expr", 0); } catch (err) { /* ignore */ }
+    }
   }
   return s;
 }
@@ -726,14 +734,15 @@ function carve(dim, center, r, budget = 160, power = 0) {
       if (b.getComponent("minecraft:inventory")) continue;  // never break chests and other containers
       if (inArena(dim, b.location.x, b.location.y, b.location.z)) {  // the arena mostly cracks (and heals after the fight)
         if (core > 0 && d2 <= core2 && arenaBreakOk(dim, b)) {  // the heart of a huge blast: the block is blown out
-          scar(dim, b); b.setType("minecraft:air"); broke++; n++;
+          if (scar(dim, b)) { b.setType("minecraft:air"); broke++; }
+          n++;
           continue;
         }
         const cr = CRACKED[b.typeId];
-        if (cr && Math.random() < 0.6) { scar(dim, b, cr); b.setType(cr); n++; }
+        if (cr && Math.random() < 0.6 && scar(dim, b, cr)) { b.setType(cr); n++; }
         continue;
       }
-      scar(dim, b);
+      if (!scar(dim, b)) { n = budget; continue; }  // the memory is full: nothing more is broken until the ground heals
       b.setType("minecraft:air");
       n++;
     } catch (e) { /* unloaded */ }
@@ -746,11 +755,58 @@ function carve(dim, center, r, budget = 160, power = 0) {
 const SCARS = [];
 let lastScar = 0;
 const regenOn = () => setting("ab:regen", true);
+const SCAR_MAX = 30000;
+// Remembers a block about to be broken or cracked. Returns false when the memory is full: the caller then leaves the
+// block alone, so no block is ever destroyed without being remembered.
 function scar(dim, b, cur = "minecraft:air") {  // cur: what the block is turned into (air, or its cracked form)
-  if (SCARS.length >= 30000) return;
+  if (SCARS.length >= SCAR_MAX) return false;
   SCARS.push({ dim, loc: { x: b.location.x, y: b.location.y, z: b.location.z }, perm: b.permutation, cur });
-  lastScar = now();
+  lastScar = now(); scarsDirty = true;
+  return true;
 }
+// The memory also survives closing the world: every few seconds (when it changed) it is written to world dynamic
+// properties (a table of the distinct blocks + "x,y,z,block,cur" entries, split over several keys), and read back
+// when the script starts, so the ground still heals after a reload.
+let scarsDirty = false;
+const SCAR_KEY = "ab:scars", SCAR_CHUNK = 30000;
+function saveScars() {
+  scarsDirty = false;
+  const blocks = [], index = new Map(), rows = [];
+  const idOf = (key, val) => { if (!index.has(key)) { index.set(key, blocks.length); blocks.push(val); } return index.get(key); };
+  for (const sc of SCARS) {
+    try {
+      const st = sc.perm.getAllStates();
+      const pi = idOf(sc.perm.type.id + JSON.stringify(st), [sc.perm.type.id, st]);
+      const ci = idOf(sc.cur, [sc.cur, {}]);
+      rows.push(`${sc.dim.id}|${sc.loc.x}|${sc.loc.y}|${sc.loc.z}|${pi}|${ci}`);
+    } catch (e) { /* a block without a permutation (never in game): skip */ }
+  }
+  const text = JSON.stringify({ blocks, rows: rows.join(";") });
+  const n = Math.ceil(text.length / SCAR_CHUNK);
+  try {
+    const old = world.getDynamicProperty(SCAR_KEY + "_n") ?? 0;
+    for (let i = 0; i < n; i++) world.setDynamicProperty(`${SCAR_KEY}_${i}`, text.slice(i * SCAR_CHUNK, (i + 1) * SCAR_CHUNK));
+    for (let i = n; i < old; i++) world.setDynamicProperty(`${SCAR_KEY}_${i}`, undefined);
+    world.setDynamicProperty(SCAR_KEY + "_n", rows.length ? n : 0);
+  } catch (e) { warn("scars save", e); }
+}
+function loadScars() {
+  try {
+    const n = world.getDynamicProperty(SCAR_KEY + "_n") ?? 0;
+    if (!n) return;
+    let text = "";
+    for (let i = 0; i < n; i++) text += world.getDynamicProperty(`${SCAR_KEY}_${i}`) ?? "";
+    const { blocks, rows } = JSON.parse(text);
+    const perms = blocks.map(([id, st]) => { try { return BlockPermutation.resolve(id, st); } catch (e) { return undefined; } });
+    for (const r of rows ? rows.split(";") : []) {
+      const [d, x, y, z, pi, ci] = r.split("|");
+      const perm = perms[+pi], dim = world.getDimension(d);
+      if (perm && dim && SCARS.length < SCAR_MAX) SCARS.push({ dim, loc: { x: +x, y: +y, z: +z }, perm, cur: blocks[+ci]?.[0] ?? "minecraft:air" });
+    }
+  } catch (e) { warn("scars load", e); }
+}
+system.run(loadScars);
+system.runInterval(() => { if (scarsDirty || (!SCARS.length && (world.getDynamicProperty(SCAR_KEY + "_n") ?? 0))) saveScars(); }, 100);
 function healArenaSoon(ticks = 60) { lastScar = Math.min(lastScar, now() - 600 + ticks); }
 system.runInterval(() => {
   if (!SCARS.length || !regenOn()) return;
@@ -777,6 +833,7 @@ system.runInterval(() => {
     } catch (e) { /* chunk unloaded: drop it */ }
   }
   if (deferred.length) SCARS.unshift(...deferred);  // someone stands there: try again later
+  scarsDirty = true;
 }, 1);
 // A trench torn along the ground under a fighter sliding back from a hit.
 function groundTear(dim, loc, r = 1.1) {
@@ -7419,11 +7476,16 @@ world.afterEvents.entitySpawn.subscribe((ev) => {
 world.afterEvents.playerSpawn.subscribe((ev) => {
   try {
     const p = ev.player;
+    // a cinematic shot cut short (relog, /reload) must never leave the camera parked: every spawn frees it
+    try { p.runCommand("camera @s clear"); } catch (err) { /* ignore */ }
     if (!ev.initialSpawn || p.getDynamicProperty("ab:kit3")) return;
     p.setDynamicProperty("ab:kit", true);
     giveKit(p);
   } catch (e) { warn("kit", e); }
 });
+
+// ...and when the script (re)starts (a /reload mid-shot loses the timer that would have freed it)
+system.run(() => { for (const p of world.getPlayers()) try { p.runCommand("camera @s clear"); } catch (err) { /* ignore */ } });
 
 function giveKit(p) {
     const inv = p.getComponent("minecraft:inventory")?.container;
@@ -7442,6 +7504,9 @@ function giveEggs(p) {  // every fighter's spawn egg: /scriptevent ab:eggs
     }
 }
 system.afterEvents.scriptEventReceive.subscribe((ev) => {
+  try { onScriptEvent(ev); } catch (err) { warn("scriptevent", err); }
+});
+function onScriptEvent(ev) {
   if (ev.id === "ab:griefing") world.setDynamicProperty("ab:griefing", ev.message.trim() !== "off");
   if (ev.id === "ab:fx") world.setDynamicProperty("ab:fx", ev.message.trim() === "low" ? 0.5 : 1);
   if (ev.id === "ab:vs" || ev.id === "ab:random") {
@@ -7462,7 +7527,7 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
   if (ev.id === "ab:kit") {  // the sticks and the arena builder again: /scriptevent ab:kit
     for (const p of world.getPlayers()) giveKit(p);
   }
-});
+}
 
 // ==================================================================================================================
 // SPECIAL FEATURES: clash of attacks, arena craters, rivalries, Boss Raid, Tournament
