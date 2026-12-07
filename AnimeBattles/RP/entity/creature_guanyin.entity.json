@@ -1,0 +1,32 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:guanyin",
+   "materials": {
+    "default": "entity_alphablend"
+   },
+   "textures": {
+    "default": "textures/entity/creature/guanyin"
+   },
+   "geometry": {
+    "default": "geometry.ab.guanyin"
+   },
+   "animations": {
+    "appear": "animation.ab.guanyin.appear",
+    "vanish": "animation.ab.guanyin.vanish",
+    "palms": "animation.ab.guanyin.palms",
+    "life": "controller.animation.ab.guanyin.life"
+   },
+   "scripts": {
+    "animate": [
+     "palms",
+     "life"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.guanyin"
+   ]
+  }
+ }
+}

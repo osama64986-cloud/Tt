@@ -1,0 +1,35 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:flame_tiger",
+   "materials": {
+    "default": "entity_alphablend"
+   },
+   "textures": {
+    "default": "textures/entity/creature/flame_tiger"
+   },
+   "geometry": {
+    "default": "geometry.ab.flame_tiger"
+   },
+   "animations": {
+    "appear": "animation.ab.flame_tiger.appear",
+    "vanish": "animation.ab.flame_tiger.vanish",
+    "trot": "animation.ab.flame_tiger.trot",
+    "bite": "animation.ab.flame_tiger.bite",
+    "life": "controller.animation.ab.flame_tiger.life",
+    "pose": "controller.animation.ab.flame_tiger.pose"
+   },
+   "scripts": {
+    "animate": [
+     "trot",
+     "life",
+     "pose"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.flame_tiger"
+   ]
+  }
+ }
+}

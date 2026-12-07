@@ -1,0 +1,35 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:divine_dog_white",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/divine_dog_white"
+   },
+   "geometry": {
+    "default": "geometry.ab.divine_dog_white"
+   },
+   "animations": {
+    "appear": "animation.ab.divine_dog_white.appear",
+    "vanish": "animation.ab.divine_dog_white.vanish",
+    "trot": "animation.ab.divine_dog_white.trot",
+    "bite": "animation.ab.divine_dog_white.bite",
+    "life": "controller.animation.ab.divine_dog_white.life",
+    "pose": "controller.animation.ab.divine_dog_white.pose"
+   },
+   "scripts": {
+    "animate": [
+     "trot",
+     "life",
+     "pose"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.divine_dog_white"
+   ]
+  }
+ }
+}

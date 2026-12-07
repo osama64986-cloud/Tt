@@ -59,9 +59,11 @@ class Dim {
   playSound() { stats.sounds++; }
   runCommand(c) { stats.cmds = (stats.cmds ?? 0) + 1; return { successCount: 1 }; }
   spawnEntity(id, loc) {
-    if (id !== "ab:vfx" && id !== "ab:summon") throw new Error("unexpected spawn " + id);
+    // effects (ab:vfx) and creatures (an entity type of the pack without the fighters' ab:form)
+    const creature = id !== "ab:vfx" && PROPS[id] && !("ab:form" in PROPS[id]);
+    if (id !== "ab:vfx" && !creature) throw new Error("unexpected spawn " + id);
     if (![loc.x, loc.y, loc.z].every(Number.isFinite)) throw new Error("bad spawn loc");
-    const e = new Entity(id, loc, { families: ["ab_vfx"], hp: 1 });
+    const e = new Entity(id, loc, { families: [creature ? "ab_creature" : "ab_vfx"], hp: 1 });
     e.props = {};
     for (const [k, d] of Object.entries(PROPS[id] ?? {})) e.props[k] = d.default;
     e.dimension = this; stats.vfx = (stats.vfx ?? 0) + 1;

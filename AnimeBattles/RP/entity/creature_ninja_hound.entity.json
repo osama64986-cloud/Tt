@@ -1,0 +1,35 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:ninja_hound",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/ninja_hound"
+   },
+   "geometry": {
+    "default": "geometry.ab.ninja_hound"
+   },
+   "animations": {
+    "appear": "animation.ab.ninja_hound.appear",
+    "vanish": "animation.ab.ninja_hound.vanish",
+    "trot": "animation.ab.ninja_hound.trot",
+    "bite": "animation.ab.ninja_hound.bite",
+    "life": "controller.animation.ab.ninja_hound.life",
+    "pose": "controller.animation.ab.ninja_hound.pose"
+   },
+   "scripts": {
+    "animate": [
+     "trot",
+     "life",
+     "pose"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.ninja_hound"
+   ]
+  }
+ }
+}

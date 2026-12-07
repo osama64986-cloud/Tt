@@ -13,7 +13,11 @@ const UNBREAKABLE = new Set([
   "minecraft:repeating_command_block", "minecraft:structure_block", "minecraft:jigsaw", "minecraft:end_portal_frame",
   "minecraft:end_portal", "minecraft:portal", "minecraft:light_block", "minecraft:allow", "minecraft:deny", "minecraft:border_block",
 ]);
-const IGNORE_TYPES = new Set(["ab:vfx", "ab:summon", "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
+// Creatures called up by a technique, each an entity type of its own (see "creatures" below): never a target.
+const CR = { crow: "ab:crow", hound: "ab:ninja_hound", dogBlack: "ab:divine_dog_black", dogWhite: "ab:divine_dog_white",
+  tiger: "ab:flame_tiger", fireFist: "ab:fire_fist", ofaFist: "ab:ofa_fist", nenFist: "ab:nen_fist", yoyo: "ab:yoyo",
+  mahoraga: "ab:mahoraga", infant: "ab:muzan_infant", dragon: "ab:kaido_dragon", guanyin: "ab:guanyin", foxDevil: "ab:fox_devil" };
+const IGNORE_TYPES = new Set(["ab:vfx", ...Object.values(CR), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
   "minecraft:leash_knot", "minecraft:fishing_hook", "minecraft:falling_block", "minecraft:tnt", "minecraft:boat", "minecraft:minecart"]);
 
 // Settings are read from the world at most once per tick: fxLevel() alone is asked hundreds of times a second.
@@ -124,49 +128,60 @@ function killVfx(v) { try { if (v && v.isValid) { vfxAlive.delete(v.id); v.remov
 function fadeVfx(v, from, ticks = 5) {
   every(1, ticks, (i) => { vset(v, "ab:size", from * (1 - (i + 1) / ticks)); if (i === ticks - 1) killVfx(v); });
 }
-// Giant summons (ab:summon): 0 Perfect Susanoo, 1 Kurama avatar, 2 Gamabunta. They grow out of a burst of chakra,
-// act (pose 1 swing, 2 aim, 3 leap) and fade away; the cleanup loop removes any that outlive their time.
-// kinds: 0 Perfect Susanoo, 1 Kurama, 2 Gamabunta, 3 Susanoo ribcage, 4 armoured Susanoo, 5 Muzan's giant infant form
-const SUMMON_COLOR = [C.purple, C.gold, C.white, C.purple, C.purple, C.blood, C.white, C.blue, C.red, C.kameBlue, C.black, { red: 0.6, green: 0.45, blue: 0.3 }, C.fire, C.silver, C.fire, C.ofa, C.black, C.white, C.kiYellow];
-const KIND_CROW = 10, KIND_HOUND = 11, KIND_TIGER = 12, KIND_YOYO = 13, KIND_FIST = 14, KIND_OFA_FIST = 15, KIND_DOG_BLACK = 16, KIND_DOG_WHITE = 17, KIND_NEN_FIST = 18;
-// Deku's Detroit Smash: he closes in, punches, and a giant fist of green wind blasts out through the target.
-function detroitSmash(e, t, dmg, kind = KIND_OFA_FIST, col = C.ofa) {
-  if (tryFistClash(e, t, { color: col, dmg })) return;  // the enemy meets the blow with its own: a clash of fists
-  const dim = e.dimension;
-  const start = handPos(e, t).pos;
-  const dir = V.norm(V.sub(aim(t), start));
-  let v;
+// ------------------------------------------------------------------ creatures
+// Creatures called up by a technique - Mahoraga, the ninja hounds and Divine Dogs, Itachi's crows, the flame tiger,
+// the fists of fire / wind / nen, Killua's yo-yos, Kaido's dragon, the Guanyin Bodhisattva, the Fox Devil, Muzan's
+// infant form - are entity types of their own, built like the fighters (tools/constructs.py): each one draws at its
+// full size from the moment it exists, so how it looks never waits on a property the client may not have yet. It
+// grows in and shrinks away by itself; ab:pose plays its moves (1 swing, 3 leap, 4 bite, 7 barrage, VANISH).
+const CR_VANISH = 8;
+// what the summoning chakra looks like, and how big the creature is (blocks per 16 model units)
+const CR_LOOK = { [CR.mahoraga]: [C.white, 2.1], [CR.infant]: [C.blood, 2.4], [CR.dragon]: [C.kameBlue, 2.4], [CR.guanyin]: [C.gold, 2.25],
+  [CR.foxDevil]: [C.white, 1.8] };
+const MAHORAGA_SIZE = 2.1;
+function spawnCreature(dim, type, at, face, life) {
+  const v = dim.spawnEntity(type, at);
+  if (face) { try { v.teleport(at, { facingLocation: face }); } catch (err) { /* ignore */ } }
+  vfxAlive.set(v.id, now() + life + 30);
+  return v;
+}
+// A move of a creature. Set again a tick later: a value set in the very tick a creature appears can be missed.
+function creaturePose(v, pose) {
+  vset(v, "ab:pose", pose);
+  later(1, () => vset(v, "ab:pose", pose));
+}
+function dismiss(v, ticks = 8) {  // it shrinks away, then it is gone
+  if (!v || !v.isValid) return;
+  creaturePose(v, CR_VANISH);
+  later(ticks, () => killVfx(v));
+}
+// A big creature rising behind its summoner (or at o.at) out of a burst of chakra, facing the target; it acts
+// (o.pose at o.poseAt) and shrinks away after o.life ticks. The cleanup loop removes any that outlive their time.
+function summonCreature(e, type, t, o = {}) {
   try {
-    v = dim.spawnEntity("ab:summon", start);
-    v.setProperty("ab:kind", kind); v.setProperty("ab:size", 1.2);
-    vfxAlive.set(v.id, now() + 30);
-  } catch (err) { warn("detroit", err); return; }
-  let hit = false;
-  every(1, 12, (i) => {
-    if (!v.isValid) return false;
-    const p = V.add(start, V.mul(dir, 1.2 + i * 1.3));
-    vset(v, "ab:size", 1.2 + i * 0.18);  // the blast swells as it flies
-    try { v.teleport(V.add(p, { x: 0, y: -0.5, z: 0 }), { facingLocation: V.add(p, dir) }); } catch (err) { return false; }
-    fx(dim, "streak", p, col, 1.6, 0.3, { count: 10, speed: 6 });
-    if (i % 2 === 0) carve(dim, V.add(p, { x: 0, y: -0.6, z: 0 }), 1.2, 16);
-    if (!hit && alive(t) && V.dist(p, aim(t)) < 2.4) { hit = true; deal(e, t, dmg); fx(dim, "flash", aim(t), C.white, 4, 0.2); launch(e, t, 1.2); }
-    if (i === 11) killVfx(v);
-  });
-  shake(dim, start, 0.5, 0.4); sound(dim, "ab.boom", start, 1, 1.1);
+    let dir = alive(t) ? V.sub(t.location, e.location) : e.getViewDirection();
+    dir = V.norm({ x: dir.x, y: 0, z: dir.z });
+    const at = o.at ?? V.add(e.location, V.mul(dir, -(o.behind ?? 2.5)));
+    const life = o.life ?? 60;
+    const [col, size] = CR_LOOK[type] ?? [C.white, 1];
+    const dim = e.dimension;
+    const v = spawnCreature(dim, type, at, V.add(at, V.mul(dir, 10)), life);
+    fx(dim, "aura", V.up(at, 3), col, 1 + size * 0.4, 1.0, { count: 30 * fxLevel(), speed: 3 });
+    burst(dim, V.up(at, 2), col, 20, 3 + size, 0.4, 0.6);
+    if (size >= 2.25) shake(dim, at, 0.3, 0.5);
+    if (o.pose) later(o.poseAt ?? 1, () => creaturePose(v, o.pose));
+    later(life, () => dismiss(v));
+    return v;
+  } catch (err) { warn("creature", err); return undefined; }
 }
 // Ace's Fire Fist (Hiken): a giant fist of flame thrown from his punch, exploding where it lands.
 function fireFist(e, t, dmg) {
   const dim = e.dimension;
   const start = handPos(e, t).pos;
-  let v;
-  try {
-    v = dim.spawnEntity("ab:summon", start);
-    v.setProperty("ab:kind", KIND_FIST); v.setProperty("ab:size", 0);
-    vfxAlive.set(v.id, now() + 40);
-    every(1, 4, (i) => vset(v, "ab:size", 1.8 * (i + 1) / 4));
-  } catch (err) { warn("firefist", err); return; }
   const goal = alive(t) ? aim(t) : V.add(start, V.mul(e.getViewDirection(), 16));
   const dir = V.norm(V.sub(goal, start));
+  let v;
+  try { v = spawnCreature(dim, CR.fireFist, V.add(start, { x: 0, y: -0.5, z: 0 }), V.add(start, dir), 10); } catch (err) { warn("firefist", err); return; }
   sound(dim, "mob.blaze.shoot", start, 1, 0.5);
   every(1, 14, (i) => {
     if (!v.isValid) return false;
@@ -186,13 +201,7 @@ function yoyoThrow(e, t, dmg) {
   const dim = e.dimension;
   const yoyos = [];
   for (const side of [1, -1]) {
-    try {
-      const { pos } = handPos(e, t);
-      const v = dim.spawnEntity("ab:summon", pos);
-      v.setProperty("ab:kind", KIND_YOYO); v.setProperty("ab:size", 0.9);
-      vfxAlive.set(v.id, now() + 40);
-      yoyos.push({ v, side });
-    } catch (err) { warn("yoyo", err); }
+    try { yoyos.push({ v: spawnCreature(dim, CR.yoyo, handPos(e, t).pos, null, 10), side }); } catch (err) { warn("yoyo", err); }
   }
   every(1, 18, (i) => {
     for (const y of yoyos) {
@@ -217,12 +226,7 @@ function flameTiger(e, t, dmg) {
   const fwd = V.norm({ x: t.location.x - e.location.x, y: 0, z: t.location.z - e.location.z });
   const start = V.add(e.location, V.mul(fwd, 1.5));
   let v;
-  try {
-    v = dim.spawnEntity("ab:summon", start);
-    v.setProperty("ab:kind", KIND_TIGER); v.setProperty("ab:size", 0);
-    vfxAlive.set(v.id, now() + 50);
-    every(1, 5, (i) => vset(v, "ab:size", 1.6 * (i + 1) / 5));
-  } catch (err) { warn("tiger", err); return; }
+  try { v = spawnCreature(dim, CR.tiger, start, V.add(start, fwd), 20); } catch (err) { warn("tiger", err); return; }
   sound(dim, "mob.blaze.shoot", start, 1, 0.6);
   every(1, 16, (i) => {
     if (!v.isValid) return false;
@@ -231,7 +235,7 @@ function flameTiger(e, t, dmg) {
     const p = V.add(V.add(start, V.mul(V.sub(goal, start), k)), { x: 0, y: Math.sin(k * Math.PI) * 3, z: 0 });  // the leap's arc
     try { v.teleport(p, { facingLocation: V.add(p, V.sub(goal, start)) }); } catch (err) { return false; }
     fx(dim, "aura", p, C.fire, 1.2, 0.5, { count: 8, speed: 1.5 });
-    if (i === 12) vset(v, "ab:pose", 4);  // jaws open to bite
+    if (i === 10) creaturePose(v, 4);  // jaws open to bite
     if (i === 15) {
       if (alive(t)) { deal(e, t, dmg); fx(dim, "flash", aim(t), C.fire, 4, 0.25); burst(dim, aim(t), C.fire, 40, 5, 0.5, 0.7); groundTear(dim, t.location, 1.8); }
       later(2, () => killVfx(v));
@@ -245,12 +249,7 @@ function crowFlock(e, t, n = 5, dmg = 6) {
   const crows = [];
   for (let i = 0; i < n; i++) {
     const at = V.add(V.up(e.location, 1.6 + Math.random()), { x: (Math.random() - 0.5) * 2, y: 0, z: (Math.random() - 0.5) * 2 });
-    try {
-      const v = dim.spawnEntity("ab:summon", at);
-      v.setProperty("ab:kind", KIND_CROW); v.setProperty("ab:size", 0.9 + Math.random() * 0.25);
-      vfxAlive.set(v.id, now() + 80);
-      crows.push({ v, ph: Math.random() * Math.PI * 2, done: false });
-    } catch (err) { warn("crow", err); }
+    try { crows.push({ v: spawnCreature(dim, CR.crow, at, alive(t) ? aim(t) : null, 60), ph: Math.random() * Math.PI * 2, done: false }); } catch (err) { warn("crow", err); }
   }
   sound(dim, "mob.parrot.fly", e.location, 1.2, 0.6);
   every(1, 60, (i) => {
@@ -275,63 +274,73 @@ function crowFlock(e, t, n = 5, dmg = 6) {
     if (crows.every((c) => c.done)) return false;
   });
 }
-// Kakashi's ninja hounds: they burst out of the ground round the target and bite down, pinning it.
-function houndAmbush(e, t, n = 3, kinds = null, size = 1.05) {
+// Kakashi's ninja hounds (Megumi's Divine Dogs): they burst out of the ground round the target and bite down, pinning it.
+function houndAmbush(e, t, n = 3, types = [CR.hound]) {
   const dim = e.dimension;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + Math.random();
     const at = V.add(t.location, { x: Math.cos(a) * 1.8, y: -0.8, z: Math.sin(a) * 1.8 });
     try {
-      const v = dim.spawnEntity("ab:summon", at);
-      v.setProperty("ab:kind", kinds ? kinds[i % kinds.length] : KIND_HOUND); v.setProperty("ab:size", size);
-      vfxAlive.set(v.id, now() + 60);
-      try { v.teleport(at, { facingLocation: aim(t) }); } catch (err) { /* ignore */ }
+      const v = spawnCreature(dim, types[i % types.length], at, aim(t), 40);
       burst(dim, V.up(at, 1), DUST, 18, 3, 0.45, 0.6);
       every(1, 6, (k) => { if (v.isValid) { try { v.teleport(V.up(at, (k + 1) * 0.14), { facingLocation: aim(t) }); } catch (err) { /* ignore */ } } });
-      later(7, () => vset(v, "ab:pose", 4));  // bite
-      later(40, () => { burst(dim, V.up(v.location, 0.6), C.white, 12, 2, 0.4, 0.5); killVfx(v); });
+      later(2, () => creaturePose(v, 4));  // bite
+      later(32, () => { burst(dim, V.up(v.location, 0.6), C.white, 12, 2, 0.4, 0.5); dismiss(v); });
     } catch (err) { warn("hound", err); }
   }
 }
-function spawnSummon(dim, kind, at, dir, size, life) {
-  const v = dim.spawnEntity("ab:summon", at);
-  try { v.teleport(at, { facingLocation: V.add(at, V.mul(dir, 10)) }); } catch (err) { /* ignore */ }
-  v.setProperty("ab:kind", kind);
-  v.setProperty("ab:size", size * 0.1);                                      // never born at zero size
-  vfxAlive.set(v.id, now() + life + 30);
-  every(1, 9, (i) => vset(v, "ab:size", (size * (i + 2)) / 10));           // it grows out of the chakra
-  fx(dim, "aura", V.up(at, 3), SUMMON_COLOR[kind], 1 + size * 0.4, 1.0, { count: 30 * fxLevel(), speed: 3 });
-  burst(dim, V.up(at, 2), SUMMON_COLOR[kind], 20, 3 + size, 0.4, 0.6);
-  if (size >= 3) shake(dim, at, 0.3, 0.5);
-  return v;
+
+// ------------------------------------------------------------------ constructs in the fighter's own model
+// The Susanoo (Sasuke, Itachi, Madara, Kakashi), the Kurama avatar (Naruto in Kurama mode) and Gamabunta (young
+// Naruto rides on its head) are built INTO their fighter's model (tools/constructs.py), like Luffy's Tankman belly:
+// they draw exactly as the fighter does. A Susanoo belongs to its form; Kurama and Gamabunta are shown while
+// ab:summon > 0 (CON.PRESENT idle, or one of their moves, CON.SWING .. CON.SPIN).
+const CON = { SWING: 1, AIM: 2, LEAP: 3, BITE: 4, SWIPE: 5, SPIN: 6, PRESENT: 8 };
+function setSummon(e, v) { try { if (e.isValid) e.setProperty("ab:summon", v); } catch (err) { /* this fighter has no construct */ } }
+// A move of the construct (ab:summon = act) for `ticks`, then back to rest (idle while it is still shown).
+function constructAct(e, act, ticks) {
+  if (!e.isValid) return;
+  const s = state(e);
+  const tok = (s.conAct = (s.conAct ?? 0) + 1);
+  setSummon(e, act);
+  later(ticks, () => { if (e.isValid && s.conAct === tok) setSummon(e, now() < (s.conUntil ?? 0) ? CON.PRESENT : 0); });
 }
-// Summons are drawn at SUMMON_SCALE of their nominal size: still towering over the fighters, but no longer a wall
-// between the camera and the fight.
-const SUMMON_SCALE = 0.75;
-function summonGiant(e, kind, t, o = {}) {
-  try {
-    let dir = alive(t) ? V.sub(t.location, e.location) : e.getViewDirection();
-    dir = V.norm({ x: dir.x, y: 0, z: dir.z });
-    const at = o.at ?? V.add(e.location, V.mul(dir, -(o.behind ?? 2.5)));
-    const life = o.life ?? 60, size = (o.size ?? 3) * SUMMON_SCALE;
-    const v = spawnSummon(e.dimension, kind, at, dir, size, life);
-    if (o.pose) later(o.poseAt ?? 0, () => vset(v, "ab:pose", o.pose));
-    later(life, () => fadeVfx(v, size, 8));
-    return v;
-  } catch (err) { warn("summon", err); return undefined; }
+// Kurama / Gamabunta called up for `ticks`, playing `acts` ([at, act, for]) on the way; gone in a puff of smoke.
+function showConstruct(e, ticks, acts = [], col = C.white) {
+  const s = state(e);
+  const tok = (s.conShow = (s.conShow ?? 0) + 1);
+  s.conUntil = now() + ticks;
+  setSummon(e, CON.PRESENT);
+  for (const [at, act, dur] of acts) later(at, () => { if (e.isValid && s.conShow === tok) constructAct(e, act, dur); });
+  later(ticks, () => {
+    if (!e.isValid || s.conShow !== tok) return;
+    s.conAct = (s.conAct ?? 0) + 1;
+    setSummon(e, 0);
+    fx(e.dimension, "aura", V.up(e.location, 1), col, 2.4, 0.9, { count: 30 * fxLevel(), speed: 3 });
+    burst(e.dimension, V.up(e.location, 2), col, 24, 5, 0.45, 0.6);
+  });
 }
-// The Susanoo stays with Sasuke for as long as he holds a Susanoo form, wrapped round him or towering behind him.
+// The Susanoo: world size and chest height (model units) per stage; the owner floats in its chest, held
+// susanooLift() blocks over the ground, where the build places its feet (tools/constructs.py SUSANOO).
 const SUSANOO_SIZE = { 3: 1.05, 4: 2.3, 0: 4.4, 7: 4.6, 8: 2.3, 9: 4.2 };
-// The Susanoo stands at full height on the ground, and its owner floats in the middle of its chest
-// (39 model units up on the full Susanoo, 21 on the armoured one; the rib cage simply surrounds them).
 const SUSANOO_CHEST = { 3: 0, 4: 21, 8: 21, 0: 39, 7: 39, 9: 39 };
+const BOSS_GROWTH = 1.6;  // a raid boss is drawn 1.6x bigger (BP ab:boss), its Susanoo with it
 const susanooLift = (stage) => Math.max(0, (SUSANOO_CHEST[stage] ?? 0) * (SUSANOO_SIZE[stage] ?? 1) / 16 - 1.0);
-function groundBelow(e, s) {
+function groundUnder(dim, at) {
   try {
-    const hit = e.dimension.getBlockFromRay(V.up(e.location, 0.2), { x: 0, y: -1, z: 0 }, { maxDistance: 40, includeLiquidBlocks: true, includePassableBlocks: false });
-    if (hit && hit.block) { s.susGround = hit.block.location.y + 1; return s.susGround; }
+    const hit = dim.getBlockFromRay(V.up(at, 0.2), { x: 0, y: -1, z: 0 }, { maxDistance: 40, includeLiquidBlocks: true, includePassableBlocks: false });
+    if (hit && hit.block) return hit.block.location.y + 1;
   } catch (err) { /* ignore */ }
-  return s.susGround ?? e.location.y;
+  return undefined;
+}
+function holdAloft(e, s, height) {  // keep a fighter floating `height` blocks over the ground under him
+  const g = groundUnder(e.dimension, e.location);
+  if (g !== undefined) s.groundY = g;
+  const y = (s.groundY ?? e.location.y) + height;
+  if (Math.abs(e.location.y - y) <= 0.25) return;
+  let rot;
+  try { rot = e.getRotation(); } catch (err) { rot = undefined; }
+  try { e.teleport({ x: e.location.x, y, z: e.location.z }, rot ? { keepVelocity: false, rotation: rot } : { keepVelocity: false }); } catch (err) { /* ignore */ }
 }
 function susanooStage(e) {
   const f = formOf(e);
@@ -343,55 +352,15 @@ function susanooStage(e) {
   if (e.typeId === "ab:kakashi") return f === 2 ? 9 : -1;
   return -1;
 }
-// An entity spawned while a player is still loading into the world (right after the world opens or a player joins)
-// can stay undrawn for that player for good, although it exists and moves on the server. The Susanoo is a long-lived
-// summon that appears the moment a Sasuke enters his Susanoo form, so a world reopened mid-fight would keep an
-// invisible one: it waits until the join has settled, and one made before that is replaced with a fresh one.
-const JOIN_SETTLE = 100;
-let lastJoin = system.currentTick;
-world.afterEvents.playerSpawn.subscribe((ev) => { if (ev.initialSpawn) lastJoin = now(); });
-function updateSusanoo(e, s) {
-  const stage = e.hasTag("ab_clone") ? -1 : susanooStage(e);
-  if (s.susanoo && s.susanoo.isValid && (s.susanooBorn ?? 0) < lastJoin + JOIN_SETTLE && now() >= lastJoin + JOIN_SETTLE) {
-    killVfx(s.susanoo);  // made while a player was joining: they never got to see it
-    s.susanoo = undefined;
-  }
-  if (s.susanoo && (!s.susanoo.isValid || s.susanooStage !== stage)) {
-    if (s.susanoo.isValid) fadeVfx(s.susanoo, SUSANOO_SIZE[s.susanooStage] ?? 1, 8);
-    s.susanoo = undefined;
-  }
-  if (stage < 0) return;
-  if (!s.susanoo && now() < lastJoin + JOIN_SETTLE) return;  // not yet: see JOIN_SETTLE
-  let yaw = 0;
-  try { yaw = e.getRotation().y; } catch (err) { /* ignore */ }
-  const fwd = { x: -Math.sin((yaw * Math.PI) / 180), y: 0, z: Math.cos((yaw * Math.PI) / 180) };
-  const ground = groundBelow(e, s);
-  const at = { x: e.location.x, y: ground, z: e.location.z };
-  const lift = susanooLift(stage);
-  if (lift > 0 && Math.abs(e.location.y - (ground + lift)) > 0.25) {  // hold the owner up in the chest
-    let rot;
-    try { rot = e.getRotation(); } catch (err) { rot = undefined; }
-    try { e.teleport({ x: e.location.x, y: ground + lift, z: e.location.z }, rot ? { keepVelocity: false, rotation: rot } : { keepVelocity: false }); } catch (err) { /* ignore */ }
-  }
-  try {
-    if (!s.susanoo) {
-      s.susanoo = spawnSummon(e.dimension, stage, at, fwd, SUSANOO_SIZE[stage], 40);
-      s.susanooStage = stage;
-      s.susanooBorn = now();
-      sound(e.dimension, "mob.wither.spawn", e.location, 1, 1.4);
-    } else {
-      s.susanoo.teleport(at, { rotation: { x: 0, y: yaw } });
-      vfxAlive.set(s.susanoo.id, now() + 40);
-    }
-  } catch (err) { s.susanoo = undefined; }
+// Gamabunta: Naruto stands on the top of its head, TOAD_RIDE blocks up (its size: TOAD_SIZE).
+const TOAD_RIDE = 6.19;
+const TOAD_SIZE = 3;
+function updateConstruct(e, s) {
+  if (now() < (s.rideUntil ?? 0)) { holdAloft(e, s, TOAD_RIDE); return; }
+  const stage = susanooStage(e);
+  if (stage >= 0) holdAloft(e, s, susanooLift(stage) * (e.hasTag("ab_boss") ? BOSS_GROWTH : 1));
 }
-function susanooPose(e, pose, ticks) {
-  const v = state(e).susanoo;
-  if (!v || !v.isValid) return;
-  vset(v, "ab:pose", pose);
-  later(ticks, () => vset(v, "ab:pose", 0));
-}
-const perfectSusanoo = (e) => (e.typeId === "ab:sasuke_war" && formOf(e) >= 1) || (e.typeId === "ab:sasuke_adult" && formOf(e) === 1);
+const susanooPose = (e, act, ticks) => { if (susanooStage(e) >= 0) constructAct(e, act, ticks); };
 const kuramaAvatar = (e) => (e.typeId === "ab:naruto_war" && formOf(e) >= 1) || (e.typeId === "ab:naruto_adult" && formOf(e) === 2);
 function shake(dim, loc, power = 0.25, secs = 0.3) {
   try { dim.runCommand(`camerashake add @a[x=${Math.floor(loc.x)},y=${Math.floor(loc.y)},z=${Math.floor(loc.z)},r=14] ${power} ${secs} positional`); } catch (e) { /* ignore */ }
@@ -1375,20 +1344,18 @@ SIG.strike = (id, label, o) => ({ id, label, cd: o.cd ?? 160, cost: o.cost ?? 80
     });
   } });
 // A fist that swells with power ON the fighter's hand and is driven into the enemy (Adult Gon's Rock).
-function heldFist(e, t, dmg, kind, col) {
+function heldFist(e, t, dmg, type, col) {
   if (tryFistClash(e, t, { color: col, dmg })) return;
   const dim = e.dimension;
   let v;
   try {
-    v = dim.spawnEntity("ab:summon", handPos(e, t).pos);
-    v.setProperty("ab:kind", kind); v.setProperty("ab:size", 0.5);
-    vfxAlive.set(v.id, now() + 30);
+    const { pos, dir } = handPos(e, t);
+    v = spawnCreature(dim, type, V.add(pos, { x: 0, y: -0.5, z: 0 }), V.add(pos, dir), 0);  // it swells round his fist (client animation)
   } catch (err) { warn("heldFist", err); return; }
   every(1, 10, (i) => {
     if (!v.isValid || !e.isValid) return false;
     const { pos, dir } = handPos(e, alive(t) ? t : e);
     const p = V.add(pos, V.mul(dir, 0.5 + i * 0.08));
-    vset(v, "ab:size", 0.5 + i * 0.1);  // the nen swells round his fist
     try { v.teleport(V.add(p, { x: 0, y: -0.5, z: 0 }), { facingLocation: V.add(p, dir) }); } catch (err) { /* ignore */ }
     fx(dim, "streak", p, col, 1.0, 0.25, { count: 6, speed: 4 });
   });
@@ -2300,25 +2267,26 @@ const SUKUNA = {
       run(e, s, t) {  // the strongest shikigami of the Ten Shadows: it ADAPTS — every turn of its wheel, one technique stops working
         busy(s, 34); setPose(e, 21); announce(e, "§f§lWith this treasure I summon... §lEight-Handled Sword Divergent Sila Divine General MAHORAGA!");
         const life = 200;
-        const v = summonGiant(e, 6, t, { size: 2.8, behind: 3, life });
+        const v = summonCreature(e, CR.mahoraga, t, { behind: 3, life });
         const dim = e.dimension;
         s.mahoUntil = now() + life; s.mahoVfx = v; s.mahoAdapt = {}; s.mahoTurns = 0;
         every(30, 6, (i) => {  // it fights for ten seconds: the Sword of Extermination, then crushing blows, harder after every adaptation
           if (!e.isValid || now() > s.mahoUntil || !alive(t)) return;
           const bonus = 1 + 0.25 * (s.mahoTurns ?? 0);
+          try { if (v?.isValid) v.teleport(v.location, { facingLocation: { x: t.location.x, y: v.location.y, z: t.location.z } }); } catch (err) { /* ignore */ }  // it turns to face the enemy
           if (i % 2 === 0) {  // the Sword of Extermination: raised overhead, then brought down — a silver trail follows the blade
-            vset(v, "ab:pose", 1);
+            creaturePose(v, 1);
             later(6, () => { if (v?.isValid && alive(t)) mahoragaTrail(v, t); });
             later(8, () => { if (alive(t)) { flyingSlash(e, t, { color: C.white, dmg: 40 * bonus * powerOf(e) / 100, range: 20, roll: 80, size: 3.4 }); shake(dim, t.location, 0.5, 0.4); } });
           } else {  // a storm of punches: six blows, the last one sends the enemy sliding
-            vset(v, "ab:pose", 7);
+            creaturePose(v, 7);
             every(3, 6, (k) => {
               if (!alive(t) || !e.isValid) return false;
               const c = aim(t);
               deal(e, t, (k === 5 ? 14 : 6) * bonus * powerOf(e) / 100);
               fx(dim, "shock_v", c, C.white, 2.6, 0.25); burst(dim, c, C.white, 10, 2, 0.4, 0.4);
               sound(dim, "ab.impact", c, 0.8, 0.8 + k * 0.05);
-              if (k === 5) { launch(e, t, 1.1); later(4, () => vset(v, "ab:pose", 0)); }
+              if (k === 5) { launch(e, t, 1.1); later(4, () => creaturePose(v, 0)); }
             });
           }
         });
@@ -2917,7 +2885,7 @@ function rasengan(e, s, t, o) {
 }
 function rasenshuriken(e, s, t, o) {
   busy(s, 34); announce(e, o.say); setPose(e, 23); slow(e, 30, 6);
-  if (o.color === C.hakai && kuramaAvatar(e)) summonGiant(e, 1, t, { size: 4, behind: 6, life: 40, pose: 2, poseAt: 6 });
+  if (o.color === C.hakai && kuramaAvatar(e)) showConstruct(e, 40, [[6, CON.AIM, 34]], C.gold);
   const dim = e.dimension;
   const orb = spawnVfx(dim, 1, V.up(e.location, 3.3), { slot: 10, size: 0.3, life: 40 });
   every(1, 18, (i) => {
@@ -2985,27 +2953,33 @@ const chakraArms = (color, cond) => ({
   },
 });
 
-// Summoning: Gamabunta lands on the battlefield, crushes the ground and spits a water bullet.
+// Summoning: Gamabunta lands on the battlefield a few blocks short of the target with Naruto standing on its head,
+// crushes the ground, swings its dosu and spits a water bullet. The toad is built into Naruto's own model.
+const TOAD_TIME = 48;  // ticks Naruto rides it
 const summonToad = (cond) => ({ id: "gamabunta", label: "Summoning: Gamabunta", cd: 900, cost: 300, min: 0, max: 30, weight: 5, cond,
   run(e, s, t) {
-    busy(s, 30); setPose(e, 35); announce(e, "§a§lSummoning Jutsu! §6— §lGamabunta!");
+    busy(s, 8 + TOAD_TIME); setPose(e, 35); announce(e, "§a§lSummoning Jutsu! §6— §lGamabunta!");
     const dim = e.dimension;
     later(8, () => {
       if (!e.isValid) return;
       const c = alive(t) ? t.location : e.location;
-      const toDir = V.norm({ x: c.x - e.location.x, y: 0, z: c.z - e.location.z });
+      let toDir = V.norm({ x: c.x - e.location.x, y: 0, z: c.z - e.location.z });
+      if (!V.len(toDir)) toDir = V.norm({ ...e.getViewDirection(), y: 0 });
       const toadAt = V.sub(c, V.mul(toDir, 6));  // it lands a few blocks short of the target, not on top of the fight
-      setPose(e, POSE.GROUND);  // the palm slammed on the ground: Kuchiyose
+      const ground = groundUnder(dim, V.up(toadAt, 3)) ?? e.location.y;
+      afterimage(e);
+      s.groundY = ground; s.rideUntil = now() + TOAD_TIME;
+      try { e.teleport({ x: toadAt.x, y: ground + TOAD_RIDE, z: toadAt.z }, { facingLocation: { x: c.x, y: ground + TOAD_RIDE, z: c.z }, keepVelocity: false }); } catch (err) { /* ignore */ }
+      setPose(e, POSE.GROUND);  // the palm slammed down: Kuchiyose
       fx(dim, "aura", V.up(toadAt, 2), C.white, 2.4, 1.0, { count: 30 * fxLevel(), speed: 3 });   // the summoning smoke
-      const toad = summonGiant(e, 2, t, { at: toadAt, size: 4, life: 64, pose: 3 });
+      showConstruct(e, TOAD_TIME, [[1, CON.LEAP, 12], [10, CON.SWING, 14], [28, CON.BITE, 16]]);
       later(18, () => {  // the dosu comes down
-        vset(toad, "ab:pose", 1);
         if (alive(t)) { flyingSlash(e, t, { color: C.white, dmg: 30 * powerOf(e) / 100, range: 14, roll: 80, size: 3 }); shake(dim, t.location, 0.4, 0.3); }
       });
       later(34, () => {  // Water Style: Water Gun — straight from its mouth
-        vset(toad, "ab:pose", 4);
-        if (!alive(t) || !toad?.isValid) return;
-        const mouth = V.up(toad.location, 4.4 * SUMMON_SCALE);
+        if (!alive(t) || !e.isValid || now() >= (s.rideUntil ?? 0)) return;
+        const fwd = V.norm({ x: t.location.x - e.location.x, y: 0, z: t.location.z - e.location.z });
+        const mouth = V.add({ x: e.location.x, y: (s.groundY ?? e.location.y) + 21 * TOAD_SIZE / 16, z: e.location.z }, V.mul(fwd, 11 * TOAD_SIZE / 16));
         projectile(e, mouth, V.norm(V.sub(aim(t), mouth)), { speed: 1.6, maxDist: 30, radius: 1.8, size: 2.6, color: C.kameBlue, trail: true,
           explode: { radius: 3.6, dmg: 30 * powerOf(e) / 100, color: C.kameBlue, knock: 2.4 } });
       });
@@ -3015,6 +2989,12 @@ const summonToad = (cond) => ({ id: "gamabunta", label: "Summoning: Gamabunta", 
         shake(dim, c, 0.6, 0.5);
         hitArea(e, V.up(c, 1), 5, 34 * powerOf(e) / 100, new Set(), { knock: 2.4, lift: 0.6 });
         later(8, () => { if (e.isValid) setPose(e, 0); });
+      });
+      later(TOAD_TIME, () => {  // the toad is gone in a puff of smoke; Naruto drops to the ground
+        if (!e.isValid) return;
+        s.rideUntil = 0;
+        const g = groundUnder(dim, e.location);
+        if (g !== undefined) { try { e.teleport({ x: e.location.x, y: g, z: e.location.z }, { keepVelocity: false, rotation: e.getRotation() }); } catch (err) { /* ignore */ } }
       });
     });
   } });
@@ -3034,25 +3014,22 @@ const rasenRendan = (cond, o = {}) => ({ id: o.id ?? "rendan2", label: o.label ?
   } });
 const kuramaBomb = (cond, o = {}) => ({ id: o.id ?? "bijuu", label: o.label ?? "Tailed Beast Bomb", cd: o.cd ?? 520, cost: o.cost ?? 380, min: 0, max: 45, weight: o.weight ?? 5, cond,
   run(e, s, t) {
-    if (kuramaAvatar(e)) { summonGiant(e, 1, t, { size: 4, behind: 6, life: 50, pose: 2, poseAt: 6 }); announce(e, "§6§lKurama! §7— the giant fox rises behind him"); }
+    if (kuramaAvatar(e)) { showConstruct(e, 50, [[6, CON.AIM, 44]], C.gold); announce(e, "§6§lKurama! §7— the giant fox rises behind him"); }
     bijuudama(e, s, t, { size: o.size ?? 3, radius: o.radius ?? 7, dmg: o.dmg ?? 150 });
   } });
 const kuramaAssault = (cond) => ({ id: "kassault", label: "Kurama Avatar Assault", cd: 700, cost: 420, min: 0, max: 24, weight: 6, cond,
   run(e, s, t) {
     busy(s, 30); setPose(e, 22); announce(e, "§6§lKurama! §7— the giant fox rises and attacks");
-    const k = summonGiant(e, 1, t, { size: 4, behind: 5, life: 70 });
+    showConstruct(e, 70, [[6, CON.SWIPE, 14], [24, CON.SPIN, 16], [40, CON.BITE, 14]], C.gold);  // the claw, the tails, the jaws
     const dim = e.dimension;
     later(10, () => {  // a sweep of the claw
-      vset(k, "ab:pose", 5);
       if (alive(t)) { slashMarks(e, t, C.gold, 3, 14 * powerOf(e) / 100); fx(dim, "shock", t.location, C.gold, 7, 0.4); }
     });
     later(28, () => {  // the nine tails lash round
-      vset(k, "ab:pose", 6);
       if (alive(t)) hitArea(e, V.up(t.location, 1), 6, 28 * powerOf(e) / 100, new Set(), { knock: 3, lift: 0.7 });
       ring(dim, V.up(e.location, 1), 7, C.gold, 40, 0.6);
     });
     later(46, () => {  // and the jaws close on the target
-      vset(k, "ab:pose", 4);
       if (alive(t)) { deal(e, t, 50 * powerOf(e) / 100); sphereFx(dim, aim(t), 2, C.gold, 24, 0.6, "orb", 0.4); sound(dim, "mob.ravager.bite", t.location, 2, 0.5); }
     });
     later(14, () => { if (e.isValid) setPose(e, 0); });
@@ -3561,7 +3538,7 @@ SAS.fuma = () => ({ id: "fuma", label: "Demon Wind Shuriken", cd: 160, cost: 50,
     later(10, () => { if (e.isValid) setPose(e, 0); });
   } });
 SAS.katana = () => SIG.rush("chidorikatana", "Chidori Katana", { say: "§b§lChidori Katana! §7— lightning runs down the Kusanagi", color: C.kameBlue, dmg: 10, finisher: 34, hits: 4, poses: [19, 28, 19, 5] });
-SAS.onslaught = () => ({ id: "onslaught", label: "Susanoo Onslaught", cd: 420, cost: 260, min: 0, max: 26, weight: 6, cond: (e) => !!state(e).susanoo,
+SAS.onslaught = () => ({ id: "onslaught", label: "Susanoo Onslaught", cd: 420, cost: 260, min: 0, max: 26, weight: 6, cond: (e) => susanooStage(e) >= 0,
   run(e, s, t) {  // the Susanoo itself fights: the sword, the fist, then the bow
     busy(s, 40); setPose(e, 26); announce(e, "§5§lSusanoo! §7— sword, fist, arrow");
     later(4, () => { susanooPose(e, 1, 16); if (alive(t)) { flyingSlash(e, t, { color: C.purple, dmg: 40 * powerOf(e) / 100, range: 30, roll: 85, size: 3.4 }); } });
@@ -4258,8 +4235,9 @@ const MUZAN = {
       run(e, s, t) {  // at the very end, to hide from the dawn, he swells into a gigantic infant of flesh
         busy(s, 40); setPose(e, 22); announce(e, "§4§lMuzan swells into a GIANT INFANT of flesh! §7— he will not die");
         const dim = e.dimension;
-        const v = summonGiant(e, 5, t, { size: 3.2, behind: 3, life: 60, pose: 3, poseAt: 12 });
-        later(36, () => { vset(v, "ab:pose", 4); if (alive(t)) { deal(e, t, 30 * powerOf(e) / 100); sound(dim, "mob.ravager.bite", t.location, 2, 0.4); } });
+        const v = summonCreature(e, CR.infant, t, { behind: 3, life: 60, pose: 3, poseAt: 12 });
+        later(30, () => creaturePose(v, 4));  // its jaws snap shut as the bite lands
+        later(36, () => { if (alive(t)) { deal(e, t, 30 * powerOf(e) / 100); sound(dim, "mob.ravager.bite", t.location, 2, 0.4); } });
         later(22, () => {  // it crashes down on everything in front of it
           if (!e.isValid) return;
           const c = alive(t) ? t.location : e.location;
@@ -4450,7 +4428,7 @@ const DEKU = {
         later(6, () => {
           if (!e.isValid || !alive(t)) return;
           afterimage(e); teleportNear(e, t, false, 1.6); face(e, aim(t)); setPose(e, POSE.HAYMAKER);
-          heldFist(e, t, 60 * powerOf(e) / 100, KIND_OFA_FIST, C.ofa);  // the punch lands, then its wind roars on past the target
+          heldFist(e, t, 60 * powerOf(e) / 100, CR.ofaFist, C.ofa);  // the punch lands, then its wind roars on past the target
           later(10, () => { if (!e.isValid) return; const d = e.getViewDirection(); for (let k = 2; k < 14; k++) fx(e.dimension, "streak", V.add(V.up(e.location, 1.3), V.mul(d, k * 1.2)), C.ofa, 1.4, 0.3, { count: 6, speed: 8 }); });
           later(10, () => { if (e.isValid) setPose(e, 0); });
         });
@@ -4720,7 +4698,7 @@ const GON = {
         later(12, () => {
           if (!e.isValid || !alive(t)) return;
           afterimage(e); teleportNear(e, t, false, 1.6); face(e, aim(t)); setPose(e, POSE.HAYMAKER);
-          heldFist(e, t, 90 * powerOf(e) / 100, KIND_NEN_FIST, C.kiYellow);
+          heldFist(e, t, 90 * powerOf(e) / 100, CR.nenFist, C.kiYellow);
           later(10, () => { if (e.isValid) setPose(e, 0); });
         });
       } },
@@ -4770,7 +4748,7 @@ const MEGUMI = {
     { id: "dogs", label: "Divine Dogs", cd: 200, cost: 90, min: 0, max: 30, weight: 6,
       run(e, s, t) {  // the black and white wolves burst out of the target's shadow and bite
         busy(s, 12); setPose(e, 21); announce(e, "§8§lDivine Dogs!");
-        later(3, () => { if (alive(t)) houndAmbush(e, t, 2, [KIND_DOG_BLACK, KIND_DOG_WHITE], 1.4); });
+        later(3, () => { if (alive(t)) houndAmbush(e, t, 2, [CR.dogBlack, CR.dogWhite]); });
         later(9, () => { if (alive(t)) { deal(e, t, 30 * powerOf(e) / 100); fx(t.dimension, "shock", t.location, C.white, 3, 0.3); } });
         later(12, () => { if (e.isValid) setPose(e, 0); });
       } },
@@ -4926,7 +4904,7 @@ const ALLMIGHT = {
         later(6, () => {
           if (!e.isValid || !alive(t)) return;
           afterimage(e); teleportNear(e, t, false, 1.6); face(e, aim(t)); setPose(e, POSE.HAYMAKER);
-          heldFist(e, t, 70 * powerOf(e) / 100, KIND_OFA_FIST, C.white);
+          heldFist(e, t, 70 * powerOf(e) / 100, CR.ofaFist, C.white);
           later(10, () => { if (!e.isValid) return; const d = e.getViewDirection(); for (let k = 2; k < 16; k++) fx(e.dimension, "streak", V.add(V.up(e.location, 1.3), V.mul(d, k * 1.2)), C.white, 1.6, 0.3, { count: 6, speed: 8 }); });
           later(10, () => { if (e.isValid) setPose(e, 0); });
         });
@@ -4941,7 +4919,7 @@ const ALLMIGHT = {
         later(12, () => {
           if (!e.isValid || !alive(t)) return;
           afterimage(e); teleportNear(e, t, false, 1.6); face(e, aim(t)); setPose(e, POSE.HAYMAKER);
-          heldFist(e, t, 140 * powerOf(e) / 100, KIND_OFA_FIST, C.ofa);
+          heldFist(e, t, 140 * powerOf(e) / 100, CR.ofaFist, C.ofa);
           later(10, () => { if (e.isValid) { setPose(e, 0); fx(e.dimension, "shock", e.location, C.white, 14, 0.8); } });
         });
       } },
@@ -5174,7 +5152,6 @@ const N22 = {
   insect: { red: 0.8, green: 0.6, blue: 1 }, sound: { red: 1, green: 0.8, blue: 0.3 }, decay: { red: 0.55, green: 0.5, blue: 0.45 },
   cero: { red: 0.3, green: 0.95, blue: 0.55 }, bomb: { red: 1, green: 0.5, blue: 0.15 }, conq: { red: 0.85, green: 0.1, blue: 0.15 },
 };
-const KIND_KAIDO_DRAGON = 19, KIND_GUANYIN = 20, KIND_FOX_DEVIL = 21;
 // a breathing-style form: dash in with the blade, the coloured trail of the style behind every cut
 const breath = (id, label, col, o) => SIG.strike(id, label, { color: col, blade: true, hits: o.hits ?? 1, dmg: o.dmg, cd: o.cd ?? 160, cost: o.cost ?? 80,
   poses: o.poses ?? [POSE.CUT, POSE.RISING], launch: o.launch, behind: o.behind, finisher: o.finisher, cond: o.cond, say: o.say, weight: o.weight });
@@ -5393,10 +5370,10 @@ const KAIDO = {
     { id: "dragon", label: "Azure Dragon", cd: 600, cost: 300, min: 0, max: 40, weight: 6,
       run(e, s, t) {  // he becomes the great azure dragon: it coils above the field and breathes down fire
         busy(s, 20); setPose(e, 22); announce(e, "§9§lThe Azure Dragon!");
-        const dragon = summonGiant(e, KIND_KAIDO_DRAGON, t, { size: 3.2, behind: 4, life: 70 });
+        const dragon = summonCreature(e, CR.dragon, t, { behind: 4, life: 70 });
         for (const k of [16, 32, 48]) later(k, () => {
           if (!alive(t) || !dragon?.isValid) return;
-          const mouth = V.up(dragon.location, 6 * SUMMON_SCALE);
+          const mouth = V.up(dragon.location, 34 * 2.4 / 16);  // its jaws (model y 34 at its size)
           projectile(e, mouth, V.norm(V.sub(aim(t), mouth)), { speed: 1.4, maxDist: 40, radius: 1.8, size: 1.8, color: C.fire, trail: true,
             explode: { radius: 3.5, dmg: 24 * powerOf(e) / 100, color: C.fire, knock: 2, carve: 1 } });
         });
@@ -5560,7 +5537,7 @@ const NETERO = {
     { id: "guanyin", label: "100-Type Guanyin Bodhisattva", cd: 360, cost: 200, min: 0, max: 30, weight: 8,
       run(e, s, t) {  // a prayer faster than sound: the golden Bodhisattva rises behind him and its palms rain down
         busy(s, 24); setPose(e, POSE.PRAYER); announce(e, "§e§l100-Type Guanyin Bodhisattva");
-        const g = summonGiant(e, KIND_GUANYIN, t, { size: 3, behind: 4, life: 46 });
+        summonCreature(e, CR.guanyin, t, { behind: 4, life: 46 });
         every(3, 8, () => { if (!alive(t)) return false; deal(e, t, 7 * powerOf(e) / 100); fx(t.dimension, "flash", V.up(t.location, 1 + Math.random() * 2), C.gold, 2.4, 0.15); shake(t.dimension, t.location, 0.2, 0.2); });
         later(26, () => { if (e.isValid) setPose(e, 0); });
       } },
@@ -5747,7 +5724,7 @@ const AKI = {
       run(e, s, t) {  // "Kon." A giant fox head bursts from the ground and bites
         busy(s, 14); setPose(e, 4); announce(e, "§9§lKon.");
         if (!alive(t)) return;
-        const fox = summonGiant(e, KIND_FOX_DEVIL, t, { at: V.add(t.location, V.mul(V.norm(V.sub(e.location, t.location)), 2)), size: 2.4, life: 24, behind: 0 });
+        summonCreature(e, CR.foxDevil, t, { at: V.add(t.location, V.mul(V.norm(V.sub(e.location, t.location)), 2)), life: 24, pose: 4, poseAt: 2 });  // "Kon." — it bites
         later(8, () => { if (alive(t)) { deal(e, t, 30 * powerOf(e) / 100); bindTarget(t, 12); shake(t.dimension, t.location, 0.4, 0.3); } });
         later(12, () => { if (e.isValid) setPose(e, 0); });
       } },
@@ -6047,7 +6024,7 @@ function impact(e, t, strong, color, mv) {
 // Swing trails: an arc of light where the fist / leg travels.
 // Mahoraga's sword trail: the arc swept by the blade (shoulder to tip) as the arm comes down, drawn over four ticks.
 function mahoragaTrail(v, t) {
-  const dim = v.dimension, k = 2.8 / 16;  // model units -> blocks at Mahoraga's size
+  const dim = v.dimension, k = MAHORAGA_SIZE / 16;  // model units -> blocks at Mahoraga's size
   const fwd = V.norm({ x: t.location.x - v.location.x, y: 0, z: t.location.z - v.location.z });
   const side = sideOf(fwd);
   const shoulder = V.add(V.up(v.location, 37 * k), V.mul(side, -10.6 * k));
@@ -6329,10 +6306,10 @@ function footwork(e, s, t, ctx, style, iq, casual) {
 // ------------------------------------------------------------------ fighter brain
 function updateFighter(e, tick) {
   const def = FIGHTERS[e.typeId];
-  if (!def) return;  // a fighter-family entity with no kit (a summoned shikigami): its own code drives it
+  if (!def) return;
   const s = state(e);
   if (s.cloneUntil && tick >= s.cloneUntil) { poof(e); return; }
-  if (SASUKES.has(e.typeId) || e.typeId === "ab:madara" || e.typeId === "ab:itachi" || e.typeId === "ab:kakashi") updateSusanoo(e, s);
+  updateConstruct(e, s);
   s.energy = Math.min(def.energy, s.energy + def.regen / 4);
   const team = teamOf(e);
   if (team && inCountdown()) {  // waiting for the countdown: stand ready, facing the enemy, no moves yet
@@ -6655,7 +6632,7 @@ system.runInterval(() => {
     // 10 s also catches strays left from before a reload
     if ((vfxAlive.size && onBeat(20)) || onBeat(200)) {
       let vs = [];
-      try { vs = [...dim.getEntities({ type: "ab:vfx" }), ...dim.getEntities({ type: "ab:summon" })]; } catch (e) { /* ignore */ }
+      try { vs = [...dim.getEntities({ type: "ab:vfx" }), ...dim.getEntities({ families: ["ab_creature"] })]; } catch (e) { /* ignore */ }
       for (const v of vs) { const exp = vfxAlive.get(v.id); if (exp === undefined || exp < tick) { vfxAlive.delete(v.id); try { v.remove(); } catch (e) { /* ignore */ } } }
     }
     if (onBeat(10)) {
@@ -6735,7 +6712,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
         a.n++; a.at = now(); s.mahoAdapt[key] = a; s.mahoTurns = (s.mahoTurns ?? 0) + 1;
         const mv = s.mahoVfx;
         system.run(() => {
-          const at = mv && mv.isValid ? V.up(mv.location, 9.6) : V.up(v.location, 3);
+          const at = mv && mv.isValid ? V.up(mv.location, 55 * MAHORAGA_SIZE / 16) : V.up(v.location, 3);  // its wheel
           ring(v.dimension, at, 3.5, C.gold, 28, 0.5); fx(v.dimension, "flash", at, C.gold, 3, 0.2);
           sound(v.dimension, "random.anvil_use", at, 1.2, 0.6);
         });
@@ -6947,10 +6924,8 @@ function dodgeFx(v, src) {
     const dim = v.dimension, o = V.up(v.location, 1.2);
     for (let i = 0; i < 4; i++) {
       try {
-        const c = dim.spawnEntity("ab:summon", o);
-        c.setProperty("ab:kind", KIND_CROW); c.setProperty("ab:size", 0.9);
-        vfxAlive.set(c.id, now() + 40);
         const dir = V.norm({ x: Math.cos(i * 1.6 + 0.3), y: 0.5, z: Math.sin(i * 1.6 + 0.3) });
+        const c = spawnCreature(dim, CR.crow, o, V.add(o, dir), 10);
         every(1, 18, (k) => { if (!c.isValid) return false; const nx = V.add(c.location, V.mul(dir, 0.45)); try { c.teleport(nx, { facingLocation: V.add(nx, dir) }); } catch (err) { return false; } });
         later(19, () => { burst(dim, c.location, C.black, 8, 2, 0.3, 0.5); killVfx(c); });
       } catch (err) { break; }

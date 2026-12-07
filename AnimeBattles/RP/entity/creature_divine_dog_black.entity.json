@@ -1,0 +1,35 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:divine_dog_black",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/divine_dog_black"
+   },
+   "geometry": {
+    "default": "geometry.ab.divine_dog_black"
+   },
+   "animations": {
+    "appear": "animation.ab.divine_dog_black.appear",
+    "vanish": "animation.ab.divine_dog_black.vanish",
+    "trot": "animation.ab.divine_dog_black.trot",
+    "bite": "animation.ab.divine_dog_black.bite",
+    "life": "controller.animation.ab.divine_dog_black.life",
+    "pose": "controller.animation.ab.divine_dog_black.pose"
+   },
+   "scripts": {
+    "animate": [
+     "trot",
+     "life",
+     "pose"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.divine_dog_black"
+   ]
+  }
+ }
+}

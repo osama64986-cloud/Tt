@@ -1,0 +1,36 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:muzan_infant",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/muzan_infant"
+   },
+   "geometry": {
+    "default": "geometry.ab.muzan_infant"
+   },
+   "animations": {
+    "base": "animation.ab.muzan_infant.base",
+    "appear": "animation.ab.muzan_infant.appear",
+    "vanish": "animation.ab.muzan_infant.vanish",
+    "leap": "animation.ab.muzan_infant.leap",
+    "bite": "animation.ab.muzan_infant.bite",
+    "life": "controller.animation.ab.muzan_infant.life",
+    "pose": "controller.animation.ab.muzan_infant.pose"
+   },
+   "scripts": {
+    "animate": [
+     "base",
+     "life",
+     "pose"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.muzan_infant"
+   ]
+  }
+ }
+}

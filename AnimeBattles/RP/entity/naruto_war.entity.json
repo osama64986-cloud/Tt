@@ -198,7 +198,15 @@
     "knees": "animation.ab.knees",
     "cape_sway": "animation.ab.cape_sway",
     "orbs_spin": "animation.ab.orbs_spin",
-    "hover": "animation.ab.hover"
+    "hover": "animation.ab.hover",
+    "kur_idle": "animation.ab.kur_idle",
+    "kur_rise": "animation.ab.kur_rise",
+    "kur_aim": "animation.ab.kur_aim",
+    "kur_bite": "animation.ab.kur_bite",
+    "kur_swipe": "animation.ab.kur_swipe",
+    "kur_spin": "animation.ab.kur_spin",
+    "kur_show": "controller.animation.ab.kur_show",
+    "kur_act": "controller.animation.ab.kur_act"
    },
    "scripts": {
     "animate": [
@@ -232,7 +240,16 @@
      },
      {
       "hover": "query.property('ab:form') == 3"
-     }
+     },
+     {
+      "kur_idle": "variable.cv"
+     },
+     "kur_show",
+     "kur_act"
+    ],
+    "pre_animation": [
+     "variable.cv = (query.property('ab:summon') > 0 && (query.property('ab:form') == 1 || query.property('ab:form') == 2 || query.property('ab:form') == 3)) ? 1.0 : 0.0;",
+     "variable.ck = (query.property('ab:form') == 1 ? 3 : query.property('ab:form') == 2 ? 3 : 3);"
     ]
    },
    "render_controllers": [

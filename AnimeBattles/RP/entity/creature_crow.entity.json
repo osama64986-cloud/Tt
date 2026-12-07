@@ -1,0 +1,32 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:crow",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/crow"
+   },
+   "geometry": {
+    "default": "geometry.ab.crow"
+   },
+   "animations": {
+    "appear": "animation.ab.crow.appear",
+    "vanish": "animation.ab.crow.vanish",
+    "flap": "animation.ab.crow.flap",
+    "life": "controller.animation.ab.crow.life"
+   },
+   "scripts": {
+    "animate": [
+     "flap",
+     "life"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.crow"
+   ]
+  }
+ }
+}

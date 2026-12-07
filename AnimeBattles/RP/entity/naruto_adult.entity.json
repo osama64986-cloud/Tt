@@ -196,7 +196,15 @@
     "pose_ctrl": "controller.animation.ab.pose",
     "nrun": "animation.ab.nrun",
     "knees": "animation.ab.knees",
-    "cape_sway": "animation.ab.cape_sway"
+    "cape_sway": "animation.ab.cape_sway",
+    "kur_idle": "animation.ab.kur_idle",
+    "kur_rise": "animation.ab.kur_rise",
+    "kur_aim": "animation.ab.kur_aim",
+    "kur_bite": "animation.ab.kur_bite",
+    "kur_swipe": "animation.ab.kur_swipe",
+    "kur_spin": "animation.ab.kur_spin",
+    "kur_show": "controller.animation.ab.kur_show",
+    "kur_act": "controller.animation.ab.kur_act"
    },
    "scripts": {
     "animate": [
@@ -224,7 +232,16 @@
      },
      {
       "cape_sway": "1.0"
-     }
+     },
+     {
+      "kur_idle": "variable.cv"
+     },
+     "kur_show",
+     "kur_act"
+    ],
+    "pre_animation": [
+     "variable.cv = (query.property('ab:summon') > 0 && (query.property('ab:form') == 2)) ? 1.0 : 0.0;",
+     "variable.ck = 3;"
     ]
    },
    "render_controllers": [

@@ -14,6 +14,9 @@ import zipfile
 
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import constructs  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RP = os.path.join(ROOT, "RP")
 BP = os.path.join(ROOT, "BP")
@@ -26,6 +29,11 @@ def shade(c, f):
 EXPRS = [None, "shout", "hurt", "blink"]
 EXPR_MOLANG = ("(query.property('ab:expr') > 0 ? query.property('ab:expr') : "
                "(math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))")
+
+
+def form_scale(ch, form):
+    cfg = FIGHTERS[ch]
+    return (cfg.get("form_scale") or [cfg.get("scale", 1.0)] * len(cfg["geo"]))[cfg["geo"].index(form)]
 
 
 def build_characters():
@@ -42,6 +50,8 @@ def build_characters():
                 models.S = getattr(mdl, "S", old_s)  # style 2 paints at 8 px per unit
                 try:
                     geo, img, head = models.export(mdl, f"geometry.ab.{ch}_{form}")
+                    if ch in FIGHTERS:  # a Susanoo / Kurama / Gamabunta built into this form's own model
+                        geo, img = constructs.attach(ch, form, geo, img, form_scale(ch, form))
                     portrait = None
                     if expr is None and getattr(mdl, "S", None):  # style 2: the face spans the skull and the jaw
                         _, uvs = models.pack(mdl.cubes)
@@ -426,6 +436,7 @@ def behavior_entity(name, cfg):
                     "ab:pose": {"type": "int", "range": [0, 80], "default": 0, "client_sync": True},
                     "ab:expr": {"type": "int", "range": [0, 3], "default": 0, "client_sync": True},
                     "ab:stance": {"type": "bool", "default": False, "client_sync": True},
+                    **({"ab:summon": constructs.fighter_property(name)} if constructs.fighter_property(name) else {}),
                 },
             },
             "component_groups": groups,
@@ -861,17 +872,25 @@ def build_entities():
     assert not missing, f"poses without an animation: {missing}"
     for k in POSE_NAMES[1:]:  # eased return from every pose to the guard / idle, played by the pose controller
         an["animations"][f"animation.ab.recover_{k}"] = combat_anims.recovery(an["animations"][f"animation.ab.{k}"])
+    an["animations"].update(constructs.construct_animations())
+    ac = pose_controller()
+    ac["animation_controllers"].update(constructs.construct_controllers())
+    rc = render_controllers()
+    constructs.build_creatures(RP, BP, rc["render_controllers"], an["animations"], ac["animation_controllers"])
     json.dump(an, open(an_path, "w"), indent=1)
     os.makedirs(os.path.join(RP, "animation_controllers"), exist_ok=True)
     with open(os.path.join(RP, "animation_controllers", "ab.animation_controllers.json"), "w") as f:
-        json.dump(pose_controller(), f, separators=(",", ":"))
+        json.dump(ac, f, separators=(",", ":"))
     for name, cfg in FIGHTERS.items():
         with open(os.path.join(BP, "entities", f"{name}.json"), "w") as f:
             json.dump(behavior_entity(name, cfg), f, indent=1)
+        client = client_entity(name, cfg)
+        constructs.fighter_client(name, cfg, client, rc)
         with open(os.path.join(RP, "entity", f"{name}.entity.json"), "w") as f:
-            json.dump(client_entity(name, cfg), f, indent=1)
+            json.dump(client, f, indent=1)
     with open(os.path.join(RP, "render_controllers", "ab.render_controllers.json"), "w") as f:
-        json.dump(render_controllers(), f, indent=1)
+        json.dump(rc, f, indent=1)
+    constructs.script_constants(os.path.join(BP, "scripts", "main.js"))
 
 
 # ---------------------------------------------------------------- 3D VFX entity (beams + energy balls)
@@ -1095,154 +1114,6 @@ def build_vfx():
     json.dump(an, open(an_path, "w"), indent=1)
 
 
-def build_summons():
-    """ab:summon — Perfect Susanoo (0), Kurama avatar (1), Gamabunta (2): built small, grown in game by ab:size."""
-    import models
-    import summons
-    tdir = os.path.join(RP, "textures", "entity", "summon")
-    os.makedirs(tdir, exist_ok=True)
-    names = [n for n, _ in summons.SUMMONS]
-    for name, fn in summons.SUMMONS:
-        old = models.S
-        models.S = 2
-        try:
-            geo, img, _ = models.export(fn(), f"geometry.ab.summon_{name}")
-        finally:
-            models.S = old
-        d = geo["minecraft:geometry"][0]["description"]
-        d.update({"visible_bounds_width": 48, "visible_bounds_height": 48, "visible_bounds_offset": [0, 20, 0]})
-        with open(os.path.join(RP, "models", "entity", f"summon_{name}.geo.json"), "w") as f:
-            json.dump(geo, f, indent=1)
-        img.save(os.path.join(tdir, f"{name}.png"))
-    bp = {
-        "format_version": "1.21.60",
-        "minecraft:entity": {
-            "description": {
-                "identifier": "ab:summon", "is_spawnable": False, "is_summonable": True,
-                "properties": {
-                    "ab:kind": {"type": "int", "range": [0, len(names) - 1], "default": 0, "client_sync": True},
-                    "ab:size": {"type": "float", "range": [0, 8], "default": 0, "client_sync": True},
-                    "ab:pose": {"type": "int", "range": [0, 7], "default": 0, "client_sync": True},
-                },
-            },
-            "components": {
-                "minecraft:type_family": {"family": ["ab_vfx", "inanimate"]},
-                "minecraft:collision_box": {"width": 0.01, "height": 0.01},
-                "minecraft:physics": {"has_gravity": False, "has_collision": False},
-                "minecraft:pushable": {"is_pushable": False, "is_pushable_by_piston": False},
-                "minecraft:damage_sensor": {"triggers": [{"cause": "all", "deals_damage": "no"}]},
-                "minecraft:health": {"value": 1, "max": 1},
-                "minecraft:knockback_resistance": {"value": 1},
-                "minecraft:fire_immune": True,
-            },
-        },
-    }
-    with open(os.path.join(BP, "entities", "summon.json"), "w") as f:
-        json.dump(bp, f, indent=1)
-    K = "query.property('ab:kind')"
-    client = {
-        "format_version": "1.10.0",
-        "minecraft:client_entity": {
-            "description": {
-                "identifier": "ab:summon",
-                "materials": {"glow": "entity_alphablend", "solid": "entity_alphatest"},
-                "textures": {n: f"textures/entity/summon/{n}" for n in names},
-                "geometry": {n: f"geometry.ab.summon_{n}" for n in names},
-                "animations": {"base": "animation.ab.summon_base", "wings": "animation.ab.summon_wings", "tails": "animation.ab.summon_tails",
-                               "swing": "animation.ab.summon_swing", "aim": "animation.ab.summon_aim", "leap": "animation.ab.summon_leap",
-                               "bite": "animation.ab.summon_bite", "swipe": "animation.ab.summon_swipe", "spin": "animation.ab.summon_spin",
-                               "flap": "animation.ab.summon_flap", "trot": "animation.ab.summon_trot", "roll": "animation.ab.summon_roll", "blade": "animation.ab.summon_blade", "barrage": "animation.ab.summon_barrage"},
-                "scripts": {"animate": ["base", {"wings": f"{K} == 0"}, {"tails": f"{K} == 1"}, {"flap": f"{K} == {names.index('crow')}"},
-                                        {"trot": f"{K} == {names.index('hound')} || {K} == {names.index('flame_tiger')} || {K} == {names.index('dog_black')} || {K} == {names.index('dog_white')}"}, {"roll": f"{K} == {names.index('yoyo')}"},
-                                        {"swing": "query.property('ab:pose') == 1"}, {"aim": "query.property('ab:pose') == 2"},
-                                        {"leap": "query.property('ab:pose') == 3"}, {"bite": "query.property('ab:pose') == 4"},
-                                        {"swipe": "query.property('ab:pose') == 5"}, {"spin": "query.property('ab:pose') == 6"}, {"barrage": "query.property('ab:pose') == 7"},
-                                        {"blade": f"{K} == {names.index('mahoraga')}"}]},
-                # ONE unconditional render controller (like every fighter and ab:vfx) that picks geometry, texture and
-                # material by kind; no Molang conditions on the controller list itself
-                "render_controllers": ["controller.render.ab.summon"],
-            }
-        },
-    }
-    with open(os.path.join(RP, "entity", "summon.entity.json"), "w") as f:
-        json.dump(client, f, indent=1)
-    rc_path = os.path.join(RP, "render_controllers", "ab.render_controllers.json")
-    rc = json.load(open(rc_path))
-    for key in ("glow", "solid"):
-        rc["render_controllers"].pop(f"controller.render.ab.summon_{key}", None)
-    rc["render_controllers"]["controller.render.ab.summon"] = {
-        "arrays": {"textures": {"Array.t": [f"Texture.{n}" for n in names]}, "geometries": {"Array.g": [f"Geometry.{n}" for n in names]},
-                   "materials": {"Array.m": ["Material.solid" if n in summons.SOLID else "Material.glow" for n in names]}},
-        "geometry": f"Array.g[{K}]", "textures": [f"Array.t[{K}]"], "materials": [{"*": f"Array.m[{K}]"}],
-    }
-    json.dump(rc, open(rc_path, "w"), indent=1)
-    an_path = os.path.join(RP, "animations", "ab.animation.json")
-    an = json.load(open(an_path))
-    W = "query.property('ab:size')"
-    an["animations"]["animation.ab.summon_base"] = {"loop": True, "bones": {
-        # never a zero scale: a degenerate (all-zero) bone transform is not something to hand the renderer
-        "root": {"scale": [f"math.max({W}, 0.01)"] * 3},
-        "body": {"position": [0, "math.sin(query.life_time * 120.0) * 0.6", 0]},
-        "head": {"rotation": ["math.sin(query.life_time * 70.0) * 2", "math.sin(query.life_time * 45.0) * 4", 0]},
-        "rightArm": {"rotation": ["math.sin(query.life_time * 90.0) * 3", 0, 0]},
-        "leftArm": {"rotation": ["-math.sin(query.life_time * 90.0) * 3", 0, 0]},
-        "jaw": {"rotation": ["6 + math.sin(query.life_time * 60.0) * 3", 0, 0]},
-        "wheel": {"rotation": [0, "query.life_time * 30.0", 0]}}}
-    an["animations"]["animation.ab.summon_wings"] = {"loop": True, "bones": {
-        "rightWing": {"rotation": [0, "-10 + math.sin(query.life_time * 160.0) * 12", "math.sin(query.life_time * 160.0) * 6"]},
-        "leftWing": {"rotation": [0, "10 - math.sin(query.life_time * 160.0) * 12", "-math.sin(query.life_time * 160.0) * 6"]}}}
-    an["animations"]["animation.ab.summon_flap"] = {"loop": True, "bones": {  # crow: full wingbeats — the tip lags and folds
-        "rightWing": {"rotation": [0, "math.sin(query.life_time * 1000.0) * 6", "8 + math.sin(query.life_time * 1000.0) * 42"]},
-        "leftWing": {"rotation": [0, "-math.sin(query.life_time * 1000.0) * 6", "-8 - math.sin(query.life_time * 1000.0) * 42"]},
-        "rightWingTip": {"rotation": [0, 0, "math.sin(query.life_time * 1000.0 - 70.0) * 30"]},
-        "leftWingTip": {"rotation": [0, 0, "-math.sin(query.life_time * 1000.0 - 70.0) * 30"]},
-        "body": {"position": [0, "-math.sin(query.life_time * 1000.0) * 0.5", 0], "rotation": ["math.sin(query.life_time * 1000.0) * 3", 0, 0]},
-        "head": {"rotation": ["-math.sin(query.life_time * 1000.0) * 3", "math.sin(query.life_time * 90.0) * 12", 0]},
-        "tails": {"rotation": ["math.sin(query.life_time * 300.0) * 8", "math.sin(query.life_time * 170.0) * 6", 0]}}}
-    an["animations"]["animation.ab.summon_trot"] = {"loop": True, "bones": {  # hound: four legs in a trot, body bouncing, tail wagging
-        "rightArm": {"rotation": ["math.sin(query.life_time * 600.0) * 32", 0, 0]},
-        "leftArm": {"rotation": ["-math.sin(query.life_time * 600.0) * 32", 0, 0]},
-        "rightLeg": {"rotation": ["-math.sin(query.life_time * 600.0) * 28", 0, 0]},
-        "leftLeg": {"rotation": ["math.sin(query.life_time * 600.0) * 28", 0, 0]},
-        "body": {"position": [0, "math.abs(math.sin(query.life_time * 600.0)) * 0.6", 0]},
-        "head": {"rotation": ["math.sin(query.life_time * 1200.0) * 4", 0, 0]},
-        "tails": {"rotation": [0, "math.sin(query.life_time * 900.0) * 28", 0]},
-        "jaw": {"rotation": ["10 + math.sin(query.life_time * 500.0) * 10", 0, 0]}}}
-    an["animations"]["animation.ab.summon_roll"] = {"loop": True, "bones": {"body": {"rotation": ["query.life_time * 1440.0", 0, 0]}}}  # yo-yo spinning on its axle
-    an["animations"]["animation.ab.summon_tails"] = {"loop": True, "bones": {
-        "tails": {"rotation": ["math.sin(query.life_time * 140.0) * 8", "math.sin(query.life_time * 90.0) * 14", 0]}}}
-    an["animations"]["animation.ab.summon_swing"] = {"loop": "hold_on_last_frame", "animation_length": 0.6, "bones": {
-        "rightArm": {"rotation": {"0.0": [-150, 0, 0], "0.3": [-170, 0, 0], "0.45": [20, 0, 0], "0.6": [10, 0, 0]}},
-        "body": {"rotation": {"0.0": [-8, 0, 0], "0.45": [12, 0, 0]}}}}
-    an["animations"]["animation.ab.summon_bite"] = {"loop": "hold_on_last_frame", "animation_length": 0.7, "bones": {
-        "head": {"rotation": {"0.0": [-20, 0, 0], "0.3": [-25, 0, 0], "0.45": [14, 0, 0], "0.7": [4, 0, 0]}},
-        "jaw": {"rotation": {"0.0": [8, 0, 0], "0.3": [42, 0, 0], "0.45": [2, 0, 0], "0.7": [10, 0, 0]}},
-        "body": {"rotation": {"0.0": [-4, 0, 0], "0.45": [10, 0, 0], "0.7": [4, 0, 0]}}}}
-    an["animations"]["animation.ab.summon_swipe"] = {"loop": "hold_on_last_frame", "animation_length": 0.6, "bones": {
-        "leftArm": {"rotation": {"0.0": [-60, 0, -30], "0.25": [-110, 0, -50], "0.45": [-40, 0, 45], "0.6": [-20, 0, 20]}},
-        "body": {"rotation": {"0.0": [0, -10, 0], "0.45": [0, 22, 0], "0.6": [0, 10, 0]}},
-        "jaw": {"rotation": [20, 0, 0]}}}
-    # Mahoraga: the Sword of Extermination slides out of the inside of its forearm when it appears
-    an["animations"]["animation.ab.summon_blade"] = {"loop": "hold_on_last_frame", "animation_length": 0.9, "bones": {
-        "sword": {"scale": {"0.0": [1, 0.02, 1], "0.2": [1, 0.02, 1], "0.75": [1, 1.06, 1], "0.9": [1, 1, 1]}}}}
-    # Mahoraga: a storm of punches, fists driving in one after the other
-    an["animations"]["animation.ab.summon_barrage"] = {"loop": True, "bones": {
-        "rightArm": {"rotation": ["-85 + math.sin(query.life_time * 1800.0) * 30", "math.sin(query.life_time * 1800.0) * 8", 0]},
-        "leftArm": {"rotation": ["-85 - math.sin(query.life_time * 1800.0) * 30", "-math.sin(query.life_time * 1800.0) * 8", 0]},
-        "body": {"rotation": [6, "math.sin(query.life_time * 1800.0) * 10", 0]}}}
-    an["animations"]["animation.ab.summon_spin"] = {"loop": "hold_on_last_frame", "animation_length": 0.8, "bones": {
-        "root": {"rotation": {"0.0": [0, 0, 0], "0.8": [0, 360, 0]}},
-        "tails": {"rotation": {"0.0": [0, 0, 0], "0.4": [20, 0, 0], "0.8": [0, 0, 0]}}}}
-    an["animations"]["animation.ab.summon_aim"] = {"loop": "hold_on_last_frame", "animation_length": 0.4, "bones": {
-        "jaw": {"rotation": {"0.0": [5, 0, 0], "0.4": [38, 0, 0]}},
-        "head": {"rotation": {"0.0": [0, 0, 0], "0.4": [-25, 0, 0]}},
-        "rightArm": {"rotation": {"0.0": [0, 0, 0], "0.4": [-85, 0, 0]}}, "leftArm": {"rotation": {"0.0": [0, 0, 0], "0.4": [-85, 0, 0]}}}}
-    an["animations"]["animation.ab.summon_leap"] = {"loop": "hold_on_last_frame", "animation_length": 0.8, "bones": {
-        "body": {"position": {"0.0": [0, 0, 0], "0.35": [0, 14, 0], "0.7": [0, 0, 0]}},
-        "head": {"rotation": {"0.0": [0, 0, 0], "0.35": [-15, 0, 0], "0.7": [5, 0, 0]}}}}
-    json.dump(an, open(an_path, "w"), indent=1)
-
-
 def build_egg_icons():
     """Spawn eggs show the fighter's real model (tools/egg_art, rendered from the models) on a badge in its colours."""
     import models
@@ -1299,7 +1170,6 @@ if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     HEADS.update(build_characters())
     build_vfx()
-    build_summons()
     build_icons()
     build_egg_icons()
     validate_json()

@@ -370,6 +370,38 @@
    ],
    "textures": [
     "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
+   ],
+   "part_visibility": [
+    {
+     "*": true
+    },
+    {
+     "toadRoot": "query.property('ab:summon') > 0"
+    },
+    {
+     "toadBody": "query.property('ab:summon') > 0"
+    },
+    {
+     "toadHead": "query.property('ab:summon') > 0"
+    },
+    {
+     "toadRightArm": "query.property('ab:summon') > 0"
+    },
+    {
+     "toadLeftArm": "query.property('ab:summon') > 0"
+    },
+    {
+     "toadRightWing": "query.property('ab:summon') > 0"
+    },
+    {
+     "toadLeftWing": "query.property('ab:summon') > 0"
+    },
+    {
+     "toadTails": "query.property('ab:summon') > 0"
+    },
+    {
+     "toadJaw": "query.property('ab:summon') > 0"
+    }
    ]
   },
   "controller.render.ab.naruto_teen": {
@@ -419,6 +451,38 @@
    ],
    "textures": [
     "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
+   ],
+   "part_visibility": [
+    {
+     "*": true
+    },
+    {
+     "toadRoot": "query.property('ab:summon') > 0"
+    },
+    {
+     "toadBody": "query.property('ab:summon') > 0"
+    },
+    {
+     "toadHead": "query.property('ab:summon') > 0"
+    },
+    {
+     "toadRightArm": "query.property('ab:summon') > 0"
+    },
+    {
+     "toadLeftArm": "query.property('ab:summon') > 0"
+    },
+    {
+     "toadRightWing": "query.property('ab:summon') > 0"
+    },
+    {
+     "toadLeftWing": "query.property('ab:summon') > 0"
+    },
+    {
+     "toadTails": "query.property('ab:summon') > 0"
+    },
+    {
+     "toadJaw": "query.property('ab:summon') > 0"
+    }
    ]
   },
   "controller.render.ab.naruto_war": {
@@ -463,6 +527,38 @@
    ],
    "textures": [
     "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
+   ],
+   "part_visibility": [
+    {
+     "*": true
+    },
+    {
+     "kurRoot": "query.property('ab:summon') > 0"
+    },
+    {
+     "kurBody": "query.property('ab:summon') > 0"
+    },
+    {
+     "kurHead": "query.property('ab:summon') > 0"
+    },
+    {
+     "kurRightArm": "query.property('ab:summon') > 0"
+    },
+    {
+     "kurLeftArm": "query.property('ab:summon') > 0"
+    },
+    {
+     "kurRightWing": "query.property('ab:summon') > 0"
+    },
+    {
+     "kurLeftWing": "query.property('ab:summon') > 0"
+    },
+    {
+     "kurTails": "query.property('ab:summon') > 0"
+    },
+    {
+     "kurJaw": "query.property('ab:summon') > 0"
+    }
    ]
   },
   "controller.render.ab.naruto_adult": {
@@ -507,6 +603,38 @@
    ],
    "textures": [
     "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
+   ],
+   "part_visibility": [
+    {
+     "*": true
+    },
+    {
+     "kurRoot": "query.property('ab:summon') > 0"
+    },
+    {
+     "kurBody": "query.property('ab:summon') > 0"
+    },
+    {
+     "kurHead": "query.property('ab:summon') > 0"
+    },
+    {
+     "kurRightArm": "query.property('ab:summon') > 0"
+    },
+    {
+     "kurLeftArm": "query.property('ab:summon') > 0"
+    },
+    {
+     "kurRightWing": "query.property('ab:summon') > 0"
+    },
+    {
+     "kurLeftWing": "query.property('ab:summon') > 0"
+    },
+    {
+     "kurTails": "query.property('ab:summon') > 0"
+    },
+    {
+     "kurJaw": "query.property('ab:summon') > 0"
+    }
    ]
   },
   "controller.render.ab.sasuke_kid": {
@@ -581,6 +709,9 @@
     },
     {
      "shroud*": "Material.shroud"
+    },
+    {
+     "sus*": "Material.glow"
     }
    ],
    "textures": [
@@ -620,6 +751,9 @@
     },
     {
      "shroud*": "Material.shroud"
+    },
+    {
+     "sus*": "Material.glow"
     }
    ],
    "textures": [
@@ -654,6 +788,9 @@
     },
     {
      "shroud*": "Material.shroud"
+    },
+    {
+     "sus*": "Material.glow"
     }
    ],
    "textures": [
@@ -796,6 +933,9 @@
     },
     {
      "shroud*": "Material.shroud"
+    },
+    {
+     "sus*": "Material.glow"
     }
    ],
    "textures": [
@@ -942,6 +1082,9 @@
     },
     {
      "shroud*": "Material.shroud"
+    },
+    {
+     "sus*": "Material.glow"
     }
    ],
    "textures": [
@@ -981,6 +1124,9 @@
     },
     {
      "shroud*": "Material.shroud"
+    },
+    {
+     "sus*": "Material.glow"
     }
    ],
    "textures": [
@@ -2582,6 +2728,165 @@
     "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
    ]
   },
+  "controller.render.ab.crow": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  },
+  "controller.render.ab.ninja_hound": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  },
+  "controller.render.ab.divine_dog_black": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  },
+  "controller.render.ab.divine_dog_white": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  },
+  "controller.render.ab.flame_tiger": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.fire_fist": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.ofa_fist": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.nen_fist": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.yoyo": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  },
+  "controller.render.ab.mahoraga": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  },
+  "controller.render.ab.muzan_infant": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  },
+  "controller.render.ab.kaido_dragon": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  },
+  "controller.render.ab.guanyin": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.fox_devil": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  },
   "controller.render.ab.vfx": {
    "arrays": {
     "textures": {
@@ -2626,97 +2931,6 @@
     "Array.c[query.property('ab:color')]"
    ],
    "ignore_lighting": true
-  },
-  "controller.render.ab.summon": {
-   "arrays": {
-    "textures": {
-     "Array.t": [
-      "Texture.susanoo",
-      "Texture.kurama",
-      "Texture.gamabunta",
-      "Texture.susanoo_ribs",
-      "Texture.susanoo_armour",
-      "Texture.muzan_infant",
-      "Texture.mahoraga",
-      "Texture.susanoo_madara",
-      "Texture.susanoo_itachi",
-      "Texture.susanoo_kakashi",
-      "Texture.crow",
-      "Texture.hound",
-      "Texture.flame_tiger",
-      "Texture.yoyo",
-      "Texture.fire_fist",
-      "Texture.ofa_fist",
-      "Texture.dog_black",
-      "Texture.dog_white",
-      "Texture.nen_fist",
-      "Texture.kaido_dragon",
-      "Texture.guanyin",
-      "Texture.fox_devil"
-     ]
-    },
-    "geometries": {
-     "Array.g": [
-      "Geometry.susanoo",
-      "Geometry.kurama",
-      "Geometry.gamabunta",
-      "Geometry.susanoo_ribs",
-      "Geometry.susanoo_armour",
-      "Geometry.muzan_infant",
-      "Geometry.mahoraga",
-      "Geometry.susanoo_madara",
-      "Geometry.susanoo_itachi",
-      "Geometry.susanoo_kakashi",
-      "Geometry.crow",
-      "Geometry.hound",
-      "Geometry.flame_tiger",
-      "Geometry.yoyo",
-      "Geometry.fire_fist",
-      "Geometry.ofa_fist",
-      "Geometry.dog_black",
-      "Geometry.dog_white",
-      "Geometry.nen_fist",
-      "Geometry.kaido_dragon",
-      "Geometry.guanyin",
-      "Geometry.fox_devil"
-     ]
-    },
-    "materials": {
-     "Array.m": [
-      "Material.glow",
-      "Material.glow",
-      "Material.solid",
-      "Material.glow",
-      "Material.glow",
-      "Material.solid",
-      "Material.solid",
-      "Material.glow",
-      "Material.glow",
-      "Material.glow",
-      "Material.solid",
-      "Material.solid",
-      "Material.glow",
-      "Material.solid",
-      "Material.glow",
-      "Material.glow",
-      "Material.solid",
-      "Material.solid",
-      "Material.glow",
-      "Material.solid",
-      "Material.glow",
-      "Material.solid"
-     ]
-    }
-   },
-   "geometry": "Array.g[query.property('ab:kind')]",
-   "textures": [
-    "Array.t[query.property('ab:kind')]"
-   ],
-   "materials": [
-    {
-     "*": "Array.m[query.property('ab:kind')]"
-    }
-   ]
   }
  }
 }

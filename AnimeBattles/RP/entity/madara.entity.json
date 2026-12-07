@@ -5,7 +5,8 @@
    "identifier": "ab:madara",
    "materials": {
     "default": "entity_alphatest",
-    "shroud": "entity_alphablend"
+    "shroud": "entity_alphablend",
+    "glow": "entity_alphablend"
    },
    "textures": {
     "edo": "textures/entity/madara/edo",
@@ -188,7 +189,14 @@
     "recover_block": "animation.ab.recover_block",
     "recover_guard_break": "animation.ab.recover_guard_break",
     "recover_knocked": "animation.ab.recover_knocked",
-    "pose_ctrl": "controller.animation.ab.pose"
+    "pose_ctrl": "controller.animation.ab.pose",
+    "sus_idle": "animation.ab.sus_idle",
+    "sus_rise": "animation.ab.sus_rise",
+    "sus_swing": "animation.ab.sus_swing",
+    "sus_aim": "animation.ab.sus_aim",
+    "sus_swipe": "animation.ab.sus_swipe",
+    "sus_show": "controller.animation.ab.sus_show",
+    "sus_act": "controller.animation.ab.sus_act"
    },
    "scripts": {
     "animate": [
@@ -207,7 +215,16 @@
      {
       "airborne": "!query.is_on_ground && query.property('ab:pose') == 0"
      },
-     "pose_ctrl"
+     "pose_ctrl",
+     {
+      "sus_idle": "variable.cv"
+     },
+     "sus_show",
+     "sus_act"
+    ],
+    "pre_animation": [
+     "variable.cv = (query.property('ab:form') == 1) ? 1.0 : 0.0;",
+     "variable.ck = 4.6;"
     ]
    },
    "render_controllers": [

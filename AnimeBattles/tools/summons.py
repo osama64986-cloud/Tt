@@ -1,6 +1,6 @@
-"""Giant constructs, sculpted from hundreds of small cubes (see sculpt.py):
-0 Perfect Susanoo, 1 Kurama, 2 Gamabunta, 3 Susanoo ribcage (Mangekyo), 4 armoured Susanoo (Eternal Mangekyo),
-5 Muzan's giant infant form. Built at model scale, grown in game through `ab:size`."""
+"""Giant constructs and creatures, sculpted from hundreds of small cubes (see sculpt.py), at model scale.
+constructs.py builds the Susanoo, Kurama and Gamabunta INTO their fighters' own models and turns every other
+creature (Mahoraga, the hounds, the crows, the fists...) into an entity type of its own."""
 import math
 
 import models as M
@@ -717,9 +717,8 @@ def ofa_fist():
     return fire_fist(((110, 240, 140), (210, 255, 220), (40, 160, 80)))
 
 
-def _ghost(fn, k=0.38):
-    """A see-through Susanoo: every part keeps its colour but only ~38% of its opacity, so the fighter standing in its
-    chest stays clearly visible."""
+def _ghost(fn, k):
+    """A see-through chakra construct: every part keeps its colour at a share `k` of its opacity."""
     def build():
         m = fn()
         for c in m.cubes:
@@ -742,14 +741,6 @@ def _ghost(fn, k=0.38):
         return m
     build.__name__ = fn.__name__
     return build
-
-
-SUMMONS = [("susanoo", _ghost(susanoo_perfect)), ("kurama", kurama), ("gamabunta", gamabunta),
-           ("susanoo_ribs", _ghost(susanoo_ribs)), ("susanoo_armour", _ghost(susanoo_armour)), ("muzan_infant", muzan_infant), ("mahoraga", mahoraga),
-           ("susanoo_madara", _ghost(susanoo_madara)), ("susanoo_itachi", _ghost(susanoo_itachi)), ("susanoo_kakashi", _ghost(susanoo_kakashi)),
-           ("crow", crow), ("hound", hound), ("flame_tiger", flame_tiger), ("yoyo", yoyo), ("fire_fist", fire_fist), ("ofa_fist", ofa_fist),
-           ("dog_black", divine_dog_black), ("dog_white", divine_dog_white), ("nen_fist", nen_fist)]
-SOLID = {"gamabunta", "muzan_infant", "mahoraga", "crow", "hound", "yoyo", "dog_black", "dog_white"}   # opaque flesh; the rest are glowing chakra
 
 
 # ------------------------------------------------------------------ 1.22: Kaido's dragon, Netero's Bodhisattva, Aki's Fox Devil
@@ -846,7 +837,3 @@ def fox_devil():
     blob(m, "jaw", [0, 9.6, -7.6], [2.2, 0.9, 3.6], W2, slices=2, axis="z")
     blob(m, "jaw", [0, 10.2, -7.6], [1.8, 0.3, 3.0], S.swatch((180, 60, 70)), slices=1, axis="z")
     return m
-
-
-SUMMONS += [("kaido_dragon", kaido_dragon), ("guanyin", _ghost(guanyin, 0.62)), ("fox_devil", fox_devil)]
-SOLID |= {"kaido_dragon", "fox_devil"}

@@ -1,0 +1,69 @@
+{
+ "format_version": "1.21.60",
+ "minecraft:entity": {
+  "description": {
+   "identifier": "ab:fire_fist",
+   "is_spawnable": false,
+   "is_summonable": true,
+   "properties": {
+    "ab:pose": {
+     "type": "int",
+     "range": [
+      0,
+      8
+     ],
+     "default": 0,
+     "client_sync": true
+    }
+   }
+  },
+  "components": {
+   "minecraft:type_family": {
+    "family": [
+     "ab_creature",
+     "inanimate"
+    ]
+   },
+   "minecraft:collision_box": {
+    "width": 1.71,
+    "height": 1.35
+   },
+   "minecraft:physics": {
+    "has_gravity": false,
+    "has_collision": false
+   },
+   "minecraft:pushable": {
+    "is_pushable": false,
+    "is_pushable_by_piston": false
+   },
+   "minecraft:damage_sensor": {
+    "triggers": [
+     {
+      "cause": "all",
+      "deals_damage": "no"
+     }
+    ]
+   },
+   "minecraft:health": {
+    "value": 20,
+    "max": 20
+   },
+   "minecraft:knockback_resistance": {
+    "value": 1.0
+   },
+   "minecraft:fire_immune": true,
+   "minecraft:breathable": {
+    "total_supply": 15,
+    "suffocate_time": 0,
+    "breathes_water": true
+   }
+  },
+  "events": {
+   "minecraft:entity_spawned": {
+    "set_property": {
+     "ab:pose": 0
+    }
+   }
+  }
+ }
+}

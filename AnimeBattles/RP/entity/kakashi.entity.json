@@ -5,7 +5,8 @@
    "identifier": "ab:kakashi",
    "materials": {
     "default": "entity_alphatest",
-    "shroud": "entity_alphablend"
+    "shroud": "entity_alphablend",
+    "glow": "entity_alphablend"
    },
    "textures": {
     "base": "textures/entity/kakashi/base",
@@ -189,7 +190,14 @@
     "recover_guard_break": "animation.ab.recover_guard_break",
     "recover_knocked": "animation.ab.recover_knocked",
     "pose_ctrl": "controller.animation.ab.pose",
-    "nrun": "animation.ab.nrun"
+    "nrun": "animation.ab.nrun",
+    "sus_idle": "animation.ab.sus_idle",
+    "sus_rise": "animation.ab.sus_rise",
+    "sus_swing": "animation.ab.sus_swing",
+    "sus_aim": "animation.ab.sus_aim",
+    "sus_swipe": "animation.ab.sus_swipe",
+    "sus_show": "controller.animation.ab.sus_show",
+    "sus_act": "controller.animation.ab.sus_act"
    },
    "scripts": {
     "animate": [
@@ -211,7 +219,16 @@
      "pose_ctrl",
      {
       "nrun": "query.modified_move_speed > 0.45 && query.property('ab:pose') == 0"
-     }
+     },
+     {
+      "sus_idle": "variable.cv"
+     },
+     "sus_show",
+     "sus_act"
+    ],
+    "pre_animation": [
+     "variable.cv = (query.property('ab:form') == 2) ? 1.0 : 0.0;",
+     "variable.ck = 4.2;"
     ]
    },
    "render_controllers": [

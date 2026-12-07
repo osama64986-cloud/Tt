@@ -1,0 +1,35 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:fox_devil",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/fox_devil"
+   },
+   "geometry": {
+    "default": "geometry.ab.fox_devil"
+   },
+   "animations": {
+    "base": "animation.ab.fox_devil.base",
+    "appear": "animation.ab.fox_devil.appear",
+    "vanish": "animation.ab.fox_devil.vanish",
+    "bite": "animation.ab.fox_devil.bite",
+    "life": "controller.animation.ab.fox_devil.life",
+    "pose": "controller.animation.ab.fox_devil.pose"
+   },
+   "scripts": {
+    "animate": [
+     "base",
+     "life",
+     "pose"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.fox_devil"
+   ]
+  }
+ }
+}

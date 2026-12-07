@@ -1,0 +1,36 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:mahoraga",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/mahoraga"
+   },
+   "geometry": {
+    "default": "geometry.ab.mahoraga"
+   },
+   "animations": {
+    "base": "animation.ab.mahoraga.base",
+    "appear": "animation.ab.mahoraga.appear",
+    "vanish": "animation.ab.mahoraga.vanish",
+    "swing": "animation.ab.mahoraga.swing",
+    "barrage": "animation.ab.mahoraga.barrage",
+    "life": "controller.animation.ab.mahoraga.life",
+    "pose": "controller.animation.ab.mahoraga.pose"
+   },
+   "scripts": {
+    "animate": [
+     "base",
+     "life",
+     "pose"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.mahoraga"
+   ]
+  }
+ }
+}
