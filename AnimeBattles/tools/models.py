@@ -5768,6 +5768,38 @@ def unfight(geo):
     return geo
 
 
+def box_to_faces(geo):
+    """Bedrock FLOORS a cube's size when it lays out box UV (bedrock.dev, "Bedrock Modeling"): a 1.75-wide cube reads a
+    1-wide strip of its texture and anything under 1 unit reads a 0-pixel strip, so small and fractional cubes show
+    the wrong texels or nothing at all in game (eyes, toads, tails, ...), while previews built with exact sizes look
+    right. Every box-UV cube is rewritten with per-face UVs over the exact rectangles its faces were painted into:
+    sides as they are, the top turned 180 degrees and the bottom mirrored (negative uv_size, the box-UV orientation,
+    as the voxel exporter writes them). A face too thin to have been painted borrows the cube's front picture."""
+    for g in geo["minecraft:geometry"]:
+        for b in g["bones"]:
+            for c in b.get("cubes", []):
+                if not isinstance(c.get("uv"), list):
+                    continue
+                u, v = c["uv"]
+                rects = {f: (x / S, y / S, w / S, h / S) for f, (x, y, w, h) in face_rects(u * S, v * S, c["size"]).items()}
+                painted = [rects[f] for f in ("north", "south", "east", "west", "up", "down") if rects[f][2] > 0 and rects[f][3] > 0]
+                if not painted:
+                    continue  # a cube with no painted face at all: leave it as it was
+                faces = {}
+                for f, (x, y, w, h) in rects.items():
+                    if w <= 0 or h <= 0:
+                        x, y, w, h = painted[0]
+                        faces[f] = {"uv": [round(x, 4), round(y, 4)], "uv_size": [round(w, 4), round(h, 4)]}
+                    elif f == "up":
+                        faces[f] = {"uv": [round(x + w, 4), round(y + h, 4)], "uv_size": [round(-w, 4), round(-h, 4)]}
+                    elif f == "down":
+                        faces[f] = {"uv": [round(x + w, 4), round(y, 4)], "uv_size": [round(-w, 4), round(h, 4)]}
+                    else:
+                        faces[f] = {"uv": [round(x, 4), round(y, 4)], "uv_size": [round(w, 4), round(h, 4)]}
+                c["uv"] = faces
+    return geo
+
+
 def export(m, identifier):  # noqa: F811
     geo, img, head = _export_zf_prev(m, identifier)
-    return unfight(geo), img, head
+    return box_to_faces(unfight(geo)), img, head

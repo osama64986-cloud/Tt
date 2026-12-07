@@ -297,9 +297,9 @@ function spawnSummon(dim, kind, at, dir, size, life) {
   const v = dim.spawnEntity("ab:summon", at);
   try { v.teleport(at, { facingLocation: V.add(at, V.mul(dir, 10)) }); } catch (err) { /* ignore */ }
   v.setProperty("ab:kind", kind);
-  v.setProperty("ab:size", 0);
+  v.setProperty("ab:size", size * 0.1);                                      // never born at zero size
   vfxAlive.set(v.id, now() + life + 30);
-  every(1, 10, (i) => vset(v, "ab:size", (size * (i + 1)) / 10));           // it grows out of the chakra
+  every(1, 9, (i) => vset(v, "ab:size", (size * (i + 2)) / 10));           // it grows out of the chakra
   fx(dim, "aura", V.up(at, 3), SUMMON_COLOR[kind], 1 + size * 0.4, 1.0, { count: 30 * fxLevel(), speed: 3 });
   burst(dim, V.up(at, 2), SUMMON_COLOR[kind], 20, 3 + size, 0.4, 0.6);
   if (size >= 3) shake(dim, at, 0.3, 0.5);
@@ -343,13 +343,25 @@ function susanooStage(e) {
   if (e.typeId === "ab:kakashi") return f === 2 ? 9 : -1;
   return -1;
 }
+// An entity spawned while a player is still loading into the world (right after the world opens or a player joins)
+// can stay undrawn for that player for good, although it exists and moves on the server. The Susanoo is a long-lived
+// summon that appears the moment a Sasuke enters his Susanoo form, so a world reopened mid-fight would keep an
+// invisible one: it waits until the join has settled, and one made before that is replaced with a fresh one.
+const JOIN_SETTLE = 100;
+let lastJoin = system.currentTick;
+world.afterEvents.playerSpawn.subscribe((ev) => { if (ev.initialSpawn) lastJoin = now(); });
 function updateSusanoo(e, s) {
   const stage = e.hasTag("ab_clone") ? -1 : susanooStage(e);
+  if (s.susanoo && s.susanoo.isValid && (s.susanooBorn ?? 0) < lastJoin + JOIN_SETTLE && now() >= lastJoin + JOIN_SETTLE) {
+    killVfx(s.susanoo);  // made while a player was joining: they never got to see it
+    s.susanoo = undefined;
+  }
   if (s.susanoo && (!s.susanoo.isValid || s.susanooStage !== stage)) {
     if (s.susanoo.isValid) fadeVfx(s.susanoo, SUSANOO_SIZE[s.susanooStage] ?? 1, 8);
     s.susanoo = undefined;
   }
   if (stage < 0) return;
+  if (!s.susanoo && now() < lastJoin + JOIN_SETTLE) return;  // not yet: see JOIN_SETTLE
   let yaw = 0;
   try { yaw = e.getRotation().y; } catch (err) { /* ignore */ }
   const fwd = { x: -Math.sin((yaw * Math.PI) / 180), y: 0, z: Math.cos((yaw * Math.PI) / 180) };
@@ -365,6 +377,7 @@ function updateSusanoo(e, s) {
     if (!s.susanoo) {
       s.susanoo = spawnSummon(e.dimension, stage, at, fwd, SUSANOO_SIZE[stage], 40);
       s.susanooStage = stage;
+      s.susanooBorn = now();
       sound(e.dimension, "mob.wither.spawn", e.location, 1, 1.4);
     } else {
       s.susanoo.teleport(at, { rotation: { x: 0, y: yaw } });
