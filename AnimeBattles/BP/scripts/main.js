@@ -627,7 +627,7 @@ function state(e) {
       // pose or a face live only in memory, so after a reload: a shadow clone poofs at once (a fresh clone gets its
       // real lifetime right after this), and a pose/expression saved mid-move goes back to the guard.
       try { if (e.hasTag?.("ab_clone")) s.cloneUntil = now(); } catch (err) { /* ignore */ }
-      try { e.setProperty("ab:pose", 0); e.setProperty("ab:expr", 0); } catch (err) { /* ignore */ }
+      if (e.isValid) try { e.setProperty("ab:pose", 0); e.setProperty("ab:expr", 0); } catch (err) { /* ignore */ }
     }
   }
   return s;
@@ -4851,7 +4851,7 @@ const MEGUMI = {
         }
       });
     } }))(SIG.wave("garden", "Domain Expansion: Chimera Shadow Garden", { say: "§8§lDomain Expansion: Chimera Shadow Garden", color: C.black, radius: 7, dmg: 30, cd: 900, cost: 400, cond: G(1) })),
-    abFrom(SUKUNA, "mahoraga", { cond: (e, s, c) => formOf(e) === 1 && c.hp < 0.45, weight: 9 }),  // his last resort, as in the anime
+    abFrom(SUKUNA, "mahoraga", { cond: (e, s, c) => formOf(e) === 1 && c.hp < 0.6, weight: 9 }),  // his last resort, as in the anime (once the fight turns)
   ],
 };
 
@@ -6261,7 +6261,9 @@ function tryTransform(e, s, target, tick, defensive = false) {
   if (pMine >= CASUAL_GAP * pTheirs && !outmatched && hp > 0.3) return false;
   // ...but a starting form far below the opponent's (Denji before the cord, Gon before the Vow) is answered at once
   // a gate form (Super Saiyan God) is always held long enough to be seen and fought in
-  const hold = def.forms[form]?.gate ? 140 : outmatched ? (nearEqual && tPower < power * 1.6 ? 100 : 20) : 100;
+  // between near-equals each form is fought in for a few seconds even when the opponent's current form is far ahead
+  // (its techniques get their turn); only once badly hurt does the answer come quicker
+  const hold = def.forms[form]?.gate ? 140 : outmatched ? (nearEqual ? (tPower < power * 1.6 || hp > 0.55 ? 100 : 40) : 20) : 100;
   const thr = def.thresholds[form] + (defensive ? 0.12 : 0);
   if (!(tick - s.combatSince > (outmatched ? 20 : 40) && inForm >= hold && (outmatched || tick >= s.nextTransform) &&
       (outmatched || hp < thr || (inForm > 400 && tPower > power * 0.8)))) { if (!defensive) s.wantFormAt = undefined; return false; }
@@ -6821,6 +6823,10 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
     if (attackerP > 0 && !erasing) {
       const hb = health(v);
       if (hb) ev.damage = Math.min(ev.damage, hb.effectiveMax * (MAX_HIT + (MAX_HIT_MISMATCH - MAX_HIT) * (1 - closeness)));
+      // Sudden death: a duel still going after 90 s (regen, Susanoo, Kamui trading forever) heats up — every blow
+      // lands harder the longer it lasts (x2 at 2 min), so even the sturdiest pairs settle it in well under 3 minutes
+      const age = now() - Math.max(s.combatSince ?? now(), state(src).combatSince ?? now());
+      if (age > SUDDEN_DEATH) ev.damage *= 1 + (age - SUDDEN_DEATH) / SUDDEN_DEATH_RAMP;
     }
     if (BOSS) ev.damage = bossDamage(src, v, ev.damage);  // boss raid: the boss hits harder and has a huge health pool
     if ((v.typeId === "ab:sasuke" && formOf(v) === 2) || v.typeId === "ab:sasuke_war" || (v.typeId === "ab:sasuke_adult" && formOf(v) === 1)) {  // Susanoo takes part of every blow
@@ -6909,6 +6915,8 @@ const CLOSE_PACE = 0.33;  // damage multiplier between exact equals (fades to 1 
 const CLOSE_GAP = 1.7;    // power ratio from which a fight is a mismatch and runs at full pace
 const MAX_HIT = 0.12;     // largest share of the health bar one blow can take between exact equals
 const MAX_HIT_MISMATCH = 0.2;  // ...and against a far weaker fighter
+const SUDDEN_DEATH = 20 * 90;      // ticks of continuous fighting before blows start to land harder
+const SUDDEN_DEATH_RAMP = 20 * 30; // ...+100% for every further 30 s
 // Launch: a heavy blow drives the target back about seven blocks ALONG THE GROUND (no flying): fast at first,
 // then slowing, dust ploughed up behind, a dust shockwave where it stops (or where it hits a wall).
 const DUST = { red: 0.6, green: 0.55, blue: 0.48 };
