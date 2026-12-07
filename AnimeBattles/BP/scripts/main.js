@@ -6239,7 +6239,7 @@ function comboStep(e, t, mv, last) {
 // Never in the middle of its own technique or a clash. A clever fighter picks its moment: it powers up while the
 // opponent is stunned, committed to a technique or out of reach, or right as a big attack comes in (readIncoming),
 // a little earlier than it otherwise would, letting the transformation's aura take the blow.
-function tryTransform(e, s, target, tick, defensive = false) {
+function tryTransform(e, s, target, tick, defensive = false, stunned = false) {
   const def = FIGHTERS[e.typeId];
   const form = formOf(e);
   if (s.cloneUntil || form >= def.forms.length - 1 || def.thresholds[form] === undefined || tick < s.transformUntil ||
@@ -6257,40 +6257,37 @@ function tryTransform(e, s, target, tick, defensive = false) {
   // Power dynamics: a fighter far above its opponent does not power up for it. Already beyond everything the
   // opponent can ever reach: never. Far above in full potential: only as far as it has to (when the opponent's
   // current form comes close to its own, or it is in real trouble), not just because a few blows landed.
+  // facing a far stronger fighter (full potential 1.3x or more above), it climbs its forms quickly, one after the
+  // other, as if outmatched — even while the opponent is still holding back in a low form
+  const chasing = !nearEqual && pTheirs > pMine;
+  const urgent = outmatched || chasing;
+  if (stunned && !urgent) return false;
   if (casualVs(e, target)) return false;
   if (pMine >= CASUAL_GAP * pTheirs && !outmatched && hp > 0.3) return false;
   // ...but a starting form far below the opponent's (Denji before the cord, Gon before the Vow) is answered at once
   // a gate form (Super Saiyan God) is always held long enough to be seen and fought in
   // between near-equals each form is fought in for a few seconds even when the opponent's current form is far ahead
   // (its techniques get their turn); only once badly hurt does the answer come quicker
-  const hold = def.forms[form]?.gate ? 140 : outmatched ? (nearEqual ? (tPower < power * 1.6 || hp > 0.55 ? 100 : 40) : 20) : 100;
+  // far behind a much stronger opponent the climb is quick, but every form is still seen: its flare (~1.5 s until the
+  // new form appears) and a second in it, about 2.5 s per form
+  const hold = def.forms[form]?.gate ? 140 : urgent ? (nearEqual ? (tPower < power * 1.6 || hp > 0.55 ? 100 : 40) : 20) : 100;
   const thr = def.thresholds[form] + (defensive ? 0.12 : 0);
-  if (!(tick - s.combatSince > (outmatched ? 20 : 40) && inForm >= hold && (outmatched || tick >= s.nextTransform) &&
-      (outmatched || hp < thr || (inForm > 400 && tPower > power * 0.8)))) { if (!defensive) s.wantFormAt = undefined; return false; }
+  // the next step of a quick climb is due in a moment: no new technique in between (see the AI loop), so it is not
+  // pushed back by seconds
+  if (urgent && !defensive && !stunned && inForm < hold && hold - inForm <= 10 && tick - s.combatSince > 20) { s.climbAt = tick + hold - inForm; return false; }
+  if (!(tick - s.combatSince > (urgent ? 20 : 40) && inForm >= hold && (urgent || tick >= s.nextTransform) &&
+      (urgent || hp < thr || (inForm > 400 && tPower > power * 0.8)))) { if (!defensive) s.wantFormAt = undefined; return false; }
   const iq = iqOf(e);
-  if (!defensive && !outmatched && iq >= 5) {  // wait (a few seconds at most) for a safe moment
+  if (!defensive && !urgent && iq >= 5) {  // wait (a few seconds at most) for a safe moment
     const ts = isFighter(target) ? state(target) : undefined;
     const safe = !ts || tick < ts.stunUntil || ts.busyUntil - tick > 8 || V.dist(e.location, target.location) > 7 || hp < thr - 0.15;
     s.wantFormAt ??= tick;
     if (!safe && tick - s.wantFormAt < 20 + 6 * iq) return false;
   }
-  let next = def.nextForm ? def.nextForm(form) : form + 1;
-  if (outmatched) {  // answer the opponent's CURRENT form with the first form that matches it, skipping middle forms if
-    // needed, but never straight into the LAST form: that one only ever comes after the form before it
-    const match = def.forms.findIndex((f, i) => i > form && f.power * (def.ego && i === def.ego ? 1.05 : 1) >= tPower * 1.05);
-    const last = def.forms.length - 1;
-    next = Math.min(match >= 0 ? match : last, Math.max(form + 1, last - 1));
-    // a gate form (Super Saiyan God) is never leapt over: the climb always passes through it
-    const gate = def.forms.findIndex((f, i) => i > form && f.gate);
-    if (gate >= 0) next = Math.min(next, gate);
-    // sibling forms of about the same strength (Luffy's three Gear 4 forms): any one of them, not always the same —
-    // but only when stepping INTO them; from one of them the next step is always the form after them (Gear 5)
-    if (def.variants?.includes(form)) next = def.nextForm ? def.nextForm(form) : form + 1;
-    else if (def.variants?.includes(next)) next = def.variants[Math.floor(Math.random() * def.variants.length)];
-    // between near-equals every form is shown, one step at a time (each with its own techniques), instead of
-    // leaping over the middle forms; the answer to each step comes quicker to make up for it
-    if (nearEqual) next = def.nextForm ? def.nextForm(form) : form + 1;
-  }
+  // Every transformation goes ONE step at a time, never skipping a form, whatever the opponent: against a far
+  // stronger one the steps simply come quicker (see hold). Designed branches go through nextForm: Luffy's Gear 3
+  // steps into one of his three Gear 4 forms (picked at random), and from any of them to Gear 5.
+  const next = def.nextForm ? def.nextForm(form) : form + 1;
   if (next <= form || next >= def.forms.length) return false;  // never a step down (or sideways) by accident
   s.wantFormAt = undefined;
   s.formSince = tick;
@@ -6472,6 +6469,8 @@ function updateFighter(e, tick) {
   if (!team) return;
   if (tick < s.stunUntil) {
     if (onBeat(10)) ring(e.dimension, V.up(e.location, 2.2), 0.5, C.white, 6, 0.15);
+    // far behind a stronger opponent, it bursts out of the stun into its next form (only then: see tryTransform)
+    if (onBeat(4)) { const t0 = nearestEnemy(e, team, 48); if (t0) tryTransform(e, s, t0, tick, false, true); }
     return;
   }
   const target = nearestEnemy(e, team, 48);
@@ -6501,6 +6500,7 @@ function updateFighter(e, tick) {
   s.lastPos = { x: e.location.x, z: e.location.z };
   if (tryTransform(e, s, target, tick)) return;
   if (tick < s.busyUntil) { s.stillSince = tick; return; }
+  if (tick < (s.climbAt ?? 0)) return;  // gathering itself for the next form, due in a moment
   // a pose whose reset was skipped (the fighter was busy at that moment) must not stay frozen: arms held out, standing still
   if (s.pose && tick - (s.poseAt ?? 0) > 16) setPose(e, 0);
   // Never stuck in front of the opponent either: out of reach (a ranged fighter: out of its range) and no ground made
