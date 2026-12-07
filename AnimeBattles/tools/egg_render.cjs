@@ -42,7 +42,7 @@ async function build(key, poseRot) {
         order.forEach((f, fi) => { const [x, y, w, h] = rr[f]; const u0 = x / T, u1 = (x + w) / T, vt = 1 - y / TH, vb = 1 - (y + h) / TH; [[u0, vt], [u1, vt], [u0, vb], [u1, vb]].forEach((q, k) => uv.setXY(fi * 4 + k, q[0], q[1])); });
       } else if (c.uv) { const map = { px: "east", nx: "west", py: "up", ny: "down", pz: "south", nz: "north" };
         order.forEach((f, fi) => { const fu = c.uv[map[f]]; if (!fu) { [[0, 0], [0, 0], [0, 0], [0, 0]].forEach((q, k) => uv.setXY(fi * 4 + k, 0, 0)); return; }
-          const [x, y] = fu.uv, [w, h] = fu.uv_size; let u0 = x / T, u1 = (x + w) / T, vt = 1 - y / TH, vb = 1 - (y + h) / TH;
+          let [x, y] = fu.uv, [w, h] = fu.uv_size; if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; } let u0 = x / T, u1 = (x + w) / T, vt = 1 - y / TH, vb = 1 - (y + h) / TH;
           if (f === "py" || f === "ny") { [[u0, vt], [u1, vt], [u0, vb], [u1, vb]].forEach((q, k) => uv.setXY(fi * 4 + k, q[0], q[1])); }
           else [[u0, vt], [u1, vt], [u0, vb], [u1, vb]].forEach((q, k) => uv.setXY(fi * 4 + k, q[0], q[1])); });
       }

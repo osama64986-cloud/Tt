@@ -8,11 +8,11 @@ export class MolangVariableMap {
   setFloat(n, x) { if (typeof x !== "number" || Number.isNaN(x)) throw new Error("bad float " + n + "=" + x); this.v[n] = x; }
 }
 
-import { readFileSync, existsSync } from "fs";
-// written by prep.sh (packinfo.py) from the real packs: every entity's property ranges and the particle ids that exist
-const PACK_FILE = new URL("./pack.json", import.meta.url);
-const PACK = existsSync(PACK_FILE) ? JSON.parse(readFileSync(PACK_FILE, "utf8")) : null;
-export const stats = { particles: {}, sounds: 0, carved: 0, damage: [], events: [], errors: [] };
+export const stats = { particles: {}, sounds: 0, carved: 0, damage: [], events: [], errors: [], spawned: {} };
+// entity property definitions of the behaviour pack ({typeId: {prop: {type, range, default}}}), written by prep.sh
+import { readFileSync, existsSync } from "node:fs";
+const propsFile = new URL("./props.json", import.meta.url);
+export const PROPS = existsSync(propsFile) ? JSON.parse(readFileSync(propsFile, "utf8")) : {};
 let tick = 0;
 const timers = [];
 let nextId = 1;
@@ -51,7 +51,7 @@ class Dim {
   }
   getPlayers(o) { return this.getEntities(o).filter((e) => e.typeId === "minecraft:player"); }
   spawnParticle(id, loc, m) {
-    if (!(PACK?.particles ?? ["ab:orb", "ab:orb_solid", "ab:burst", "ab:aura", "ab:streak", "ab:shock", "ab:shock_v", "ab:flash", "ab:smoke", "ab:rubble", "ab:rubble_dirt"]).includes(id)) throw new Error("unknown particle " + id);
+    if (!["ab:orb", "ab:orb_solid", "ab:burst", "ab:aura", "ab:streak", "ab:shock", "ab:shock_v", "ab:flash"].includes(id)) throw new Error("unknown particle " + id);
     for (const k of ["variable.color", "variable.size", "variable.life"]) if (!(k in m.v)) throw new Error("missing var " + k);
     if (![loc.x, loc.y, loc.z].every(Number.isFinite)) throw new Error("bad particle loc");
     stats.particles[id] = (stats.particles[id] ?? 0) + 1;
@@ -60,8 +60,21 @@ class Dim {
   runCommand(c) { stats.cmds = (stats.cmds ?? 0) + 1; return { successCount: 1 }; }
   spawnEntity(id, loc) {
     if (id !== "ab:vfx" && id !== "ab:summon") throw new Error("unexpected spawn " + id);
-    const e = new Entity(id, loc, id === "ab:summon" ? { families: ["ab_summon"], hp: 400 } : { families: ["ab_vfx"], hp: 1 });
-    e.dimension = this; stats.vfx = (stats.vfx ?? 0) + 1; return e;
+    if (![loc.x, loc.y, loc.z].every(Number.isFinite)) throw new Error("bad spawn loc");
+    const e = new Entity(id, loc, { families: ["ab_vfx"], hp: 1 });
+    e.props = {};
+    for (const [k, d] of Object.entries(PROPS[id] ?? {})) e.props[k] = d.default;
+    e.dimension = this; stats.vfx = (stats.vfx ?? 0) + 1;
+    (stats.spawned[id] ??= []).push(e);
+    return e;
+  }
+  getBlockFromRay(from, dir, o = {}) {
+    if (![from.x, from.y, from.z, dir.x, dir.y, dir.z].every(Number.isFinite)) throw new Error("bad ray");
+    for (let d = 0; d <= (o.maxDistance ?? 64); d += 0.25) {
+      const p = { x: Math.floor(from.x + dir.x * d), y: Math.floor(from.y + dir.y * d), z: Math.floor(from.z + dir.z * d) };
+      if (blockAt(p.x, p.y, p.z) !== "minecraft:air") return { block: { location: p, typeId: blockAt(p.x, p.y, p.z) }, face: "Up" };
+    }
+    return undefined;
   }
   getBlock(p) {
     const self = this;
@@ -114,10 +127,21 @@ export class Entity {
   getProperty(k) { this.#check(); return this.props[k]; }
   setProperty(k, v) {
     this.#check();
-    const R = PACK?.props[this.typeId] ? PACK.props[this.typeId][k] : { "ab:pose": [0, 80], "ab:kind": [0, 2], "ab:color": [0, 16], "ab:len": [0, 80], "ab:size": [0, 40], "ab:pitch": [-90, 90] }[k];
+    // ranges come from the real behaviour pack (props.json, written by prep.sh); Bedrock throws outside them
+    const def = PROPS[this.typeId]?.[k];
+    if (PROPS[this.typeId] && !def) throw new Error(`${this.typeId} has no property ${k}`);
+    const R = def?.range;
     if (R && (typeof v !== "number" || Number.isNaN(v) || v < R[0] || v > R[1])) throw new Error(`property ${k} out of range: ${v}`);
+    if (def?.type === "int" && !Number.isInteger(v)) throw new Error(`property ${k} must be an integer: ${v}`);
     this.props[k] = v;
+    (this.propLog ??= []).push([tick, k, v]);
   }
+  getRotation() { this.#check(); return { x: 0, y: this.yaw ?? 0 }; }
+  setRotation(r) { this.#check(); this.yaw = r.y; }
+  getVelocity() { this.#check(); return { x: 0, y: 0, z: 0 }; }
+  clearVelocity() { this.#check(); }
+  removeEffect(t) { this.#check(); delete this.effects[t]; }
+  get isOnGround() { return this.location.y <= 0.01; }
   triggerEvent(ev) {
     this.#check();
     stats.events.push(`${this.typeId} ${ev}`);

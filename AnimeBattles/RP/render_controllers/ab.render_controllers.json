@@ -2627,7 +2627,7 @@
    ],
    "ignore_lighting": true
   },
-  "controller.render.ab.summon_glow": {
+  "controller.render.ab.summon": {
    "arrays": {
     "textures": {
      "Array.t": [
@@ -2680,70 +2680,31 @@
       "Geometry.guanyin",
       "Geometry.fox_devil"
      ]
-    }
-   },
-   "geometry": "Array.g[query.property('ab:kind')]",
-   "textures": [
-    "Array.t[query.property('ab:kind')]"
-   ],
-   "materials": [
-    {
-     "*": "Material.glow"
-    }
-   ]
-  },
-  "controller.render.ab.summon_solid": {
-   "arrays": {
-    "textures": {
-     "Array.t": [
-      "Texture.susanoo",
-      "Texture.kurama",
-      "Texture.gamabunta",
-      "Texture.susanoo_ribs",
-      "Texture.susanoo_armour",
-      "Texture.muzan_infant",
-      "Texture.mahoraga",
-      "Texture.susanoo_madara",
-      "Texture.susanoo_itachi",
-      "Texture.susanoo_kakashi",
-      "Texture.crow",
-      "Texture.hound",
-      "Texture.flame_tiger",
-      "Texture.yoyo",
-      "Texture.fire_fist",
-      "Texture.ofa_fist",
-      "Texture.dog_black",
-      "Texture.dog_white",
-      "Texture.nen_fist",
-      "Texture.kaido_dragon",
-      "Texture.guanyin",
-      "Texture.fox_devil"
-     ]
     },
-    "geometries": {
-     "Array.g": [
-      "Geometry.susanoo",
-      "Geometry.kurama",
-      "Geometry.gamabunta",
-      "Geometry.susanoo_ribs",
-      "Geometry.susanoo_armour",
-      "Geometry.muzan_infant",
-      "Geometry.mahoraga",
-      "Geometry.susanoo_madara",
-      "Geometry.susanoo_itachi",
-      "Geometry.susanoo_kakashi",
-      "Geometry.crow",
-      "Geometry.hound",
-      "Geometry.flame_tiger",
-      "Geometry.yoyo",
-      "Geometry.fire_fist",
-      "Geometry.ofa_fist",
-      "Geometry.dog_black",
-      "Geometry.dog_white",
-      "Geometry.nen_fist",
-      "Geometry.kaido_dragon",
-      "Geometry.guanyin",
-      "Geometry.fox_devil"
+    "materials": {
+     "Array.m": [
+      "Material.glow",
+      "Material.glow",
+      "Material.solid",
+      "Material.glow",
+      "Material.glow",
+      "Material.solid",
+      "Material.solid",
+      "Material.glow",
+      "Material.glow",
+      "Material.glow",
+      "Material.solid",
+      "Material.solid",
+      "Material.glow",
+      "Material.solid",
+      "Material.glow",
+      "Material.glow",
+      "Material.solid",
+      "Material.solid",
+      "Material.glow",
+      "Material.solid",
+      "Material.glow",
+      "Material.solid"
      ]
     }
    },
@@ -2753,7 +2714,7 @@
    ],
    "materials": [
     {
-     "*": "Material.solid"
+     "*": "Array.m[query.property('ab:kind')]"
     }
    ]
   }

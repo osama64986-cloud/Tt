@@ -25,7 +25,7 @@ const three = fs.readFileSync(path.join(__dirname, "node_modules/three/build/thr
 const html = `<!doctype html><html><body style="margin:0;background:#9cc3e6">
 <script type="module">
 ${three.replace(/export \{[\s\S]*?\};\s*$/m, "")}
-const models = ${JSON.stringify(models)}; const CLOSE = ${process.env.CLOSE ? 1 : 0};
+const models = ${JSON.stringify(models)}; const CLOSE = ${process.env.CLOSE ? 1 : 0}; const FAR = ${Number(process.env.FAR ?? 1)}; const BLEND = ${process.env.BLEND ? 1 : 0}; const FLOOR = ${process.env.FLOOR ? 1 : 0};  // FLOOR=1: box UV laid out from floored sizes, as Bedrock does
 const W = 300, H = 420, cols = models.length;
 const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(W * cols, H * 3);
@@ -36,11 +36,19 @@ const faceRects = (u, v, s) => { const [w, h, d] = s; return {
   px: [u, v + d, d, h], nx: [u + d + w, v + d, d, h], py: [u + d, v, w, d], ny: [u + d + w, v, w, d],
   pz: [u + 2 * d + w, v + d, w, h], nz: [u + d, v + d, w, h] }; };
 const order = ["px", "nx", "py", "ny", "pz", "nz"];
+const PF_KEY = { px: "east", nx: "west", py: "up", ny: "down", pz: "south", nz: "north" };
+// box UV ([u, v]) or per-face UV ({face: {uv, uv_size}}; a negative size only turns the face, so it is normalised
+// to the rectangle the face was painted into, which is what box UV drew)
+const cubeRects = (c) => { if (Array.isArray(c.uv)) return faceRects(c.uv[0], c.uv[1], FLOOR ? c.size.map(Math.floor) : c.size); const r = {};
+  for (const [k, f] of Object.entries(PF_KEY)) { const fd = c.uv[f]; if (!fd) { r[k] = [0, 0, 0, 0]; continue; }
+    let [x, y] = fd.uv, [w, h] = fd.uv_size; if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; } r[k] = [x, y, w, h]; }
+  return r; };
 let pending = models.length;
 models.forEach((m, i) => loader.load(m.tex, (tex) => {
   tex.magFilter = NearestFilter; tex.minFilter = NearestFilter; tex.colorSpace = SRGBColorSpace;
   const T = m.geo.description.texture_width;
-  const mat = new MeshLambertMaterial({ map: tex, transparent: false, alphaTest: 0.5, side: DoubleSide });
+  // BLEND=1: translucent textures blend as entity_alphablend does (Susanoo); otherwise alpha-test like entity_alphatest
+  const mat = new MeshLambertMaterial({ map: tex, transparent: !!BLEND, alphaTest: BLEND ? 0.02 : 0.5, side: DoubleSide });
   const group = new Group();
   const boneHolder = {};
   for (const b of m.geo.bones) {
@@ -56,7 +64,7 @@ models.forEach((m, i) => loader.load(m.tex, (tex) => {
     const inf = c.inflate || 0;
     const g = new BoxGeometry(c.size[0] + 2 * inf, c.size[1] + 2 * inf, c.size[2] + 2 * inf);
     const uv = g.attributes.uv;
-    const r = faceRects(c.uv[0], c.uv[1], c.size);
+    const r = cubeRects(c);
     order.forEach((f, fi) => {
       const [x, y, w, h] = r[f];
       const u0 = x / T, u1 = (x + w) / T, vt = 1 - y / T, vb = 1 - (y + h) / T;
@@ -88,7 +96,7 @@ models.forEach((m, i) => loader.load(m.tex, (tex) => {
     const sun = new DirectionalLight(0xffffff, 1.4); sun.position.set(20, 40, -30); scene.add(sun);
     const gg = group.clone(); gg.rotation.y = angle; scene.add(gg);
     const cam = new PerspectiveCamera(35, W / H, 1, 500);
-    if (CLOSE) { cam.position.set(0, 29, -30); cam.lookAt(0, 28, 0); } else { cam.position.set(0, 26, -70); cam.lookAt(0, 21, 0); }
+    if (CLOSE) { cam.position.set(0, 29, -30); cam.lookAt(0, 28, 0); } else { cam.position.set(0, 26 * FAR, -70 * FAR); cam.lookAt(0, 21 * FAR, 0); }
     const y = (2 - row) * H;
     renderer.setViewport(i * W, y, W, H); renderer.setScissor(i * W, y, W, H);
     renderer.render(scene, cam);

@@ -57,6 +57,13 @@ renderer.setSize(W * COLS, H * ROWS); renderer.setScissorTest(true); renderer.au
 document.body.appendChild(renderer.domElement);
 const L = new TextureLoader(); const ld = (s) => new Promise((r) => L.load(s, r));
 const order = ["px", "nx", "py", "ny", "pz", "nz"];
+const PF_KEY = { px: "east", nx: "west", py: "up", ny: "down", pz: "south", nz: "north" };
+// box UV ([u, v]) or per-face UV ({face: {uv, uv_size}}; a negative size only turns the face, so it is normalised
+// to the rectangle the face was painted into, which is what box UV drew)
+const cubeRects = (c) => { if (Array.isArray(c.uv)) return boxRects(c.uv[0], c.uv[1], c.size); const r = {};
+  for (const [k, f] of Object.entries(PF_KEY)) { const fd = c.uv[f]; if (!fd) { r[k] = [0, 0, 0, 0]; continue; }
+    let [x, y] = fd.uv, [w, h] = fd.uv_size; if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; } r[k] = [x, y, w, h]; }
+  return r; };
 const boxRects = (u, v, s) => { const [w, h, d] = s; return { px: [u, v + d, d, h], nx: [u + d + w, v + d, d, h], py: [u + d, v, w, d], ny: [u + d + w, v, w, d], pz: [u + 2 * d + w, v + d, w, h], nz: [u + d, v + d, w, h] }; };
 const D = Math.PI / 180;
 async function build(key, poseRot) {
@@ -78,7 +85,7 @@ async function build(key, poseRot) {
     for (const c of b.cubes || []) {
       const inf = c.inflate || 0;
       const geo = new BoxGeometry(c.size[0] + 2 * inf, c.size[1] + 2 * inf, c.size[2] + 2 * inf);
-      const uv = geo.attributes.uv, rr = boxRects(c.uv[0], c.uv[1], c.size);
+      const uv = geo.attributes.uv, rr = cubeRects(c);
       order.forEach((f, fi) => { const [x, y, w, h] = rr[f]; const u0 = x / T, u1 = (x + w) / T, vt = 1 - y / T, vb = 1 - (y + h) / T;
         [[u0, vt], [u1, vt], [u0, vb], [u1, vb]].forEach((q, k) => uv.setXY(fi * 4 + k, q[0], q[1])); });
       const mesh = new Mesh(geo, mat);
