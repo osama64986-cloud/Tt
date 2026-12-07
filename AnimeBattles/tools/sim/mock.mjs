@@ -8,6 +8,10 @@ export class MolangVariableMap {
   setFloat(n, x) { if (typeof x !== "number" || Number.isNaN(x)) throw new Error("bad float " + n + "=" + x); this.v[n] = x; }
 }
 
+import { readFileSync, existsSync } from "fs";
+// written by prep.sh (packinfo.py) from the real packs: every entity's property ranges and the particle ids that exist
+const PACK_FILE = new URL("./pack.json", import.meta.url);
+const PACK = existsSync(PACK_FILE) ? JSON.parse(readFileSync(PACK_FILE, "utf8")) : null;
 export const stats = { particles: {}, sounds: 0, carved: 0, damage: [], events: [], errors: [] };
 let tick = 0;
 const timers = [];
@@ -47,7 +51,7 @@ class Dim {
   }
   getPlayers(o) { return this.getEntities(o).filter((e) => e.typeId === "minecraft:player"); }
   spawnParticle(id, loc, m) {
-    if (!["ab:orb", "ab:orb_solid", "ab:burst", "ab:aura", "ab:streak", "ab:shock", "ab:shock_v", "ab:flash"].includes(id)) throw new Error("unknown particle " + id);
+    if (!(PACK?.particles ?? ["ab:orb", "ab:orb_solid", "ab:burst", "ab:aura", "ab:streak", "ab:shock", "ab:shock_v", "ab:flash", "ab:smoke", "ab:rubble", "ab:rubble_dirt"]).includes(id)) throw new Error("unknown particle " + id);
     for (const k of ["variable.color", "variable.size", "variable.life"]) if (!(k in m.v)) throw new Error("missing var " + k);
     if (![loc.x, loc.y, loc.z].every(Number.isFinite)) throw new Error("bad particle loc");
     stats.particles[id] = (stats.particles[id] ?? 0) + 1;
@@ -55,8 +59,8 @@ class Dim {
   playSound() { stats.sounds++; }
   runCommand(c) { stats.cmds = (stats.cmds ?? 0) + 1; return { successCount: 1 }; }
   spawnEntity(id, loc) {
-    if (id !== "ab:vfx") throw new Error("unexpected spawn " + id);
-    const e = new Entity(id, loc, { families: ["ab_vfx"], hp: 1 });
+    if (id !== "ab:vfx" && id !== "ab:summon") throw new Error("unexpected spawn " + id);
+    const e = new Entity(id, loc, id === "ab:summon" ? { families: ["ab_summon"], hp: 400 } : { families: ["ab_vfx"], hp: 1 });
     e.dimension = this; stats.vfx = (stats.vfx ?? 0) + 1; return e;
   }
   getBlock(p) {
@@ -110,7 +114,7 @@ export class Entity {
   getProperty(k) { this.#check(); return this.props[k]; }
   setProperty(k, v) {
     this.#check();
-    const R = { "ab:pose": [0, 24], "ab:kind": [0, 2], "ab:color": [0, 14], "ab:len": [0, 80], "ab:size": [0, 40], "ab:pitch": [-90, 90] }[k];
+    const R = PACK?.props[this.typeId] ? PACK.props[this.typeId][k] : { "ab:pose": [0, 80], "ab:kind": [0, 2], "ab:color": [0, 16], "ab:len": [0, 80], "ab:size": [0, 40], "ab:pitch": [-90, 90] }[k];
     if (R && (typeof v !== "number" || Number.isNaN(v) || v < R[0] || v > R[1])) throw new Error(`property ${k} out of range: ${v}`);
     this.props[k] = v;
   }

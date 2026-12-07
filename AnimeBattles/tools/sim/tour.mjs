@@ -27,7 +27,7 @@ function battle(a, b, ticks = 6000) {
       const dx = other.location.x - me.location.x;
       if (Math.abs(dx) > 2) me.location.x += Math.sign(dx) * 0.15;
       else if (t % 20 === 0) {
-        const dmg = { "ab:goku": [14, 20, 27, 40, 55], "ab:vegeta": [13, 19, 37, 50], "ab:gojo": [10, 13], "ab:yuji": [8], "ab:yuji_final": [20], "ab:sukuna": [18, 24, 30], "ab:luffy": [10, 16, 22, 42, 40, 36, 58] }[me.typeId][me.props["ab:form"]];
+        const dmg = { "ab:goku": [14, 20, 27, 40, 55], "ab:vegeta": [13, 19, 37, 50], "ab:gojo": [10, 13], "ab:yuji": [8], "ab:yuji_final": [20], "ab:sukuna": [18, 24, 30], "ab:luffy": [10, 16, 22, 42, 40, 36, 58] }[me.typeId]?.[me.props["ab:form"]] ?? 16;  // fighters not in the table: a plain mid-strength blow
         const ev = { hurtEntity: other, damage: dmg, cancel: false, damageSource: { cause: "entityAttack", damagingEntity: me } };
         fire("beforeHurt", ev);
         if (!ev.cancel) { other.hp -= ev.damage; if (other.hp <= 0) other.die(); }
