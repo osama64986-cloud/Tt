@@ -152,11 +152,12 @@ export const world = {
   getDimension: (id) => dims[id],
   getDynamicProperty: (k) => dyn[k],
   setDynamicProperty: (k, v) => { dyn[k] = v; },
-  afterEvents: {
+  afterEvents: new Proxy({
     entityHitEntity: signal("hit"), entityDie: signal("die"), entityRemove: signal("remove"),
-    playerSpawn: signal("spawn"), itemUse: signal("use"),
-  },
-  beforeEvents: { entityHurt: signal("beforeHurt") },
+    playerSpawn: signal("spawn"), itemUse: signal("use"), entitySpawn: signal("entitySpawn"),
+  }, { get: (t, k) => t[k] ?? (t[k] = signal(String(k))) }),
+  beforeEvents: new Proxy({ entityHurt: signal("beforeHurt") }, { get: (t, k) => t[k] ?? (t[k] = signal(String(k))) }),
 };
 export const fire = (name, ev) => { for (const h of handlers[name] ?? []) h(ev); };
 export const allEntities = entities;
+export class BlockVolume { constructor(a, b) { this.from = a; this.to = b; } }
