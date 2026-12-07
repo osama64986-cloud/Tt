@@ -4636,8 +4636,18 @@ def katana_shape(st, hf):
     return f
 
 
+def fist_grip(bone, hand, grip):
+    """Old callers give the hand at the bottom edge of the arm (y 12.2, z -1.2), so the grip ran under the fist: move
+    it through the middle of the fist (y 13.1, z -0.4) and lengthen `grip` so the guard stays where it was."""
+    hx, hy, hz = hand
+    if bone in ("rightArm", "leftArm") and abs(hy - 12.2) < 0.01 and abs(abs(hx) - 6) < 0.01 and abs(hz + 1.2) < 0.01:
+        return (hx, 13.1, -0.4), grip + 0.8
+    return hand, grip
+
+
 def flat_blade(m, bone, hand, direction, hilt, blade_len, width, shape, grip=1.2, res=4):
     """Two crossed flat sheets along `direction`, the guard `grip` units in front of the fist."""
+    hand, grip = fist_grip(bone, hand, grip)
     d = norm(direction)
     hx, hy, hz = hand[0] + d[0] * grip, hand[1] + d[1] * grip, hand[2] + d[2] * grip
     rot, piv = _rot_for(d), [hx, hy, hz]

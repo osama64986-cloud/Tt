@@ -339,6 +339,7 @@ TSUBA = {
 def nichirin(m, st, bone="rightArm", hand=(6, 12.2, -1.2), direction=(0, 0.1, -1), length=14.0, grip=1.2, hilt=4.4, width=3.0):
     """A Nichirin sword in the hand: the flat sprite plus the guard plate face-on."""
     L = length + 1.3
+    hand, grip = M.fist_grip(bone, hand, grip)                 # the grip runs through the middle of the fist
     M.flat_blade(m, bone, hand, direction, hilt, L, width, nichirin_shape(st, hilt / (hilt + L)), grip=grip)
     d = M.norm(direction)
     g = [hand[i] + d[i] * grip for i in range(3)]            # the guard sits where the hilt meets the blade
@@ -993,7 +994,8 @@ def mitsuri(m, form):
     mitsuri_hair(m)
     M.flat_blade(m, "rightArm", (6, 12.2, -1.2), (0, 0.15, -1), 2.4, 21.0, 7.0, whip_shape(), grip=0.8, res=3)
     nichirin_guard = M.norm((0, 0.15, -1))
-    g = [6 + nichirin_guard[0] * 0.8, 12.2 + nichirin_guard[1] * 0.8, -1.2 + nichirin_guard[2] * 0.8]
+    (hx, hy, hz), gr = M.fist_grip("rightArm", (6, 12.2, -1.2), 0.8)          # where flat_blade put the guard
+    g = [hx + nichirin_guard[0] * gr, hy + nichirin_guard[1] * gr, hz + nichirin_guard[2] * gr]
     m.box("rightArm", [g[0] - 1.1, g[1], g[2] - 1.1], [2.2, 0, 2.2], tsuba_paint(TSUBA["clover"], (236, 110, 170), (255, 220, 120)),
           rot=M._rot_for(nichirin_guard), pivot=g)
     m.cubes[-1]["hires"] = 4
@@ -2676,8 +2678,8 @@ def kenpachi(m, form):
     if form == "patch":
         M.flat_blade(m, "rightArm", (6, 12.2, -1.2), (0, 0.15, -1), 4.0, 17.0, 2.6, jagged_shape(), grip=1.0)
     else:
-        WP.broad(m, "rightArm", (6, 12.2, -1.2), (0, 0.2, -1), (0, 1, 0), 5.0, 22.0, 6.0, nozarashi_shape(red=bank),
-                 (44, 44, 52), grip=1.0, shift=-(0.5 - 0.3) * 6.0, t=0.3)
+        WP.broad(m, "rightArm", (6, 13.1, -0.4), (0, 0.2, -1), (0, 1, 0), 5.0, 22.0, 6.0, nozarashi_shape(red=bank),
+                 (44, 44, 52), grip=1.8, shift=-(0.5 - 0.3) * 6.0, t=0.3)                     # the grip through the fist
 
 
 @M.smooth_hair
