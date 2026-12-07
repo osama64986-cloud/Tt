@@ -1151,7 +1151,6 @@ function punches(src, target, count, dmg, color) {
 }
 
 // ------------------------------------------------------------------ transformations
-const NATURE = { red: 0.95, green: 0.62, blue: 0.3 };
 const CALM = new Set(["ab:giyu", "ab:shinobu", "ab:muichiro", "ab:gyomei", "ab:shanks", "ab:pain", "ab:minato", "ab:ulquiorra", "ab:netero", "ab:meruem", "ab:aki", "ab:whis", "ab:beerus", "ab:aizen", "ab:byakuya", "ab:makima", "ab:itachi", "ab:kurapika", "ab:hisoka", "ab:kakashi"]);
 function transform(e, s, to, label, color, extraSound) {
   const dim = e.dimension;
@@ -1162,21 +1161,21 @@ function transform(e, s, to, label, color, extraSound) {
   // Ultra Instinct awakens in silence; the composed ones (gods, angels, Aizen, the Kuchiki head...) never scream or crater the floor
   const calm = (e.typeId === "ab:goku" && to === 6) || CALM.has(e.typeId);
   if (e.typeId === "ab:beerus") {  // he cracks his neck; a purple shock ring spreads across the ground with a low hum
-    every(3, 6, (i) => { if (e.isValid) ring(dim, V.up(e.location, 0.1), 1.5 + i * 1.4, to === 2 ? C.ego : C.hakai, 30, 0.5); });
+    every(3, 3, (i) => { if (e.isValid) fx(dim, "shock", V.up(e.location, 0.1), to === 2 ? C.ego : C.hakai, 6 + i * 4, 0.6); });
     sound(dim, "mob.wither.ambient", e.location, 0.6, 0.4);
   }
   if (e.typeId === "ab:whis") {  // a tap of the staff on the ground: a cyan ring of light
-    every(2, 8, (i) => { if (e.isValid) ring(dim, V.up(e.location, 0.1), 1 + i * 0.9, C.bigBang, 30, 0.4); });
+    every(2, 3, (i) => { if (e.isValid) fx(dim, "shock", V.up(e.location, 0.1), C.bigBang, 4 + i * 3, 0.5); });
   }
   if (e.typeId === "ab:frieza" && to === 2) {  // Black Frieza: the gold drains to black in a storm of dark energy
-    later(4, () => { if (e.isValid) { smoke(dim, e.location, C.black, 1.2, 1.2, 12 * fxLevel(), 0.5, 0.6, 3); fx(dim, "shock", e.location, C.void, 10, 0.6); shake(dim, e.location, 0.6, 0.8); } });
+    later(4, () => { if (e.isValid) { fx(dim, "shock", e.location, C.void, 10, 0.6); shake(dim, e.location, 0.6, 0.8); } });
   }
   if (e.typeId === "ab:frieza" && to === 1) {  // Golden Frieza is born inside a cocoon of golden light
     const cocoon = spawnVfx(dim, 1, V.up(e.location, 1.1), { slot: 9, size: 1.7, life: 34 });
     later(30, () => killVfx(cocoon));
   }
   if (e.typeId === "ab:denji") {  // he yanks the cord in his chest: blood, an engine roar, and the devil bursts out
-    later(4, () => { if (!e.isValid) return; fx(dim, "streak", V.up(e.location, 1.2), C.ember, 1.2, 0.3, { count: 12, speed: 6 }); burst(dim, V.up(e.location, 1.4), C.blood, 30, 4, 0.45, 0.6); });
+    later(4, () => { if (!e.isValid) return; fx(dim, "streak", V.up(e.location, 1.2), C.ember, 1.2, 0.3, { count: 12, speed: 6 }); });
     sound(dim, "mob.ravager.roar", e.location, 0.8, 1.5);
   }
   if (e.typeId === "ab:killua" && to === 1) {  // Godspeed: he strikes himself with his own lightning to charge up
@@ -1184,19 +1183,19 @@ function transform(e, s, to, label, color, extraSound) {
     sound(dim, "ambient.weather.lightning.impact", e.location, 0.6, 1.4);
   }
   if (e.typeId === "ab:deku") every(3, 8, () => { if (e.isValid) fx(dim, "streak", V.up(e.location, 1), to === 2 ? C.whip : C.ofa, 1.2, 0.3, { count: 10, speed: 7 }); });
-  if (e.typeId === "ab:rengoku" || e.typeId === "ab:ace") every(3, 8, (i) => { if (e.isValid) ring(dim, V.up(e.location, 0.2 + i * 0.3), 1.5 + i * 0.3, C.fire, 20, 0.5); });
+  if (e.typeId === "ab:rengoku" || e.typeId === "ab:ace") every(3, 3, (i) => { if (e.isValid) fx(dim, "shock", V.up(e.location, 0.1), C.fire, 4 + i * 2, 0.5); });
   if (e.typeId === "ab:gohan") every(3, 8, (i) => { if (e.isValid) fx(dim, "streak", V.up(e.location, 1), to === 4 ? C.silver : to === 2 ? C.kameBlue : C.gold, 1.2, 0.3, { count: 10, speed: 7 }); });
-  if (e.typeId === "ab:bakugo") every(4, 5, () => { if (e.isValid) { fx(dim, "flash", V.up(e.location, 1), C.fire, 3, 0.2); burst(dim, V.up(e.location, 1), C.ember, 16, 3, 0.4, 0.5); } });
+  if (e.typeId === "ab:bakugo") every(4, 5, () => { if (e.isValid) { fx(dim, "flash", V.up(e.location, 1), C.fire, 3, 0.2); } });
   if (e.typeId === "ab:gon" && to === 2) {  // the Vow: black nen bursts out of him, he goes grey — and about two seconds later he is normal again, his aura gold
-    later(4, () => { if (e.isValid) smoke(dim, e.location, C.black, 1.2, 1.2, 10 * fxLevel(), 0.5, 0.6, 3); });
+    later(4, () => { if (e.isValid) fx(dim, "shock", e.location, C.black, 8, 0.6); });
     sound(dim, "mob.wither.spawn", e.location, 0.5, 0.8);
     later(45, () => { if (e.isValid && formOf(e) === 2) { const st = state(e); st.formSince = now(); transform(e, st, 3, def.forms[3].label, C.gold, def.formSound[3]); } });
   }
   if (e.typeId === "ab:gon" && to === 3) {  // grown in an instant: the black nen turns gold
-    later(4, () => { if (e.isValid) { fx(dim, "shock", e.location, C.gold, 9, 0.6); smoke(dim, e.location, C.gold, 1.2, 1.2, 10 * fxLevel(), 0.3, 0.6, 3); } });
+    later(4, () => { if (e.isValid) { fx(dim, "shock", e.location, C.gold, 9, 0.6); } });
   }
-  if (e.typeId === "ab:akaza" && to === 1) every(2, 6, (i) => { if (e.isValid) ring(dim, V.up(e.location, 0.1), 1.5 + i * 0.8, C.kameBlue, 24, 0.5); });
-  if (e.typeId === "ab:megumi") every(3, 6, (i) => { if (e.isValid) ring(dim, V.up(e.location, 0.1), 1 + i * 0.6, C.black, 20, 0.5); });
+  if (e.typeId === "ab:akaza" && to === 1) every(2, 3, (i) => { if (e.isValid) fx(dim, "shock", V.up(e.location, 0.1), C.kameBlue, 5 + i * 3, 0.5); });  // his compass on the ground
+  if (e.typeId === "ab:megumi") fx(dim, "shock", V.up(e.location, 0.1), C.purple, 6, 0.6);
   if (!calm) setExpr(e, 1, 34);
   s.transformUntil = now() + 32;
   s.nextTransform = now() + (def.transformCd ?? 160);
@@ -1213,17 +1212,14 @@ function transform(e, s, to, label, color, extraSound) {
   if (!calm) sound(dim, "ambient.weather.thunder", e.location, 1.5, 1.2);
   every(4, 7, (i) => {
     if (!e.isValid) return false;
-    fx(dim, "aura", e.location, color, 1.0, 0.6, { count: 12 * fxLevel(), speed: 1.5 });
-    implode(dim, V.up(e.location, 1), color, 4, 5);
+    fx(dim, "aura", e.location, color, 1.0, 0.6, { count: 12 * fxLevel(), speed: 1.5 });  // the body glow swells (no dots)
     if (i === 6) {
       try { e.triggerEvent(`ab:form_${to}`); } catch (err) { warn("transform", err); }
       if (!calm) groundTear(dim, e.location, to === def.forms.length - 1 ? 2.8 : 1.8);
       setPose(e, 0);
       // the new form is here: straight back into the fight (it used to stand rooted for a few more ticks)
       if (s.busyUntil > now() + 2) { s.busyUntil = now() + 2; unroot(e, s); }
-      burst(dim, V.up(e.location, 1), color, 22, 6, 0.45, 0.7);
-      burst(dim, V.up(e.location, 1), C.white, 10, 4, 0.3, 0.5);
-      ring(dim, V.up(e.location, 0.1), 3, color, 24, 0.6);
+      fx(dim, "shock", V.up(e.location, 0.1), color, 7, 0.5);  // a flat ring of light on the ground (no round pixel dots)
       sound(dim, extraSound ?? (calm ? "beacon.activate" : "random.explode"), e.location, calm ? 0.8 : 1.5, 0.7);
       if (!calm) hitArea(e, e.location, 4, 0, null, { knock: 1.5, lift: 0.3 });
       const line = (TRANSFORM_LINES[e.typeId] ?? [])[to];
@@ -1238,29 +1234,18 @@ function aura(e, s, def) {
   const c = def.forms[form]?.aura;
   if (s.kaiokenUntil > now()) fx(e.dimension, "aura", e.location, C.kaioken, 0.8, 0.45, { count: 3 * fxLevel(), speed: 1.0 });
   if (c) {
-    if (c.red + c.green + c.blue < 1.0) {  // a dark aura (black, haki, blood, destruction) would vanish as glowing light:
-      smoke(e.dimension, e.location, c, 0.5, 0.8, 1, 0.25, 0, 0.8);  // draw it as a thin wisp of dark smoke instead,
-      const edge = { red: Math.min(1, c.red * 2 + 0.1), green: Math.min(1, c.green * 2 + 0.05), blue: Math.min(1, c.blue * 2 + 0.1) };
-      if (Math.random() < 0.5) fx(e.dimension, "aura", e.location, edge, 0.8, 0.4, { count: 1, speed: 1.0 });  // with a faint brighter rim
-    } else fx(e.dimension, "aura", e.location, c, 0.8, 0.4, { count: 1, speed: 1.0 });
+    // The body aura is only the soft glow that hugs the body (ab:aura wisps). No round pixel dots or smoke puffs around
+    // the fighter: a dark aura (black, haki, blood, destruction) would vanish as glowing light, so it glows a brighter rim.
+    const dark = c.red + c.green + c.blue < 1.0;
+    const glow = dark ? { red: Math.min(1, c.red * 2 + 0.1), green: Math.min(1, c.green * 2 + 0.05), blue: Math.min(1, c.blue * 2 + 0.1) } : c;
+    fx(e.dimension, "aura", e.location, glow, 0.8, 0.4, { count: 1, speed: 1.0 });
   }
   if (e.typeId === "ab:deku" && form <= 1 && Math.random() < 0.7) saiyanLightning(e, C.ofa);       // Full Cowl: green lightning crackling over him
   if (e.typeId === "ab:killua" && form === 1 && Math.random() < 0.7) saiyanLightning(e, C.volt);   // Godspeed
   if (((e.typeId === "ab:gohan" && form === 2) || (e.typeId === "ab:goku" && (form === 2 || form === 3)) || (e.typeId === "ab:vegeta" && form === 2)) && Math.random() < 0.4) saiyanLightning(e);  // SSJ2 / SSJ3 lightning
-  if (((e.typeId === "ab:naruto_teen" && form === 3) || (e.typeId === "ab:naruto_adult" && form === 1)) && Math.random() < 0.35) {
-    implode(e.dimension, V.up(e.location, 1), NATURE, 3, 4);  // Sage Mode: no flame — natural energy drawn quietly inward
-  }
-  if (e.typeId === "ab:frieza" && form === 2 && Math.random() < 0.4) smoke(e.dimension, e.location, C.black, 0.5, 0.8, 1, 0.3, 0, 0.8);
-  if (e.typeId === "ab:gon" && form === 2) {  // the Vow: ominous BLACK nen pouring off him without pause
-    smoke(e.dimension, e.location, C.black, 0.5, 0.9, 1, 0.3, 0, 0.8);
-  }
-  if (e.typeId === "ab:gon" && form === 3) {  // Adult Gon: the nen turns GOLD — a tall, mostly see-through aura
-    if (Math.random() < 0.5) smoke(e.dimension, e.location, C.gold, 0.6, 0.9, 1, 0.15, 0, 1.0);
-    if (Math.random() < 0.5) fx(e.dimension, "aura", e.location, C.gold, 0.9, 0.5, { count: 1, speed: 1.2 });
-  }
-  if (e.typeId === "ab:gojo" && e.hasTag("ab_infinity") && Math.random() < 0.25) {
-    fx(e.dimension, "orb", V.add(V.up(e.location, 1), V.mul(V.randSphere(), 0.9)), C.blue, 0.15, 0.4);
-  }
+  // Sage Mode: no flame and no dots — the orange eye marks on the model show it
+  if (e.typeId === "ab:gon" && form === 2) fx(e.dimension, "aura", e.location, C.purple, 0.8, 0.4, { count: 1, speed: 1.0 });  // the Vow: dark nen glow
+  if (e.typeId === "ab:gon" && form === 3) fx(e.dimension, "aura", e.location, C.gold, 0.9, 0.5, { count: 1, speed: 1.2 });     // Adult Gon: gold
 }
 
 // ------------------------------------------------------------------ characters
