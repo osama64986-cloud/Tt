@@ -551,7 +551,8 @@ def whitebeard(m, form):
     # the great crescent moustache: from under the nose out across the cheeks, sweeping up past the head in points
     m.box("head", [-8.0, 24.4, -4.6], [16.0, 8.0, 0], M._sprite(moustache_shape()))
     m.cubes[-1]["hires"] = 4
-    WB_BIS = 44.0
-    WP.broad(m, "rightArm", (8.6, 6.7, -0.2), (0.08, 1, -0.75), (-1, 0, 0.1), WB_BIS * 0.34, WB_BIS, 10.0, bisento_shape(),
+    # held a fifth of the way up the haft, so the butt stays clear of the ground and the legs when he walks
+    WB_BIS = 39.0
+    WP.broad(m, "rightArm", (8.6, 6.7, -0.2), (0.08, 1, -0.75), (-1, 0, 0.1), WB_BIS * 0.2, WB_BIS, 10.0, bisento_shape(0.75),
              (28, 24, 28), grip=0.0, shift=-(0.5 - 0.3) * 10.0, t=0.3)
 

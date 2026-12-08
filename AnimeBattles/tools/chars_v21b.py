@@ -557,8 +557,9 @@ def eren(m, form):
         leg = layered(white, [region((0, 0.5, 1, 1), (58, 40, 30)), region((0, 0.2, 1, 0.26), strap), region((0, 0.0, 1, 0.06), strap)])
         base_body(m, torso, arm, leg, head)
         cloak = layered((52, 96, 64), [wings_of_freedom(0.5, 0.36, 1.0), region((0, 0.96, 1, 1), dark((52, 96, 64), 0.7))])
-        m.box("cape", [-4.8, 8.0, 2.2], [9.6, 16.0, 0.5], cloak)                                                     # the green cloak
-        m.box("cape", [-3.6, 21.0, 2.6], [7.2, 3.4, 1.4], layered((52, 96, 64), []))                                 # its hood, down
+        m.box("cape", [-4.8, 8.0, 2.2], [9.6, 15.4, 0.5], cloak)                                                     # the green cloak
+        # its hood, down: lying on the shoulder blades, below the back of the head so the head never dips into it
+        m.box("cape", [-3.6, 19.4, 2.6], [7.2, 3.0, 1.4], layered((52, 96, 64), []))
         m.box("body", [-4.4, 22.4, -2.6], [8.8, 1.8, 5.2], layered((52, 96, 64), []))                               # the cloak's collar
         odm_gear(m)
         eren_hair(m)
