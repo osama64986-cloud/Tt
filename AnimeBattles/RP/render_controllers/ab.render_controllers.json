@@ -2802,6 +2802,108 @@
     "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
    ]
   },
+  "controller.render.ab.yoriichi": {
+   "arrays": {
+    "textures": {
+     "Array.skins": [
+      "Texture.sun",
+      "Texture.sun_shout",
+      "Texture.sun_hurt",
+      "Texture.sun_blink",
+      "Texture.selfless",
+      "Texture.selfless_shout",
+      "Texture.selfless_hurt",
+      "Texture.selfless_blink"
+     ]
+    },
+    "geometries": {
+     "Array.geos": [
+      "Geometry.sun",
+      "Geometry.selfless"
+     ]
+    }
+   },
+   "geometry": "Array.geos[query.property('ab:form')]",
+   "materials": [
+    {
+     "*": "Material.default"
+    },
+    {
+     "shroud*": "Material.shroud"
+    }
+   ],
+   "textures": [
+    "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
+   ]
+  },
+  "controller.render.ab.kokushibo": {
+   "arrays": {
+    "textures": {
+     "Array.skins": [
+      "Texture.moon",
+      "Texture.moon_shout",
+      "Texture.moon_hurt",
+      "Texture.moon_blink",
+      "Texture.final",
+      "Texture.final_shout",
+      "Texture.final_hurt",
+      "Texture.final_blink"
+     ]
+    },
+    "geometries": {
+     "Array.geos": [
+      "Geometry.moon",
+      "Geometry.final"
+     ]
+    }
+   },
+   "geometry": "Array.geos[query.property('ab:form')]",
+   "materials": [
+    {
+     "*": "Material.default"
+    },
+    {
+     "shroud*": "Material.shroud"
+    }
+   ],
+   "textures": [
+    "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
+   ]
+  },
+  "controller.render.ab.whitebeard": {
+   "arrays": {
+    "textures": {
+     "Array.skins": [
+      "Texture.captain",
+      "Texture.captain_shout",
+      "Texture.captain_hurt",
+      "Texture.captain_blink",
+      "Texture.laststand",
+      "Texture.laststand_shout",
+      "Texture.laststand_hurt",
+      "Texture.laststand_blink"
+     ]
+    },
+    "geometries": {
+     "Array.geos": [
+      "Geometry.captain",
+      "Geometry.laststand"
+     ]
+    }
+   },
+   "geometry": "Array.geos[query.property('ab:form')]",
+   "materials": [
+    {
+     "*": "Material.default"
+    },
+    {
+     "shroud*": "Material.shroud"
+    }
+   ],
+   "textures": [
+    "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
+   ]
+  },
   "controller.render.ab.crow": {
    "geometry": "Geometry.default",
    "materials": [

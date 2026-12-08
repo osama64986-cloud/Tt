@@ -226,6 +226,15 @@
   },
   "ab_egg_mahoraga_general": {
    "textures": "textures/items/egg_mahoraga_general"
+  },
+  "ab_egg_yoriichi": {
+   "textures": "textures/items/egg_yoriichi"
+  },
+  "ab_egg_kokushibo": {
+   "textures": "textures/items/egg_kokushibo"
+  },
+  "ab_egg_whitebeard": {
+   "textures": "textures/items/egg_whitebeard"
   }
  }
 }

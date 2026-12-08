@@ -3516,3 +3516,17 @@ def build(char, form):  # noqa: F811
         import summons
         return summons.mahoraga()
     return _build_prev_maho(char, form)
+
+
+# ==================================================================================
+# v2.1 batch C: Yoriichi, Kokushibo, Whitebeard (tools/chars_v21c.py), chained like chars_new22
+import chars_v21c  # noqa: E402
+
+FORMS.update(chars_v21c.FORMS)
+_build_prev_v21c = build
+
+
+def build(char, form):  # noqa: F811
+    if char in chars_v21c.FORMS:
+        return chars_v21c.build(char, form)
+    return _build_prev_v21c(char, form)

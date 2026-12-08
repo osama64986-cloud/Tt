@@ -7761,7 +7761,7 @@ function giveKit(p) {
 }
 function giveEggs(p) {  // every fighter's spawn egg: /scriptevent ab:eggs
     const inv = p.getComponent("minecraft:inventory")?.container;
-    for (const id of ["ab:goku_spawn_egg", "ab:vegeta_spawn_egg", "ab:gojo_spawn_egg", "ab:yuji_spawn_egg", "ab:yuji_final_spawn_egg", "ab:sukuna_spawn_egg", "ab:luffy_spawn_egg", "ab:zoro_spawn_egg", "ab:frieza_spawn_egg", "ab:naruto_kid_spawn_egg", "ab:naruto_teen_spawn_egg", "ab:naruto_war_spawn_egg", "ab:naruto_adult_spawn_egg", "ab:sasuke_kid_spawn_egg", "ab:sasuke_spawn_egg", "ab:sasuke_war_spawn_egg", "ab:sasuke_adult_spawn_egg", "ab:ichigo_spawn_egg", "ab:tanjiro_spawn_egg", "ab:tanjiro_demon_spawn_egg", "ab:muzan_spawn_egg", "ab:broly_spawn_egg", "ab:madara_spawn_egg", "ab:itachi_spawn_egg", "ab:kakashi_spawn_egg", "ab:deku_spawn_egg", "ab:killua_spawn_egg", "ab:denji_spawn_egg", "ab:rengoku_spawn_egg", "ab:ace_spawn_egg", "ab:gohan_spawn_egg", "ab:bakugo_spawn_egg", "ab:gon_spawn_egg", "ab:akaza_spawn_egg", "ab:megumi_spawn_egg", "ab:aizen_spawn_egg", "ab:byakuya_spawn_egg", "ab:power_spawn_egg", "ab:makima_spawn_egg", "ab:allmight_spawn_egg", "ab:todoroki_spawn_egg", "ab:hisoka_spawn_egg", "ab:kurapika_spawn_egg", "ab:beerus_spawn_egg", "ab:whis_spawn_egg", "ab:giyu_spawn_egg", "ab:shinobu_spawn_egg", "ab:tengen_spawn_egg", "ab:mitsuri_spawn_egg", "ab:muichiro_spawn_egg", "ab:gyomei_spawn_egg", "ab:obanai_spawn_egg", "ab:sanemi_spawn_egg", "ab:piccolo_spawn_egg", "ab:cell_spawn_egg", "ab:toji_spawn_egg", "ab:mahito_spawn_egg", "ab:kaido_spawn_egg", "ab:shanks_spawn_egg", "ab:pain_spawn_egg", "ab:minato_spawn_egg", "ab:kenpachi_spawn_egg", "ab:ulquiorra_spawn_egg", "ab:endeavor_spawn_egg", "ab:shigaraki_spawn_egg", "ab:netero_spawn_egg", "ab:meruem_spawn_egg", "ab:mahoraga_general_spawn_egg", "ab:aki_spawn_egg", "ab:reze_spawn_egg"]) {
+    for (const id of ["ab:goku_spawn_egg", "ab:vegeta_spawn_egg", "ab:gojo_spawn_egg", "ab:yuji_spawn_egg", "ab:yuji_final_spawn_egg", "ab:sukuna_spawn_egg", "ab:luffy_spawn_egg", "ab:zoro_spawn_egg", "ab:frieza_spawn_egg", "ab:naruto_kid_spawn_egg", "ab:naruto_teen_spawn_egg", "ab:naruto_war_spawn_egg", "ab:naruto_adult_spawn_egg", "ab:sasuke_kid_spawn_egg", "ab:sasuke_spawn_egg", "ab:sasuke_war_spawn_egg", "ab:sasuke_adult_spawn_egg", "ab:ichigo_spawn_egg", "ab:tanjiro_spawn_egg", "ab:tanjiro_demon_spawn_egg", "ab:muzan_spawn_egg", "ab:broly_spawn_egg", "ab:madara_spawn_egg", "ab:itachi_spawn_egg", "ab:kakashi_spawn_egg", "ab:deku_spawn_egg", "ab:killua_spawn_egg", "ab:denji_spawn_egg", "ab:rengoku_spawn_egg", "ab:ace_spawn_egg", "ab:gohan_spawn_egg", "ab:bakugo_spawn_egg", "ab:gon_spawn_egg", "ab:akaza_spawn_egg", "ab:megumi_spawn_egg", "ab:aizen_spawn_egg", "ab:byakuya_spawn_egg", "ab:power_spawn_egg", "ab:makima_spawn_egg", "ab:allmight_spawn_egg", "ab:todoroki_spawn_egg", "ab:hisoka_spawn_egg", "ab:kurapika_spawn_egg", "ab:beerus_spawn_egg", "ab:whis_spawn_egg", "ab:giyu_spawn_egg", "ab:shinobu_spawn_egg", "ab:tengen_spawn_egg", "ab:mitsuri_spawn_egg", "ab:muichiro_spawn_egg", "ab:gyomei_spawn_egg", "ab:obanai_spawn_egg", "ab:sanemi_spawn_egg", "ab:piccolo_spawn_egg", "ab:cell_spawn_egg", "ab:toji_spawn_egg", "ab:mahito_spawn_egg", "ab:kaido_spawn_egg", "ab:shanks_spawn_egg", "ab:pain_spawn_egg", "ab:minato_spawn_egg", "ab:kenpachi_spawn_egg", "ab:ulquiorra_spawn_egg", "ab:endeavor_spawn_egg", "ab:shigaraki_spawn_egg", "ab:netero_spawn_egg", "ab:meruem_spawn_egg", "ab:mahoraga_general_spawn_egg", "ab:aki_spawn_egg", "ab:reze_spawn_egg", "ab:yoriichi_spawn_egg", "ab:kokushibo_spawn_egg", "ab:whitebeard_spawn_egg"]) {
       try { inv?.addItem(new ItemStack(id, 1)); } catch (e) { warn("kit " + id, e); }
     }
 }
@@ -8170,6 +8170,223 @@ function countdownSubtitle(dim, loc) {
   if (BOSS) return BOSS.sub;
   return rivals ? `§6§lRIVALS §r§f${FIGHTERS[list[0].typeId].name} §7vs §f${FIGHTERS[list[1].typeId].name}` : undefined;
 }
+
+// ===== v2.1 batch C =====
+// Yoriichi Tsugikuni, Kokushibo (Upper Moon One), Whitebeard (Edward Newgate). Every table below is merged into the
+// shared maps (Object.assign / Set.add) so the batches stay independent of each other.
+const V21C = {
+  sun: { red: 1, green: 0.5, blue: 0.12 }, sunHot: { red: 1, green: 0.28, blue: 0.08 },
+  moon: { red: 0.72, green: 0.42, blue: 1 }, quake: { red: 0.86, green: 0.95, blue: 1 },
+};
+// See-Through World: he reads every muscle of the opponent; blows that come in are cut down before they land
+// (the same parry-and-counter as Dead Calm, s.calmUntil), the air round him shimmering faintly
+const seeThroughWorld = (col, say) => ({ id: "deadcalm", label: "See-Through World", cd: 380, cost: 110, min: 0, max: 8, weight: 6,
+  run(e, s) {
+    busy(s, 10); setPose(e, 0); announce(e, say);
+    s.calmUntil = now() + 70;
+    every(6, 12, () => { if (e.isValid) ring(e.dimension, V.up(e.location, 0.1), 2.2, col, 10, 0.2); });
+  } });
+// A Moon Breathing cut flying out, small crescent moons scattered along it (three faint dots on a little arc each)
+function moonSlash(src, t, o) {
+  const dim = src.dimension;
+  const { pos, dir: d0 } = handPos(src, alive(t) ? t : src);
+  const side = sideOf(d0);
+  const dir = o.yaw ? V.norm(V.add(d0, V.mul(side, o.yaw))) : d0;
+  const v = slashVfx(dim, pos, dir, o.color, o.size ?? 1.4, o.roll);
+  const range = o.range ?? 22, n = Math.ceil(range / 1.6), hit = new Set();
+  let p = pos;
+  every(1, n, (i) => {
+    p = V.add(p, V.mul(dir, 1.6));
+    try { if (v && v.isValid) v.teleport(p); } catch (err) { /* ignore */ }
+    if (i % 2 === 0) {
+      const c = V.add(p, { x: (Math.random() - 0.5) * 2.4, y: (Math.random() - 0.3) * 1.8, z: (Math.random() - 0.5) * 2.4 });
+      for (let j = 0; j < 3; j++) {
+        const a = -1 + j;
+        fx(dim, "orb", V.add(c, V.add(V.mul(side, Math.sin(a) * 0.35), { x: 0, y: Math.cos(a) * 0.35, z: 0 })), o.color, 0.16, 0.35);
+      }
+    }
+    hitArea(src, p, 1.4, o.dmg, hit, { knock: 0.4 });
+    if (o.carve && i % 2 === 0) carve(dim, p, 1, 8, powerOf(src));
+    if (i >= n - 1) { killVfx(v); return false; }
+  });
+  later(n + 2, () => killVfx(v));
+}
+const moonCuts = (id, label, o) => ({ id, label, cd: o.cd ?? 180, cost: o.cost ?? 90, min: 0, max: o.max ?? 24, weight: o.weight ?? 6, cond: o.cond,
+  run(e, s, t) {  // one or more Moon Breathing cuts released together (a fan, a cross) or one after the other
+    const n = o.yaws.length, gap = o.gap ?? 0;
+    busy(s, 12 + n * gap); face(e, aim(t)); announce(e, o.say);
+    o.yaws.forEach((y, i) => later(1 + i * gap, () => {
+      if (!e.isValid) return;
+      setPose(e, o.poses[i % o.poses.length]);
+      moonSlash(e, t, { color: V21C.moon, dmg: o.dmg * powerOf(e) / 100, yaw: y, roll: (o.roll ?? 0) + (o.rolls ? o.rolls[i] : i * 40), size: o.size, range: o.range, carve: true });
+    }));
+    later(10 + n * gap, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// The Gura Gura no Mi: the punch cracks the air itself like glass and a shockwave runs out along the ground
+function quakeWave(e, t, o) {
+  const dim = e.dimension;
+  const { pos, dir } = handPos(e, alive(t) ? t : e);
+  const flat = V.norm({ x: dir.x, y: 0, z: dir.z }), side = sideOf(flat);
+  const crack = V.add(pos, V.mul(flat, 0.8));
+  for (let k = 0; k < 5; k++) {  // jagged white cracks spreading in the air from the fist
+    const a = k * 1.256 + Math.random() * 0.4;
+    let p = crack;
+    for (let j = 0; j < 4; j++) {
+      p = V.add(p, V.add(V.mul(side, Math.cos(a + (j % 2 ? 0.4 : -0.4)) * 0.45), { x: 0, y: Math.sin(a) * 0.45, z: 0 }));
+      fx(dim, "orb_solid", p, C.white, 0.2, 0.7);
+    }
+  }
+  fx(dim, "flash", crack, C.white, 2.6, 0.2);
+  sound(dim, "random.glass", crack, 1, 0.6); sound(dim, "ab.boom", crack, 1, 0.7);
+  shake(dim, crack, o.shake ?? 0.6, 0.6);
+  const hit = new Set(), len = o.len ?? 8;
+  every(1, len, (i) => {
+    if (!e.isValid) return false;
+    const p = V.add(crack, V.mul(flat, 1.2 + i * 1.5));
+    fx(dim, "shock_v", p, V21C.quake, 2.4 + i * 0.2, 0.3);
+    hitArea(e, p, 1.9, o.dmg, hit, { knock: o.knock ?? 3, lift: 0.6 });
+    if (i % 2 === 0) carve(dim, { x: p.x, y: e.location.y - 1, z: p.z }, 1.3, 12, powerOf(e));  // the floor cracks under the wave
+  });
+}
+
+const YORIICHI = {
+  name: "Yoriichi", color: "§c", energy: 1300, regen: 26, energyName: "§6SUN BREATH",
+  dodge: (e) => (formOf(e) ? 0.3 : 0.24),  // the See-Through World: he is never where the blow lands
+  forms: [{ label: "Sun Breathing", power: 102 }, { label: "Demon Slayer Mark — Selfless State", power: 116, aura: V21C.sun }],
+  thresholds: [0.5], transformCd: 120, formSound: [null, "mob.blaze.shoot"],
+  abilities: [
+    breath("dance", "First Form: Dance", V21C.sun, { say: "§6§lSun Breathing, First Form: Dance", hits: 2, dmg: 11, finisher: 16, poses: [POSE.CUT, POSE.SWEEP] }),
+    breath("clearsky", "Second Form: Clear Blue Sky", V21C.sun, { say: "§6§lSecond Form: Clear Blue Sky", dmg: 22, launch: 1.1, poses: [POSE.VSPIN] }),
+    SIG.rush("raging", "Third Form: Raging Sun", { say: "§6§lThird Form: Raging Sun", color: V21C.sun, hits: 4, dmg: 7, finisher: 18, poses: [POSE.CUT, POSE.RISING, POSE.SWEEP, POSE.CLEAVE], cd: 200, cost: 100 }),
+    breath("burningbones", "Fourth Form: Burning Bones, Summer Sun", V21C.sun, { say: "§6§lFourth Form: Burning Bones, Summer Sun", hits: 3, dmg: 8, finisher: 18, poses: [POSE.CLEAVE, POSE.RISING, POSE.CLEAVE] }),
+    SIG.wave("settingsun", "Fifth Form: Setting Sun Transformation", { say: "§6§lFifth Form: Setting Sun Transformation", color: V21C.sun, radius: 4.5, dmg: 20, cd: 220, pose: POSE.VSPIN }),
+    SIG.strike("heathaze", "Sixth Form: Solar Heat Haze", { say: "§6§lSixth Form: Solar Heat Haze §7— the afterimage was a lie", color: V21C.sun, blade: true, behind: true, hits: 2, dmg: 12, finisher: 18, poses: [POSE.CUT, POSE.RISING] }),
+    breath("radiance", "Seventh Form: Beneficent Radiance", V21C.sun, { say: "§6§lSeventh Form: Beneficent Radiance", dmg: 24, launch: 1.2, poses: [POSE.SWEEP] }),
+    breath("sunflower", "Eighth Form: Sunflower Thrust", V21C.sun, { say: "§6§lEighth Form: Sunflower Thrust", dmg: 22, launch: 1.0, poses: [POSE.THRUST] }),
+    { id: "halo", label: "Ninth Form: Dragon Sun Halo Head Dance", cd: 300, cost: 160, min: 0, max: 22, weight: 7,
+      run(e, s, t) {  // a fiery dragon of halos winds from his blade to the enemy, and he is there with it
+        busy(s, 26); announce(e, "§6§lNinth Form: Dragon Sun Halo Head Dance");
+        if (!alive(t)) return;
+        const dim = e.dimension, a = V.up(e.location, 1.2);
+        every(4, 3, (i) => { if (e.isValid) setPose(e, [POSE.CUT, POSE.RISING, POSE.SWEEP][i]); });
+        every(1, 12, (i) => {
+          if (!e.isValid || !alive(t)) return false;
+          const d = V.sub(aim(t), a), f = (i + 1) / 12, sd = sideOf(V.norm(d));
+          const p = V.add(V.add(a, V.mul(d, f)), V.add(V.mul(sd, Math.sin(f * Math.PI * 3) * 1.2), { x: 0, y: Math.cos(f * Math.PI * 3) * 0.6, z: 0 }));
+          fx(dim, "orb", p, i % 3 ? V21C.sun : C.gold, 0.5, 0.5);
+          if (i % 3 === 0) ring(dim, p, 0.6, V21C.sun, 6, 0.16);
+        });
+        later(12, () => {
+          if (!alive(t) || !e.isValid) return;
+          teleportNear(e, t, true, 1.4); setPose(e, POSE.VSPIN);
+          const v = slashVfx(dim, aim(t), V.norm(V.sub(aim(t), V.up(e.location, 1.2))), V21C.sun, 2, 30); later(5, () => killVfx(v));
+          deal(e, t, 34 * powerOf(e) / 100); burst(dim, aim(t), V21C.sun, 18, 3, 0.4, 0.5); launch(e, t, 1.2);
+        });
+        later(24, () => { if (e.isValid) setPose(e, 0); });
+      } },
+    SIG.slash("firewheel", "Tenth Form: Fire Wheel", { say: "§6§lTenth Form: Fire Wheel", color: V21C.sun, count: 1, dmg: 22, size: 2.2, cd: 200, poses: [POSE.VSPIN] }),
+    SIG.rush("rainbow", "Eleventh Form: Fake Rainbow", { say: "§6§lEleventh Form: Fake Rainbow §7— his afterimages everywhere", color: V21C.sun, hits: 5, dmg: 6, finisher: 16, poses: [POSE.CUT, POSE.SWEEP, POSE.RISING], cd: 220, cost: 110 }),
+    breath("flamedance", "Twelfth Form: Flame Dance", V21C.sun, { say: "§6§lTwelfth Form: Flame Dance", hits: 2, dmg: 13, finisher: 20, poses: [POSE.CUT, POSE.RISING] }),
+    SIG.rush("thirteenth", "Thirteenth Form", { say: "§c§lThirteenth Form §7— the twelve forms joined in one endless circle", color: V21C.sunHot, hits: 12, dmg: 5, finisher: 36,
+      poses: [POSE.CUT, POSE.RISING, POSE.SWEEP, POSE.CLEAVE, POSE.THRUST, POSE.VSPIN], cd: 600, cost: 320, cond: G(1) }),
+    seeThroughWorld(V21C.sun, "§6§lThe See-Through World §7— he sees every muscle move"),
+  ],
+};
+
+const KOKUSHIBO = {
+  name: "Kokushibo", color: "§5", energy: 1300, regen: 24, energyName: "§5MOON BREATH",
+  dodge: (e) => (formOf(e) ? 0.2 : 0.18),
+  forms: [{ label: "Upper Moon One", power: 80, aura: C.blood }, { label: "Final Form — Kyokokukamusari Unleashed", power: 90, aura: V21C.moon }],
+  thresholds: [0.5], transformCd: 120, formSound: [null, "mob.wither.ambient"],
+  abilities: [
+    breath("evening", "First Form: Dark Moon, Evening Palace", V21C.moon, { say: "§5§lMoon Breathing, First Form: Dark Moon, Evening Palace", dmg: 20, launch: 1.0, poses: [POSE.SWEEP] }),
+    moonCuts("pearl", "Second Form: Pearl Flower Moongazing", { say: "§5§lSecond Form: Pearl Flower Moongazing", yaws: [-0.3, 0, 0.3], dmg: 11, poses: [POSE.SWEEP] }),
+    moonCuts("loathsome", "Third Form: Loathsome Moon, Chains", { say: "§5§lThird Form: Loathsome Moon, Chains", yaws: [0, 0], rolls: [45, -45], gap: 3, dmg: 13, poses: [POSE.CUT, 28] }),
+    SIG.wave("eddy", "Fifth Form: Moon Spirit Calamitous Eddy", { say: "§5§lFifth Form: Moon Spirit Calamitous Eddy", color: V21C.moon, radius: 5.5, dmg: 22, cd: 230, pose: POSE.VSPIN }),
+    moonCuts("perpetual", "Sixth Form: Perpetual Night, Lonely Moon", { say: "§5§lSixth Form: Perpetual Night, Lonely Moon - Incessant", yaws: [-0.15, 0.1, -0.05, 0.15, 0], gap: 2, dmg: 8, poses: [POSE.CUT, 28, POSE.SWEEP], cd: 220, cost: 110 }),
+    moonCuts("tenman", "Fourteenth Form: Catastrophe, Tenman Crescent Moon", { say: "§5§lFourteenth Form: Catastrophe, Tenman Crescent Moon", yaws: [-0.6, -0.3, 0, 0.3, 0.6], rolls: [0, 60, 120, 180, 240],
+      dmg: 13, range: 26, size: 1.8, poses: [POSE.BIG_SLASH], cd: 300, cost: 170, cond: G(1) }),
+    moonCuts("moonbow", "Sixteenth Form: Moonbow, Half Moon", { say: "§5§lSixteenth Form: Moonbow, Half Moon §7— the branching blade sweeps the field", yaws: [0, 0, 0], rolls: [80, 90, 100],
+      dmg: 15, range: 32, size: 2.6, max: 30, poses: [POSE.BIG_SLASH], cd: 340, cost: 190, cond: G(1) }),
+    regenAbility("Upper Moon Regeneration", "§5§l(the wound closes in an instant)", 0.08),
+    seeThroughWorld(V21C.moon, "§5§lThe See-Through World §7— the world his brother saw"),
+  ],
+};
+
+const WHITEBEARD = {
+  name: "Whitebeard", color: "§f", energy: 1500, regen: 24, energyName: "§bQUAKE", dodge: () => 0.05,
+  forms: [{ label: "Strongest Man in the World", power: 142 }, { label: "Last Stand", power: 156, aura: V21C.quake }],
+  thresholds: [0.35], transformCd: 140, formSound: [null, "mob.enderdragon.growl"],
+  abilities: [
+    { id: "quakepunch", label: "Gura Gura no Mi: Quake Punch", cd: 220, cost: 130, min: 0, max: 14, weight: 8,
+      run(e, s, t) {  // he punches the air itself: it cracks like glass and the shockwave tears forward
+        busy(s, 18); face(e, aim(t)); setPose(e, POSE.WINDUP); announce(e, "§f§lGurararara! §7— the air cracks");
+        later(6, () => { if (!e.isValid) return; setPose(e, POSE.HAYMAKER); quakeWave(e, t, { dmg: 40 * powerOf(e) / 100, len: 8, shake: 0.7 }); });
+        later(16, () => { if (e.isValid) setPose(e, 0); });
+      } },
+    { id: "quakebubble", label: "Quake Bubble", cd: 260, cost: 150, min: 0, max: 10, weight: 7,
+      run(e, s, t) {  // the vibration gathers round his fist in a white bubble, then it is driven into the enemy
+        busy(s, 22); setPose(e, POSE.WINDUP); announce(e, "§f§lQuake Bubble");
+        const dim = e.dimension;
+        every(2, 5, () => { if (e.isValid) { const { pos } = handPos(e, alive(t) ? t : e); sphereFx(dim, pos, 0.75, V21C.quake, 5, 0.22, "orb", 0.3); } });
+        later(10, () => {
+          if (!alive(t) || !e.isValid) return;
+          if (V.dist(e.location, t.location) > 3.5) teleportNear(e, t, false, 2.2);
+          face(e, aim(t)); setPose(e, POSE.HAYMAKER);
+          deal(e, t, 40 * powerOf(e) / 100);
+          explosion(e, aim(t), { radius: 3, dmg: 10 * powerOf(e) / 100, color: V21C.quake, knock: 2.6, carve: 1 });
+          sound(dim, "random.glass", aim(t), 1, 0.5);
+          launch(e, t, 1.25);
+        });
+        later(20, () => { if (e.isValid) setPose(e, 0); });
+      } },
+    SIG.strike("bisento", "Bisento Sweep", { say: "§f§lHrrah!", color: V21C.quake, blade: true, hits: 2, dmg: 14, finisher: 22, launch: 1.4, size: 2.4, poses: [POSE.SWEEP, POSE.CLEAVE], cd: 150, cost: 70 }),
+    { id: "seaquake", label: "Sea-Quake", cd: 300, cost: 180, min: 0, max: 20, weight: 7,
+      run(e, s, t) {  // a blow to the ground: the quake runs across the floor in a rolling wave, cracking it
+        busy(s, 24); face(e, aim(t)); setPose(e, POSE.CLEAVE); announce(e, "§b§lKaishin! §7— Sea-Quake");
+        const dim = e.dimension, start = e.location;
+        const dir = V.norm({ x: (alive(t) ? t.location.x : start.x + 1) - start.x, y: 0, z: (alive(t) ? t.location.z : start.z) - start.z });
+        const hit = new Set();
+        later(5, () => {
+          shake(dim, start, 0.6, 0.8); sound(dim, "ab.boom", start, 1, 0.6);
+          every(1, 14, (i) => {
+            if (!e.isValid) return false;
+            const p = V.add(start, V.mul(dir, 1.5 + i * 1.4));
+            ring(dim, V.up(p, 0.15), 1.2, V21C.quake, 8, 0.24);
+            if (i % 2 === 0) fx(dim, "shock", p, V21C.quake, 3, 0.4);
+            hitArea(e, V.up(p, 0.6), 2.2, 30 * powerOf(e) / 100, hit, { knock: 2.2, lift: 0.9 });
+            carve(dim, V.up(p, -1), 1.4, 12, powerOf(e));
+          });
+        });
+        later(20, () => { if (e.isValid) setPose(e, 0); });
+      } },
+    { id: "wbhaki", label: "Conqueror's Haki", cd: 420, cost: 160, min: 0, max: 30, weight: 6, run(e, s) { conqueror(e, s); } },
+    SIG.strike("gekishin", "Quake Bisento: Gekishin", { say: "§b§lGekishin! §7— the quake rides the bisento's edge", color: V21C.quake, blast: true, slam: true, blade: true, hits: 1, dmg: 56, size: 2.8,
+      cd: 360, cost: 220, poses: [POSE.LEAP_CLEAVE], cond: G(1) }),
+  ],
+};
+
+Object.assign(FIGHTERS, { "ab:yoriichi": YORIICHI, "ab:kokushibo": KOKUSHIBO, "ab:whitebeard": WHITEBEARD });
+Object.assign(IQ, { "ab:yoriichi": 10, "ab:kokushibo": 9, "ab:whitebeard": 8 });
+Object.assign(COMBOS, {
+  "ab:yoriichi": [["cut_r", "rising", "cut_r", "sweep"], ["thrust", "cut_r", "rising", "cleave"], ["bladerush", "sweep", "rising"], ["blink", "cut_r", "sweep", "cleave"]],
+  "ab:kokushibo": [["sweep", "cut_r", "rising"], ["cut_r", "cut_r", "sweep", "cleave"], ["bladerush", "sweep", "kick"], ["blink", "rising", "sweep"]],
+  "ab:whitebeard": [["jab_r", "jab_l", "smash"], ["sweep", "jab_r", "upper", "smash"], ["jab_l", "kick_r", "sweep", "kiburst"]],
+});
+Object.assign(HIT_COLOR, { "ab:yoriichi": V21C.sun, "ab:kokushibo": V21C.moon, "ab:whitebeard": V21C.quake });
+Object.assign(VICTORY, { "ab:yoriichi": 0, "ab:kokushibo": 0, "ab:whitebeard": 22 });
+Object.assign(ENTRANCE, { "ab:yoriichi": 21, "ab:kokushibo": 21, "ab:whitebeard": 22 });
+Object.assign(ENTRANCE_LINES, {
+  "ab:yoriichi": "§c§lWe were born into this world with a purpose. §7— Yoriichi Tsugikuni",
+  "ab:kokushibo": "§5§lI wanted to become you... §7— Kokushibo",
+  "ab:whitebeard": "§f§lGurararara! Who do you think I am? §7— Whitebeard",
+});
+for (const id of ["ab:yoriichi", "ab:kokushibo"]) { CALM.add(id); SWORDSMEN.add(id); }
+for (const [x, y] of [["yoriichi", "kokushibo"], ["yoriichi", "muzan"], ["whitebeard", "shanks"], ["whitebeard", "kaido"], ["whitebeard", "ace"]]) {
+  RIVAL_PAIRS.push(["ab:" + x, "ab:" + y]);
+  RIVALS.add(`ab:${x}|ab:${y}`); RIVALS.add(`ab:${y}|ab:${x}`);
+}
+// ===== end v2.1 batch C =====
 
 // ------------------------------------------------------------------ shared helpers for the modes
 const peakOf = (id) => { const d = FIGHTERS[id]; return Math.max(...d.forms.map((f) => f.power)) * (d.ego ? 1 + (d.egoMax ?? 0.1) : 1); };

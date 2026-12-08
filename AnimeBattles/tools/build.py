@@ -363,6 +363,13 @@ FIGHTERS.update({
     "reze": {"hp": 1000, "forms": [(15, 0.46), (22, 0.48)], "tex": ['girl', 'bomb'], "geo": ['girl', 'bomb'], "egg": ('#3a2a4a', '#e05020')},
 })
 
+# v2.1 batch C
+FIGHTERS.update({
+    "yoriichi": {"hp": 1000, "forms": [(26, 0.44), (32, 0.46)], "tex": ["sun", "selfless"], "geo": ["sun", "selfless"], "egg": ("#701e24", "#f08c28"), "scale": 1.04},
+    "kokushibo": {"hp": 1000, "forms": [(24, 0.42), (28, 0.44)], "tex": ["moon", "final"], "geo": ["moon", "final"], "egg": ("#62347e", "#c41c28"), "scale": 1.08},
+    "whitebeard": {"hp": 1000, "forms": [(32, 0.37), (36, 0.38)], "tex": ["captain", "laststand"], "geo": ["captain", "laststand"], "egg": ("#f0f0ec", "#2a2c48"), "scale": 1.9},  # a giant, a head shorter than Kaido
+})
+
 TEAM_FILTER = {
     "any_of": [
         {"all_of": [{"test": "has_tag", "subject": "self", "value": "ab_red"},
