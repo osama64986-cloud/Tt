@@ -359,37 +359,49 @@ def rm_iaido():
 
 def rm_kesa():
     """Two-handed kesa-giri: the katana raised high over the right shoulder, then down across to the left hip."""
-    up = P(READY2H, root=(0, 22, 0), body=(-8, 16, 0), rightArm=(-166, 16, 12), leftArm=(-160, 34, 0), look=(-4, 0, 0))
+    up = P(READY2H, root=(0, 12, 0), body=(-8, 8, 0), rightArm=(-135, 15, 10), leftArm=(-135, 36, 2), look=(-4, 0, 0))
     hit = P(READY2H, root=(3, -14, 0), body=(18, -20, 0), rightArm=(-52, -30, 0), leftArm=(-54, -4, 0), step=(0, 0.9),
             scale={"rightArm": SMEAR, "leftArm": SMEAR})
     over = P(hit, body=(20, -24, 0), rightArm=(-40, -36, 0), leftArm=(-42, -10, 0), scale={})
     return _st([(0.0, up, "lin"), (0.05, hit, "in"), (0.09, over, "out"), (0.22, P(over, body=(14, -20, 0)), "io")], 0.22)
 
 
+SWORD_DOWN = (16, 0, 12)   # the katana hand held low at his side, the blade sloping down and forward, out of the way
+
+
 def rm_predator():
-    """Predator: the right arm stretched out with the hand spread open, the body leaning into it as everything in
-    front is swallowed; the left hand drawn back."""
-    reach = P(N, root=(0, -10, 0), body=(6, -8, 0), rightArm=(-104, 16, 0), leftArm=(14, 0, -16), rightLeg=(18, 0, 6), leftLeg=(-20, 0, -6),
-              look=(-2, 0, 0), scale={"rightArm": (1.08, 1.08, 1.08)})
-    pull = P(reach, body=(10, -8, 0), rightArm=(-100, 16, 0), step=(0, 0.3))
+    """Predator: the free left arm stretched out with the hand spread open, the body leaning into it as everything
+    in front is swallowed; the katana stays low in the right hand."""
+    reach = P(N, root=(0, 14, 0), body=(6, 10, 0), leftArm=(-104, -18, 0), rightArm=SWORD_DOWN, rightLeg=(18, 0, 6), leftLeg=(-20, 0, -6),
+              look=(-2, 0, 0), scale={"leftArm": (1.08, 1.08, 1.08)})
+    pull = P(reach, body=(10, 10, 0), leftArm=(-100, -18, 0), step=(0, 0.3))
     return _st([(0.0, P(N), "lin"), (0.1, reach, "out3"), (0.3, pull, "io")], 0.3,
-               hold_molang={**tremble(0.12), ("rightArm", "rotation"): [None, "math.sin(query.life_time * 700.0) * 4", None]})
+               hold_molang={**tremble(0.12), ("leftArm", "rotation"): [None, "math.sin(query.life_time * 700.0) * 4", None]})
 
 
 def rm_cast():
-    """Magic cast (Disintegration, Black Lightning, Hell Flare): calm and upright, the right hand raised forward
-    above the head, palm out to the target; the left hand at rest."""
-    up = P(N, body=(-3, -6, 0), rightArm=(-138, 18, 0), leftArm=(-6, 0, -10), rightLeg=(6, 0, 5), leftLeg=(-8, 0, -5), look=(-6, 0, 0))
-    return _st([(0.0, P(N), "lin"), (0.14, up, "out3"), (0.3, P(up, rightArm=(-136, 18, 0)), "io")], 0.3,
-               hold_molang={**breathe(0.8), ("rightArm", "rotation"): ["math.sin(query.life_time * 1900.0) * 0.8", None, None]})
+    """Magic cast (Disintegration, Black Lightning, Hell Flare): calm and upright, the free left hand raised forward
+    above the head, palm out to the target; the katana held low at his right side."""
+    up = P(N, body=(-3, 6, 0), leftArm=(-138, -18, 0), rightArm=SWORD_DOWN, rightLeg=(6, 0, 5), leftLeg=(-8, 0, -5), look=(-6, 0, 0))
+    return _st([(0.0, P(N), "lin"), (0.14, up, "out3"), (0.3, P(up, leftArm=(-136, -18, 0)), "io")], 0.3,
+               hold_molang={**breathe(0.8), ("leftArm", "rotation"): ["math.sin(query.life_time * 1900.0) * 0.8", None, None]})
 
 
 def rm_water():
-    """Water Cutter: a flat hand swept out from across the chest, flinging the blade of water."""
-    load = P(N, root=(0, -16, 0), body=(2, -14, 0), rightArm=(-80, -56, 0), leftArm=(-4, 0, -10), rightLeg=(10, 0, 5), leftLeg=(-12, 0, -5))
-    hit = P(load, root=(0, 10, 0), body=(4, 14, 0), rightArm=(-84, 52, 10), step=(0, 0.4), scale={"rightArm": SMEAR})
-    over = P(hit, rightArm=(-80, 64, 16), body=(4, 18, 0), scale={})
-    return [(0.0, load, "lin"), (0.05, hit, "in3"), (0.08, over, "out"), (0.16, P(over, rightArm=(-60, 50, 12)), "io"), (0.25, G, "io")]
+    """Water Cutter: the free left hand swept flat out from across the chest, flinging the blade of water; the
+    katana stays low in the right."""
+    load = P(N, root=(0, 16, 0), body=(2, 14, 0), leftArm=(-80, 56, 0), rightArm=SWORD_DOWN, rightLeg=(10, 0, 5), leftLeg=(-12, 0, -5))
+    hit = P(load, root=(0, -10, 0), body=(4, -14, 0), leftArm=(-84, -52, -10), step=(0, 0.4), scale={"leftArm": SMEAR})
+    over = P(hit, leftArm=(-80, -64, -16), body=(4, -18, 0), scale={})
+    return [(0.0, load, "lin"), (0.05, hit, "in3"), (0.08, over, "out"), (0.16, P(over, leftArm=(-60, -50, -12)), "io"), (0.25, G, "io")]
+
+
+def rm_water_back():
+    """Water Cutter, the return: the left hand whips back across from out wide - a second blade of water."""
+    load = P(N, root=(0, -14, 0), body=(2, -16, 0), leftArm=(-82, -60, -14), rightArm=SWORD_DOWN, rightLeg=(10, 0, 5), leftLeg=(-12, 0, -5))
+    hit = P(load, root=(0, 12, 0), body=(4, 14, 0), leftArm=(-86, 40, 0), step=(0, 0.4), scale={"leftArm": SMEAR})
+    over = P(hit, leftArm=(-82, 52, 0), body=(4, 18, 0), scale={})
+    return [(0.0, load, "lin"), (0.05, hit, "in3"), (0.08, over, "out"), (0.16, P(over, leftArm=(-62, 40, 0)), "io"), (0.25, G, "io")]
 
 
 def rm_wing():
@@ -469,10 +481,10 @@ def yr_circle():
     in one vertical circle of flame, rising off the floor with it."""
     a = P(READY1H, root=(0, 10, 0), body=(6, 6, 0), rightArm=(24, -6, 14), leftArm=(-40, 20, -24))
     b = P(a, body=(-4, 6, 0), rightArm=(-90, -6, 10), air=0.5, scale={"rightArm": SMEAR})
-    c = P(a, body=(-10, 6, 0), rightArm=(-180, -6, 8), air=1.0, scale={})
+    c = P(a, body=(-10, 6, 0), rightArm=(-180, -6, 0), air=1.0, scale={})
     d = P(a, body=(4, 6, 0), rightArm=(-270, -6, 12), air=0.8)
     e = P(a, body=(10, 6, 0), rightArm=(-330, -6, 14), air=0.2)
-    return _st([(0.0, a, "lin"), (0.05, b, "in"), (0.11, c, "lin"), (0.17, d, "lin"), (0.24, e, "out"), (0.32, P(READY1H), "io")], 0.32)
+    return _st([(0.0, a, "lin"), (0.05, b, "in"), (0.11, c, "lin"), (0.17, d, "lin"), (0.24, e, "out"), (0.32, P(READY1H, rightArm=(-400, -14, 0)), "io")], 0.32)
 
 
 def yr_thrust():
@@ -488,10 +500,10 @@ def yr_thrust():
 def yr_flow():
     """Sun Breathing flowing cut: from low on the left the blade climbs to high right while he turns through it."""
     low = P(READY1H, root=(2, -34, 0), body=(16, -28, 0), rightArm=(-14, -46, 0), leftArm=(-36, 30, -12), rightLeg=(26, 0, 6), leftLeg=(-28, 0, -6))
-    hit = P(low, root=(-2, 30, 0), body=(-8, 26, 0), rightArm=(-148, 30, 22), leftArm=(-20, 0, -40), rightLeg=(14, 0, 5), leftLeg=(-16, 0, -5),
+    hit = P(low, root=(-2, 14, 0), body=(-8, 10, 0), rightArm=(-120, 20, 20), leftArm=(-20, 0, -40), rightLeg=(14, 0, 5), leftLeg=(-16, 0, -5),
             air=0.6, step=(0, 0.8), look=(-8, 0, 0), scale={"rightArm": SMEAR})
-    over = P(hit, root=(-2, 44, 0), body=(-10, 32, 0), rightArm=(-160, 38, 24), air=0.8, scale={})
-    return _st([(0.0, low, "lin"), (0.05, hit, "in"), (0.1, over, "out"), (0.24, P(over, air=0, body=(-2, 20, 0), rightArm=(-120, 24, 12)), "io")], 0.24)
+    over = P(hit, root=(-2, 20, 0), body=(-10, 14, 0), rightArm=(-128, 20, 20), air=0.8, scale={})
+    return _st([(0.0, low, "lin"), (0.05, hit, "in"), (0.1, over, "out"), (0.24, P(over, air=0, body=(-2, 8, 0), rightArm=(-110, 14, 20)), "io")], 0.24)
 
 
 # =============================================================================================== Kokushibo
@@ -519,17 +531,17 @@ def kk_draw():
     """Moon Breathing draw-cut: crouched low with the hand on the hilt at the left hip, then the blade leaps out and
     up to high right in one stroke."""
     crouch = P(root=(2, -10, 0), body=(24, -6, 0), rightArm=(-34, -48, -14), leftArm=(-24, 26, 0), **KWIDE, look=(-12, 0, 0))
-    hit = P(crouch, root=(-2, 24, 0), body=(-6, 22, 0), rightArm=(-152, 34, 30), leftArm=(10, 0, -30), step=(0, 1.0),
+    hit = P(crouch, root=(-2, 12, 0), body=(-6, 10, 0), rightArm=(-110, 20, 20), leftArm=(10, 0, -30), step=(0, 1.0),
             look=(-6, 0, 0), scale={"rightArm": SMEAR})
-    over = P(hit, rightArm=(-164, 40, 34), body=(-8, 26, 0), scale={})
-    return _st([(0.0, crouch, "lin"), (0.05, hit, "in3"), (0.09, over, "out"), (0.24, P(over, body=(0, 18, 0), rightArm=(-130, 30, 24)), "io")], 0.24)
+    over = P(hit, rightArm=(-114, 20, 20), body=(-8, 12, 0), scale={})
+    return _st([(0.0, crouch, "lin"), (0.05, hit, "in3"), (0.09, over, "out"), (0.24, P(over, body=(0, 8, 0), rightArm=(-100, 14, 20)), "io")], 0.24)
 
 
 def kk_multi():
     """Moon Breathing, Perpetual Night (loop 0.15 s): the blade a fan of cuts at every height, the trunk
     whipping left and right behind it."""
     base = dict(**KWIDE, leftArm=(-30, 0, -40))
-    a = P(root=(2, 30, 0), body=(4, 24, 0), rightArm=(-150, 26, 30), **base)
+    a = P(root=(2, 14, 0), body=(4, 10, 0), rightArm=(-110, 20, 20), **base)
     b = P(root=(2, -24, 0), body=(10, -20, 0), rightArm=(-30, -50, 0), scale={"rightArm": SMEAR}, **base)
     c = P(root=(2, 20, 0), body=(6, 18, 0), rightArm=(-14, 30, 88), scale={"rightArm": SMEAR}, **base)
     d = P(root=(2, -30, 0), body=(8, -24, 0), rightArm=(-100, -50, 0), scale={}, **base)
@@ -539,7 +551,7 @@ def kk_multi():
 def kk_big():
     """Moon Breathing, Tenman Crescent Moon / Moonbow: both hands on the long branching blade, raised high over the
     right shoulder, then one vast diagonal sweep down to the left."""
-    up = P(root=(-2, 30, 0), body=(-14, 24, 0), rightArm=(-176, 20, 20), leftArm=(-170, 44, 4), rightLeg=(18, 0, 9), leftLeg=(-20, 0, -9),
+    up = P(root=(-2, 14, 0), body=(-14, 10, 0), rightArm=(-140, 20, 15), leftArm=(-140, 44, 4), rightLeg=(18, 0, 9), leftLeg=(-20, 0, -9),
            look=(-6, 0, 0))
     hit = P(up, root=(4, -20, 0), body=(24, -26, 0), rightArm=(-50, -40, 0), leftArm=(-52, -12, 0), **KWIDE, step=(0, 1.2),
             scale={"rightArm": SMEAR, "leftArm": SMEAR})
@@ -632,7 +644,7 @@ POSES = [
     ("st_hop", st_hop, None), ("st_ok", st_ok, 0.6),
     # Rimuru
     ("rm_iaido", rm_iaido, QH), ("rm_kesa", rm_kesa, QH), ("rm_predator", rm_predator, 0.6), ("rm_cast", rm_cast, 1.2),
-    ("rm_water", lambda: _st(rm_water(), 0.25), QH), ("rm_water_l", lambda: _st(mirrored(rm_water()), 0.25), QH), ("rm_wing", rm_wing, 0.8),
+    ("rm_water", lambda: _st(rm_water(), 0.25), QH), ("rm_water_l", lambda: _st(rm_water_back(), 0.25), QH), ("rm_wing", rm_wing, 0.8),
     # Jinwoo
     ("jw_x", jw_x, QH), ("jw_open", jw_open, QH), ("jw_arise", jw_arise, 0.8), ("jw_authority", jw_authority, 0.4), ("jw_domain", jw_domain, 0.4),
     # Yoriichi
