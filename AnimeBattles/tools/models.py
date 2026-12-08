@@ -3169,12 +3169,15 @@ def luffy_slim_limbs(m, skin):
     m.box("leftLeg", [-3.9, 0, -2], [4, 12, 4], solid(skin))
 
 
-def hat_on_back(m):
+def hat_on_back(m, back=4.5):
+    """The straw hat hanging on his back by its cord: the brim flat against the back face at z = `back` (Boundman's
+    inflated chest reaches 4.5; the old 2.6 left the brim inside the chest, its corners poking out of his sides)."""
     weave = layered(STRAW, [lines((SIDES + ("up",), [[(0, 0.33), (1, 0.33)], [(0, 0.66), (1, 0.66)]]), dark(STRAW, 0.75))])
+    z = back + 0.1
     for rz in (0, 45):
-        m.box("body", [-7, 9.5, 2.6], [14, 14, 0.5], weave, rot=[0, 0, rz], pivot=[0, 16.5, 2.85])
-    m.box("body", [-3.6, 12.9, 3.1], [7.2, 7.2, 2.6], weave)
-    m.box("body", [-3.7, 12.9, 3.0], [7.4, 1.1, 2.8], solid((200, 30, 34)))
+        m.box("body", [-7, 9.5, z], [14, 14, 0.5], weave, rot=[0, 0, rz], pivot=[0, 16.5, z + 0.25])
+    m.box("body", [-3.6, 12.9, z + 0.5], [7.2, 7.2, 2.6], weave)
+    m.box("body", [-3.7, 12.9, z + 0.4], [7.4, 1.1, 2.8], solid((200, 30, 34)))
 
 
 FACE32["luffy_g4"] = dict(eye="round", brow="angled", mouth="clench", marks=["luffy_scar", "g4_marks"])
@@ -3935,8 +3938,10 @@ def zoro_body(m, king=False):
     katana2(m, "leftArm", (-6, 12.2, -1.2), (0, 0.1, -1), 16, enma)
     katana2(m, "rightArm", (6, 12.2, -1.2), (0, 0.1, -1), 15, SWORDS["kitetsu"])
     katana2(m, "head", (-2.4, 25.3, -4.75), (1, 0, -0.1), 14, SWORDS["wado"], grip=0.4)
-    for i, key in enumerate(("wado", "kitetsu", "enma")):  # the three empty scabbards tied at the left hip
-        weapons.saya(m, "body", (-4.3 - i * 0.55, 13.6 - i * 0.35, -0.6 + i * 0.8), (-0.18, -0.5, 1), 14, SWORDS[key])
+    # the three empty scabbards tied at the left hip, their mouths just under the hanging left fist (higher up, the
+    # swinging fist ran through them)
+    for i, key in enumerate(("wado", "kitetsu", "enma")):
+        weapons.saya(m, "body", (-4.0 - i * 0.5, 12.2 - i * 0.35, -0.6 + i * 0.8), (-0.18, -0.5, 1), 14, SWORDS[key])
 
 
 def zoro_hair(m, c):

@@ -437,7 +437,7 @@ def gold_body(m, key, iris, hair_style="war", band=True, coat=False, orbs=False)
     if coat:  # Kurama Mode / Six Paths: the flared coat with the black flame hem
         g2 = light(GOLD, 0.15)
         hem = region((0, 0.82, 1, 1), MARK)
-        m.box("cape", [-4.6, 6.0, 2.1], [9.2, 18.2, 0.5], layered(g2, [hem]))     # the back flap sways (cape_sway)
+        m.box("cape", [-4.6, 6.0, 2.1], [9.2, 17.6, 0.5], layered(g2, [hem]))     # the back flap sways (cape_sway); its top stays under the head
         for x0 in (-4.6, 1.7):
             m.box("body", [x0, 6.0, -2.6], [2.9, 18.2, 0.5], layered(g2, [hem]))
         m.box("body", [-4.4, 22.5, -2.5], [8.8, 1.8, 5.0], layered(g2, [lambda f, px, w, h, b: [_put(px, w, h, x, h // 2, MARK) for x in range(1, w - 1, 3)] if f == "north" else None]))
@@ -584,7 +584,7 @@ def naruto(m, char, form):
         gold_body(m, key, (255, 140, 20) if form != "spsm" else (250, 180, 50), hair_style="adult" if adult else "war",
                   band=not adult, coat=form in ("kurama", "sagekurama", "spsm", "link"), orbs=form == "spsm")
         if form == "sagekurama":  # Sage + Kurama: the Sage's red-and-black flame cloak flaps over the chakra coat
-            m.box("cape", [-4.9, 9.0, 2.7], [9.8, 15.0, 0.5], layered((200, 42, 40), [region((0, 0.78, 1, 1), BLACK)]))
+            m.box("cape", [-4.9, 9.0, 2.7], [9.8, 14.6, 0.5], layered((200, 42, 40), [region((0, 0.78, 1, 1), BLACK)]))
         return
     if kid:
         key = "naruto_fox" if form == "cloak" else "naruto_kid"
@@ -617,7 +617,7 @@ def naruto(m, char, form):
         if sage:  # the red Sage cloak with black flames, and the big scroll on his back
             red = (200, 42, 40)
             hem = region((0, 0.8, 1, 1), BLACK)
-            m.box("cape", [-4.6, 7.0, 2.1], [9.2, 17.2, 0.5], layered(red, [hem]))
+            m.box("cape", [-4.6, 7.0, 2.1], [9.2, 16.6, 0.5], layered(red, [hem]))
             for x0 in (-4.6, 1.8):
                 m.box("body", [x0, 7.0, -2.6], [2.8, 17.2, 0.5], layered(red, [hem]))
             both_arms(m, [3.6, 18.6, -2.6], [4.8, 5.6, 5.2], layered(red, [region((0, 0.75, 1, 1), BLACK)]))
@@ -648,7 +648,7 @@ def naruto(m, char, form):
                 for y in range(h):
                     for x in range(w):
                         _put(px, w, h, x, y, (176, 30, 34))
-        m.box("cape", [-4.8, 3.0, 2.2], [9.6, 21.2, 0.5], layered(WHITE, [kanji]))
+        m.box("cape", [-4.8, 3.0, 2.2], [9.6, 20.6, 0.5], layered(WHITE, [kanji]))  # top under the head: it swung into the nape
         m.box("body", [-5.0, 22.4, -2.6], [10.0, 2.0, 5.2], solid(WHITE))
         for x0 in (8.0, -8.6):
             m.box("body", [x0, 5.0, -1.8], [0.6, 18.4, 4.0], solid(WHITE))
@@ -889,7 +889,9 @@ def sasuke(m, char, form):
         # Kusanagi, sheathed across the small of his back
         kusa = dict(wrap=(34, 34, 40), diamond=(120, 120, 132), metal=(150, 150, 160), saya=(28, 28, 34) if not adult else (44, 32, 36),
                     saya_band=(150, 150, 160), sageo=(110, 70, 160))
-        WP.saya(m, "body", (-6.6, 13.9, 2.9), (1, 0.04, 0), 12.4, kusa, up=(0, 1, 0), hilt=3.4, hst=kusa)
+        # (tucked through the rope at the waist, below the reach of the swinging hands: higher up, the arms swung
+        # back through the hilt when he ran)
+        WP.saya(m, "body", (-6.6, 12.2, 3.1), (1, 0.04, 0), 12.4, kusa, up=(0, 1, 0), hilt=3.4, hst=kusa)
     sasuke_hair(m, hair, "cs2" if cs2 else ("kid" if kid else "adult" if adult else "war" if war else "teen"))
     if cs2:
         hand_wings(m, size=1.0 if kid else 1.35)
@@ -1442,7 +1444,7 @@ def madara(m, form):
                  lambda u: (70, 46, 30) if u < 0.38 else (150, 100, 56), grip=2.8, t=0.3)
         WP.chain(m, "rightArm", (6, 12.9, 2.4), (0, -1, 0.3), 5.0, (40, 38, 44), width=0.6)          # its chain
         # the kama (sickle) across his back
-        WP.sprite_sheet(m, "body", [-3.6, 9.5, 2.95], [0.5, 1, 0], [0, 0, -1], 13.0, 4.4, WP.kama_shape(13.0, 4.4, 3.8))
+        # (flat against the armour only: a second sheet standing out from the back ran half of the blade through his torso)
         WP.sprite_sheet(m, "body", [-3.6, 9.5, 2.95], [0.5, 1, 0], [-1, 0.5, 0], 13.0, 4.4, WP.kama_shape(13.0, 4.4, 3.8))
     else:
         robe = (240, 238, 232)
@@ -2059,8 +2061,8 @@ def ace(m, form):
     leg = layered((26, 26, 30), [region((0, 0.6, 1, 0.68), (40, 40, 46)), region((0, 0.68, 1, 1), (20, 20, 24))])
     base_body(m, torso, arm, leg, head)
     m.box("body", [-4.4, 11.4, -2.4], [8.8, 1.6, 4.8], layered((236, 140, 40), [region((0.4, 0.1, 0.6, 0.9), (250, 210, 80), faces=("north",))]))  # belt + A buckle
-    for wd in ((0, 0, 1), (1, 0, 0)):  # his knife in its sheath at the right hip
-        WP.sprite_sheet(m, "body", [4.3, 12.4, -0.4], [0.12, -1, 0.1], wd, 5.0, 1.4, WP.dagger_shape(5.0, 1.4))
+    for wd in ((0, 0, 1), (1, 0, 0)):  # his knife in its sheath at the right hip, hanging just outside the thigh
+        WP.sprite_sheet(m, "body", [4.7, 12.4, -0.4], [0.12, -1, 0.1], wd, 5.0, 1.4, WP.dagger_shape(5.0, 1.4))
     for i in range(10):  # the red bead necklace
         a = math.pi * (0.15 + 0.7 * i / 9)
         SC.box_at(m, "body", [math.cos(a) * 3.6, 22.2 - math.sin(a) * 2.4, -2.3], [0.9, 0.9, 0.9], SC.swatch((200, 30, 30)))
@@ -2506,8 +2508,10 @@ def gon(m, form):
         leg = layered(green, [region((0, 0.36, 1, 0.66), SKIN), region((0, 0.66, 1, 0.8), (240, 240, 236)), region((0, 0.8, 1, 1), (60, 120, 60))])
         base_body(m, torso, arm, leg, head)
         m.box("body", [-4.3, 11.4, -2.3], [8.6, 1.0, 4.6], solid((100, 70, 40)))
-        for wd in ((0, 0, 1), (1, -0.25, 0)):  # his fishing rod slung across his back
-            WP.sprite_sheet(m, "body", [-2.6, 3.4, 2.75], [0.25, 1, 0.0], wd, 22.0, 2.0, WP.rod_shape(22.0, 2.0))
+        # his fishing rod slung across his back: from the right hip up to the left shoulder blade, kept between the
+        # waist and the nape so the swinging legs and the head never pass through it
+        for wd in ((0, 0, 1), (1, -0.5, 0)):
+            WP.sprite_sheet(m, "body", [-3.6, 10.6, 3.05], [0.5, 1, 0.0], wd, 14.0, 2.0, WP.rod_shape(14.0, 2.0))
         if jaja:  # the Rock: a fist of blazing yellow nen
             nen = SC.swatch((255, 230, 90), 200)
             SC.blob(m, "rightArm", [6.2, 10.6, 0], [2.6, 2.6, 2.6], nen)

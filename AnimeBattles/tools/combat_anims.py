@@ -500,7 +500,8 @@ def sweep():
 def blade_rush():
     """Looping sword flurry (pose 44): an X of two cuts every 0.2 s, the torso whipping left and right."""
     base = dict(**WIDE, leftArm=(-60, 20, -20))
-    hr = P(READY1H, root=(2, 14, 0), body=(-4, 24, 0), rightArm=(-155, 24, 16), **base)
+    # the blade cocked over the right shoulder (roll kept small: at 16 deg the sword swept through the head)
+    hr = P(READY1H, root=(2, 14, 0), body=(-4, 24, 0), rightArm=(-155, 24, 4), **base)
     ll = P(READY1H, root=(4, -10, 0), body=(14, -26, 0), rightArm=(-34, -50, 0), scale={"rightArm": (1, 1.1, 1)}, **base)
     hl = P(READY1H, root=(2, -8, 0), body=(-4, -18, 0), rightArm=(-155, -30, -10), scale={}, **base)
     lr = P(READY1H, root=(4, 12, 0), body=(14, 24, 0), rightArm=(-34, 36, 8), scale={"rightArm": (1, 1.1, 1)}, **base)
@@ -992,8 +993,10 @@ def big_slash():
     drive = P(wind, root=(1, 10, 0), body=(4, 6, 0), rightArm=(-130, 0, 14), air=0.2, scale={"rightArm": (1, 1.14, 1)})
     hit = P(READY1H, root=(4, -16, 0), body=(24, -30, 0), rightArm=(-40, -40, 0), leftArm=(10, 0, -40),
             rightLeg=(34, 0, 6), leftLeg=(-40, 0, -6), step=(0, 1.6), look=(6, 0, 0), scale={"rightArm": (1, 1.06, 1)})
-    through = P(hit, root=(5, -22, 0), body=(28, -38, 0), rightArm=(-14, -54, 0), step=(0, 1.9), scale={})
-    hold = P(through, body=(24, -34, 0), rightArm=(-20, -50, 0))
+    # the follow-through rolls the arm out a little, so a long weapon (bisento, kanabo, hammer) ends outside the
+    # forward left leg instead of through it
+    through = P(hit, root=(5, -22, 0), body=(28, -38, 0), rightArm=(-14, -54, 15), step=(0, 1.9), scale={})
+    hold = P(through, body=(24, -34, 0), rightArm=(-20, -50, 15))
     return strike([(0.0, wind, "lin"), (0.025, drive, "in"), (0.05, hit, "in"), (0.09, through, "out"), (0.25, hold, "out"),
                    (0.4, P(READY1H, step=(0, 1.4)), "io")], 0.4)
 
