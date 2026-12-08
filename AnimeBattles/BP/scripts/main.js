@@ -8456,7 +8456,7 @@ function quakeWave(e, t, o) {
 const YORIICHI = {
   name: "Yoriichi", color: "§c", energy: 1300, regen: 26, energyName: "§6SUN BREATH",
   dodge: (e) => (formOf(e) ? 0.3 : 0.24),  // the See-Through World: he is never where the blow lands
-  forms: [{ label: "Sun Breathing", power: 102 }, { label: "Demon Slayer Mark — Selfless State", power: 116, aura: V21C.sun }],
+  forms: [{ label: "Sun Breathing", power: 128 }, { label: "Demon Slayer Mark — Selfless State", power: 145, aura: V21C.sun }],
   thresholds: [0.5], transformCd: 120, formSound: [null, "mob.blaze.shoot"],
   abilities: [
     breath("dance", "First Form: Dance", V21C.sun, { say: "§6§lSun Breathing, First Form: Dance", hits: 2, dmg: 11, finisher: 16, poses: [POSE.CUT, POSE.SWEEP] }),
