@@ -812,17 +812,140 @@ CHAR_ANIMS.update({  # 2.1 batch A
 _LT = "query.life_time"
 _MV = "math.clamp(query.modified_move_speed * 4.0, 0.0, 1.0)"   # 0 standing .. 1 moving
 V21B_ANIMS = {
-    # override: no leg crouch or body lean from the walk on a body that has no legs; it bounces along instead
-    "animation.ab.slime_hop": {"loop": True, "override_previous_animation": True, "bones": {
-        "root": {"position": [0, f"math.abs(math.sin({_LT} * (160.0 + 360.0 * {_MV}))) * (0.5 + 3.0 * {_MV})", 0]},
-        "body": {"rotation": [0, 0, 0]},
-        "slime": {"scale": [f"1.0 + math.cos({_LT} * (320.0 + 720.0 * {_MV})) * 0.05", f"1.0 - math.cos({_LT} * (320.0 + 720.0 * {_MV})) * 0.07",
-                            f"1.0 + math.cos({_LT} * (320.0 + 720.0 * {_MV})) * 0.05"]}}},
     "animation.ab.wing_beat": {"loop": True, "override_previous_animation": False, "bones": {
         "wings": {"rotation": [f"math.sin({_LT} * 160.0) * 5.0", 0, 0], "scale": [f"1.0 + math.sin({_LT} * 160.0) * 0.07", 1, 1]}}},
 }
+
+
+# ---- Rimuru's slime: its own animation set. The slime has no arms and no legs (its jelly hangs off the root, not
+# the body), so every humanoid animation the client entity would play is swapped for one of these (SLIME_REMAP):
+# idle wobble and squish, a hop that squashes on each landing, a stretch in the air, and a body-only move for every
+# pose the script sets: tackle, spring, tendril whip, Predator's maw, Water Cutter's spit, Black Lightning's spark.
+def _slime_hop():
+    P = f"{_LT} * (170.0 + 330.0 * {_MV})"
+    hop = f"math.abs(math.sin({P}))"                                    # 0 on the ground .. 1 at the top of a hop
+    sy = (f"(1.0 + math.sin({_LT} * 230.0) * 0.04 * (1.0 - {_MV}) + {_MV} * (0.14 * {hop}"
+          f" - 0.26 * math.pow(1.0 - {hop}, 4.0)))")                     # squish idling; stretch up, squash on landing
+    sxz = f"(1.6 - 0.6 * {sy})"
+    return {"loop": True, "override_previous_animation": True, "bones": {
+        "slime": {"position": [0, f"{hop} * 3.0 * {_MV}", 0],
+                  "rotation": [f"{_MV} * 7.0 * {hop}", 0, f"math.sin({_LT} * 150.0) * 1.5 * (1.0 - {_MV})"],
+                  "scale": [sxz, sy, sxz]},
+        "slime_top": {"rotation": [f"math.abs(math.sin({_LT} * 115.0 - 25.0)) * 2.0 * (1.0 - {_MV}) + {_MV} * 4.0 * {hop}", 0,
+                                   f"math.sin({_LT} * 150.0 - 40.0) * 2.5"]}}}
+
+
+def _k(**chans):
+    """{bone: {channel: {time: vec}}} from keyword bone=dict(channel={t: v}); times as strings."""
+    return {b: {ch: {f"{t:g}": v for t, v in keys.items()} for ch, keys in cs.items()} for b, cs in chans.items()}
+
+
+def _pose(length, bones):
+    return {"loop": "hold_on_last_frame", "animation_length": length, "override_previous_animation": True, "bones": bones}
+
+
+ONE = [1, 1, 1]
+SLIME_ANIMS = {
+    "animation.ab.slime_still": {"loop": True, "bones": {"slime": {"rotation": [0, 0, 0]}}},
+    "animation.ab.slime_hop": _slime_hop(),
+    "animation.ab.slime_air": {"loop": True, "override_previous_animation": True, "bones": {
+        "slime": {"scale": [0.88, 1.16, 0.88]}, "slime_top": {"rotation": [4, 0, 0]}}},
+    "animation.ab.slime_flinch": {"loop": True, "override_previous_animation": True, "bones": {
+        "slime": {"scale": [1.14, 0.84, 1.14], "rotation": [-10, 0, 0]}, "slime_top": {"rotation": [6, 0, 0]}}},
+    "animation.ab.slime_bump": {"loop": True, "override_previous_animation": True, "bones": {  # the vanilla swing
+        "slime": {"position": [0, 0, "-math.sin(variable.attack_time * 180.0) * 2.5"],
+                  "scale": ["1.0 - math.sin(variable.attack_time * 180.0) * 0.06", "1.0 - math.sin(variable.attack_time * 180.0) * 0.12",
+                            "1.0 + math.sin(variable.attack_time * 180.0) * 0.22"]}}},
+    # body slam: rear back, launch forward stretched out, splat on the foe, wobble back
+    "animation.ab.slime_tackle": _pose(0.44, _k(
+        slime=dict(position={0: [0, 0, 0], 0.1: [0, 0.3, 1.5], 0.2: [0, 1.2, -5.5], 0.28: [0, 0, -6], 0.44: [0, 0, 0]},
+                   rotation={0: [0, 0, 0], 0.1: [-8, 0, 0], 0.2: [14, 0, 0], 0.28: [4, 0, 0], 0.44: [0, 0, 0]},
+                   scale={0: ONE, 0.1: [1.15, 0.82, 1.12], 0.2: [0.86, 0.92, 1.35], 0.28: [1.22, 0.8, 0.9], 0.36: [0.95, 1.06, 0.98], 0.44: ONE}),
+        slime_top=dict(rotation={0: [0, 0, 0], 0.1: [6, 0, 0], 0.22: [2, 0, 0], 0.3: [8, 0, 0], 0.44: [0, 0, 0]}))),
+    # spring: squash flat, shoot up into the foe stretched tall, land with a squash
+    "animation.ab.slime_spring": _pose(0.52, _k(
+        slime=dict(position={0: [0, 0, 0], 0.08: [0, 0, 0.5], 0.2: [0, 7, -2.5], 0.32: [0, 4.5, -1.5], 0.44: [0, 0, 0], 0.52: [0, 0, 0]},
+                   rotation={0: [0, 0, 0], 0.2: [16, 0, 0], 0.44: [0, 0, 0]},
+                   scale={0: ONE, 0.08: [1.2, 0.72, 1.2], 0.2: [0.8, 1.32, 0.8], 0.32: [0.95, 1.08, 0.95], 0.44: [1.2, 0.8, 1.2], 0.52: ONE}))),
+    # tendril whip: a jelly tendril shoots out of the side and lashes across in front
+    "animation.ab.slime_whip": _pose(0.5, _k(
+        tendril=dict(rotation={0: [0, 55, 0], 0.1: [-10, 55, 0], 0.22: [-4, -40, 0], 0.32: [0, -70, 0], 0.44: [0, 0, 0]},
+                     scale={0: ONE, 0.1: [1, 1, 9], 0.32: [0.9, 0.9, 10], 0.44: ONE}),
+        slime=dict(rotation={0: [0, 0, 0], 0.1: [0, -14, 0], 0.3: [0, 16, 0], 0.5: [0, 0, 0]},
+                   scale={0: ONE, 0.1: [1.08, 0.92, 1.08], 0.3: [0.96, 1.05, 0.96], 0.5: ONE}))),
+    # Water Cutter: a breath in, the body opens a slit and spits a thin wide blade of water
+    "animation.ab.slime_cutter": _pose(0.4, _k(
+        slime_top=dict(rotation={0: [0, 0, 0], 0.08: [4, 0, 0], 0.14: [-22, 0, 0], 0.26: [-18, 0, 0], 0.36: [0, 0, 0]}),
+        slime=dict(position={0: [0, 0, 0], 0.14: [0, 0, 1.0], 0.36: [0, 0, 0]},
+                   scale={0: ONE, 0.08: [1.08, 1.1, 1.08], 0.14: [0.94, 0.95, 1.1], 0.3: ONE}),
+        spit=dict(position={0: [0, 0, 0], 0.13: [0, 0, 0], 0.16: [0, 0, -4], 0.3: [0, 0, -14], 0.31: [0, 0, 0]},
+                  scale={0: ONE, 0.13: ONE, 0.16: [7, 1, 2], 0.28: [11, 0.8, 2], 0.3: [0, 0, 0], 0.31: ONE}))),
+    # Predator: the whole body opens into a huge maw (the top hinged back), lunges, chomps shut, gulps
+    "animation.ab.slime_predator": _pose(0.76, _k(
+        slime_top=dict(rotation={0: [0, 0, 0], 0.12: [-55, 0, 0], 0.45: [-60, 0, 0], 0.55: [4, 0, 0], 0.62: [0, 0, 0]}),
+        slime=dict(position={0: [0, 0, 0], 0.12: [0, 0, -1.5], 0.55: [0, 0, -2], 0.76: [0, 0, 0]},
+                   scale={0: ONE, 0.12: [1.3, 1.15, 1.3], 0.45: [1.35, 1.15, 1.35], 0.55: [1.25, 0.85, 1.25], 0.64: [1.15, 1.12, 1.15], 0.76: ONE}))),
+    # Black Lightning: the tip draws up into a point and dark violet sparks crackle off it
+    "animation.ab.slime_spark": _pose(0.62, _k(
+        slime_top=dict(scale={0: ONE, 0.1: [1, 1.25, 1], 0.5: [1, 1.25, 1], 0.62: ONE}),
+        slime=dict(scale={0: ONE, 0.1: [1.05, 0.92, 1.05], 0.5: [1.05, 0.92, 1.05], 0.62: ONE}),
+        spark=dict(scale={0: ONE, 0.1: [5, 5, 5], 0.2: [3, 6, 3], 0.3: [6, 5, 6], 0.4: [4, 7, 4], 0.5: [5, 5, 5], 0.58: ONE},
+                   rotation={0: [0, 0, 0], 0.1: [0, 60, 0], 0.2: [0, 150, 0], 0.3: [0, 200, 0], 0.4: [0, 290, 0], 0.5: [0, 340, 0], 0.58: [0, 360, 0]}))),
+    # guard: flattens and firms up
+    "animation.ab.slime_guard": _pose(0.12, _k(
+        slime=dict(scale={0: ONE, 0.12: [1.22, 0.72, 1.22]}), slime_top=dict(rotation={0: [0, 0, 0], 0.12: [6, 0, 0]}))),
+    # knocked back: tumbles over backwards, splats, rights itself
+    "animation.ab.slime_knocked": _pose(0.6, _k(
+        slime=dict(position={0: [0, 0, 0], 0.1: [0, 2, 2.5], 0.25: [0, 0.5, 4], 0.4: [0, 0, 3], 0.6: [0, 0, 0]},
+                   rotation={0: [0, 0, 0], 0.1: [-25, 0, 0], 0.25: [-40, 0, 0], 0.4: [-10, 0, 0], 0.6: [0, 0, 0]},
+                   scale={0: ONE, 0.25: [1.2, 0.8, 1.2], 0.4: [0.92, 1.1, 0.92], 0.6: ONE}))),
+    # dodge: a quick sideways hop
+    "animation.ab.slime_dodge": _pose(0.45, _k(
+        slime=dict(position={0: [0, 0, 0], 0.1: [3, 2.5, 0.5], 0.25: [4, 0, 0.8], 0.45: [0, 0, 0]},
+                   scale={0: ONE, 0.1: [0.85, 1.2, 0.85], 0.25: [1.2, 0.8, 1.2], 0.45: ONE}))),
+    # a hard hit: the jelly wobbles
+    "animation.ab.slime_wobble": _pose(0.36, _k(
+        slime=dict(rotation={0: [0, 0, 0], 0.05: [-12, 0, 0], 0.15: [6, 0, 0], 0.25: [-3, 0, 0], 0.36: [0, 0, 0]},
+                   scale={0: ONE, 0.05: [1.2, 0.8, 1.2], 0.15: [0.9, 1.12, 0.9], 0.25: [1.08, 0.94, 1.08], 0.36: ONE}))),
+}
+SLIME_POSE = {"handsign": "predator", "slash": "cutter", "slash_l": "cutter", "finger_up": "spark",
+              "kick": "whip", "round": "whip", "sweep": "whip", "tail_strike": "whip", "tail_whip": "whip", "whip": "whip",
+              "upper": "spring", "rising": "spring", "knee": "spring", "block": "guard", "knocked": "knocked",
+              "dodge": "dodge", "guard_break": "wobble"}   # every other pose: the body slam
+
+
+def _slime_recover(anim, length=0.15):
+    """recover_<pose> for the slime: from the pose's last frame back to rest, eased."""
+    bones = {}
+    for bone, chans in anim["bones"].items():
+        for ch, keys in chans.items():
+            last = keys[max(keys, key=float)] if isinstance(keys, dict) else keys
+            rest = ONE if ch == "scale" else [0, 0, 0]
+            mid = [round(a + (b - a) * 0.72, 3) for a, b in zip(last, rest)]
+            bones.setdefault(bone, {})[ch] = {"0.0": last, f"{length * 0.4:g}": mid, f"{length:g}": rest}
+    return {"loop": "hold_on_last_frame", "animation_length": length, "override_previous_animation": True, "bones": bones}
+
+
+for _n in sorted(set(SLIME_POSE.values()) | {"tackle"}):
+    SLIME_ANIMS[f"animation.ab.slime_rec_{_n}"] = _slime_recover(SLIME_ANIMS[f"animation.ab.slime_{_n}"])
+V21B_ANIMS.update(SLIME_ANIMS)
+SLIME_REMAP = {"move": "slime_still", "idle": "slime_still", "stance": "slime_still", "attack": "slime_bump",
+               "airborne": "slime_air", "flinch": "slime_flinch"}
+_SLIME_REST = "query.property('ab:pose') == 0 && query.is_on_ground && query.property('ab:expr') != 2 && variable.attack_time <= 0.0"
+
+
+def slime_client(d):
+    """Swap every humanoid animation of the slime's client entity for its own (see SLIME_ANIMS)."""
+    for k, v in SLIME_REMAP.items():
+        d["animations"][k] = f"animation.ab.{v}"
+    for p in POSE_NAMES[1:]:
+        n = SLIME_POSE.get(p, "tackle")
+        d["animations"][p] = f"animation.ab.slime_{n}"
+        d["animations"][f"recover_{p}"] = f"animation.ab.slime_rec_{n}"
+
+
 CHAR_ANIMS.update({
-    "rimuru_slime": [("slime_hop", "animation.ab.slime_hop", "1.0")],
+    "rimuru_slime": [("slime_hop", "animation.ab.slime_hop", _SLIME_REST)],
     "rimuru_demon_lord": [("hover", "animation.ab.hover", "query.property('ab:pose') != 24"), ("wing_beat", "animation.ab.wing_beat", "1.0")],
     "eren": [("cape_sway", "animation.ab.cape_sway", "query.property('ab:form') == 0")],
 })
@@ -840,6 +963,8 @@ def client_entity(name, cfg):
         d = out["minecraft:client_entity"]["description"]
         d["animations"][key] = anim
         d["scripts"]["animate"].append({key: cond})
+    if name == "rimuru_slime":  # v2.1 batch B: the slime's own animations
+        slime_client(out["minecraft:client_entity"]["description"])
     return out
 
 
