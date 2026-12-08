@@ -595,8 +595,9 @@ def creature_animations(name):
             "leftArm": {"rotation": [f"-85 - {_sin(1800, 30)}", f"-{_sin(1800, 8)}", 0]},
             "body": {"rotation": [6, _sin(1800, 10), 0]}}},
     }
+    A.update(spec.get("anims", {}))  # a creature's own animations (its module's spec["anims"]: name -> animation JSON)
     for v, p in spec.get("poses", {}).items():
-        A[p] = P[p]
+        A[p] = A.get(p) or P[p]
     return {f"animation.ab.{name}.{k_}": v for k_, v in A.items()}
 
 
@@ -628,6 +629,8 @@ def creature_files(name):
         "here": {"animations": ["appear"], "transitions": [{"gone": f"query.property('ab:pose') == {VANISH}"}]},
         "gone": {"animations": ["vanish"], "transitions": [{"here": f"query.property('ab:pose') != {VANISH}"}]}}}}
     animate = [k for k in ("base", *spec.get("loops", [])) if k in keys] + ["life"]
+    if spec.get("walk") in keys:  # its own walk cycle, played while it moves (spec["walk_cond"] overrides the test)
+        animate.append({spec["walk"]: spec.get("walk_cond", "query.modified_move_speed > 0.05")})
     amap = dict(keys)
     amap["life"] = life
     poses = spec.get("poses", {})
