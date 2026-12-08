@@ -367,7 +367,7 @@ FIGHTERS.update({
 FIGHTERS.update({
     "rimuru_slime": {"hp": 1000, "forms": [(16, 0.44)], "tex": ["slime"], "geo": ["slime"], "egg": ("#6cbaf0", "#2a5ea8")},
     "rimuru_human": {"hp": 1000, "forms": [(22, 0.44)], "tex": ["human"], "geo": ["human"], "egg": ("#b0cee8", "#1a1c28"), "scale": 0.94},
-    "rimuru_demon_lord": {"hp": 1000, "forms": [(30, 0.46), (44, 0.48), (60, 0.5)], "tex": ["demon_lord"] * 3, "geo": ["demon_lord"] * 3, "egg": ("#16141e", "#e0b040"), "scale": 0.94},
+    "rimuru_demon_lord": {"hp": 1000, "forms": [(20, 0.46), (26, 0.47), (34, 0.48), (46, 0.5)], "tex": ["demon_lord"] * 4, "geo": ["demon_lord"] * 4, "egg": ("#16141e", "#e0b040"), "scale": 0.94},
     "jinwoo": {"hp": 1000, "forms": [(28, 0.46), (36, 0.5)], "tex": ["hunter", "monarch"], "geo": ["hunter", "monarch"], "egg": ("#1a1a22", "#9a5aff")},
     "eren": {"hp": 1000, "forms": [(12, 0.4), (26, 0.4), (34, 0.36)], "tex": ["human", "attack", "founding"], "geo": ["human", "attack", "founding"],
              "egg": ("#4a6a40", "#b08858"), "form_scale": [1.0, 2.4, 3.0]},  # the titans tower over everyone

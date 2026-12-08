@@ -8702,7 +8702,7 @@ function predator(e, s, t, o) {
 const RIMURU_SLIME = {
   name: "Rimuru", color: "§b", energy: 900, regen: 18, energyName: "§bMAGICULE",
   dodge: (e) => (now() < (state(e).predUntil ?? 0) ? 0.5 : 0.18),  // small and bouncy; Predator swallows what comes
-  forms: [{ label: "Slime", power: 60 }],
+  forms: [{ label: "Slime", power: 85 }],
   thresholds: [], formSound: [null],
   abilities: [
     { id: "predator", label: "Predator", cd: 320, cost: 80, min: 0, max: 8, weight: 6,
@@ -8738,13 +8738,14 @@ const RIMURU_HUMAN = {
 const RIMURU_DL = {
   name: "Rimuru", color: "§6", energy: 2400, regen: 40, energyName: "§6MAGICULE",
   // he flies; Raphael (Ciel) reads every attack before it is thrown
-  dodge: (e) => { const s = state(e); return now() < (s.raphaelUntil ?? 0) ? 0.5 : now() < (s.predUntil ?? 0) ? 0.4 : 0.2; },
+  dodge: (e) => { const s = state(e); return now() < (s.raphaelUntil ?? 0) ? 0.4 : now() < (s.predUntil ?? 0) ? 0.3 : 0.15; },
   // he holds back until he must: then Ciel, the Manas his Great Sage became, takes the reins
-  forms: [{ label: "Demon Lord", power: 170 }, { label: "True Demon Lord", power: 460, aura: V21.blackFlame },
-    { label: "Ciel — Lord of Wisdom", power: 920, aura: V21.gold }],
-  thresholds: [0.8, 0.55], transformCd: 140, formSound: [null, "mob.wither.ambient", "beacon.activate"],
+  forms: [{ label: "Demon Lord", power: 170 }, { label: "Awakened Demon Lord", power: 300, aura: V21.blackFlame },
+    { label: "True Demon Lord", power: 500, aura: V21.blackFlame },
+    { label: "Ciel — Lord of Wisdom", power: 800, aura: V21.gold }],
+  thresholds: [0.75, 0.5, 0.3], transformCd: 140, formSound: [null, "mob.wither.ambient", "mob.wither.spawn", "beacon.activate"],
   abilities: [
-    SIG.beam("disintegration", "Disintegration", { say: "§f§lDisintegration.", color: V21.disint, dmg: 120, width: 2.6, charge: 16, cd: 520, cost: 420, carve: 2, pose: POSE.FINGER, fire: POSE.FINGER, weight: 6 }),
+    SIG.beam("disintegration", "Disintegration", { say: "§f§lDisintegration.", color: V21.disint, dmg: 90, width: 2.6, charge: 16, cd: 520, cost: 420, carve: 2, pose: POSE.FINGER, fire: POSE.FINGER, weight: 6 }),
     { id: "beelzebuth", label: "Beelzebuth", cd: 560, cost: 300, min: 0, max: 18, weight: 6,
       run(e, s, t) {  // the Lord of Gluttony: a black void opens round the foe and devours everything in it
         busy(s, 26); setPose(e, 21); announce(e, "§0§lBeelzebuth, Lord of Gluttony. §7— everything is devoured");
@@ -8756,7 +8757,7 @@ const RIMURU_DL = {
           sphereFx(dim, c, 3.4 - i * 0.2, C.black, 24, 0.9, "orb_solid", 0.5);
           implode(dim, c, C.void, 4, 10);
           if (alive(t) && V.dist(t.location, c) < 5) {
-            deal(e, t, 9 * powerOf(e) / 100); slow(t, 10, 3);
+            deal(e, t, 6 * powerOf(e) / 100); slow(t, 10, 2);
             if (isFighter(t)) { const ts = state(t); ts.energy = Math.max(0, ts.energy - 50); }
           }
         });
@@ -8775,7 +8776,7 @@ const RIMURU_DL = {
             s.raphaelUntil = 0;
             afterimage(e); teleportNear(e, t, true, 1.4); face(e, aim(t)); setPose(e, POSE.BIG_SLASH);
             announce(e, "§e§l<Countered.>");
-            deal(e, t, 40 * powerOf(e) / 100); ts.busyUntil = now(); stunFor(t, 16);
+            deal(e, t, 30 * powerOf(e) / 100); ts.busyUntil = now(); stunFor(t, 12);
             fx(t.dimension, "flash", aim(t), C.gold, 3, 0.15); burst(t.dimension, aim(t), C.gold, 18, 3, 0.4, 0.4);
             later(8, () => { if (e.isValid) setPose(e, 0); });
             return false;
@@ -8785,9 +8786,9 @@ const RIMURU_DL = {
     { id: "storm", label: "Black Lightning Storm", cd: 420, cost: 260, min: 0, max: 30, weight: 5,
       run(e, s, t) {
         busy(s, 30); setPose(e, POSE.FINGER_UP); announce(e, "§5§lBlack Lightning — a storm of it");
-        every(3, 8, () => {
+        every(4, 6, () => {
           if (!e.isValid || !alive(t)) return false;
-          blackBolt(e, V.add(t.location, { x: (Math.random() - 0.5) * 3, y: 0, z: (Math.random() - 0.5) * 3 }), 16 * powerOf(e) / 100, t, true);
+          blackBolt(e, V.add(t.location, { x: (Math.random() - 0.5) * 3, y: 0, z: (Math.random() - 0.5) * 3 }), 11 * powerOf(e) / 100, t, false);
         });
         later(28, () => { if (e.isValid) setPose(e, 0); });
       } },
@@ -8799,14 +8800,14 @@ const RIMURU_DL = {
         every(2, 6, (i) => { sphereFx(dim, c, 4, V21.blackFlame, 18 + i * 4, 0.8, "orb_solid", 0.6); });
         later(12, () => {
           if (!e.isValid) return;
-          explosion(e, V.up(c, 1), { radius: 4.5, dmg: 70 * powerOf(e) / 100, color: V21.blackFlame, knock: 1.4, carve: 1 });
+          explosion(e, V.up(c, 1), { radius: 4.5, dmg: 55 * powerOf(e) / 100, color: V21.blackFlame, knock: 1.4, carve: 1 });
           ring(dim, V.up(c, 0.2), 4.5, V21.blackFlame, 32, 0.5);
         });
         later(20, () => { if (e.isValid) setPose(e, 0); });
       } },
-    breath("dlkatana", "Demon Lord's Blade", C.gold, { say: "§6§l...", hits: 3, dmg: 14, finisher: 26, poses: [POSE.CUT, 28, POSE.BIG_SLASH], weight: 5 }),
+    breath("dlkatana", "Demon Lord's Blade", C.gold, { say: "§6§l...", hits: 3, dmg: 11, finisher: 20, poses: [POSE.CUT, 28, POSE.BIG_SLASH], weight: 5 }),
     { id: "dlpredator", label: "Predator", cd: 500, cost: 160, min: 0, max: 8, weight: 3, cond: (e, s, c) => c.hp < 0.7,
-      run(e, s, t) { predator(e, s, t, { say: "§b§lPredator.", heal: 0.08, dmg: 30, window: 90, drain: 200 }); } },
+      run(e, s, t) { predator(e, s, t, { say: "§b§lPredator.", heal: 0.05, dmg: 24, window: 90, drain: 200 }); } },
   ],
 };
 
@@ -8937,7 +8938,7 @@ const EREN = {
   name: "Eren", color: "§2", energy: 1500, regen: 26, energyName: "§6TITAN",
   dodge: (e) => (formOf(e) === 0 ? 0.3 : 0.06),  // on the gear he is a hard target; a titan is not
   forms: [{ label: "Survey Corps", power: 40 }, { label: "Attack Titan", power: 92, aura: V21.steam },
-    { label: "Founding Titan", power: 150, aura: V21.steam }],
+    { label: "Founding Titan", power: 165, aura: V21.steam }],
   thresholds: [0.85, 0.5], transformCd: 140, formSound: [null, "mob.ravager.roar", "mob.enderdragon.growl"],
   abilities: [
     { id: "odm", label: "ODM Gear", cd: 140, cost: 50, min: 0, max: 24, weight: 7, cond: G(0),
@@ -9003,7 +9004,7 @@ for (const id of ["ab:rimuru_slime", "ab:rimuru_human", "ab:rimuru_demon_lord", 
 for (const id of ["ab:rimuru_human", "ab:rimuru_demon_lord", "ab:jinwoo"]) SWORDSMEN.add(id);
 Object.assign(TRANSFORM_LINES, {
   "ab:jinwoo": [null, "§5§l(his eyes ignite violet) §7— the Shadow Monarch awakens"],
-  "ab:rimuru_demon_lord": [null, "§0§l(the seed of a Demon Lord blooms) §7— Harvest Festival", "§e§l<Understood. Leave it to me, Master.> §7— Ciel"],
+  "ab:rimuru_demon_lord": [null, "§0§l(the seed of a Demon Lord blooms) §7— Harvest Festival", "§0§lTrue Demon Lord. §7— Ultimate Skills awaken", "§e§l<Understood. Leave it to me, Master.> §7— Ciel"],
   "ab:eren": [null, "§6§l(he bites his hand — lightning) §7— the Attack Titan!", "§4§l(the spine of bone rises from the smoke) §7— the Founding Titan"],
 });
 Object.assign(COMBOS, {

@@ -2875,11 +2875,16 @@
       "Texture.demon_lord",
       "Texture.demon_lord_shout",
       "Texture.demon_lord_hurt",
+      "Texture.demon_lord_blink",
+      "Texture.demon_lord",
+      "Texture.demon_lord_shout",
+      "Texture.demon_lord_hurt",
       "Texture.demon_lord_blink"
      ]
     },
     "geometries": {
      "Array.geos": [
+      "Geometry.demon_lord",
       "Geometry.demon_lord",
       "Geometry.demon_lord",
       "Geometry.demon_lord"
