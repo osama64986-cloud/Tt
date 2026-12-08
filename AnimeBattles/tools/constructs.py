@@ -398,6 +398,15 @@ CREATURES = {  # name -> spec. size: blocks per model unit x16 (the old summon s
     "kaido_dragon": dict(fn=SM.kaido_dragon, size=2.4, loops=["coil"], label="Azure Dragon"),
     "guanyin": dict(fn=ghost(SM.guanyin, 0.85), size=2.25, glow=True, loops=["palms"], label="Guanyin Bodhisattva"),
     "fox_devil": dict(fn=SM.fox_devil, size=1.8, poses={4: "bite"}, appear=0.3, label="Fox Devil"),
+    # Megumi's Ten Shadows (with the Divine Dogs and Mahoraga above)
+    "nue": dict(fn=SM.nue, size=1.8, loops=["flap"], appear=0.2, label="Nue"),
+    "great_serpent": dict(fn=SM.great_serpent, size=2.0, loops=["coil"], poses={4: "bite"}, appear=0.3, label="Great Serpent"),
+    "toad": dict(fn=SM.toad, size=1.5, poses={3: "leap", 4: "bite"}, appear=0.2, label="Toad"),
+    "max_elephant": dict(fn=SM.max_elephant, size=2.2, poses={3: "leap"}, appear=0.3, label="Max Elephant"),
+    "rabbit_escape": dict(fn=SM.rabbit, size=0.9, loops=["trot"], appear=0.15, label="Rabbit Escape"),
+    "round_deer": dict(fn=SM.round_deer, size=1.6, appear=0.3, label="Round Deer"),
+    "piercing_ox": dict(fn=SM.piercing_ox, size=1.7, loops=["trot"], appear=0.2, label="Piercing Ox"),
+    "tiger_funeral": dict(fn=SM.tiger_funeral, size=1.6, loops=["trot"], poses={3: "leap", 4: "bite"}, appear=0.2, label="Tiger Funeral"),
 }
 VANISH = 8   # ab:pose of a creature shrinking away before it is removed
 

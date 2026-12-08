@@ -1,0 +1,32 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:round_deer",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/round_deer"
+   },
+   "geometry": {
+    "default": "geometry.ab.round_deer"
+   },
+   "animations": {
+    "base": "animation.ab.round_deer.base",
+    "appear": "animation.ab.round_deer.appear",
+    "vanish": "animation.ab.round_deer.vanish",
+    "life": "controller.animation.ab.round_deer.life"
+   },
+   "scripts": {
+    "animate": [
+     "base",
+     "life"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.round_deer"
+   ]
+  }
+ }
+}

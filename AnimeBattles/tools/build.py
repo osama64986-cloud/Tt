@@ -357,6 +357,8 @@ FIGHTERS.update({
     "shigaraki": {"hp": 1000, "forms": [(22, 0.42), (26, 0.44)], "tex": ['league', 'awakened'], "geo": ['league', 'awakened'], "egg": ('#a8b0b8', '#1a1a1a')},
     "netero": {"hp": 1000, "forms": [(22, 0.44), (26, 0.46)], "tex": ['chairman', 'bodhisattva'], "geo": ['chairman', 'bodhisattva'], "egg": ('#f0f0f0', '#d8b040'), "scale": 0.9},
     "meruem": {"hp": 1000, "forms": [(28, 0.48), (34, 0.5)], "tex": ['king', 'awakened'], "geo": ['king', 'awakened'], "egg": ('#3a6a3a', '#d0d0a0')},
+    "mahoraga_general": {"hp": 1000, "forms": [(30, 0.4)], "tex": ["base"], "geo": ["base"], "egg": ("#ececf0", "#d8a830"),
+                         "creature_model": True},  # the shikigami's own model (summons.mahoraga), no cloth shroud
     "aki": {"hp": 1000, "forms": [(16, 0.44), (19, 0.46)], "tex": ['hunter', 'future'], "geo": ['hunter', 'future'], "egg": ('#1a1a2a', '#e8e8e8')},
     "reze": {"hp": 1000, "forms": [(15, 0.46), (22, 0.48)], "tex": ['girl', 'bomb'], "geo": ['girl', 'bomb'], "egg": ('#3a2a4a', '#e05020')},
 })
@@ -842,7 +844,7 @@ def render_controllers():
                 "geometries": {"Array.geos": [f"Geometry.{g}" for g in cfg["geo"]]},
             },
             "geometry": "Array.geos[query.property('ab:form')]",
-            "materials": [{"*": "Material.default"}, {"shroud*": "Material.shroud"}],
+            "materials": [{"*": "Material.default"}] + ([] if cfg.get("creature_model") else [{"shroud*": "Material.shroud"}]),
             "textures": ["Array.skins[query.property('ab:form') * 4 + " + EXPR_MOLANG + "]"],
         }
     return out

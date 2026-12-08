@@ -1,0 +1,32 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:nue",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/nue"
+   },
+   "geometry": {
+    "default": "geometry.ab.nue"
+   },
+   "animations": {
+    "appear": "animation.ab.nue.appear",
+    "vanish": "animation.ab.nue.vanish",
+    "flap": "animation.ab.nue.flap",
+    "life": "controller.animation.ab.nue.life"
+   },
+   "scripts": {
+    "animate": [
+     "flap",
+     "life"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.nue"
+   ]
+  }
+ }
+}

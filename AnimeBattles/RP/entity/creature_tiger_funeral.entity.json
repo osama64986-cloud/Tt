@@ -1,0 +1,36 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:tiger_funeral",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/tiger_funeral"
+   },
+   "geometry": {
+    "default": "geometry.ab.tiger_funeral"
+   },
+   "animations": {
+    "appear": "animation.ab.tiger_funeral.appear",
+    "vanish": "animation.ab.tiger_funeral.vanish",
+    "trot": "animation.ab.tiger_funeral.trot",
+    "leap": "animation.ab.tiger_funeral.leap",
+    "bite": "animation.ab.tiger_funeral.bite",
+    "life": "controller.animation.ab.tiger_funeral.life",
+    "pose": "controller.animation.ab.tiger_funeral.pose"
+   },
+   "scripts": {
+    "animate": [
+     "trot",
+     "life",
+     "pose"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.tiger_funeral"
+   ]
+  }
+ }
+}

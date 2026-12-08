@@ -837,3 +837,194 @@ def fox_devil():
     blob(m, "jaw", [0, 9.6, -7.6], [2.2, 0.9, 3.6], W2, slices=2, axis="z")
     blob(m, "jaw", [0, 10.2, -7.6], [1.8, 0.3, 3.0], S.swatch((180, 60, 70)), slices=1, axis="z")
     return m
+
+
+# ------------------------------------------------------------------ Megumi's Ten Shadows: the rest of the shikigami
+QUAD = {"root": [0, 0, 0], "body": [0, 10, 0], "head": [0, 13, -6.5], "jaw": [0, 12.2, -9], "rightArm": [2.2, 9.5, -4],
+        "leftArm": [-2.2, 9.5, -4], "rightLeg": [2.2, 9.5, 4], "leftLeg": [-2.2, 9.5, 4], "tails": [0, 11, 5.5]}
+
+
+def _quad(m, fur, belly, leg_r=0.9, foot=None, w=2.6, h=2.6, l=5.6, leg_x=2.2, stripes=None):
+    """A plain four-legged body: barrel, belly, four legs and feet (front legs on the arm bones). Faces -z."""
+    blob(m, "body", [0, 10.4, 0], [w, h, l], fur, slices=5, axis="z")
+    blob(m, "body", [0, 9.6, -0.2], [w * 0.8, h * 0.6, l * 0.8], belly, slices=3, axis="z")
+    if stripes:
+        for k in range(5):
+            box_at(m, "body", [0, 10.4 + h * 0.8, -3.2 + k * 1.6], [w * 1.7, 0.6, 0.55], stripes)
+            for sx in (1, -1):
+                box_at(m, "body", [sx * w * 0.85, 10.6, -3.2 + k * 1.6], [0.5, h * 1.1, 0.55], stripes)
+    for sx, arm, leg in ((1, "rightArm", "rightLeg"), (-1, "leftArm", "leftLeg")):
+        tube(m, arm, [[sx * leg_x, 9.5, -4], [sx * leg_x, 4.5, -4.2], [sx * leg_x, 1.0, -4.3]], [leg_r * 1.2, leg_r, leg_r * 0.9], fur)
+        tube(m, leg, [[sx * leg_x, 9.5, 4], [sx * leg_x, 4.5, 4.4], [sx * leg_x, 1.0, 4.2]], [leg_r * 1.3, leg_r, leg_r * 0.9], fur)
+        for bone, z in ((arm, -4.4), (leg, 4.1)):
+            box_at(m, bone, [sx * leg_x, 0.5, z - 0.3], [leg_r * 2.2, 1.0, leg_r * 2.6], foot or belly)
+
+
+def nue():
+    """Nue: Megumi's owl shikigami — a big black-and-white bird with a pale mask face, yellow eyes, wide black
+    wings banded white at the tips and talons hanging below. Faces -z."""
+    m = M.Model()
+    m.bones = _bones({"root": [0, 0, 0], "body": [0, 9, 0], "head": [0, 11, -3], "rightWing": [1.8, 10, -0.6], "leftWing": [-1.8, 10, -0.6],
+                      "rightWingTip": [7.2, 10.3, -0.3], "leftWingTip": [-7.2, 10.3, -0.3], "tails": [0, 9, 3.4]})
+    BLK, WHT, GRY, YEL, TAL = S.swatch((28, 28, 34)), S.swatch((240, 240, 244)), S.swatch((120, 120, 130)), S.swatch((255, 214, 60)), S.swatch((60, 56, 50))
+    blob(m, "body", [0, 9.2, 0], [2.3, 2.4, 3.4], BLK, slices=5, axis="z")
+    blob(m, "body", [0, 8.8, -1.8], [1.9, 2.0, 1.6], WHT, slices=3)                     # white breast
+    blob(m, "head", [0, 11.6, -3.4], [1.9, 1.8, 1.8], BLK, slices=4)
+    box_at(m, "head", [0, 11.6, -5.0], [3.0, 2.4, 0.4], WHT)                               # the pale mask of an owl's face
+    blade(m, "head", [0, 11.2, -5.3], [0, -0.5, -1], 1.4, 0.8, 0.5, GRY, width_dir=[1, 0, 0])  # beak
+    for sx in (1, -1):
+        box_at(m, "head", [sx * 0.75, 12.0, -5.25], [0.7, 0.7, 0.2], YEL)
+        box_at(m, "head", [sx * 0.75, 12.0, -5.37], [0.3, 0.3, 0.1], BLK)
+        blade(m, "head", [sx * 1.2, 13.1, -3.4], [sx * 0.3, 1, 0], 1.6, 0.9, 0.4, BLK, width_dir=[0, 0, 1])  # ear tufts
+        wing, tip = ("rightWing", "rightWingTip") if sx > 0 else ("leftWing", "leftWingTip")
+        blade(m, wing, [sx * 1.8, 10.1, -0.9], [sx, 0.05, 0.1], 5.8, 3.8, 0.5, BLK, taper=False, width_dir=[0, 0, 1])
+        for k in range(5):
+            blade(m, tip, [sx * 7.2, 10.3, -0.8 + k * 0.6], [sx, 0.04, -0.1 + k * 0.25], 5.0 - k * 0.5, 1.2, 0.3, WHT if k % 2 else BLK, width_dir=[0, 0, 1])
+        tube(m, "body", [[sx * 0.8, 7.2, -0.4], [sx * 0.9, 5.6, -0.6]], [0.35, 0.3], GRY, knuckles=False)  # legs and talons
+        for k in (-1, 0, 1):
+            blade(m, "body", [sx * 0.9, 5.6, -0.6], [k * 0.4, -0.6, -1], 1.0, 0.3, 0.25, TAL)
+    for k in (-2, -1, 0, 1, 2):
+        blade(m, "tails", [k * 0.45, 9.0, 3.2], [k * 0.2, -0.1, 1], 3.2, 1.3, 0.3, WHT if k % 2 else BLK, width_dir=[1, 0, 0])
+    return m
+
+
+def great_serpent():
+    """The Great Serpent: a huge purple-grey snake rearing out of the ground, cream belly, jaw open on white fangs,
+    yellow slit eyes. Faces -z; the jaw opens to bite."""
+    m = M.Model()
+    m.bones = _bones({"root": [0, 0, 0], "body": [0, 12, 0], "head": [0, 26, -6], "jaw": [0, 25, -9], "tails": [0, 2, 8],
+                      "rightArm": [0, 12, 0], "leftArm": [0, 12, 0]})
+    SC_, SC2, BEL, FANG, YEL, BLK = (S.swatch((112, 92, 140)), S.swatch((80, 66, 108)), S.swatch((230, 214, 176)), S.swatch((250, 250, 246)),
+                                     S.swatch((255, 214, 40)), S.swatch((20, 18, 22)))
+    path = [[0, 25.0, -5.0], [1.5, 20.0, -2.0], [-1.5, 13.0, 1.0], [1.0, 6.0, 2.0], [0, 1.5, 3.5]]
+    curve_tube(m, "body", path, 2.6, 3.4, [SC_, SC2], n=3)
+    curve_tube(m, "body", [[p[0], p[1], p[2] - 1.4] for p in path[:-1]], 2.0, 2.6, [BEL, BEL], n=3)
+    for a in range(6):  # coils lying on the ground
+        ang = a / 6 * math.pi * 2
+        box_at(m, "tails", [math.cos(ang) * 5, 1.4, 5 + math.sin(ang) * 4], [3.0, 2.6, 3.0], SC_ if a % 2 else SC2)
+    blob(m, "head", [0, 27, -7.5], [2.8, 1.9, 3.6], SC_, slices=4, axis="z")
+    blob(m, "jaw", [0, 25.2, -9.5], [2.2, 0.8, 2.8], BEL, slices=2, axis="z")
+    for sx in (1, -1):
+        box_at(m, "head", [sx * 2.1, 28.0, -9.0], [0.4, 0.8, 1.1], YEL)
+        box_at(m, "head", [sx * 2.25, 28.0, -9.0], [0.15, 0.7, 0.3], BLK)
+        blade(m, "head", [sx * 1.3, 26.2, -10.6], [0, -1, -0.2], 1.6, 0.5, 0.4, FANG)
+    return m
+
+
+def toad():
+    """Toad: a squat green toad with a pale belly, bulging golden eyes and a long pink tongue. Faces -z."""
+    m = M.Model()
+    m.bones = _bones(dict(QUAD, head=[0, 11, -4], jaw=[0, 9.4, -6]))
+    G, G2, BEL, EYE, PUP, PINK = (S.swatch((80, 130, 70)), S.swatch((50, 90, 50)), S.swatch((222, 220, 170)), S.swatch((236, 190, 60)),
+                                  S.swatch((20, 20, 20)), S.swatch((230, 110, 140)))
+    blob(m, "body", [0, 8.6, 0.6], [4.2, 3.2, 4.6], G, slices=5)
+    blob(m, "body", [0, 7.6, -1.0], [3.4, 2.2, 3.6], BEL, slices=3)
+    for k in range(6):  # warts
+        box_at(m, "body", [(k % 3 - 1) * 2.2, 11.3, -1 + (k // 3) * 2.4], [0.9, 0.5, 0.9], G2)
+    blob(m, "head", [0, 10.6, -4.2], [3.6, 2.0, 2.6], G, slices=3)
+    blob(m, "jaw", [0, 9.0, -5.0], [3.2, 0.8, 2.0], BEL, slices=2, axis="z")
+    tube(m, "jaw", [[0, 9.2, -6.6], [0, 8.6, -9.6], [0, 8.0, -12.0]], [0.6, 0.5, 0.7], PINK, knuckles=False)  # the tongue
+    for sx in (1, -1):
+        arm, leg = ("rightArm", "rightLeg") if sx > 0 else ("leftArm", "leftLeg")
+        blob(m, "head", [sx * 2.0, 12.6, -4.4], [1.0, 1.0, 1.0], EYE, slices=2)
+        box_at(m, "head", [sx * 2.0, 12.6, -5.4], [0.9, 0.35, 0.2], PUP)
+        tube(m, arm, [[sx * 3.0, 8, -3], [sx * 3.6, 3, -4.6], [sx * 3.6, 0.6, -5]], [0.9, 0.7, 0.7], G)
+        tube(m, leg, [[sx * 3.6, 8, 3], [sx * 5.6, 4, 2.4], [sx * 4.4, 0.8, 0.6]], [1.6, 1.0, 0.8], G)
+        box_at(m, arm, [sx * 3.6, 0.4, -5.6], [2.0, 0.8, 2.0], G2)
+        box_at(m, leg, [sx * 4.4, 0.4, 0], [2.0, 0.8, 2.0], G2)
+    return m
+
+
+def max_elephant():
+    """Max Elephant: a massive blue-grey elephant with white tusks, big ears and a trunk (on the jaw bone, so it
+    swings). Faces -z."""
+    m = M.Model()
+    m.bones = _bones(dict(QUAD, head=[0, 15, -7], jaw=[0, 14, -9.5], tails=[0, 12, 6.5]))
+    GR, GR2, TUSK, BLK = S.swatch((120, 136, 160)), S.swatch((92, 106, 130)), S.swatch((246, 242, 226)), S.swatch((24, 24, 30))
+    _quad(m, GR, GR2, leg_r=1.5, foot=GR2, w=4.2, h=4.0, l=6.4, leg_x=2.6)
+    blob(m, "head", [0, 15.4, -7.6], [3.0, 3.2, 2.6], GR, slices=4)
+    tube(m, "jaw", [[0, 14.0, -9.8], [0, 10.0, -10.8], [0, 6.0, -10.6], [0, 4.0, -9.4]], [1.3, 1.0, 0.8, 0.7], GR)  # trunk
+    for sx in (1, -1):
+        box_at(m, "head", [sx * 3.4, 15.0, -6.6], [1.0, 5.6, 4.6], GR2)                     # ears
+        box_at(m, "head", [sx * 1.7, 16.6, -9.9], [0.6, 0.6, 0.3], BLK)                     # eyes
+        tube(m, "head", [[sx * 1.4, 13.0, -9.6], [sx * 1.6, 11.0, -11.6], [sx * 1.4, 11.6, -13.2]], [0.5, 0.4, 0.25], TUSK, knuckles=False)
+    curve_tube(m, "tails", [[0, 12, 6.5], [0, 9, 7.4]], 0.4, 0.3, [GR, GR], n=2)
+    return m
+
+
+def rabbit():
+    """Rabbit Escape: one of a swarm of small white rabbits — long ears, red eyes, pink nose, a cotton tail."""
+    m = M.Model()
+    m.bones = _bones(dict(QUAD, body=[0, 5, 0], head=[0, 7, -3], jaw=[0, 6.4, -4.4], rightArm=[1.0, 4, -2], leftArm=[-1.0, 4, -2],
+                          rightLeg=[1.2, 4, 2], leftLeg=[-1.2, 4, 2], tails=[0, 5.4, 3.2]))
+    W, W2, PINK, RED = S.swatch((246, 246, 250)), S.swatch((222, 222, 232)), S.swatch((240, 160, 180)), S.swatch((210, 30, 40))
+    blob(m, "body", [0, 4.6, 0.6], [1.8, 1.9, 2.6], W, slices=4, axis="z")
+    blob(m, "head", [0, 6.8, -2.6], [1.4, 1.3, 1.4], W, slices=3)
+    box_at(m, "jaw", [0, 6.2, -4.0], [0.5, 0.4, 0.3], PINK)
+    for sx in (1, -1):
+        arm, leg = ("rightArm", "rightLeg") if sx > 0 else ("leftArm", "leftLeg")
+        blade(m, "head", [sx * 0.6, 7.8, -2.4], [sx * 0.15, 1, 0.25], 3.4, 0.9, 0.3, W2, width_dir=[1, 0, 0])
+        box_at(m, "head", [sx * 0.85, 7.1, -3.7], [0.3, 0.35, 0.2], RED)
+        tube(m, arm, [[sx * 1.0, 4, -2], [sx * 1.0, 0.6, -2.4]], [0.45, 0.4], W, knuckles=False)
+        blob(m, leg, [sx * 1.2, 2.6, 2.2], [0.8, 1.6, 1.6], W, slices=2)
+        box_at(m, leg, [sx * 1.2, 0.4, 1.4], [0.9, 0.8, 2.4], W2)
+    blob(m, "tails", [0, 5.4, 3.4], [0.8, 0.8, 0.8], W, slices=2)
+    return m
+
+
+def round_deer():
+    """Round Deer: a plump, round white deer with a pale-gold mask, gentle eyes and branching antlers; it heals."""
+    m = M.Model()
+    m.bones = _bones(dict(QUAD, head=[0, 15, -6]))
+    W, CR_, GOLD, BRN, BLK = S.swatch((242, 240, 232)), S.swatch((220, 212, 190)), S.swatch((224, 190, 110)), S.swatch((150, 110, 70)), S.swatch((30, 30, 34))
+    _quad(m, W, CR_, leg_r=0.8, foot=BRN, w=4.2, h=4.2, l=5.2, leg_x=2.2)
+    tube(m, "head", [[0, 12.4, -4.6], [0, 14.6, -5.8]], [1.4, 1.2], W, knuckles=False)
+    blob(m, "head", [0, 16.0, -7.0], [1.8, 1.8, 2.2], W, slices=3)
+    box_at(m, "head", [0, 16.2, -9.1], [2.4, 1.2, 0.3], GOLD)                               # the gold mask
+    box_at(m, "head", [0, 15.2, -9.3], [0.7, 0.5, 0.3], BLK)                                # nose
+    for sx in (1, -1):
+        box_at(m, "head", [sx * 0.8, 16.3, -9.3], [0.35, 0.35, 0.1], BLK)
+        tube(m, "head", [[sx * 0.9, 17.4, -6.8], [sx * 2.4, 20.0, -6.4], [sx * 3.6, 22.4, -5.6]], [0.3, 0.25, 0.2], BRN, knuckles=False)
+        tube(m, "head", [[sx * 2.4, 20.0, -6.4], [sx * 2.0, 22.6, -7.6]], [0.22, 0.18], BRN, knuckles=False)
+        blade(m, "head", [sx * 1.6, 17.0, -6.2], [sx, 0.4, 0.2], 1.6, 0.9, 0.3, CR_, width_dir=[0, 1, 0])  # ears
+    blob(m, "tails", [0, 11.5, 5.4], [0.8, 0.9, 0.6], W, slices=2)
+    return m
+
+
+def piercing_ox():
+    """Piercing Ox: a black bull with long white horns pointing forward, red eyes and heavy shoulders: it charges
+    in a straight line."""
+    m = M.Model()
+    m.bones = _bones(QUAD)
+    BLK, BLK2, HORN, RED, RING = S.swatch((36, 34, 40)), S.swatch((60, 56, 64)), S.swatch((240, 236, 220)), S.swatch((230, 40, 40)), S.swatch((200, 170, 70))
+    _quad(m, BLK, BLK2, leg_r=1.1, foot=BLK2, w=3.0, h=3.0, l=5.6, leg_x=2.3)
+    blob(m, "body", [0, 12.0, -3.2], [3.2, 3.0, 2.4], BLK, slices=3)                          # hump of the shoulders
+    blob(m, "head", [0, 12.6, -7.2], [2.0, 2.0, 2.2], BLK, slices=3)
+    blob(m, "jaw", [0, 11.2, -8.8], [1.4, 0.9, 1.2], BLK2, slices=2, axis="z")
+    box_at(m, "jaw", [0, 11.2, -9.9], [1.2, 0.4, 0.4], RING)                                  # nose ring
+    for sx in (1, -1):
+        box_at(m, "head", [sx * 1.4, 13.4, -9.0], [0.4, 0.4, 0.2], RED)
+        tube(m, "head", [[sx * 1.6, 14.0, -7.4], [sx * 3.4, 14.4, -8.4], [sx * 3.6, 14.6, -11.0]], [0.55, 0.4, 0.2], HORN, knuckles=False)
+    curve_tube(m, "tails", [[0, 11, 5.5], [0, 8.5, 6.4], [0, 6.4, 6.2]], 0.35, 0.3, [BLK, BLK], n=2)
+    return m
+
+
+def tiger_funeral():
+    """Tiger Funeral: Megumi's tiger shikigami — a white tiger with black stripes, ice-blue eyes and fangs."""
+    m = M.Model()
+    m.bones = _bones(QUAD)
+    W, W2, STR, BLK, FANG, EYE = (S.swatch((236, 236, 240)), S.swatch((214, 214, 222)), S.swatch((26, 26, 32)), S.swatch((20, 20, 24)),
+                                  S.swatch((252, 252, 248)), S.swatch((120, 200, 255)))
+    _quad(m, W, W2, leg_r=1.0, foot=W2, w=2.8, h=2.6, l=6.0, leg_x=2.2, stripes=STR)
+    blob(m, "head", [0, 13.4, -7.4], [2.4, 2.2, 2.4], W, slices=4)
+    blob(m, "head", [0, 12.6, -9.6], [1.4, 1.0, 1.2], W2, slices=2, axis="z")
+    box_at(m, "head", [0, 15.3, -7.6], [3.6, 0.5, 0.5], STR)
+    box_at(m, "head", [0, 13.0, -10.7], [0.8, 0.5, 0.3], BLK)
+    blob(m, "jaw", [0, 11.6, -9.6], [1.2, 0.5, 1.4], W2, slices=2, axis="z")
+    for sx in (1, -1):
+        box_at(m, "head", [sx * 1.0, 14.0, -9.6], [0.6, 0.4, 0.2], EYE)
+        blade(m, "head", [sx * 1.6, 15.4, -7.0], [sx * 0.3, 1, 0], 1.4, 1.2, 0.4, W, width_dir=[0, 0, 1])
+        blade(m, "jaw", [sx * 0.6, 12.2, -10.6], [0, -1, 0], 1.0, 0.4, 0.3, FANG)
+        box_at(m, "head", [sx * 2.2, 13.2, -7.6], [0.3, 0.5, 2.0], STR)
+    curve_tube(m, "tails", [[0, 11, 5.5], [0, 12.6, 9.0], [0, 14.4, 10.6]], 0.7, 0.45, [W, STR], n=2)
+    return m

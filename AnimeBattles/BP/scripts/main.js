@@ -16,7 +16,9 @@ const UNBREAKABLE = new Set([
 // Creatures called up by a technique, each an entity type of its own (see "creatures" below): never a target.
 const CR = { crow: "ab:crow", hound: "ab:ninja_hound", dogBlack: "ab:divine_dog_black", dogWhite: "ab:divine_dog_white",
   tiger: "ab:flame_tiger", fireFist: "ab:fire_fist", ofaFist: "ab:ofa_fist", nenFist: "ab:nen_fist", yoyo: "ab:yoyo",
-  mahoraga: "ab:mahoraga", infant: "ab:muzan_infant", dragon: "ab:kaido_dragon", guanyin: "ab:guanyin", foxDevil: "ab:fox_devil" };
+  mahoraga: "ab:mahoraga", infant: "ab:muzan_infant", dragon: "ab:kaido_dragon", guanyin: "ab:guanyin", foxDevil: "ab:fox_devil",
+  nue: "ab:nue", serpent: "ab:great_serpent", toad: "ab:toad", elephant: "ab:max_elephant", rabbit: "ab:rabbit_escape", deer: "ab:round_deer",
+  ox: "ab:piercing_ox", tigerFuneral: "ab:tiger_funeral" };  // Megumi's Ten Shadows
 const IGNORE_TYPES = new Set(["ab:vfx", ...Object.values(CR), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
   "minecraft:leash_knot", "minecraft:fishing_hook", "minecraft:falling_block", "minecraft:tnt", "minecraft:boat", "minecraft:minecart"]);
 
@@ -4798,10 +4800,174 @@ const AKAZA = {
   ],
 };
 
+// Megumi's Ten Shadows shikigami (tools/summons.py, entity types of their own like the Divine Dogs and Mahoraga)
+// A shikigami rising out of a pool of shadow at `at`, facing `look`: gone again after `life` ticks.
+function shadowShiki(e, type, at, look, life) {
+  const dim = e.dimension;
+  let v;
+  try { v = spawnCreature(dim, type, at, look, life); } catch (err) { warn("shiki", err); return undefined; }
+  for (let k = 0; k < 10 * fxLevel(); k++) {
+    const a = Math.random() * Math.PI * 2, r = Math.random() * 1.8;
+    fx(dim, "orb_solid", V.add(at, { x: Math.cos(a) * r, y: 0.1, z: Math.sin(a) * r }), C.black, 0.9, 0.6);
+  }
+  burst(dim, V.up(at, 1), C.black, 14, 2.5, 0.4, 0.5);
+  later(life, () => dismiss(v));
+  return v;
+}
+const flatDir = (a, b) => V.norm({ x: b.x - a.x, y: 0, z: b.z - a.z });
+function stunFor(t, ticks) { if (isFighter(t)) { const ts2 = state(t); ts2.stunUntil = Math.max(ts2.stunUntil ?? 0, now() + ticks); } }
+const MEGUMI_SHIKI = {
+  nue: { id: "nue", label: "Ten Shadows: Nue", cd: 240, cost: 80, min: 0, max: 36, weight: 6,
+    run(e, s, t) {  // the owl dives out of the sky onto the enemy, wings crackling with lightning
+      busy(s, 16); setPose(e, 21); announce(e, "§b§lNue! §7— the owl dives, crackling with lightning");
+      const top = V.up(t.location, 10);
+      const v = shadowShiki(e, CR.nue, top, t.location, 22);
+      every(1, 10, (i) => {
+        if (!v?.isValid || !alive(t)) return false;
+        const p = V.add(top, V.mul(V.sub(V.up(t.location, 1.2), top), (i + 1) / 10));
+        try { v.teleport(p, { facingLocation: aim(t) }); } catch (err) { return false; }
+        fx(e.dimension, "orb", p, C.kameBlue, 0.8, 0.3);
+        if (i === 9) {
+          explosion(e, V.up(t.location, 1), { radius: 3, dmg: 34 * powerOf(e) / 100, color: C.kameBlue, knock: 1.6 });
+          stunFor(t, 10);
+        }
+      });
+      later(14, () => { if (e.isValid) setPose(e, 0); });
+    } },
+  serpent: { id: "serpent", label: "Ten Shadows: Great Serpent", cd: 300, cost: 120, min: 0, max: 30, weight: 5,
+    run(e, s, t) {  // the giant snake bursts up out of the ground under the enemy and bites
+      busy(s, 16); setPose(e, 21); announce(e, "§5§lGreat Serpent! §7— it bursts out of the ground");
+      const base = t.location, dir = flatDir(e.location, base);
+      const at = V.add(base, V.mul(dir, 2.2));
+      const v = shadowShiki(e, CR.serpent, V.up(at, -4), V.sub(base, V.mul(dir, 6)), 36);
+      shake(e.dimension, base, 0.4, 0.4);
+      every(1, 8, (i) => { if (v?.isValid) { try { v.teleport(V.up(at, -4 + (i + 1) * 0.5), { facingLocation: V.sub(at, V.mul(dir, 6)) }); } catch (err) { /* ignore */ } } });
+      later(6, () => creaturePose(v, 4));
+      later(10, () => {
+        if (!alive(t) || !e.isValid) return;
+        deal(e, t, 32 * powerOf(e) / 100); stunFor(t, 14);
+        burst(t.dimension, aim(t), C.purple, 16, 3, 0.4, 0.5); fx(t.dimension, "shock_v", aim(t), C.white, 2.6, 0.3);
+        try { t.applyKnockback({ x: 0, z: 0 }, 0.9); } catch (err) { /* ignore */ }
+      });
+      later(14, () => { if (e.isValid) setPose(e, 0); });
+    } },
+  toad: { id: "toad", label: "Ten Shadows: Toad", cd: 200, cost: 60, min: 4, max: 24, weight: 4,
+    run(e, s, t) {  // the toad's tongue snaps out, wraps round the enemy and drags them in to Megumi
+      busy(s, 16); setPose(e, 21); announce(e, "§2§lToad! §7— its tongue lashes out");
+      const dir = flatDir(e.location, t.location);
+      const at = V.add(e.location, V.mul(dir, 1.6));
+      const v = shadowShiki(e, CR.toad, at, t.location, 26);
+      later(3, () => creaturePose(v, 4));
+      later(6, () => {
+        if (!alive(t) || !e.isValid) return;
+        const c = aim(t);
+        for (let k = 0; k <= 10; k++) fx(e.dimension, "orb", V.add(V.up(at, 1), V.mul(V.sub(c, V.up(at, 1)), k / 10)), C.steam, 0.35, 0.3);
+        deal(e, t, 12 * powerOf(e) / 100); stunFor(t, 12);
+        const goal = V.add(e.location, V.mul(dir, 2.2));
+        try { t.teleport({ x: goal.x, y: t.location.y, z: goal.z }); } catch (err) { /* ignore */ }  // dragged in
+      });
+      later(10, () => { if (alive(t) && e.isValid) { face(e, aim(t)); setPose(e, 9); deal(e, t, 10 * powerOf(e) / 100); launch(e, t, 0.9); } });
+      later(16, () => { if (e.isValid) setPose(e, 0); });
+    } },
+  elephant: { id: "maxelephant", label: "Ten Shadows: Max Elephant", cd: 380, cost: 140, min: 0, max: 26, weight: 5, cond: G(1),
+    run(e, s, t) {  // the elephant drops out of the sky onto the enemy and a flood pours from its trunk
+      busy(s, 18); setPose(e, 21); announce(e, "§9§lMax Elephant! §7— a flood crashes down from above");
+      const top = V.up(t.location, 9);
+      const v = shadowShiki(e, CR.elephant, top, V.add(top, flatDir(e.location, t.location)), 34);
+      every(1, 10, (i) => {
+        if (!v?.isValid) return false;
+        const p = V.up(alive(t) ? t.location : top, 9 - (i + 1) * 0.85);
+        try { v.teleport(p); } catch (err) { return false; }
+        for (let k = 0; k < 4; k++) fx(e.dimension, "orb", V.add(p, { x: (Math.random() - 0.5) * 4, y: -Math.random() * 3, z: (Math.random() - 0.5) * 4 }), C.blue, 0.6, 0.5);
+        if (i === 9) {
+          explosion(e, t.location, { radius: 5, dmg: 36 * powerOf(e) / 100, color: C.blue, knock: 2.2 });
+          ring(e.dimension, V.up(t.location, 0.2), 6, C.kameBlue, 32, 0.5); shake(e.dimension, t.location, 0.6, 0.5);
+          stunFor(t, 12);
+        }
+      });
+      later(16, () => { if (e.isValid) setPose(e, 0); });
+    } },
+  rabbits: { id: "rabbits", label: "Ten Shadows: Rabbit Escape", cd: 320, cost: 70, min: 0, max: 20, weight: 4,
+    cond: (e, s, c) => c.hp < 0.8,
+    run(e, s, t) {  // a swarm of white rabbits pours out: the enemy loses sight of him while they scatter
+      busy(s, 10); setPose(e, 21); announce(e, "§f§lRabbit Escape! §7— a swarm of rabbits hides him");
+      s.rabbitUntil = now() + 80;
+      stunFor(t, 8);
+      for (let n = 0; n < 6; n++) {
+        const a = (n / 6) * Math.PI * 2;
+        const at = V.add(e.location, { x: Math.cos(a) * 1.5, y: 0, z: Math.sin(a) * 1.5 });
+        const v = shadowShiki(e, CR.rabbit, at, t.location, 60);
+        every(6, 9, (i) => {  // hopping around the enemy, getting in the way
+          if (!v?.isValid || !alive(t)) return false;
+          const b = a + i * 0.7;
+          const p = V.add(t.location, { x: Math.cos(b) * (1.5 + (n % 3)), y: 0, z: Math.sin(b) * (1.5 + (n % 3)) });
+          try { v.teleport(p, { facingLocation: aim(t) }); } catch (err) { return false; }
+        });
+      }
+      later(4, () => { if (e.isValid && alive(t)) { afterimage(e); teleportNear(e, t, true, 4); } });
+      later(10, () => { if (e.isValid) setPose(e, 0); });
+    } },
+  deer: { id: "rounddeer", label: "Ten Shadows: Round Deer", cd: 700, cost: 150, min: 0, max: 60, weight: 8,
+    cond: (e, s, c) => c.hp < 0.55,
+    run(e, s, t) {  // the round deer's reversed cursed energy closes his wounds
+      busy(s, 20); setPose(e, 21); announce(e, "§a§lRound Deer! §7— its light heals his wounds");
+      const dir = alive(t) ? flatDir(e.location, t.location) : { x: 0, y: 0, z: 1 };
+      const at = V.add(e.location, V.mul({ x: -dir.z, y: 0, z: dir.x }, 2));
+      shadowShiki(e, CR.deer, at, V.add(at, dir), 50);
+      every(5, 8, () => {
+        if (!e.isValid) return false;
+        const h = health(e);
+        if (h) h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + h.effectiveMax * 0.02));
+        fx(e.dimension, "aura", e.location, C.heal, 1.2, 0.6, { count: 12, speed: 1.5 });
+      });
+      later(20, () => { if (e.isValid) setPose(e, 0); });
+    } },
+  ox: { id: "ox", label: "Ten Shadows: Piercing Ox", cd: 260, cost: 100, min: 6, max: 30, weight: 5,
+    run(e, s, t) {  // the bull charges in a dead straight line: the longer its run, the harder it hits
+      busy(s, 14); setPose(e, 21); announce(e, "§8§lPiercing Ox! §7— a straight-line charge");
+      const dir = flatDir(e.location, t.location);
+      const from = V.add(e.location, V.mul(dir, -2));
+      const dist = Math.min(30, V.dist(from, t.location) + 4);
+      const v = shadowShiki(e, CR.ox, from, V.add(from, dir), 24);
+      const hit = new Set();
+      let prev = from;
+      every(1, 12, (i) => {
+        if (!v?.isValid || !e.isValid) return false;
+        const p = V.add(from, V.mul(dir, dist * (i + 1) / 12));
+        try { v.teleport(p, { facingLocation: V.add(p, dir) }); } catch (err) { return false; }
+        burst(e.dimension, V.up(p, 0.3), DUST, 6, 2, 0.4, 0.4);
+        hitSegment(e, V.up(prev, 1), V.up(p, 1), 1.8, (16 + dist * 1.2) * powerOf(e) / 100, hit, { knock: 2.6, lift: 0.4 });
+        prev = p;
+      });
+      later(14, () => { if (e.isValid) setPose(e, 0); });
+    } },
+  tiger: { id: "tigerfuneral", label: "Ten Shadows: Tiger Funeral", cd: 240, cost: 90, min: 0, max: 22, weight: 5,
+    run(e, s, t) {  // the tiger shikigami leaps out of the shadows and mauls
+      busy(s, 16); setPose(e, 21); announce(e, "§f§lTiger Funeral! §7— the tiger pounces");
+      const dir = flatDir(e.location, t.location);
+      const at = V.add(t.location, V.mul({ x: -dir.z, y: 0, z: dir.x }, 3.5));
+      const v = shadowShiki(e, CR.tigerFuneral, at, t.location, 30);
+      later(2, () => creaturePose(v, 3));
+      every(1, 7, (i) => {
+        if (!v?.isValid || !alive(t)) return false;
+        const p = V.add(at, V.mul(V.sub(t.location, at), (i + 1) / 8));
+        try { v.teleport(p, { facingLocation: aim(t) }); } catch (err) { return false; }
+      });
+      later(9, () => creaturePose(v, 4));
+      later(10, () => {
+        if (!alive(t) || !e.isValid) return;
+        deal(e, t, 30 * powerOf(e) / 100);
+        fx(t.dimension, "shock_v", aim(t), C.white, 2.8, 0.3); burst(t.dimension, aim(t), C.blood, 12, 3, 0.4, 0.4);
+        launch(e, t, 1.0);
+      });
+      later(16, () => { if (e.isValid) setPose(e, 0); });
+    } },
+};
+
 // Megumi Fushiguro: the Ten Shadows Technique — shikigami from his own shadow.
 const MEGUMI = {
   name: "Megumi", color: "§3", energy: 1100, regen: 20, energyName: "§3CE",
-  dodge: () => 0.12,
+  dodge: (e) => (now() < (state(e).rabbitUntil ?? 0) ? 0.6 : 0.12),  // Rabbit Escape: the swarm hides him
   forms: [{ label: "Ten Shadows", power: 50 }, { label: "Ten Shadows: Unleashed", power: 72, aura: C.black }],
   thresholds: [0.65], transformCd: 120, formSound: [null, "mob.wither.ambient"],
   abilities: [
@@ -4812,10 +4978,9 @@ const MEGUMI = {
         later(9, () => { if (alive(t)) { deal(e, t, 30 * powerOf(e) / 100); fx(t.dimension, "shock", t.location, C.white, 3, 0.3); } });
         later(12, () => { if (e.isValid) setPose(e, 0); });
       } },
-    abFrom(SUKUNA, "nue", { cond: undefined, cost: 80, weight: 6 }),
-    SIG.rush("toad", "Toad: Tongue Lash", { say: "§2§lToad!", color: C.black, hits: 2, dmg: 12, finisher: 22, cd: 200, cost: 60, weight: 3 }),
+    MEGUMI_SHIKI.nue, MEGUMI_SHIKI.toad, MEGUMI_SHIKI.serpent, MEGUMI_SHIKI.ox, MEGUMI_SHIKI.tiger, MEGUMI_SHIKI.rabbits, MEGUMI_SHIKI.deer,
     SIG.strike("shadowsword", "Shadow Sword", { say: "§8§l(a sword drawn out of his shadow)", color: C.black, blade: true, hits: 2, dmg: 13, finisher: 13, cd: 180, cost: 60, weight: 3, poses: [19, 28] }),
-    abFrom(SUKUNA, "maxelephant", { cond: G(1), cost: 120, weight: 6 }),
+    MEGUMI_SHIKI.elephant,
     ((b) => ({ ...b, run(e, s, t) {  // the ground floods with liquid shadow; shikigami rise out of it and the enemy sinks
       b.run(e, s, t);
       const c = e.location, dim = e.dimension;
@@ -4831,7 +4996,7 @@ const MEGUMI = {
         }
       });
     } }))(SIG.wave("garden", "Domain Expansion: Chimera Shadow Garden", { say: "§8§lDomain Expansion: Chimera Shadow Garden", color: C.black, radius: 7, dmg: 30, cd: 900, cost: 400, cond: G(1) })),
-    abFrom(SUKUNA, "mahoraga", { cond: (e, s, c) => formOf(e) === 1 && c.hp < 0.6, weight: 9 }),  // his last resort, as in the anime (once the fight turns)
+    abFrom(SUKUNA, "mahoraga", { cond: (e, s, c) => c.hp < 0.3, weight: 12 }),  // his last resort, as in the anime: only when he is about to lose
   ],
 };
 
@@ -5606,6 +5771,32 @@ const NETERO = {
     SIG.rush("prayer", "Prayer", { say: "§e§l(he bows in prayer)", color: C.gold, hits: 6, dmg: 5, finisher: 14, poses: [POSE.PRAYER, POSE.PALM, POSE.PRAYER, POSE.PALM, POSE.PRAYER, POSE.PALM] }),
   ],
 };
+
+// Mahoraga, the Eight-Handled Sword Divergent Sila Divine General, fighting on its own (the shikigami's own model).
+// It ADAPTS: hit it with the same technique again and again and its wheel turns, and that technique hurts it less
+// every time (see the hurt handler, MAHO_ADAPT).
+const MAHO_ADAPT = [1, 0.7, 0.45, 0.25, 0.1];  // damage taken from one technique after 0..4 turns of the wheel
+const MAHO_HITS = 3;                            // hits by the same technique that turn the wheel once
+const MAHORAGA_GEN = {
+  name: "Mahoraga", color: "§f", energy: 1300, regen: 26, energyName: "§6WHEEL",
+  dodge: () => 0.08,
+  forms: [{ label: "Divine General", power: 125, aura: C.gold }],
+  thresholds: [], formSound: [null],
+  abilities: [
+    SIG.strike("extermination", "Sword of Extermination", { say: "§f§l(the Sword of Extermination comes down)", color: C.white, blade: true, hits: 2, dmg: 16, finisher: 28, cd: 150, cost: 70, weight: 7, poses: [POSE.CLEAVE, POSE.BIG_SLASH] }),
+    SIG.slash("swordwave", "Severing Slash", { say: "§f§l(one swing of the blade splits the air)", color: C.white, count: 2, dmg: 18, size: 3.2, roll: 80, cd: 220, cost: 110, weight: 5, poses: [POSE.BIG_SLASH, 28] }),
+    SIG.rush("barrage", "Divine General's Barrage", { say: "§f§l(a storm of crushing blows)", color: C.white, hits: 6, dmg: 7, finisher: 24, cd: 200, cost: 100, weight: 6, poses: [5, 6, 5, 6, 7, 9] }),
+    { id: "wheelturn", label: "The Wheel Turns", cd: 600, cost: 150, min: 0, max: 60, weight: 8, cond: (e, s, c) => c.hp < 0.5,
+      run(e, s) {  // it adapts to its own wounds: the wheel turns and the flesh closes
+        busy(s, 14); setPose(e, 22); announce(e, "§6§l*clang* §7— the wheel turns: Mahoraga adapts to its wounds");
+        mahoragaWheel(e);
+        const h = health(e);
+        if (h) h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + h.effectiveMax * 0.1));
+        fx(e.dimension, "aura", e.location, C.gold, 1.6, 0.8, { count: 24, speed: 2 });
+        later(12, () => { if (e.isValid) setPose(e, 0); });
+      } },
+  ],
+};
 const MERUEM = {
   name: "Meruem", color: "§2", energy: 1400, regen: 24, energyName: "§2AURA",
   // the King's speed; inside his En, or reading the fight like a gungi board, he slips nearly everything
@@ -5832,7 +6023,7 @@ const FIGHTERS = { "ab:goku": GOKU, "ab:vegeta": VEGETA, "ab:gojo": GOJO, "ab:yu
   "ab:gohan": GOHAN, "ab:bakugo": BAKUGO, "ab:gon": GON, "ab:akaza": AKAZA, "ab:megumi": MEGUMI,
   "ab:aizen": AIZEN, "ab:byakuya": BYAKUYA, "ab:power": POWER, "ab:makima": MAKIMA, "ab:allmight": ALLMIGHT, "ab:todoroki": TODOROKI, "ab:hisoka": HISOKA, "ab:kurapika": KURAPIKA,
   "ab:beerus": BEERUS, "ab:whis": WHIS,
-  "ab:giyu": GIYU, "ab:shinobu": SHINOBU, "ab:tengen": TENGEN, "ab:mitsuri": MITSURI, "ab:muichiro": MUICHIRO, "ab:gyomei": GYOMEI, "ab:obanai": OBANAI, "ab:sanemi": SANEMI, "ab:piccolo": PICCOLO, "ab:cell": CELL, "ab:toji": TOJI, "ab:mahito": MAHITO, "ab:kaido": KAIDO, "ab:shanks": SHANKS, "ab:pain": PAIN, "ab:minato": MINATO, "ab:kenpachi": KENPACHI, "ab:ulquiorra": ULQUIORRA, "ab:endeavor": ENDEAVOR, "ab:shigaraki": SHIGARAKI, "ab:netero": NETERO, "ab:meruem": MERUEM, "ab:aki": AKI, "ab:reze": REZE };
+  "ab:giyu": GIYU, "ab:shinobu": SHINOBU, "ab:tengen": TENGEN, "ab:mitsuri": MITSURI, "ab:muichiro": MUICHIRO, "ab:gyomei": GYOMEI, "ab:obanai": OBANAI, "ab:sanemi": SANEMI, "ab:piccolo": PICCOLO, "ab:cell": CELL, "ab:toji": TOJI, "ab:mahito": MAHITO, "ab:kaido": KAIDO, "ab:shanks": SHANKS, "ab:pain": PAIN, "ab:minato": MINATO, "ab:kenpachi": KENPACHI, "ab:ulquiorra": ULQUIORRA, "ab:endeavor": ENDEAVOR, "ab:shigaraki": SHIGARAKI, "ab:netero": NETERO, "ab:meruem": MERUEM, "ab:mahoraga_general": MAHORAGA_GEN, "ab:aki": AKI, "ab:reze": REZE };
 
 // ------------------------------------------------------------------ battle intelligence
 // Every fighter is smart, but some read a fight better than others (1-10). Intelligence decides HOW they fight:
@@ -5844,7 +6035,7 @@ const IQ = {
   "ab:luffy": 6, "ab:zoro": 6, "ab:ichigo": 6, "ab:naruto_kid": 3, "ab:naruto_teen": 5, "ab:naruto_war": 7, "ab:naruto_adult": 8,
   "ab:sasuke_kid": 6, "ab:sasuke": 7, "ab:sasuke_war": 8, "ab:sasuke_adult": 9, "ab:tanjiro": 7, "ab:tanjiro_demon": 3,
   "ab:muzan": 7, "ab:madara": 9, "ab:itachi": 10, "ab:kakashi": 9,
-  "ab:deku": 8, "ab:killua": 9, "ab:denji": 4, "ab:rengoku": 7, "ab:ace": 6, "ab:gohan": 8, "ab:bakugo": 8, "ab:gon": 4, "ab:akaza": 7, "ab:megumi": 8, "ab:aizen": 10, "ab:byakuya": 8, "ab:power": 2, "ab:makima": 10, "ab:allmight": 8, "ab:todoroki": 7, "ab:hisoka": 9, "ab:kurapika": 9, "ab:beerus": 7, "ab:whis": 10, "ab:giyu": 7, "ab:shinobu": 9, "ab:tengen": 8, "ab:mitsuri": 6, "ab:muichiro": 8, "ab:gyomei": 8, "ab:obanai": 7, "ab:sanemi": 6, "ab:piccolo": 9, "ab:cell": 9, "ab:toji": 9, "ab:mahito": 8, "ab:kaido": 6, "ab:shanks": 9, "ab:pain": 9, "ab:minato": 10, "ab:kenpachi": 3, "ab:ulquiorra": 9, "ab:endeavor": 7, "ab:shigaraki": 8, "ab:netero": 10, "ab:meruem": 10, "ab:aki": 7, "ab:reze": 7,
+  "ab:deku": 8, "ab:killua": 9, "ab:denji": 4, "ab:rengoku": 7, "ab:ace": 6, "ab:gohan": 8, "ab:bakugo": 8, "ab:gon": 4, "ab:akaza": 7, "ab:megumi": 8, "ab:aizen": 10, "ab:byakuya": 8, "ab:power": 2, "ab:makima": 10, "ab:allmight": 8, "ab:todoroki": 7, "ab:hisoka": 9, "ab:kurapika": 9, "ab:beerus": 7, "ab:whis": 10, "ab:giyu": 7, "ab:shinobu": 9, "ab:tengen": 8, "ab:mitsuri": 6, "ab:muichiro": 8, "ab:gyomei": 8, "ab:obanai": 7, "ab:sanemi": 6, "ab:piccolo": 9, "ab:cell": 9, "ab:toji": 9, "ab:mahito": 8, "ab:kaido": 6, "ab:shanks": 9, "ab:pain": 9, "ab:minato": 10, "ab:kenpachi": 3, "ab:ulquiorra": 9, "ab:endeavor": 7, "ab:shigaraki": 8, "ab:netero": 10, "ab:meruem": 10, "ab:mahoraga_general": 8, "ab:aki": 7, "ab:reze": 7,
 };
 const iqOf = (e) => IQ[e.typeId] ?? 6;
 const isMeleeAb = (a) => (a.max ?? 99) <= 9;
@@ -6023,6 +6214,7 @@ const COMBOS = {
   "ab:endeavor": [["jab_r", "jab_l", "jab_r", "upper", "kiburst"], ["rush", "kick_r", "kiburst"], ["jab_l", "jab_r", "kick", "axe"]],
   "ab:shigaraki": [["jab_r", "palm", "kick_l"], ["blink", "palm", "kick_r"], ["jab_l", "jab_r", "palm"]],
   "ab:netero": [["palm", "jab_r", "jab_l", "kick_r"], ["rush", "palm", "axe"], ["blink", "jab_l", "palm", "upper"]],
+  "ab:mahoraga_general": [["jab_r", "jab_l", "axe"], ["upper", "jab_r", "kick"], ["rush", "jab_l", "axe"]],
   "ab:meruem": [["jab_r", "jab_l", "tailstrike", "kick_r"], ["blink", "tailstrike", "jab_l", "axe"], ["rush", "kick_l", "tailstrike"]],
   "ab:aki": [["cut_r", "rising", "thrust"], ["blink", "cut_r", "sweep"], ["thrust", "cut_r", "kick", "rising"]],
   "ab:reze": [["jab_r", "jab_l", "kick_r", "kiburst"], ["kick", "kick_l", "upper", "kiburst"], ["jab_l", "jab_r", "rush", "kiburst"]],
@@ -6037,7 +6229,7 @@ const HIT_COLOR = { "ab:goku": C.kiYellow, "ab:vegeta": C.bigBang, "ab:gojo": C.
   "ab:naruto_kid": C.white, "ab:naruto_teen": C.blue, "ab:naruto_war": C.gold, "ab:naruto_adult": C.gold,
   "ab:sasuke": C.kameBlue, "ab:sasuke_kid": C.kameBlue, "ab:sasuke_war": C.purple, "ab:sasuke_adult": C.purple, "ab:ichigo": C.kameBlue, "ab:tanjiro": C.kameBlue, "ab:tanjiro_demon": C.blood, "ab:muzan": C.blood, "ab:broly": BG, "ab:madara": C.fire, "ab:itachi": C.red, "ab:kakashi": C.kameBlue,
   "ab:deku": C.ofa, "ab:killua": C.volt, "ab:denji": C.blood, "ab:rengoku": C.fire, "ab:ace": C.fire, "ab:gohan": C.kiYellow, "ab:bakugo": C.fire, "ab:gon": C.kiYellow, "ab:akaza": C.kameBlue, "ab:megumi": C.black, "ab:aizen": C.purple, "ab:byakuya": C.petal, "ab:power": C.blood, "ab:makima": C.gold, "ab:allmight": C.white, "ab:todoroki": C.kameBlue, "ab:hisoka": C.nika, "ab:kurapika": C.silver, "ab:beerus": C.hakai, "ab:whis": C.bigBang };
-Object.assign(HIT_COLOR, { "ab:giyu": N22.water, "ab:shinobu": N22.insect, "ab:tengen": N22.sound, "ab:mitsuri": N22.love, "ab:muichiro": N22.mist, "ab:gyomei": N22.stone, "ab:obanai": N22.serpent, "ab:sanemi": N22.wind, "ab:piccolo": C.kiYellow, "ab:cell": C.kameBlue, "ab:toji": C.silver, "ab:mahito": C.ce, "ab:kaido": C.haki, "ab:shanks": N22.conq, "ab:pain": C.purple, "ab:minato": C.kiYellow, "ab:kenpachi": C.gold, "ab:ulquiorra": N22.cero, "ab:endeavor": C.fire, "ab:shigaraki": N22.decay, "ab:netero": C.gold, "ab:meruem": C.purple, "ab:aki": C.silver, "ab:reze": N22.bomb });
+Object.assign(HIT_COLOR, { "ab:giyu": N22.water, "ab:shinobu": N22.insect, "ab:tengen": N22.sound, "ab:mitsuri": N22.love, "ab:muichiro": N22.mist, "ab:gyomei": N22.stone, "ab:obanai": N22.serpent, "ab:sanemi": N22.wind, "ab:piccolo": C.kiYellow, "ab:cell": C.kameBlue, "ab:toji": C.silver, "ab:mahito": C.ce, "ab:kaido": C.haki, "ab:shanks": N22.conq, "ab:pain": C.purple, "ab:minato": C.kiYellow, "ab:kenpachi": C.gold, "ab:ulquiorra": N22.cero, "ab:endeavor": C.fire, "ab:shigaraki": N22.decay, "ab:netero": C.gold, "ab:meruem": C.purple, "ab:mahoraga_general": C.gold, "ab:aki": C.silver, "ab:reze": N22.bomb });
 
 function combo(e, s, t) {
   const list = COMBOS[e.typeId];
@@ -6886,6 +7078,22 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
       ev.damage *= 1 - Math.min(0.6, n * 0.03);
       if (n % 6 === 0) system.run(() => { mahoragaWheel(v); announce(v, "§6The wheel turns — Sukuna adapts"); });
     }
+    if (v.typeId === "ab:mahoraga_general" && src && src.isValid && src.id !== v.id) {  // the Divine General adapts to each technique
+      const ss = isFighter(src) ? state(src) : undefined;
+      const tech = ss && now() - (ss.curAbAt ?? -99) < 40 ? ss.curAb : "body";
+      const key = src.id + ":" + tech;
+      const a = (s.genAdapt ??= {})[key] ?? { hits: 0, turns: 0, at: -99 };
+      ev.damage *= MAHO_ADAPT[Math.min(a.turns, MAHO_ADAPT.length - 1)];
+      if (now() - a.at > 8) {  // one blow of a flurry counts once
+        a.hits++; a.at = now();
+        if (a.hits >= MAHO_HITS && a.turns < MAHO_ADAPT.length - 1) {
+          a.hits = 0; a.turns++;
+          const label = tech === "body" ? "plain blows" : (abById(src.typeId, tech)?.label ?? tech);
+          system.run(() => { if (v.isValid) { mahoragaWheel(v); announce(v, `§6§l*clang* §7— the wheel turns: Mahoraga adapts to §f${label}§7 (${Math.round(100 - 100 * MAHO_ADAPT[a.turns])}% less)`); } });
+        }
+      }
+      s.genAdapt[key] = a;
+    }
   } catch (e) { warn("hurt", e); }
 });
 const TOUGHNESS = 6.5;
@@ -7425,7 +7633,7 @@ function nearArena(p) {
   return null;
 }
 
-const VICTORY = { "ab:giyu": 0, "ab:shinobu": 0, "ab:tengen": 22, "ab:mitsuri": 22, "ab:muichiro": 0, "ab:gyomei": 0, "ab:obanai": 22, "ab:sanemi": 22, "ab:piccolo": 22, "ab:cell": 22, "ab:toji": 22, "ab:mahito": 22, "ab:kaido": 22, "ab:shanks": 0, "ab:pain": 0, "ab:minato": 0, "ab:kenpachi": 22, "ab:ulquiorra": 0, "ab:endeavor": 22, "ab:shigaraki": 22, "ab:netero": 0, "ab:meruem": 0, "ab:aki": 0, "ab:reze": 22, "ab:beerus": 0, "ab:whis": 0, "ab:aizen": 21, "ab:byakuya": 21, "ab:power": 27, "ab:makima": 0, "ab:allmight": 22, "ab:todoroki": 22, "ab:hisoka": 26, "ab:kurapika": 21, "ab:gohan": 31, "ab:bakugo": 22, "ab:gon": 27, "ab:akaza": 22, "ab:megumi": 21, "ab:deku": 22, "ab:killua": 0, "ab:denji": 27, "ab:rengoku": 21, "ab:ace": 26, "ab:goku": 34, "ab:vegeta": 31, "ab:frieza": 31, "ab:luffy": 27, "ab:gojo": 26, "ab:sukuna": 21, "ab:zoro": 0, "ab:yuji_final": 0, "ab:sasuke": 0, "ab:sasuke_kid": 0, "ab:sasuke_war": 0, "ab:sasuke_adult": 0, "ab:ichigo": 0 };
+const VICTORY = { "ab:giyu": 0, "ab:shinobu": 0, "ab:tengen": 22, "ab:mitsuri": 22, "ab:muichiro": 0, "ab:gyomei": 0, "ab:obanai": 22, "ab:sanemi": 22, "ab:piccolo": 22, "ab:cell": 22, "ab:toji": 22, "ab:mahito": 22, "ab:kaido": 22, "ab:shanks": 0, "ab:pain": 0, "ab:minato": 0, "ab:kenpachi": 22, "ab:ulquiorra": 0, "ab:endeavor": 22, "ab:shigaraki": 22, "ab:netero": 0, "ab:meruem": 0, "ab:mahoraga_general": 22, "ab:aki": 0, "ab:reze": 22, "ab:beerus": 0, "ab:whis": 0, "ab:aizen": 21, "ab:byakuya": 21, "ab:power": 27, "ab:makima": 0, "ab:allmight": 22, "ab:todoroki": 22, "ab:hisoka": 26, "ab:kurapika": 21, "ab:gohan": 31, "ab:bakugo": 22, "ab:gon": 27, "ab:akaza": 22, "ab:megumi": 21, "ab:deku": 22, "ab:killua": 0, "ab:denji": 27, "ab:rengoku": 21, "ab:ace": 26, "ab:goku": 34, "ab:vegeta": 31, "ab:frieza": 31, "ab:luffy": 27, "ab:gojo": 26, "ab:sukuna": 21, "ab:zoro": 0, "ab:yuji_final": 0, "ab:sasuke": 0, "ab:sasuke_kid": 0, "ab:sasuke_war": 0, "ab:sasuke_adult": 0, "ab:ichigo": 0 };
 const ENTRANCE_LINES = {
   "ab:goku": "§6§lHey, it's me, Goku! §7Let's fight!", "ab:vegeta": "§9§lKakarot! §7The Prince of all Saiyans is here.",
   "ab:frieza": "§5§lOhohoho... §7you should be honoured.", "ab:gojo": "§b§lThroughout heaven and earth, I alone am the honoured one.",
@@ -7446,10 +7654,10 @@ const ENTRANCE_LINES = {
   "ab:aizen": "§5§lSince when were you under the impression... §7— Sosuke Aizen", "ab:byakuya": "§d§lScatter. §7— Byakuya Kuchiki",
   "ab:power": "§c§lPOWER IS HERE! §7— the Blood Fiend", "ab:makima": "§6§lGood dogs only need to answer yes. §7— Makima",
   "ab:allmight": "§9§lFear not! Why? Because I am here! §7— All Might", "ab:todoroki": "§b§lIt's my power. §7— Shoto Todoroki",
-  "ab:hisoka": "§d§lSo ripe ♠ §7— Hisoka", "ab:kurapika": "§9§lMy chains judge you. §7— Kurapika", "ab:beerus": "§5§lHow boring. §7— Beerus", "ab:giyu": "§9§lI am not hated. §7— Giyu", "ab:shinobu": "§d§lShall we be friends? §7— Shinobu", "ab:tengen": "§6§lFlashy! §7— Tengen", "ab:mitsuri": "§d§lI won't let you hurt them! §7— Mitsuri", "ab:muichiro": "§b§lI'll forget you anyway. §7— Muichiro", "ab:gyomei": "§7§lNamu Amida Butsu... §7— Gyomei", "ab:obanai": "§5§lYou're not worthy. §7— Obanai", "ab:sanemi": "§a§lDie, demon! §7— Sanemi", "ab:piccolo": "§a§lI'm Piccolo. §7— Piccolo", "ab:cell": "§a§lPerfect. §7— Cell", "ab:toji": "§7§lI'm not a sorcerer. §7— Toji", "ab:mahito": "§7§lThe soul shapes the body. §7— Mahito", "ab:kaido": "§5§lI'm the strongest creature! §7— Kaido", "ab:shanks": "§c§lLet's end this. §7— Shanks", "ab:pain": "§5§lFeel pain. §7— Pain", "ab:minato": "§e§lThe Yellow Flash. §7— Minato", "ab:kenpachi": "§e§lLet's enjoy this! §7— Kenpachi", "ab:ulquiorra": "§a§lTrash. §7— Ulquiorra", "ab:endeavor": "§6§lI am the Number One! §7— Endeavor", "ab:shigaraki": "§7§lI'll destroy it all. §7— Shigaraki", "ab:netero": "§e§lThank you. §7— Netero", "ab:meruem": "§2§lI am the King. §7— Meruem", "ab:aki": "§9§lI'll avenge them. §7— Aki", "ab:reze": "§6§lBoom. §7— Reze", "ab:whis": "§b§lOh my, was that all? §7— Whis", "ab:akaza": "§d§lBecome a demon! §7— Akaza", "ab:megumi": "§3§lTen Shadows. §7— Megumi Fushiguro",
+  "ab:hisoka": "§d§lSo ripe ♠ §7— Hisoka", "ab:kurapika": "§9§lMy chains judge you. §7— Kurapika", "ab:beerus": "§5§lHow boring. §7— Beerus", "ab:giyu": "§9§lI am not hated. §7— Giyu", "ab:shinobu": "§d§lShall we be friends? §7— Shinobu", "ab:tengen": "§6§lFlashy! §7— Tengen", "ab:mitsuri": "§d§lI won't let you hurt them! §7— Mitsuri", "ab:muichiro": "§b§lI'll forget you anyway. §7— Muichiro", "ab:gyomei": "§7§lNamu Amida Butsu... §7— Gyomei", "ab:obanai": "§5§lYou're not worthy. §7— Obanai", "ab:sanemi": "§a§lDie, demon! §7— Sanemi", "ab:piccolo": "§a§lI'm Piccolo. §7— Piccolo", "ab:cell": "§a§lPerfect. §7— Cell", "ab:toji": "§7§lI'm not a sorcerer. §7— Toji", "ab:mahito": "§7§lThe soul shapes the body. §7— Mahito", "ab:kaido": "§5§lI'm the strongest creature! §7— Kaido", "ab:shanks": "§c§lLet's end this. §7— Shanks", "ab:pain": "§5§lFeel pain. §7— Pain", "ab:minato": "§e§lThe Yellow Flash. §7— Minato", "ab:kenpachi": "§e§lLet's enjoy this! §7— Kenpachi", "ab:ulquiorra": "§a§lTrash. §7— Ulquiorra", "ab:endeavor": "§6§lI am the Number One! §7— Endeavor", "ab:shigaraki": "§7§lI'll destroy it all. §7— Shigaraki", "ab:netero": "§e§lThank you. §7— Netero", "ab:meruem": "§2§lI am the King. §7— Meruem", "ab:mahoraga_general": "§6§l*the wheel turns* §7— Mahoraga", "ab:aki": "§9§lI'll avenge them. §7— Aki", "ab:reze": "§6§lBoom. §7— Reze", "ab:whis": "§b§lOh my, was that all? §7— Whis", "ab:akaza": "§d§lBecome a demon! §7— Akaza", "ab:megumi": "§3§lTen Shadows. §7— Megumi Fushiguro",
 };
 // Entrance: a freshly spawned fighter strikes its signature pose with a shout before joining the fight.
-const ENTRANCE = { "ab:giyu": 21, "ab:shinobu": 21, "ab:tengen": 22, "ab:mitsuri": 22, "ab:muichiro": 21, "ab:gyomei": 21, "ab:obanai": 22, "ab:sanemi": 22, "ab:piccolo": 22, "ab:cell": 22, "ab:toji": 22, "ab:mahito": 22, "ab:kaido": 22, "ab:shanks": 21, "ab:pain": 21, "ab:minato": 21, "ab:kenpachi": 22, "ab:ulquiorra": 21, "ab:endeavor": 22, "ab:shigaraki": 22, "ab:netero": 21, "ab:meruem": 21, "ab:aki": 21, "ab:reze": 22, "ab:beerus": 21, "ab:whis": 21, "ab:aizen": 21, "ab:byakuya": 21, "ab:power": 22, "ab:makima": 21, "ab:allmight": 22, "ab:todoroki": 22, "ab:hisoka": 26, "ab:kurapika": 21, "ab:gohan": 22, "ab:bakugo": 22, "ab:gon": 1, "ab:akaza": 22, "ab:megumi": 21, "ab:goku": 22, "ab:vegeta": 22, "ab:frieza": 23, "ab:gojo": 26, "ab:yuji": 5, "ab:yuji_final": 19,
+const ENTRANCE = { "ab:giyu": 21, "ab:shinobu": 21, "ab:tengen": 22, "ab:mitsuri": 22, "ab:muichiro": 21, "ab:gyomei": 21, "ab:obanai": 22, "ab:sanemi": 22, "ab:piccolo": 22, "ab:cell": 22, "ab:toji": 22, "ab:mahito": 22, "ab:kaido": 22, "ab:shanks": 21, "ab:pain": 21, "ab:minato": 21, "ab:kenpachi": 22, "ab:ulquiorra": 21, "ab:endeavor": 22, "ab:shigaraki": 22, "ab:netero": 21, "ab:meruem": 21, "ab:mahoraga_general": 22, "ab:aki": 21, "ab:reze": 22, "ab:beerus": 21, "ab:whis": 21, "ab:aizen": 21, "ab:byakuya": 21, "ab:power": 22, "ab:makima": 21, "ab:allmight": 22, "ab:todoroki": 22, "ab:hisoka": 26, "ab:kurapika": 21, "ab:gohan": 22, "ab:bakugo": 22, "ab:gon": 1, "ab:akaza": 22, "ab:megumi": 21, "ab:goku": 22, "ab:vegeta": 22, "ab:frieza": 23, "ab:gojo": 26, "ab:yuji": 5, "ab:yuji_final": 19,
   "ab:sukuna": 21, "ab:luffy": 27, "ab:zoro": 1, "ab:naruto_kid": 35, "ab:naruto_teen": 35, "ab:naruto_war": 35, "ab:naruto_adult": 35,
   "ab:tanjiro_demon": 22, "ab:muzan": 0, "ab:broly": 22, "ab:madara": 23, "ab:itachi": 21, "ab:kakashi": 21, "ab:deku": 22, "ab:killua": 1, "ab:denji": 22, "ab:rengoku": 19, "ab:ace": 22, "ab:sasuke": 21, "ab:sasuke_kid": 21, "ab:sasuke_war": 21, "ab:sasuke_adult": 0, "ab:ichigo": 19, "ab:tanjiro": 19 };
 world.afterEvents.entitySpawn.subscribe((ev) => {
@@ -7497,7 +7705,7 @@ function giveKit(p) {
 }
 function giveEggs(p) {  // every fighter's spawn egg: /scriptevent ab:eggs
     const inv = p.getComponent("minecraft:inventory")?.container;
-    for (const id of ["ab:goku_spawn_egg", "ab:vegeta_spawn_egg", "ab:gojo_spawn_egg", "ab:yuji_spawn_egg", "ab:yuji_final_spawn_egg", "ab:sukuna_spawn_egg", "ab:luffy_spawn_egg", "ab:zoro_spawn_egg", "ab:frieza_spawn_egg", "ab:naruto_kid_spawn_egg", "ab:naruto_teen_spawn_egg", "ab:naruto_war_spawn_egg", "ab:naruto_adult_spawn_egg", "ab:sasuke_kid_spawn_egg", "ab:sasuke_spawn_egg", "ab:sasuke_war_spawn_egg", "ab:sasuke_adult_spawn_egg", "ab:ichigo_spawn_egg", "ab:tanjiro_spawn_egg", "ab:tanjiro_demon_spawn_egg", "ab:muzan_spawn_egg", "ab:broly_spawn_egg", "ab:madara_spawn_egg", "ab:itachi_spawn_egg", "ab:kakashi_spawn_egg", "ab:deku_spawn_egg", "ab:killua_spawn_egg", "ab:denji_spawn_egg", "ab:rengoku_spawn_egg", "ab:ace_spawn_egg", "ab:gohan_spawn_egg", "ab:bakugo_spawn_egg", "ab:gon_spawn_egg", "ab:akaza_spawn_egg", "ab:megumi_spawn_egg", "ab:aizen_spawn_egg", "ab:byakuya_spawn_egg", "ab:power_spawn_egg", "ab:makima_spawn_egg", "ab:allmight_spawn_egg", "ab:todoroki_spawn_egg", "ab:hisoka_spawn_egg", "ab:kurapika_spawn_egg", "ab:beerus_spawn_egg", "ab:whis_spawn_egg", "ab:giyu_spawn_egg", "ab:shinobu_spawn_egg", "ab:tengen_spawn_egg", "ab:mitsuri_spawn_egg", "ab:muichiro_spawn_egg", "ab:gyomei_spawn_egg", "ab:obanai_spawn_egg", "ab:sanemi_spawn_egg", "ab:piccolo_spawn_egg", "ab:cell_spawn_egg", "ab:toji_spawn_egg", "ab:mahito_spawn_egg", "ab:kaido_spawn_egg", "ab:shanks_spawn_egg", "ab:pain_spawn_egg", "ab:minato_spawn_egg", "ab:kenpachi_spawn_egg", "ab:ulquiorra_spawn_egg", "ab:endeavor_spawn_egg", "ab:shigaraki_spawn_egg", "ab:netero_spawn_egg", "ab:meruem_spawn_egg", "ab:aki_spawn_egg", "ab:reze_spawn_egg"]) {
+    for (const id of ["ab:goku_spawn_egg", "ab:vegeta_spawn_egg", "ab:gojo_spawn_egg", "ab:yuji_spawn_egg", "ab:yuji_final_spawn_egg", "ab:sukuna_spawn_egg", "ab:luffy_spawn_egg", "ab:zoro_spawn_egg", "ab:frieza_spawn_egg", "ab:naruto_kid_spawn_egg", "ab:naruto_teen_spawn_egg", "ab:naruto_war_spawn_egg", "ab:naruto_adult_spawn_egg", "ab:sasuke_kid_spawn_egg", "ab:sasuke_spawn_egg", "ab:sasuke_war_spawn_egg", "ab:sasuke_adult_spawn_egg", "ab:ichigo_spawn_egg", "ab:tanjiro_spawn_egg", "ab:tanjiro_demon_spawn_egg", "ab:muzan_spawn_egg", "ab:broly_spawn_egg", "ab:madara_spawn_egg", "ab:itachi_spawn_egg", "ab:kakashi_spawn_egg", "ab:deku_spawn_egg", "ab:killua_spawn_egg", "ab:denji_spawn_egg", "ab:rengoku_spawn_egg", "ab:ace_spawn_egg", "ab:gohan_spawn_egg", "ab:bakugo_spawn_egg", "ab:gon_spawn_egg", "ab:akaza_spawn_egg", "ab:megumi_spawn_egg", "ab:aizen_spawn_egg", "ab:byakuya_spawn_egg", "ab:power_spawn_egg", "ab:makima_spawn_egg", "ab:allmight_spawn_egg", "ab:todoroki_spawn_egg", "ab:hisoka_spawn_egg", "ab:kurapika_spawn_egg", "ab:beerus_spawn_egg", "ab:whis_spawn_egg", "ab:giyu_spawn_egg", "ab:shinobu_spawn_egg", "ab:tengen_spawn_egg", "ab:mitsuri_spawn_egg", "ab:muichiro_spawn_egg", "ab:gyomei_spawn_egg", "ab:obanai_spawn_egg", "ab:sanemi_spawn_egg", "ab:piccolo_spawn_egg", "ab:cell_spawn_egg", "ab:toji_spawn_egg", "ab:mahito_spawn_egg", "ab:kaido_spawn_egg", "ab:shanks_spawn_egg", "ab:pain_spawn_egg", "ab:minato_spawn_egg", "ab:kenpachi_spawn_egg", "ab:ulquiorra_spawn_egg", "ab:endeavor_spawn_egg", "ab:shigaraki_spawn_egg", "ab:netero_spawn_egg", "ab:meruem_spawn_egg", "ab:mahoraga_general_spawn_egg", "ab:aki_spawn_egg", "ab:reze_spawn_egg"]) {
       try { inv?.addItem(new ItemStack(id, 1)); } catch (e) { warn("kit " + id, e); }
     }
 }
@@ -7866,7 +8074,7 @@ const SASUKE_IDS = ["ab:sasuke_kid", "ab:sasuke", "ab:sasuke_war", "ab:sasuke_ad
 const RIVAL_PAIRS = [
   ["goku", "vegeta"], ["goku", "frieza"], ["goku", "broly"], ["vegeta", "frieza"], ["vegeta", "broly"], ["gohan", "cell"], ["goku", "cell"],
   ["goku", "beerus"], ["goku", "piccolo"], ["gojo", "sukuna"], ["gojo", "toji"], ["yuji", "sukuna"], ["yuji_final", "sukuna"], ["yuji", "mahito"],
-  ["yuji_final", "mahito"], ["megumi", "sukuna"], ["luffy", "kaido"], ["zoro", "kaido"], ["luffy", "shanks"], ["ichigo", "aizen"], ["ichigo", "ulquiorra"],
+  ["yuji_final", "mahito"], ["megumi", "sukuna"], ["sukuna", "mahoraga_general"], ["luffy", "kaido"], ["zoro", "kaido"], ["luffy", "shanks"], ["ichigo", "aizen"], ["ichigo", "ulquiorra"],
   ["ichigo", "kenpachi"], ["ichigo", "byakuya"], ["tanjiro", "muzan"], ["tanjiro_demon", "muzan"], ["rengoku", "akaza"], ["tanjiro", "akaza"],
   ["giyu", "akaza"], ["gyomei", "muzan"], ["deku", "bakugo"], ["deku", "shigaraki"], ["allmight", "shigaraki"], ["todoroki", "endeavor"],
   ["gon", "hisoka"], ["netero", "meruem"], ["denji", "makima"], ["denji", "reze"], ["aki", "makima"], ["power", "makima"], ["kurapika", "hisoka"],

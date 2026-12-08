@@ -1,0 +1,32 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:rabbit_escape",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/rabbit_escape"
+   },
+   "geometry": {
+    "default": "geometry.ab.rabbit_escape"
+   },
+   "animations": {
+    "appear": "animation.ab.rabbit_escape.appear",
+    "vanish": "animation.ab.rabbit_escape.vanish",
+    "trot": "animation.ab.rabbit_escape.trot",
+    "life": "controller.animation.ab.rabbit_escape.life"
+   },
+   "scripts": {
+    "animate": [
+     "trot",
+     "life"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.rabbit_escape"
+   ]
+  }
+ }
+}

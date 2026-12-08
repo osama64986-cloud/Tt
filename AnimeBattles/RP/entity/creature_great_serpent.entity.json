@@ -1,0 +1,37 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:great_serpent",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/great_serpent"
+   },
+   "geometry": {
+    "default": "geometry.ab.great_serpent"
+   },
+   "animations": {
+    "base": "animation.ab.great_serpent.base",
+    "appear": "animation.ab.great_serpent.appear",
+    "vanish": "animation.ab.great_serpent.vanish",
+    "coil": "animation.ab.great_serpent.coil",
+    "bite": "animation.ab.great_serpent.bite",
+    "life": "controller.animation.ab.great_serpent.life",
+    "pose": "controller.animation.ab.great_serpent.pose"
+   },
+   "scripts": {
+    "animate": [
+     "base",
+     "coil",
+     "life",
+     "pose"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.great_serpent"
+   ]
+  }
+ }
+}

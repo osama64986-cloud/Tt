@@ -1,0 +1,36 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:toad",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/toad"
+   },
+   "geometry": {
+    "default": "geometry.ab.toad"
+   },
+   "animations": {
+    "base": "animation.ab.toad.base",
+    "appear": "animation.ab.toad.appear",
+    "vanish": "animation.ab.toad.vanish",
+    "leap": "animation.ab.toad.leap",
+    "bite": "animation.ab.toad.bite",
+    "life": "controller.animation.ab.toad.life",
+    "pose": "controller.animation.ab.toad.pose"
+   },
+   "scripts": {
+    "animate": [
+     "base",
+     "life",
+     "pose"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.toad"
+   ]
+  }
+ }
+}

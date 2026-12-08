@@ -1,0 +1,35 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:max_elephant",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/max_elephant"
+   },
+   "geometry": {
+    "default": "geometry.ab.max_elephant"
+   },
+   "animations": {
+    "base": "animation.ab.max_elephant.base",
+    "appear": "animation.ab.max_elephant.appear",
+    "vanish": "animation.ab.max_elephant.vanish",
+    "leap": "animation.ab.max_elephant.leap",
+    "life": "controller.animation.ab.max_elephant.life",
+    "pose": "controller.animation.ab.max_elephant.pose"
+   },
+   "scripts": {
+    "animate": [
+     "base",
+     "life",
+     "pose"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.max_elephant"
+   ]
+  }
+ }
+}

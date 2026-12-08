@@ -3502,3 +3502,17 @@ def build(char, form):  # noqa: F811
     if char in chars_new22.FORMS:
         return chars_new22.build(char, form)
     return _build_prev22(char, form)
+
+
+
+# ==================================================================================
+# Mahoraga as a fighter of its own: the very same model as the shikigami Sukuna and Megumi summon (summons.py)
+FORMS["mahoraga_general"] = ["base"]
+_build_prev_maho = build
+
+
+def build(char, form):  # noqa: F811
+    if char == "mahoraga_general":
+        import summons
+        return summons.mahoraga()
+    return _build_prev_maho(char, form)

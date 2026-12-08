@@ -223,6 +223,9 @@
   },
   "ab_egg_reze": {
    "textures": "textures/items/egg_reze"
+  },
+  "ab_egg_mahoraga_general": {
+   "textures": "textures/items/egg_mahoraga_general"
   }
  }
 }

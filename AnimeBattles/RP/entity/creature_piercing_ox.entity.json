@@ -1,0 +1,32 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:piercing_ox",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/piercing_ox"
+   },
+   "geometry": {
+    "default": "geometry.ab.piercing_ox"
+   },
+   "animations": {
+    "appear": "animation.ab.piercing_ox.appear",
+    "vanish": "animation.ab.piercing_ox.vanish",
+    "trot": "animation.ab.piercing_ox.trot",
+    "life": "controller.animation.ab.piercing_ox.life"
+   },
+   "scripts": {
+    "animate": [
+     "trot",
+     "life"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.piercing_ox"
+   ]
+  }
+ }
+}
