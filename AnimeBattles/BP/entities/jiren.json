@@ -95,7 +95,7 @@
    },
    "ab:form_0": {
     "minecraft:attack": {
-     "damage": 50
+     "damage": 32
     },
     "minecraft:movement": {
      "value": 0.4
@@ -103,7 +103,7 @@
    },
    "ab:form_1": {
     "minecraft:attack": {
-     "damage": 57
+     "damage": 52
     },
     "minecraft:movement": {
      "value": 0.42

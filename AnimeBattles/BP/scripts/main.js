@@ -6329,11 +6329,11 @@ const GOGETA = {
 
 const JIREN = {
   name: "Jiren", color: "§c", energy: 1800, regen: 30, energyName: "§cPOWER",
-  dodge: () => 0.12,
-  forms: [{ label: "Pride Trooper", power: 820 }, { label: "Full Power", power: 960, aura: C.red }],  // just under Ultra Instinct Goku
+  dodge: () => 0.08,
+  forms: [{ label: "Pride Trooper", power: 480 }, { label: "Full Power", power: 900, aura: C.red }],  // just under Ultra Instinct Goku
   thresholds: [0.55], transformCd: 200, formSound: [null, "mob.wither.spawn"],
   abilities: [
-    { id: "glare", label: "Power Impact", cd: 170, cost: 90, min: 0, max: 22, weight: 6,
+    { id: "glare", label: "Power Impact", cd: 240, cost: 110, min: 0, max: 22, weight: 6,
       run(e, s, t) {  // no gesture at all: he stares, and the air in front of him detonates
         busy(s, 12); face(e, aim(t)); announce(e, "§c§l...");
         if (!alive(t)) return;
@@ -6342,13 +6342,13 @@ const JIREN = {
         later(4, () => {
           if (!alive(t) || !e.isValid) return;
           const c = aim(t);
-          deal(e, t, 28 * powerOf(e) / 100);
+          deal(e, t, 20 * powerOf(e) / 100);
           fx(dim, "shock_v", c, C.red, 3.4, 0.3); fx(dim, "flash", c, C.white, 2, 0.15); burst(dim, c, C.red, 14, 3, 0.35, 0.4);
           sound(dim, "random.explode", c, 0.6, 1.4);
           launch(e, t, 1.6);
         });
       } },
-    { id: "meditate", label: "Meditation Counter", cd: 420, cost: 100, min: 0, max: 8, weight: 5,
+    { id: "meditate", label: "Meditation Counter", cd: 560, cost: 100, min: 0, max: 8, weight: 5,
       run(e, s, t) {  // eyes closed, arms crossed: the first blow that reaches him is answered at once
         busy(s, 40); setPose(e, POSE.PRAYER); announce(e, "§c§l(he closes his eyes)");
         const h0 = health(e); let last = h0 ? h0.currentValue : 0, done = false;
@@ -6372,7 +6372,7 @@ const JIREN = {
       } },
     SIG.rush("infinityrush", "Infinity Rush", { say: "§c§lInfinity Rush.", color: C.red, hits: 8, dmg: 6, finisher: 28, cd: 240, cost: 160 }),
     SIG.ball("barrage", "Energy Barrage", { say: "§c§l(a storm of red energy balls)", color: C.red, count: 7, size: 0.8, dmg: 8, spread: 3, cd: 200, cost: 110, pose: POSE.VOLLEY }),
-    { id: "barrier", label: "Unbreakable Guard", cd: 360, cost: 90, min: 0, max: 10, weight: 4,
+    { id: "barrier", label: "Unbreakable Guard", cd: 520, cost: 90, min: 0, max: 10, weight: 4,
       run(e, s) {  // arms crossed, feet planted: even the heaviest blows break on it
         busy(s, 34); setPose(e, POSE.BLOCK); announce(e, "§c§lYour strength is not enough.");
         every(3, 11, () => {
@@ -6391,6 +6391,7 @@ const GOKU_BLACK = {
   dodge: () => 0.14,
   forms: [{ label: "Goku Black", power: 300 }, { label: "Super Saiyan Rose", power: 630, aura: V21A.rose }],  // about Super Saiyan Blue
   thresholds: [0.75], transformCd: 120, formSound: [null, "beacon.power"],
+  noChase: true,  // he savours the fight in base form until he is pushed: Rose answers a stronger form or real damage
   abilities: [
     SIG.beam("blackkame", "Black Kamehameha", { say: "§d§lKamehameha. §7— in black and rose", color: V21A.rose, aura: V21A.rose, width: 2.2, dmg: 120, charge: 14, cd: 460, cost: 300 }),
     { id: "lasso", label: "Divine Lasso", cd: 260, cost: 120, min: 2, max: 14, weight: 5,
@@ -6678,7 +6679,7 @@ function tryTransform(e, s, target, tick, defensive = false, stunned = false) {
   // current form comes close to its own, or it is in real trouble), not just because a few blows landed.
   // facing a far stronger fighter (full potential 1.3x or more above), it climbs its forms quickly, one after the
   // other, as if outmatched — even while the opponent is still holding back in a low form
-  const chasing = !nearEqual && pTheirs > pMine;
+  const chasing = !nearEqual && pTheirs > pMine && !def.noChase;  // noChase: answers only a stronger CURRENT form (v2.1 batch A)
   const urgent = outmatched || chasing;
   if (stunned && !urgent) return false;
   if (casualVs(e, target)) return false;

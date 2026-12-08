@@ -367,8 +367,8 @@ FIGHTERS.update({
 FIGHTERS.update({
     "gogeta": {"hp": 1000, "forms": [(44, 0.42), (58, 0.45), (68, 0.47)], "tex": ["base", "ssj", "ssb"], "geo": ["base", "ssj", "ssb"],
                "egg": ("#1e2238", "#ee7818"), "scale": 1.02},
-    "jiren": {"hp": 1000, "forms": [(50, 0.4), (57, 0.42)], "tex": ["base", "full"], "geo": ["base", "full"], "egg": ("#c42228", "#b0b6c4"), "scale": 1.12},
-    "goku_black": {"hp": 1000, "forms": [(36, 0.41), (42, 0.43)], "tex": ["base", "rose"], "geo": ["base", "rose"], "egg": ("#383a44", "#f078b2")},
+    "jiren": {"hp": 1000, "forms": [(32, 0.4), (52, 0.42)], "tex": ["base", "full"], "geo": ["base", "full"], "egg": ("#c42228", "#b0b6c4"), "scale": 1.12},
+    "goku_black": {"hp": 1000, "forms": [(24, 0.41), (42, 0.43)], "tex": ["base", "rose"], "geo": ["base", "rose"], "egg": ("#383a44", "#f078b2")},
     "saitama": {"hp": 1000, "forms": [(70, 0.42), (80, 0.46)], "tex": ["casual", "serious"], "geo": ["casual", "serious"], "egg": ("#fad628", "#d21e22")},
 })
 
