@@ -1,0 +1,32 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:wall_titan",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/wall_titan"
+   },
+   "geometry": {
+    "default": "geometry.ab.wall_titan"
+   },
+   "animations": {
+    "base": "animation.ab.wall_titan.base",
+    "appear": "animation.ab.wall_titan.appear",
+    "vanish": "animation.ab.wall_titan.vanish",
+    "life": "controller.animation.ab.wall_titan.life"
+   },
+   "scripts": {
+    "animate": [
+     "base",
+     "life"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.wall_titan"
+   ]
+  }
+ }
+}

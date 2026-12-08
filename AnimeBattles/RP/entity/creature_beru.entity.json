@@ -1,0 +1,36 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:beru",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/beru"
+   },
+   "geometry": {
+    "default": "geometry.ab.beru"
+   },
+   "animations": {
+    "base": "animation.ab.beru.base",
+    "appear": "animation.ab.beru.appear",
+    "vanish": "animation.ab.beru.vanish",
+    "bite": "animation.ab.beru.bite",
+    "barrage": "animation.ab.beru.barrage",
+    "life": "controller.animation.ab.beru.life",
+    "pose": "controller.animation.ab.beru.pose"
+   },
+   "scripts": {
+    "animate": [
+     "base",
+     "life",
+     "pose"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.beru"
+   ]
+  }
+ }
+}

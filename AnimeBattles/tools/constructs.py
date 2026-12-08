@@ -419,6 +419,10 @@ CREATURES = {  # name -> spec. size: blocks per model unit x16 (the old summon s
     "piercing_ox": dict(fn=SM.piercing_ox, size=1.7, loops=["trot"], appear=0.2, label="Piercing Ox"),
     "tiger_funeral": dict(fn=SM.tiger_funeral, size=1.6, loops=["trot"], poses={3: "leap", 4: "bite"}, appear=0.2, label="Tiger Funeral"),
 }
+# ===== v2.1 batch B =====  Sung Jinwoo's shadow soldiers (summons_v21b.py)
+import summons_v21b  # noqa: E402
+CREATURES.update(summons_v21b.CREATURES)
+# ===== end v2.1 batch B =====
 VANISH = 8   # ab:pose of a creature shrinking away before it is removed
 
 

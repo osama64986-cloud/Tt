@@ -3541,3 +3541,14 @@ def build(char, form):  # noqa: F811
     if char in chars_v21a.FORMS:
         return chars_v21a.build(char, form)
     return _build_prev_v21a(char, form)
+# 2.1 batch B: Rimuru (three fighters), Sung Jinwoo, Eren Yeager — their own module, chained like chars_new22
+import chars_v21b  # noqa: E402
+
+FORMS.update(chars_v21b.FORMS)
+_build_prev_v21b = build
+
+
+def build(char, form):  # noqa: F811
+    if char in chars_v21b.FORMS:
+        return chars_v21b.build(char, form)
+    return _build_prev_v21b(char, form)
