@@ -341,9 +341,12 @@ def kyoko(m, final=False):
         g = [6, 13.1 + 0.1 * 2.0, -0.4 - 2.0]
         flesh = SC.swatch((150, 46, 86))
         edge = SC.swatch((236, 170, 196))
-        for k, (at, side, ln) in enumerate(((0.3, 1, 7.0), (0.5, -1, 8.0), (0.7, 1, 6.5), (0.86, -1, 5.0))):
+        # swept forward toward the tip like barbs: branches standing straight out of the blade pointed back at his
+        # own head and chest whenever the sword arm came up
+        # (the barbs on the underside stay near the guard: one under the tip dipped into the ground when he ran)
+        for k, (at, side, ln) in enumerate(((0.3, 1, 6.0), (0.42, -1, 6.4), (0.66, 1, 5.6), (0.86, 1, 4.4))):
             p = [g[i] + d[i] * L * at for i in range(3)]
-            SC.blade(m, "rightArm", [p[0], p[1] + 0.6 * side, p[2]], [0, side * 0.9, -0.6], ln, 1.4, 0.4, flesh if k % 2 else edge)
+            SC.blade(m, "rightArm", [p[0], p[1] + 0.6 * side, p[2]], [0, side * 0.55, -1.0], ln, 1.4, 0.4, flesh if k % 2 else edge)
 
 
 @M.smooth_hair

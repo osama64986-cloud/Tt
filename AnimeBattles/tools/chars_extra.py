@@ -437,7 +437,7 @@ def gold_body(m, key, iris, hair_style="war", band=True, coat=False, orbs=False)
     if coat:  # Kurama Mode / Six Paths: the flared coat with the black flame hem
         g2 = light(GOLD, 0.15)
         hem = region((0, 0.82, 1, 1), MARK)
-        m.box("cape", [-4.6, 6.0, 2.1], [9.2, 18.2, 0.5], layered(g2, [hem]))     # the back flap sways (cape_sway)
+        m.box("cape", [-4.6, 6.0, 2.1], [9.2, 17.6, 0.5], layered(g2, [hem]))     # the back flap sways (cape_sway); its top stays under the head
         for x0 in (-4.6, 1.7):
             m.box("body", [x0, 6.0, -2.6], [2.9, 18.2, 0.5], layered(g2, [hem]))
         m.box("body", [-4.4, 22.5, -2.5], [8.8, 1.8, 5.0], layered(g2, [lambda f, px, w, h, b: [_put(px, w, h, x, h // 2, MARK) for x in range(1, w - 1, 3)] if f == "north" else None]))
@@ -584,7 +584,7 @@ def naruto(m, char, form):
         gold_body(m, key, (255, 140, 20) if form != "spsm" else (250, 180, 50), hair_style="adult" if adult else "war",
                   band=not adult, coat=form in ("kurama", "sagekurama", "spsm", "link"), orbs=form == "spsm")
         if form == "sagekurama":  # Sage + Kurama: the Sage's red-and-black flame cloak flaps over the chakra coat
-            m.box("cape", [-4.9, 9.0, 2.7], [9.8, 15.0, 0.5], layered((200, 42, 40), [region((0, 0.78, 1, 1), BLACK)]))
+            m.box("cape", [-4.9, 9.0, 2.7], [9.8, 14.6, 0.5], layered((200, 42, 40), [region((0, 0.78, 1, 1), BLACK)]))
         return
     if kid:
         key = "naruto_fox" if form == "cloak" else "naruto_kid"
@@ -617,7 +617,7 @@ def naruto(m, char, form):
         if sage:  # the red Sage cloak with black flames, and the big scroll on his back
             red = (200, 42, 40)
             hem = region((0, 0.8, 1, 1), BLACK)
-            m.box("cape", [-4.6, 7.0, 2.1], [9.2, 17.2, 0.5], layered(red, [hem]))
+            m.box("cape", [-4.6, 7.0, 2.1], [9.2, 16.6, 0.5], layered(red, [hem]))
             for x0 in (-4.6, 1.8):
                 m.box("body", [x0, 7.0, -2.6], [2.8, 17.2, 0.5], layered(red, [hem]))
             both_arms(m, [3.6, 18.6, -2.6], [4.8, 5.6, 5.2], layered(red, [region((0, 0.75, 1, 1), BLACK)]))
@@ -648,7 +648,7 @@ def naruto(m, char, form):
                 for y in range(h):
                     for x in range(w):
                         _put(px, w, h, x, y, (176, 30, 34))
-        m.box("cape", [-4.8, 3.0, 2.2], [9.6, 21.2, 0.5], layered(WHITE, [kanji]))
+        m.box("cape", [-4.8, 3.0, 2.2], [9.6, 20.6, 0.5], layered(WHITE, [kanji]))  # top under the head: it swung into the nape
         m.box("body", [-5.0, 22.4, -2.6], [10.0, 2.0, 5.2], solid(WHITE))
         for x0 in (8.0, -8.6):
             m.box("body", [x0, 5.0, -1.8], [0.6, 18.4, 4.0], solid(WHITE))
