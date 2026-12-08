@@ -8738,14 +8738,14 @@ const RIMURU_HUMAN = {
 const RIMURU_DL = {
   name: "Rimuru", color: "§6", energy: 2400, regen: 40, energyName: "§6MAGICULE",
   // he flies; Raphael (Ciel) reads every attack before it is thrown
-  dodge: (e) => { const s = state(e); return now() < (s.raphaelUntil ?? 0) ? 0.4 : now() < (s.predUntil ?? 0) ? 0.3 : 0.15; },
+  dodge: (e) => { const s = state(e); return now() < (s.raphaelUntil ?? 0) ? 0.3 : now() < (s.predUntil ?? 0) ? 0.22 : 0.12; },
   // he holds back until he must: then Ciel, the Manas his Great Sage became, takes the reins
   forms: [{ label: "Demon Lord", power: 170 }, { label: "Awakened Demon Lord", power: 300, aura: V21.blackFlame },
     { label: "True Demon Lord", power: 500, aura: V21.blackFlame },
     { label: "Ciel — Lord of Wisdom", power: 800, aura: V21.gold }],
   thresholds: [0.75, 0.5, 0.3], transformCd: 140, formSound: [null, "mob.wither.ambient", "mob.wither.spawn", "beacon.activate"],
   abilities: [
-    SIG.beam("disintegration", "Disintegration", { say: "§f§lDisintegration.", color: V21.disint, dmg: 90, width: 2.6, charge: 16, cd: 520, cost: 420, carve: 2, pose: POSE.FINGER, fire: POSE.FINGER, weight: 6 }),
+    SIG.beam("disintegration", "Disintegration", { say: "§f§lDisintegration.", color: V21.disint, dmg: 75, width: 2.6, charge: 16, cd: 520, cost: 420, carve: 2, pose: POSE.FINGER, fire: POSE.FINGER, weight: 6 }),
     { id: "beelzebuth", label: "Beelzebuth", cd: 560, cost: 300, min: 0, max: 18, weight: 6,
       run(e, s, t) {  // the Lord of Gluttony: a black void opens round the foe and devours everything in it
         busy(s, 26); setPose(e, 21); announce(e, "§0§lBeelzebuth, Lord of Gluttony. §7— everything is devoured");
