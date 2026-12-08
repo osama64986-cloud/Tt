@@ -367,14 +367,14 @@ FIGHTERS.update({
 FIGHTERS.update({
     "yoriichi": {"hp": 1000, "forms": [(26, 0.44), (32, 0.46)], "tex": ["sun", "selfless"], "geo": ["sun", "selfless"], "egg": ("#701e24", "#f08c28"), "scale": 1.04},
     "kokushibo": {"hp": 1000, "forms": [(24, 0.42), (28, 0.44)], "tex": ["moon", "final"], "geo": ["moon", "final"], "egg": ("#62347e", "#c41c28"), "scale": 1.08},
-    "whitebeard": {"hp": 1000, "forms": [(32, 0.37), (36, 0.38)], "tex": ["captain", "laststand"], "geo": ["captain", "laststand"], "egg": ("#f0f0ec", "#2a2c48"), "scale": 1.9},  # a giant, a head shorter than Kaido
+    "whitebeard": {"hp": 1000, "forms": [(32, 0.37), (36, 0.38)], "tex": ["captain", "laststand"], "geo": ["captain", "laststand"], "egg": ("#f0f0ec", "#2a2c48"), "scale": 2.1},  # a giant: same skeleton as Kaido, so the same scale stands him exactly as tall
 })
 
 # 2.1 batch A
 FIGHTERS.update({
     "gogeta": {"hp": 1000, "forms": [(44, 0.42), (58, 0.45), (68, 0.47)], "tex": ["base", "ssj", "ssb"], "geo": ["base", "ssj", "ssb"],
                "egg": ("#1e2238", "#ee7818"), "scale": 1.02},
-    "jiren": {"hp": 1000, "forms": [(32, 0.4), (52, 0.42)], "tex": ["base", "full"], "geo": ["base", "full"], "egg": ("#c42228", "#b0b6c4"), "scale": 1.12},
+    "jiren": {"hp": 1000, "forms": [(32, 0.4), (52, 0.42)], "tex": ["base", "full"], "geo": ["base", "full"], "egg": ("#c42228", "#b0b6c4"), "scale": 1.2},  # a little taller than most fighters
     "goku_black": {"hp": 1000, "forms": [(24, 0.41), (42, 0.43)], "tex": ["base", "rose"], "geo": ["base", "rose"], "egg": ("#383a44", "#f078b2")},
     "saitama": {"hp": 1000, "forms": [(70, 0.42), (80, 0.46)], "tex": ["casual", "serious"], "geo": ["casual", "serious"], "egg": ("#fad628", "#d21e22")},
 })
@@ -385,7 +385,7 @@ FIGHTERS.update({
     "rimuru_demon_lord": {"hp": 1000, "forms": [(20, 0.46), (26, 0.47), (32, 0.48), (40, 0.5)], "tex": ["demon_lord"] * 4, "geo": ["demon_lord"] * 4, "egg": ("#16141e", "#e0b040"), "scale": 0.94},
     "jinwoo": {"hp": 1000, "forms": [(28, 0.46), (36, 0.5)], "tex": ["hunter", "monarch"], "geo": ["hunter", "monarch"], "egg": ("#1a1a22", "#9a5aff")},
     "eren": {"hp": 1000, "forms": [(12, 0.4), (26, 0.4), (34, 0.36)], "tex": ["human", "attack", "founding"], "geo": ["human", "attack", "founding"],
-             "egg": ("#4a6a40", "#b08858"), "form_scale": [1.0, 2.4, 3.0]},  # the titans tower over everyone
+             "egg": ("#4a6a40", "#b08858"), "form_scale": [1.0, 2.1, 2.7]},  # Attack Titan exactly Kaido's height (same skeleton, same scale); Founding Titan ~1.3x Kaido
 })
 # ===== end v2.1 batch B =====
 
