@@ -251,45 +251,75 @@ def expr_mouth(F, y=26):
 
 @mark("jiren_face")
 def _jiren_face(F):
-    """Jiren: a smooth grey face under a huge cranium, a deep furrowed brow ridge, small solid black eyes set far down,
-    two slits for a nose, a small hard mouth."""
+    """Jiren (Dragon Ball Super): smooth lavender-grey skin, no hair at all; two raised ridges running up the forehead
+    from the inner ends of the brows over the huge cranium; a heavy stern brow slanting down to the middle; big black
+    almond eyes, wide set and tilted up at the outer corners like a grey alien's, each with one tiny white pupil;
+    high cheekbone lines, a small flat nose, a small hard mouth."""
     sr = F.sr
+    INK_J = (16, 14, 22)
     for y in range(0, 32):  # the whole face skin (no hair at all)
         for x in range(32):
-            c = sr[2]
-            if x < 2 or x > 29:
-                c = sr[1]
-            F.put(x, y, c)
-    for x in range(4, 28):  # the brow ridge: a heavy shelf frowning toward the middle
-        y = 14 + (1 if abs(x - 15.5) < 4 else 0)
-        F.put(x, y, sr[1])
-        F.put(x, y + 1, sr[0] if 6 < x < 25 else sr[1])
-    for x in (13, 14, 17, 18):  # the frown creases between the eyes
-        F.put(x, 13, sr[1])
-    if F.open:  # big black almond eyes slanting down toward the nose, a single white glint
-        for y, (x0, x1) in ((17, (6, 10)), (18, (6, 12)), (19, (7, 13)), (20, (8, 13)), (21, (10, 12))):
+            F.put(x, y, sr[1] if x < 1 or x > 30 else sr[2])
+    ridge = mix(sr[1], sr[2], 0.45)
+    for y in range(0, 12):  # the forehead ridges: one soft crease each side, drawing in toward the brow
+        F.both(10 + (1 if y > 6 else 0), y, ridge)
+    for x in range(4, 14):  # the brow: a heavy shelf slanting down toward the nose, the crease shaded under it
+        yb = 11 + round((x - 4) * 2.4 / 9)
+        F.both(x, yb, sr[3] if x < 12 else sr[2])
+        F.both(x, yb + 1, sr[1])
+        F.both(x, yb + 2, sr[0])
+    for y in (13, 14):  # the frown: two short creases where the ridges meet the brow
+        F.both(14, y, sr[1])
+    if F.open:  # big black almond eyes, the outer corner high, a tiny white pupil
+        for y, (x0, x1) in ((15, (5, 10)), (16, (5, 12)), (17, (5, 13)), (18, (6, 13)), (19, (7, 12)), (20, (9, 11))):
             for x in range(x0, x1 + 1):
-                F.both(x, y, (14, 12, 18))
-        F.put(8, 18, (230, 230, 240)); F.put(23, 18, (230, 230, 240))
-    else:
-        for x in range(6, 14):
-            F.both(x, 19 + (x > 10), (14, 12, 18))
-    F.put(15, 23, sr[0]); F.put(16, 23, sr[0])  # the nose slits
-    F.put(14, 22, sr[1]); F.put(17, 22, sr[1])
-    if F.mouth_free:
+                F.both(x, y, INK_J)
+        F.both(10, 17, (238, 238, 246))
+        F.both(8, 19, (64, 60, 78))      # a dim sheen along the lower rim
+        F.both(9, 19, (64, 60, 78))
+    elif F.expr == "hurt":  # screwed shut
+        for x in range(5, 13):
+            F.both(x, 16 + (x - 5) // 3, INK_J)
+    else:  # blink: a heavy closed lid line under the brow
+        for x in range(5, 14):
+            F.both(x, 17 + (1 if x > 9 else 0), INK_J)
+    for x in range(8, 13):  # the shadow under each eye
+        F.both(x, 21, sr[1])
+    for y, x in ((22, 5), (23, 5), (24, 6)):  # the high cheekbone lines
+        F.both(x, y, mix(sr[1], sr[2], 0.4))
+    for y in (18, 19, 20, 21):  # the flat nose: a lit bridge, two small nostrils
+        F.put(15, y, sr[3])
+    F.put(15, 22, sr[1]); F.put(16, 22, sr[1])
+    F.put(14, 23, sr[0]); F.put(17, 23, sr[0])
+    if F.mouth_free:  # small and hard, the corners turned down
         for x in range(13, 19):
             F.put(x, 27, sr[0])
         F.put(12, 28, sr[1]); F.put(19, 28, sr[1])
+        for x in range(14, 18):
+            F.put(x, 28, sr[1])
     expr_mouth(F, 26)
-    for y in range(28, 32):  # the strong jaw shading
-        F.put(5 + (y - 28), y, sr[1]); F.put(26 - (y - 28), y, sr[1])
+    for x in range(14, 18):  # the chin
+        F.put(x, 30, sr[1])
+    for y in range(29, 32):  # the strong jaw: the sides in shade
+        for x in range(1, 3 + (y - 29)):
+            F.both(x, y, mix(sr[1], sr[2], 0.5))
 
 
 @mark("jiren_glow")
-def _jiren_glow(F):  # Full Power: a red glint burns in each black eye
+def _jiren_glow(F):  # Full Power: the eyes burn red round the pupil
     if F.open:
-        F.both(10, 19, (220, 40, 40))
-        F.both(11, 20, (140, 20, 30))
+        F.both(10, 17, (255, 214, 200))
+        for x, y in ((9, 17), (11, 17), (10, 16), (10, 18)):
+            F.both(x, y, (226, 40, 36))
+        for x, y in ((8, 17), (12, 17), (11, 18), (9, 16), (9, 18), (11, 16)):
+            F.both(x, y, (120, 16, 26))
+
+
+def _jiren_ridges(u=0.33):
+    """The two cranium ridges continued over the dome boxes: a lit crest and its inner groove."""
+    sk = M.ramp(JIR_SKIN)
+    crease = lines((("north", "up"), [[(u, 0), (u, 1)], [(1 - u, 0), (1 - u, 1)]]), mix(sk[1], sk[2], 0.45))
+    return layered(JIR_SKIN, [crease], grain=0.0)
 
 
 def _jiren_suit(face, px, w, h, base):
@@ -322,13 +352,14 @@ def jiren(m, form):
     full = form == "full"
     face = skin_swap(head_paint(JIR_SKIN, (14, 12, 16), False, "jiren_full" if full else "jiren"), JIR_SKIN)
     head = plain_head(JIR_SKIN, face)
-    arm = layered(JIR_RED, [region((0, 0.6, 1, 1), JIR_WHITE), region((0, 0.58, 1, 0.62), (206, 206, 216))])
+    # black sleeves under the red shoulders, the long white gloves up to the elbow
+    arm = layered(JIR_BLACK, [region((0, 0, 1, 0.2), JIR_RED), region((0, 0.6, 1, 1), JIR_WHITE), region((0, 0.58, 1, 0.62), (206, 206, 216))])
     leg = layered(JIR_BLACK, [region((0, 0.6, 1, 1), JIR_WHITE)])
     with_skin(JIR_SKIN, base_body, m, jiren_suit, arm, leg, head)
     _strip_ears(m)
     sk = SC.swatch(JIR_SKIN)
-    m.box("head", [-4.2, 31.6, -3.8], [8.4, 1.8, 8.4], solid(JIR_SKIN))                      # the huge cranium rising
-    m.box("head", [-3.4, 33.2, -2.8], [6.8, 0.8, 6.8], solid(JIR_SKIN))                      # ...rounding off at the top
+    m.box("head", [-4.1, 31.9, -4.1], [8.2, 1.6, 8.2], _jiren_ridges(0.33))           # the huge cranium rising
+    m.box("head", [-3.5, 33.5, -3.4], [7.0, 0.8, 7.2], _jiren_ridges(0.31))            # ...rounding off at the top
     m.box("head", [-4.2, 26.4, 3.2], [8.4, 5.4, 1.6], solid(dark(JIR_SKIN, 0.95)))           # bulging out at the back
     for s_ in (1, -1):  # small flat ears set low
         m.box("head", [s_ * 4.1 - (0.6 if s_ < 0 else 0), 25.6, -0.4], [0.6, 1.8, 1.2], solid(JIR_SKIN))

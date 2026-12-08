@@ -133,75 +133,137 @@ SLIME, SLIME_D, SLIME_L = (108, 186, 240), (64, 136, 210), (196, 232, 255)
 RIM_HAIR = (156, 198, 238)
 RIM_SKIN = (252, 232, 220)
 
-
-def _slime_mat(face, img, base=SLIME):
-    """The slime's jelly: a soft vertical gradient, darker at the bottom, a pale rim at the top."""
-    w, h = img.size
-    px = img.load()
-    k = {"north": 1.0, "east": 0.93, "west": 0.88, "south": 0.84, "up": 1.06, "down": 0.6}[face]
-    for y in range(h):
-        t = y / max(1, h - 1)
-        c = mix(light(base, 0.18), dark(base, 0.82), t) if face not in ("up", "down") else base
-        c = tuple(max(0, min(255, int(v * k))) for v in c)
-        for x in range(w):
-            px[x, y] = c + (255,)
+# ---- the slime (anime look): a pale sky-blue water drop, broad and a little flattened, rising to a soft point on
+# top; brighter towards the top, a deeper blue at the bottom with a pale rim of light along the ground; a white
+# shine high on one side; two small dark oval eyes and a tiny mouth. Built from stacked half-unit slices, each four
+# axis-aligned slabs (a stepped circle), so the front stays flat enough to carry the face exactly on its surface.
+SLIME_H, SLIME_R = 12.5, 7.0             # height to the tip, widest radius
+SLIME_HINGE = 4.0                        # the body splits here (between the mouth and the eyes) for Predator's maw
+SLIME_TOP_C, SLIME_BOT_C = (168, 222, 250), (78, 152, 220)
+SLIME_EYE = (22, 34, 74)
+SLIME_MAW = (30, 44, 104)
+_SLIME_STEPS = [(math.cos(math.radians(a_)), math.sin(math.radians(a_))) for a_ in (12, 34, 56, 78)]  # (half-width, half-depth) / r
 
 
-def slime_face(face, img):
-    """The front of the slime's body: two tall dark oval eyes with a glint, a tiny mouth, and a pale shine
-    in the top corner. Expressions: blink (closed arcs), hurt (> <), shout (open mouth)."""
-    w, h = img.size
-    px = img.load()
-    base = M.tones(SLIME)[SC.FACE_TONE[face]]
-    for y in range(h):
-        for x in range(w):
-            px[x, y] = base + (255,)
-    if face != "north":
-        return
-    k = w / 19.0                         # 19 x 10 design grid
-
-    def put(x, y, c):
-        for dx in range(max(1, int((x + 1) * k) - int(x * k))):
-            for dy in range(max(1, int((y + 1) * k) - int(y * k))):
-                xx, yy = int(x * k) + dx, int(y * k) + dy
-                if 0 <= xx < w and 0 <= yy < h:
-                    px[xx, yy] = c + (255,)
-    e = M.EXPR
-    eye = (24, 30, 52)
-    for cx in (6, 11):
-        if e == "blink":
-            for x in range(cx - 1, cx + 2):
-                put(x + 1, 5, eye)
-            put(cx - 1, 4, eye); put(cx + 2, 4, eye)
-        elif e == "hurt":
-            for d in range(3):
-                put(cx - 1 + d, 2 + d if cx < 9 else 4 - d, eye)
-                put(cx - 1 + d, 6 - d if cx < 9 else 4 + d, eye)
-        else:
-            for y in range(2, 7):
-                put(cx, y, eye); put(cx + 1, y, eye)
-            put(cx, 3, (230, 244, 255))
-    if e == "shout":
-        for x in range(8, 11):
-            put(x, 7, (40, 40, 70)); put(x, 8, (200, 80, 100))
+def slime_radius(y):
+    """The drop's radius at height y: a rounded foot, widest low down, the sides drawing in to a soft point."""
+    t = max(0.0, min(1.0, y / SLIME_H))
+    if t < 0.22:
+        f = 0.8 + 0.2 * math.sin(t / 0.22 * math.pi / 2)
     else:
-        put(9, 8, (40, 60, 110))
+        f = math.cos((t - 0.22) / 0.78 * math.pi / 2) ** 1.25
+    return max(0.35, SLIME_R * f)
+
+
+def slime_color(y):
+    t = max(0.0, min(1.0, y / (SLIME_H * 0.85)))
+    t = round(t * 6) / 6                  # a few clean bands of colour, not a smear
+    return mix(SLIME_BOT_C, SLIME_TOP_C, t)
+
+
+def slime_face_px(x, y):
+    """The face in model units (x across, 0 = centre, mirrored; y up). Returns a colour or None (plain jelly).
+    Expressions: None = calm dark ovals with a glint and a tiny smile; shout = angry (lids slanting down to the
+    middle, brows, open mouth); hurt = > < and a wobbly mouth; blink = happy closed arcs and rosy cheeks."""
+    e = M.EXPR
+    ax = abs(x)
+    ex, ey, rx, ry = 2.15, 5.35, 0.5, 0.8          # the eyes
+    u, v = ax - ex, y - ey                          # u > 0: towards the outer side
+    if e == "blink":                                # ^ ^ : happy closed arcs
+        d = math.hypot(u / 0.6, (v + 0.3) / 0.6)
+        if 0.7 < d < 1.0 and v > -0.3:
+            return SLIME_EYE
+        if math.hypot((ax - 3.4) / 0.55, (y - 4.3) / 0.3) <= 1.0:
+            return (238, 160, 196)                  # rosy cheeks
+    elif e == "hurt":                               # > < : squeezed shut, the points towards the middle
+        if -0.5 <= u <= 0.5 and abs(abs(v) - (u + 0.5) * 0.8) < 0.17:
+            return SLIME_EYE
+    else:
+        if (u / rx) ** 2 + (v / ry) ** 2 <= 1.0:
+            if e == "shout" and v > 0.2 + u * 0.9:  # angry: the lid slants down toward the middle
+                return None
+            if math.hypot((u + 0.12) / 0.2, (v - 0.33) / 0.2) <= 1.0:
+                return (236, 246, 255)              # the glint
+            return SLIME_EYE
+        if e == "shout" and abs(u) < 0.7 and abs(y - (ey + 1.05 + u * 0.6)) < 0.13:
+            return SLIME_EYE                        # angry brows
+    my = 3.2                                        # the mouth
+    if e == "shout":
+        if math.hypot(x / 0.55, (y - my) / 0.42) <= 1.0:
+            return (226, 104, 128) if y < my - 0.12 else (40, 30, 70)
+    elif e == "hurt":
+        if ax < 0.7 and abs(y - (my + 0.12 * math.sin(x * 9))) < 0.1:
+            return SLIME_EYE
+    elif ax < 0.45 and abs(y - (my + x * x * 0.6)) < 0.1:   # a tiny soft smile
+        return SLIME_EYE
+    return None
+
+
+def _slime_face_plate(x0, x1, y0, y1, base):
+    """A thin plate on the body's front between x0..x1, y0..y1 painted with slime_face_px (jelly where empty)."""
+    t = M.tones(base)
+
+    def p(face, img):
+        w, h = img.size
+        px = img.load()
+        for yy in range(h):
+            for xx in range(w):
+                c = t[2] if face in ("north", "east", "west") else t[SC.FACE_TONE[face]]
+                if face == "north":
+                    f = slime_face_px(x1 - (xx + 0.5) / w * (x1 - x0), y1 - (yy + 0.5) / h * (y1 - y0))
+                    if f:
+                        c = f
+                px[xx, yy] = tuple(c) + (255,)
+    return p
 
 
 @fighter_b("rimuru_slime", ["slime"])
 def rimuru_slime(m, form):
-    """Rimuru as the little blue slime: a small round teardrop of pale blue jelly with a soft point on top, two tall
-    dark eyes and a tiny mouth. No arms and no legs: it hops (animation.ab.slime_hop)."""
-    m.bones = M.BONES + [{"name": "slime", "parent": "body", "pivot": [0, 0, 0]}]
-    m.box("slime", [-4.75, 1.75, -7.2], [9.5, 4.75, 0.25], slime_face)                   # the face, on the front of the jelly
-    J, JL = SC.swatch(SLIME), SC.swatch(SLIME_L)
-    prof = [5.0, 6.2, 6.6, 6.8, 6.8, 6.6, 6.2, 5.6, 4.8, 3.9, 3.0, 2.2, 1.4, 0.8]   # the teardrop's radius, unit by unit
-    for y, r in enumerate(prof):
-        zc = 0.08 * max(0, y - 6)                                                         # the point leans back a little
-        m.box("slime", [-r, y, -r * 0.95 + zc], [2 * r, 1.0, 2 * r * 0.95], J if y else SC.swatch(SLIME_D))
-        m.box("slime", [-r * 0.72, y, -r * 1.02 + zc], [2 * r * 0.72, 1.0, 2 * r * 1.02], J if y else SC.swatch(SLIME_D))
-        m.box("slime", [-r * 1.03, y, -r * 0.66 + zc], [2 * r * 1.03, 1.0, 2 * r * 0.66], J if y else SC.swatch(SLIME_D))
-    SC.box_at(m, "slime", [-3.4, 8.3, -4.2], [1.6, 0.8, 0.5], JL, rot=[0, 30, 20])       # the shine
+    """Rimuru as the little blue slime (That Time I Got Reincarnated as a Slime): a pale blue water drop, broad,
+    a little flattened, with a soft point on top; two small dark oval eyes and a tiny mouth on its front.
+    No arms and no legs: its own animations squish, hop, tackle, whip a tendril, open wide (Predator), spit a
+    water blade (Water Cutter) and crackle Black Lightning from the tip (build.py SLIME_ANIMS). Bones:
+    slime (the lower body, mouth) > slime_top (eyes and tip, hinged at the back for the maw), tendril, spit, spark."""
+    m.bones = M.BONES + [
+        {"name": "slime", "parent": "root", "pivot": [0, 0, 0]},
+        {"name": "slime_top", "parent": "slime", "pivot": [0, SLIME_HINGE, round(slime_radius(SLIME_HINGE) * 0.95, 2)]},
+        {"name": "tendril", "parent": "slime", "pivot": [2.5, 3.0, -2.0]},
+        {"name": "spit", "parent": "slime", "pivot": [0, 3.2, -4.0]},
+        {"name": "spark", "parent": "slime_top", "pivot": [0, 10.5, 0]},
+    ]
+    dy = 0.5
+    for i in range(int(round(SLIME_H / dy))):
+        y = i * dy
+        r = slime_radius(y + dy / 2)
+        bone = "slime" if y < SLIME_HINGE else "slime_top"
+        col = slime_color(y) if i else mix(SLIME_BOT_C, (210, 240, 255), 0.35)   # a pale rim of light along the ground
+        J = SC.swatch(col)
+        for hw, hd in _SLIME_STEPS:
+            w_, d_ = max(0.25, 2 * r * hw), max(0.25, 2 * r * hd)
+            m.box(bone, [-w_ / 2, y, -d_ / 2], [w_, dy, d_], J)
+        if 2.5 <= y < 6.5:  # the face, painted on plates laid flush on each step's front: it follows the body's curve
+            for k, (hw, hd) in enumerate(_SLIME_STEPS):
+                x_ = round(min(r * hw, 4.25) * 4) / 4      # the features stay within 4 units of the middle
+                if k + 1 < len(_SLIME_STEPS) and x_ <= r * _SLIME_STEPS[k + 1][0]:
+                    continue                                # wholly behind the next, more forward step
+                m.box(bone, [-x_, y, -r * hd - 0.12], [2 * x_, dy, 0.25], _slime_face_plate(-x_, x_, y, y + dy, M.tones(col)[2]))
+                m.cubes[-1]["hires"] = 2
+    # Predator's maw: a dark lining on the cut faces, hidden while the body is closed
+    rh = slime_radius(SLIME_HINGE) * 0.88
+    MAW = SC.swatch(SLIME_MAW)
+    for hw, hd in _SLIME_STEPS:
+        m.box("slime", [-rh * hw, SLIME_HINGE - 0.25, -rh * hd], [2 * rh * hw, 0.3, 2 * rh * hd], MAW)
+        m.box("slime_top", [-rh * hw, SLIME_HINGE - 0.05, -rh * hd], [2 * rh * hw, 0.3, 2 * rh * hd], MAW)
+    # the shine: a soft white streak high on one side, a dot beside it
+    SH = SC.swatch((236, 248, 255))
+    SC.box_at(m, "slime_top", [2.9, 7.6, -slime_radius(7.6) * 0.62], [1.5, 0.75, 0.5], SH, rot=[0, 34, -24])
+    SC.box_at(m, "slime_top", [1.8, 8.5, -slime_radius(8.5) * 0.66], [0.5, 0.5, 0.5], SH, rot=[0, 30, 0])
+    # hidden inside the jelly until an animation draws them out
+    m.box("tendril", [2.0, 2.5, -3.0], [1.0, 1.0, 1.0], SC.swatch(mix(SLIME_BOT_C, SLIME_TOP_C, 0.5)))   # the whip
+    m.box("spit", [-0.5, 3.1, -4.5], [1.0, 0.25, 0.5], SC.swatch((214, 244, 255)))                       # Water Cutter's blade
+    for ang, yaw, y_, col in ((22, 0, 10.7, (226, 206, 255)), (-30, 0, 10.6, (88, 40, 150)), (-8, 60, 10.9, (60, 24, 110)),   # Black Lightning:
+                              (34, 120, 10.5, (150, 100, 230)), (-18, 150, 10.8, (226, 206, 255))):                   # bent bolts
+        SC.box_at(m, "spark", [ang / 70.0, y_, 0], [0.25, 1.0, 0.25], SC.swatch(col), rot=[0, yaw, ang])
 
 
 def rimuru_hair(m, col=RIM_HAIR, horns=False):

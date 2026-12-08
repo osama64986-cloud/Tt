@@ -9163,8 +9163,9 @@ const RIMURU_SLIME = {
     SIG.strike("slimebounce", "Slime Tackle", { say: "§b§l*boing!*", color: V21.slime, blast: true, hits: 2, dmg: 9, finisher: 14, launch: 1.2, cd: 120, cost: 40, weight: 6 }),
     { id: "spark", label: "Black Lightning", cd: 260, cost: 90, min: 0, max: 20, weight: 4,
       run(e, s, t) {  // a small spark of Black Lightning
-        busy(s, 12); announce(e, "§5§lBlack Lightning! §7— a little one");
+        busy(s, 12); setPose(e, POSE.FINGER_UP); announce(e, "§5§lBlack Lightning! §7— a little one");  // the slime's tip crackles
         later(6, () => { if (e.isValid && alive(t)) blackBolt(e, t.location, 18 * powerOf(e) / 100, t); });
+        later(12, () => { if (e.isValid) setPose(e, 0); });
       } },
   ],
 };
