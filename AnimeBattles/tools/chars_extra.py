@@ -3530,3 +3530,14 @@ def build(char, form):  # noqa: F811
     if char in chars_v21c.FORMS:
         return chars_v21c.build(char, form)
     return _build_prev_v21c(char, form)
+# 2.1 batch A: Gogeta, Jiren, Goku Black, Saitama (own module, chained like chars_new22)
+import chars_v21a  # noqa: E402
+
+FORMS.update(chars_v21a.FORMS)
+_build_prev_v21a = build
+
+
+def build(char, form):  # noqa: F811
+    if char in chars_v21a.FORMS:
+        return chars_v21a.build(char, form)
+    return _build_prev_v21a(char, form)
