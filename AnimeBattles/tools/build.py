@@ -363,6 +363,15 @@ FIGHTERS.update({
     "reze": {"hp": 1000, "forms": [(15, 0.46), (22, 0.48)], "tex": ['girl', 'bomb'], "geo": ['girl', 'bomb'], "egg": ('#3a2a4a', '#e05020')},
 })
 
+# 2.1 batch A
+FIGHTERS.update({
+    "gogeta": {"hp": 1000, "forms": [(44, 0.42), (58, 0.45), (68, 0.47)], "tex": ["base", "ssj", "ssb"], "geo": ["base", "ssj", "ssb"],
+               "egg": ("#1e2238", "#ee7818"), "scale": 1.02},
+    "jiren": {"hp": 1000, "forms": [(50, 0.4), (57, 0.42)], "tex": ["base", "full"], "geo": ["base", "full"], "egg": ("#c42228", "#b0b6c4"), "scale": 1.12},
+    "goku_black": {"hp": 1000, "forms": [(36, 0.41), (42, 0.43)], "tex": ["base", "rose"], "geo": ["base", "rose"], "egg": ("#383a44", "#f078b2")},
+    "saitama": {"hp": 1000, "forms": [(70, 0.42), (80, 0.46)], "tex": ["casual", "serious"], "geo": ["casual", "serious"], "egg": ("#fad628", "#d21e22")},
+})
+
 TEAM_FILTER = {
     "any_of": [
         {"all_of": [{"test": "has_tag", "subject": "self", "value": "ab_red"},
@@ -775,6 +784,11 @@ CHAR_ANIMS = {
     "whis": [("hover", "animation.ab.hover", "query.property('ab:pose') != 24")],
     "gojo": [("cool_idle", "animation.ab.cool_idle", IDLE_COND)],
 }
+CHAR_ANIMS.update({  # 2.1 batch A
+    "jiren": [("arms_crossed", "animation.ab.arms_crossed", IDLE_COND)],
+    "goku_black": [("cool_idle", "animation.ab.cool_idle", IDLE_COND)],
+    "saitama": [("cape_sway", "animation.ab.cape_sway", "1.0"), ("cool_idle", "animation.ab.cool_idle", IDLE_COND)],
+})
 
 
 def client_entity(name, cfg):

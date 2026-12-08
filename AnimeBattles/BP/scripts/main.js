@@ -6287,6 +6287,198 @@ const HIT_COLOR = { "ab:goku": C.kiYellow, "ab:vegeta": C.bigBang, "ab:gojo": C.
   "ab:deku": C.ofa, "ab:killua": C.volt, "ab:denji": C.blood, "ab:rengoku": C.fire, "ab:ace": C.fire, "ab:gohan": C.kiYellow, "ab:bakugo": C.fire, "ab:gon": C.kiYellow, "ab:akaza": C.kameBlue, "ab:megumi": C.black, "ab:aizen": C.purple, "ab:byakuya": C.petal, "ab:power": C.blood, "ab:makima": C.gold, "ab:allmight": C.white, "ab:todoroki": C.kameBlue, "ab:hisoka": C.nika, "ab:kurapika": C.silver, "ab:beerus": C.hakai, "ab:whis": C.bigBang };
 Object.assign(HIT_COLOR, { "ab:giyu": N22.water, "ab:shinobu": N22.insect, "ab:tengen": N22.sound, "ab:mitsuri": N22.love, "ab:muichiro": N22.mist, "ab:gyomei": N22.stone, "ab:obanai": N22.serpent, "ab:sanemi": N22.wind, "ab:piccolo": C.kiYellow, "ab:cell": C.kameBlue, "ab:toji": C.silver, "ab:mahito": C.ce, "ab:kaido": C.haki, "ab:shanks": N22.conq, "ab:pain": C.purple, "ab:minato": C.kiYellow, "ab:kenpachi": C.gold, "ab:ulquiorra": N22.cero, "ab:endeavor": C.fire, "ab:shigaraki": N22.decay, "ab:netero": C.gold, "ab:meruem": C.purple, "ab:mahoraga_general": C.gold, "ab:aki": C.silver, "ab:reze": N22.bomb });
 
+// ===== v2.1 batch A =====
+// Gogeta, Jiren, Goku Black, Saitama. Power ladder kept: Whis >> Beerus >> Saitama > Black Frieza > SSB Gogeta >
+// UI Goku > Full Power Jiren > UE Vegeta ... Super Saiyan Rose Black ~ Super Saiyan Blue Goku / Vegeta.
+const V21A = { rose: C.death, jiren: C.red };
+// Instant Transmission: two fingers to the forehead, gone, and the blow lands from behind
+const itFlicker = (id, label, say, col, dmg) => ({ id, label, cd: 180, cost: 70, min: 0, max: 30, weight: 5,
+  run(e, s, t) {
+    busy(s, 16); setPose(e, POSE.FINGER_UP); announce(e, say);
+    const dim = e.dimension;
+    later(5, () => {
+      if (!e.isValid || !alive(t)) return;
+      fx(dim, "flash", V.up(e.location, 1), col, 1.6, 0.15);
+      teleportNear(e, t, true, 1.4); face(e, aim(t)); setPose(e, 8);
+      later(2, () => {
+        if (!e.isValid || !alive(t)) return;
+        deal(e, t, dmg * powerOf(e) / 100);
+        fx(dim, "shock_v", aim(t), col, 2.6, 0.25); burst(dim, aim(t), col, 12, 3, 0.35, 0.4);
+        launch(e, t, 1.3);
+        later(6, () => { if (e.isValid) setPose(e, 0); });
+      });
+    });
+  } });
+
+const GOGETA = {
+  name: "Gogeta", color: "§b", energy: 2000, regen: 34, energyName: "§bKI",
+  dodge: (e) => [0.18, 0.24, 0.3][formOf(e)] ?? 0.2,
+  // the Fusion Dance: SSB Gogeta stands just under Black Frieza and above Ultra Instinct Goku
+  forms: [{ label: "Gogeta", power: 700 }, { label: "Super Saiyan", power: 1150, aura: C.gold },
+    { label: "Super Saiyan Blue", power: 1600, aura: C.ssbBlue }],
+  thresholds: [0.85, 0.6], transformCd: 100, formSound: [null, "mob.enderdragon.growl", "beacon.power"],
+  abilities: [
+    SIG.beam("bbkame", "Big Bang Kamehameha", { cond: G(1, 2), say: "§b§lBig Bang... §e§lKAMEHAMEHA!", color: C.bigBang, aura: C.ssbBlue, width: 2.8, dmg: 160, charge: 16, cd: 560, cost: 420 }),
+    SIG.ball("stardust", "Stardust Breaker", { cond: G(1, 2), say: "§5§lStardust Breaker. §7— a dark orb that tears the energy out of you", color: C.galick, count: 1, size: 1.3, dmg: 80, radius: 4, homing: true, speed: 1.2, charge: 10, cd: 360, cost: 240, pose: POSE.BIGBANG }),
+    SIG.ball("soulpunisher", "Soul Punisher", { cond: G(2), say: "§b§lSoul Punisher! §7— a sphere of pure light", color: C.ssbBlue, count: 1, size: 1.8, dmg: 130, radius: 5, speed: 1.1, charge: 14, cd: 600, cost: 380, pose: POSE.HURL_ONE }),
+    SIG.rush("punisher", "Punisher Drive", { say: "§e§lPunisher Drive!", color: C.kiYellow, hits: 6, dmg: 7, finisher: 30, cd: 220, cost: 140 }),
+    itFlicker("itflick", "Instant Transmission", "§b§l(two fingers to his forehead — gone)", C.bigBang, 18),
+    SIG.ball("kivolley", "Ki Barrage", { say: "§e§lHaa! §7— a volley of ki blasts", color: C.kiYellow, count: 6, size: 0.7, dmg: 7, spread: 2, cd: 180, pose: POSE.VOLLEY }),
+  ],
+};
+
+const JIREN = {
+  name: "Jiren", color: "§c", energy: 1800, regen: 30, energyName: "§cPOWER",
+  dodge: () => 0.12,
+  forms: [{ label: "Pride Trooper", power: 820 }, { label: "Full Power", power: 960, aura: C.red }],  // just under Ultra Instinct Goku
+  thresholds: [0.55], transformCd: 200, formSound: [null, "mob.wither.spawn"],
+  abilities: [
+    { id: "glare", label: "Power Impact", cd: 170, cost: 90, min: 0, max: 22, weight: 6,
+      run(e, s, t) {  // no gesture at all: he stares, and the air in front of him detonates
+        busy(s, 12); face(e, aim(t)); announce(e, "§c§l...");
+        if (!alive(t)) return;
+        const dim = e.dimension;
+        fx(dim, "flash", V.up(e.location, 1.7), C.red, 0.8, 0.12);
+        later(4, () => {
+          if (!alive(t) || !e.isValid) return;
+          const c = aim(t);
+          deal(e, t, 28 * powerOf(e) / 100);
+          fx(dim, "shock_v", c, C.red, 3.4, 0.3); fx(dim, "flash", c, C.white, 2, 0.15); burst(dim, c, C.red, 14, 3, 0.35, 0.4);
+          sound(dim, "random.explode", c, 0.6, 1.4);
+          launch(e, t, 1.6);
+        });
+      } },
+    { id: "meditate", label: "Meditation Counter", cd: 420, cost: 100, min: 0, max: 8, weight: 5,
+      run(e, s, t) {  // eyes closed, arms crossed: the first blow that reaches him is answered at once
+        busy(s, 40); setPose(e, POSE.PRAYER); announce(e, "§c§l(he closes his eyes)");
+        const h0 = health(e); let last = h0 ? h0.currentValue : 0, done = false;
+        every(2, 20, () => {
+          if (!e.isValid || done) return false;
+          s.braceUntil = now() + 4;
+          const h = health(e); const cur = h ? h.currentValue : last;
+          if (cur < last - 0.5 && alive(t)) {  // struck: the counter
+            done = true;
+            teleportNear(e, t, false, 1.3); face(e, aim(t)); setPose(e, 9);
+            deal(e, t, 26 * powerOf(e) / 100);
+            fx(e.dimension, "shock_v", aim(t), C.red, 3.4, 0.3); burst(e.dimension, aim(t), C.red, 16, 3, 0.4, 0.4);
+            launch(e, t, 1.8);
+            s.busyUntil = now() + 6;
+            later(6, () => { if (e.isValid) setPose(e, 0); });
+            return false;
+          }
+          last = cur;
+        });
+        later(40, () => { if (e.isValid && !done) setPose(e, 0); });
+      } },
+    SIG.rush("infinityrush", "Infinity Rush", { say: "§c§lInfinity Rush.", color: C.red, hits: 8, dmg: 6, finisher: 28, cd: 240, cost: 160 }),
+    SIG.ball("barrage", "Energy Barrage", { say: "§c§l(a storm of red energy balls)", color: C.red, count: 7, size: 0.8, dmg: 8, spread: 3, cd: 200, cost: 110, pose: POSE.VOLLEY }),
+    { id: "barrier", label: "Unbreakable Guard", cd: 360, cost: 90, min: 0, max: 10, weight: 4,
+      run(e, s) {  // arms crossed, feet planted: even the heaviest blows break on it
+        busy(s, 34); setPose(e, POSE.BLOCK); announce(e, "§c§lYour strength is not enough.");
+        every(3, 11, () => {
+          if (!e.isValid) return false;
+          s.braceUntil = now() + 5;
+          ring(e.dimension, V.up(e.location, 1), 1.3, C.red, 12, 0.2);
+        });
+        later(34, () => { if (e.isValid) setPose(e, 0); });
+      } },
+    SIG.beam("fullblast", "Full Power Blast", { cond: G(1), say: "§4§lDisappear.", color: C.red, width: 2.4, dmg: 140, charge: 12, cd: 520, cost: 380, pose: 4 }),
+  ],
+};
+
+const GOKU_BLACK = {
+  name: "Goku Black", color: "§d", energy: 1200, regen: 20, energyName: "§dKI",
+  dodge: () => 0.14,
+  forms: [{ label: "Goku Black", power: 300 }, { label: "Super Saiyan Rose", power: 630, aura: V21A.rose }],  // about Super Saiyan Blue
+  thresholds: [0.75], transformCd: 120, formSound: [null, "beacon.power"],
+  abilities: [
+    SIG.beam("blackkame", "Black Kamehameha", { say: "§d§lKamehameha. §7— in black and rose", color: V21A.rose, aura: V21A.rose, width: 2.2, dmg: 120, charge: 14, cd: 460, cost: 300 }),
+    { id: "lasso", label: "Divine Lasso", cd: 260, cost: 120, min: 2, max: 14, weight: 5,
+      run(e, s, t) {  // a lash of ki that binds the mortal where he stands
+        busy(s, 16); setPose(e, POSE.SWEEP); announce(e, "§d§lDivine Lasso.");
+        every(4, 3, () => { if (e.isValid && alive(t)) whipLash(e, t, V21A.rose, 9 * powerOf(e) / 100, { bend: 1.8 }); });
+        later(10, () => { if (alive(t)) { bindTarget(t, 24); ring(t.dimension, V.up(t.location, 1), 1.0, V21A.rose, 16, 0.25); } });
+        later(16, () => { if (e.isValid) setPose(e, 0); });
+      } },
+    SIG.strike("holywrath", "Holy Wrath", { cond: G(1), say: "§d§lHoly Wrath! §7— a scythe of rose ki", color: V21A.rose, blade: true, size: 2.4, hits: 3, dmg: 12, finisher: 34, poses: [POSE.CUT, POSE.RISING, POSE.BIG_SLASH], launch: 1.8, cd: 300, cost: 200 }),
+    SIG.slash("roseslash", "Rose Blade", { cond: G(1), say: "§d§lBe judged.", color: V21A.rose, count: 2, dmg: 30, size: 2.4, cd: 260, cost: 160 }),
+    SIG.strike("kiblade", "Ki Blade", { say: "§5§lA blade of ki.", color: C.galick, blade: true, hits: 2, dmg: 14, poses: [POSE.CUT, 28], cd: 180, cost: 80 }),
+    itFlicker("teleport", "Teleport", "§d§l(gone)", V21A.rose, 16),
+  ],
+};
+
+const SAITAMA = {
+  name: "Saitama", color: "§e", energy: 2400, regen: 44, energyName: "§eHERO",
+  dodge: (e) => (formOf(e) === 1 ? 0.3 : 0.2),
+  // between Black Frieza and Beerus; he only gets serious when it is worth it (half health, or someone stronger)
+  forms: [{ label: "Caped Baldy", power: 1900 }, { label: "Serious", power: 2250, aura: C.white }],
+  thresholds: [0.5], transformCd: 200, formSound: [null, "random.anvil_land"],
+  abilities: [
+    SIG.strike("normalpunch", "Normal Punch", { say: "§e§lNormal Punch.", color: C.white, blast: true, hits: 1, dmg: 42, launch: 2.4, cd: 150, cost: 60, poses: [5], weight: 7 }),
+    SIG.strike("cnp", "Consecutive Normal Punches", { say: "§e§lConsecutive Normal Punches.", color: C.white, hits: 6, dmg: 7, finisher: 26, cd: 220, cost: 120, poses: [11, 5, 11, 6] }),
+    { id: "seriouspunch", label: "Serious Punch", cd: 700, cost: 500, min: 0, max: 16, weight: 7, cond: G(1),
+      run(e, s, t) {  // one serious punch: a wide, short wall of force that splits the sky
+        busy(s, 30); face(e, aim(t)); setPose(e, POSE.WINDUP); announce(e, "§e§lKiller Move: §f§lSerious Series — §c§lSerious Punch.");
+        const dim = e.dimension;
+        later(10, () => {
+          if (!e.isValid) return;
+          setPose(e, POSE.HAYMAKER);
+          beam(e, alive(t) ? t : e, { color: C.white, width: 6, length: 18, dmg: 150 * powerOf(e) / 100, carve: 2, blast: 5, ticks: 5 });
+          shake(dim, e.location, 0.8, 0.8); sound(dim, "random.explode", e.location, 1.6, 0.5);
+          later(14, () => { if (e.isValid) setPose(e, 0); });
+        });
+      } },
+    { id: "sidehops", label: "Serious Side Hops", cd: 300, cost: 160, min: 0, max: 18, weight: 5, cond: G(1),
+      run(e, s, t) {  // left, right, left, right — so fast the afterimages fill the field
+        busy(s, 30); announce(e, "§e§lSerious Side Hops.");
+        every(3, 7, (i) => {
+          if (!e.isValid || !alive(t)) return false;
+          afterimage(e); teleportNear(e, t, i % 2 === 0, 3.2); face(e, aim(t));
+          if (i === 6) {
+            teleportNear(e, t, true, 1.2); setPose(e, 5);
+            deal(e, t, 36 * powerOf(e) / 100); fx(t.dimension, "flash", aim(t), C.white, 2.6, 0.2); launch(e, t, 2);
+            later(6, () => { if (e.isValid) setPose(e, 0); });
+          }
+        });
+      } },
+    { id: "tableflip", label: "Serious Table Flip", cd: 420, cost: 220, min: 0, max: 20, weight: 5, cond: G(1),
+      run(e, s, t) {  // he flips the ground itself like a table: a wave of earth rolls over everything in front
+        busy(s, 24); face(e, aim(t)); setPose(e, POSE.GROUND); announce(e, "§e§lSerious Table Flip.");
+        const dim = e.dimension, o = e.location;
+        const dir = alive(t) ? V.norm({ x: t.location.x - o.x, y: 0, z: t.location.z - o.z }) : V.norm({ ...e.getViewDirection(), y: 0 });
+        const hits = new Set();
+        later(6, () => { if (e.isValid) setPose(e, 3); });
+        every(2, 8, (i) => {
+          if (!e.isValid) return false;
+          const p = V.add(o, V.mul(dir, 2 + i * 1.8));
+          fx(dim, "shock", V.up(p, 0.1), { red: 0.6, green: 0.5, blue: 0.4 }, 3.4, 0.4); groundTear(dim, p, 1.2);
+          hitArea(e, V.up(p, 0.5), 2.4, 16 * powerOf(e) / 100, hits, { knock: 1.2, lift: 1.0 });
+        });
+        later(20, () => { if (e.isValid) setPose(e, 0); });
+      } },
+    SIG.wave("okay", "Ok.", { say: "§e§lOk.", color: C.white, radius: 5, dmg: 20, cd: 260 }),
+  ],
+};
+
+Object.assign(FIGHTERS, { "ab:gogeta": GOGETA, "ab:jiren": JIREN, "ab:goku_black": GOKU_BLACK, "ab:saitama": SAITAMA });
+Object.assign(IQ, { "ab:gogeta": 9, "ab:jiren": 7, "ab:goku_black": 9, "ab:saitama": 6 });
+Object.assign(COMBOS, {
+  "ab:gogeta": [["jab_r", "jab_l", "rush", "kick_r", "kiburst"], ["blink", "jab_l", "upper", "axe"], ["rush", "kick_l", "kick_r", "kiburst"]],
+  "ab:jiren": [["jab_r", "jab_l", "kick_r", "upper"], ["jab_r", "rush", "axe"], ["palm", "jab_l", "kick"]],
+  "ab:goku_black": [["jab_r", "chop", "kick_l", "upper"], ["blink", "jab_l", "jab_r", "axe"], ["chop", "rush", "kick_r"]],
+  "ab:saitama": [["jab_r"], ["jab_r", "jab_l"], ["kick", "jab_r"]],  // casual: a blow or two, no flourish
+});
+Object.assign(HIT_COLOR, { "ab:gogeta": C.kiYellow, "ab:jiren": C.red, "ab:goku_black": V21A.rose, "ab:saitama": C.white });
+Object.assign(TRANSFORM_LINES, {
+  "ab:gogeta": [null, "§e§lSuper Saiyan. §7— the fusion's golden power", "§b§lSuper Saiyan Blue... §7I am Gogeta!"],
+  "ab:jiren": [null, "§4§l(the ground splits as his true power erupts) §c§lFull Power."],
+  "ab:goku_black": [null, "§d§lSuper Saiyan Rose. §7— beautiful, isn't it?"],
+  "ab:saitama": [null, "§e§lOkay. §7Serious mode."],
+});
+CALM.add("ab:saitama");  // he never screams to power up
+const V21A_EGGS = ["ab:gogeta_spawn_egg", "ab:jiren_spawn_egg", "ab:goku_black_spawn_egg", "ab:saitama_spawn_egg"];
+// ===== end v2.1 batch A =====
+
 function combo(e, s, t) {
   const list = COMBOS[e.typeId];
   const seq = list[Math.floor(Math.random() * list.length)];
@@ -7716,6 +7908,15 @@ const ENTRANCE_LINES = {
 const ENTRANCE = { "ab:giyu": 21, "ab:shinobu": 21, "ab:tengen": 22, "ab:mitsuri": 22, "ab:muichiro": 21, "ab:gyomei": 21, "ab:obanai": 22, "ab:sanemi": 22, "ab:piccolo": 22, "ab:cell": 22, "ab:toji": 22, "ab:mahito": 22, "ab:kaido": 22, "ab:shanks": 21, "ab:pain": 21, "ab:minato": 21, "ab:kenpachi": 22, "ab:ulquiorra": 21, "ab:endeavor": 22, "ab:shigaraki": 22, "ab:netero": 21, "ab:meruem": 21, "ab:mahoraga_general": 22, "ab:aki": 21, "ab:reze": 22, "ab:beerus": 21, "ab:whis": 21, "ab:aizen": 21, "ab:byakuya": 21, "ab:power": 22, "ab:makima": 21, "ab:allmight": 22, "ab:todoroki": 22, "ab:hisoka": 26, "ab:kurapika": 21, "ab:gohan": 22, "ab:bakugo": 22, "ab:gon": 1, "ab:akaza": 22, "ab:megumi": 21, "ab:goku": 22, "ab:vegeta": 22, "ab:frieza": 23, "ab:gojo": 26, "ab:yuji": 5, "ab:yuji_final": 19,
   "ab:sukuna": 21, "ab:luffy": 27, "ab:zoro": 1, "ab:naruto_kid": 35, "ab:naruto_teen": 35, "ab:naruto_war": 35, "ab:naruto_adult": 35,
   "ab:tanjiro_demon": 22, "ab:muzan": 0, "ab:broly": 22, "ab:madara": 23, "ab:itachi": 21, "ab:kakashi": 21, "ab:deku": 22, "ab:killua": 1, "ab:denji": 22, "ab:rengoku": 19, "ab:ace": 22, "ab:sasuke": 21, "ab:sasuke_kid": 21, "ab:sasuke_war": 21, "ab:sasuke_adult": 0, "ab:ichigo": 19, "ab:tanjiro": 19 };
+// ===== v2.1 batch A (entrances, victory) =====
+Object.assign(VICTORY, { "ab:gogeta": 23, "ab:jiren": 0, "ab:goku_black": 21, "ab:saitama": 0 });
+Object.assign(ENTRANCE, { "ab:gogeta": 22, "ab:jiren": POSE.PRAYER, "ab:goku_black": 21, "ab:saitama": 0 });
+Object.assign(ENTRANCE_LINES, {
+  "ab:gogeta": "§b§lI'm neither Goku nor Vegeta. §7I'm the one who'll defeat you! — Gogeta",
+  "ab:jiren": "§c§lStrength is everything. §7— Jiren", "ab:goku_black": "§d§lThis body... is magnificent. §7— Goku Black",
+  "ab:saitama": "§e§lI'm just a guy who's a hero for fun. §7— Saitama",
+});
+// ===== end v2.1 batch A =====
 world.afterEvents.entitySpawn.subscribe((ev) => {
   try {
     const e = ev.entity;
@@ -7761,7 +7962,7 @@ function giveKit(p) {
 }
 function giveEggs(p) {  // every fighter's spawn egg: /scriptevent ab:eggs
     const inv = p.getComponent("minecraft:inventory")?.container;
-    for (const id of ["ab:goku_spawn_egg", "ab:vegeta_spawn_egg", "ab:gojo_spawn_egg", "ab:yuji_spawn_egg", "ab:yuji_final_spawn_egg", "ab:sukuna_spawn_egg", "ab:luffy_spawn_egg", "ab:zoro_spawn_egg", "ab:frieza_spawn_egg", "ab:naruto_kid_spawn_egg", "ab:naruto_teen_spawn_egg", "ab:naruto_war_spawn_egg", "ab:naruto_adult_spawn_egg", "ab:sasuke_kid_spawn_egg", "ab:sasuke_spawn_egg", "ab:sasuke_war_spawn_egg", "ab:sasuke_adult_spawn_egg", "ab:ichigo_spawn_egg", "ab:tanjiro_spawn_egg", "ab:tanjiro_demon_spawn_egg", "ab:muzan_spawn_egg", "ab:broly_spawn_egg", "ab:madara_spawn_egg", "ab:itachi_spawn_egg", "ab:kakashi_spawn_egg", "ab:deku_spawn_egg", "ab:killua_spawn_egg", "ab:denji_spawn_egg", "ab:rengoku_spawn_egg", "ab:ace_spawn_egg", "ab:gohan_spawn_egg", "ab:bakugo_spawn_egg", "ab:gon_spawn_egg", "ab:akaza_spawn_egg", "ab:megumi_spawn_egg", "ab:aizen_spawn_egg", "ab:byakuya_spawn_egg", "ab:power_spawn_egg", "ab:makima_spawn_egg", "ab:allmight_spawn_egg", "ab:todoroki_spawn_egg", "ab:hisoka_spawn_egg", "ab:kurapika_spawn_egg", "ab:beerus_spawn_egg", "ab:whis_spawn_egg", "ab:giyu_spawn_egg", "ab:shinobu_spawn_egg", "ab:tengen_spawn_egg", "ab:mitsuri_spawn_egg", "ab:muichiro_spawn_egg", "ab:gyomei_spawn_egg", "ab:obanai_spawn_egg", "ab:sanemi_spawn_egg", "ab:piccolo_spawn_egg", "ab:cell_spawn_egg", "ab:toji_spawn_egg", "ab:mahito_spawn_egg", "ab:kaido_spawn_egg", "ab:shanks_spawn_egg", "ab:pain_spawn_egg", "ab:minato_spawn_egg", "ab:kenpachi_spawn_egg", "ab:ulquiorra_spawn_egg", "ab:endeavor_spawn_egg", "ab:shigaraki_spawn_egg", "ab:netero_spawn_egg", "ab:meruem_spawn_egg", "ab:mahoraga_general_spawn_egg", "ab:aki_spawn_egg", "ab:reze_spawn_egg"]) {
+    for (const id of ["ab:goku_spawn_egg", "ab:vegeta_spawn_egg", "ab:gojo_spawn_egg", "ab:yuji_spawn_egg", "ab:yuji_final_spawn_egg", "ab:sukuna_spawn_egg", "ab:luffy_spawn_egg", "ab:zoro_spawn_egg", "ab:frieza_spawn_egg", "ab:naruto_kid_spawn_egg", "ab:naruto_teen_spawn_egg", "ab:naruto_war_spawn_egg", "ab:naruto_adult_spawn_egg", "ab:sasuke_kid_spawn_egg", "ab:sasuke_spawn_egg", "ab:sasuke_war_spawn_egg", "ab:sasuke_adult_spawn_egg", "ab:ichigo_spawn_egg", "ab:tanjiro_spawn_egg", "ab:tanjiro_demon_spawn_egg", "ab:muzan_spawn_egg", "ab:broly_spawn_egg", "ab:madara_spawn_egg", "ab:itachi_spawn_egg", "ab:kakashi_spawn_egg", "ab:deku_spawn_egg", "ab:killua_spawn_egg", "ab:denji_spawn_egg", "ab:rengoku_spawn_egg", "ab:ace_spawn_egg", "ab:gohan_spawn_egg", "ab:bakugo_spawn_egg", "ab:gon_spawn_egg", "ab:akaza_spawn_egg", "ab:megumi_spawn_egg", "ab:aizen_spawn_egg", "ab:byakuya_spawn_egg", "ab:power_spawn_egg", "ab:makima_spawn_egg", "ab:allmight_spawn_egg", "ab:todoroki_spawn_egg", "ab:hisoka_spawn_egg", "ab:kurapika_spawn_egg", "ab:beerus_spawn_egg", "ab:whis_spawn_egg", "ab:giyu_spawn_egg", "ab:shinobu_spawn_egg", "ab:tengen_spawn_egg", "ab:mitsuri_spawn_egg", "ab:muichiro_spawn_egg", "ab:gyomei_spawn_egg", "ab:obanai_spawn_egg", "ab:sanemi_spawn_egg", "ab:piccolo_spawn_egg", "ab:cell_spawn_egg", "ab:toji_spawn_egg", "ab:mahito_spawn_egg", "ab:kaido_spawn_egg", "ab:shanks_spawn_egg", "ab:pain_spawn_egg", "ab:minato_spawn_egg", "ab:kenpachi_spawn_egg", "ab:ulquiorra_spawn_egg", "ab:endeavor_spawn_egg", "ab:shigaraki_spawn_egg", "ab:netero_spawn_egg", "ab:meruem_spawn_egg", "ab:mahoraga_general_spawn_egg", "ab:aki_spawn_egg", "ab:reze_spawn_egg", ...V21A_EGGS]) {
       try { inv?.addItem(new ItemStack(id, 1)); } catch (e) { warn("kit " + id, e); }
     }
 }
@@ -8138,6 +8339,7 @@ const RIVAL_PAIRS = [
   ["kakashi", "madara"], ["sanemi", "muzan"], ["killua", "gon"], ["ace", "luffy"],
 ].map(([x, y]) => ["ab:" + x, "ab:" + y]);
 for (const n1 of NARUTOS) for (const s1 of SASUKE_IDS) RIVAL_PAIRS.push([n1, s1]);
+RIVAL_PAIRS.push(...[["gogeta", "broly"], ["goku", "jiren"], ["vegeta", "jiren"], ["goku", "goku_black"], ["vegeta", "goku_black"]].map(([x, y]) => ["ab:" + x, "ab:" + y]));  // v2.1 batch A
 const RIVALS = new Set(RIVAL_PAIRS.flatMap(([x, y]) => [`${x}|${y}`, `${y}|${x}`]));
 function areRivals(a, b) { return !!a && !!b && RIVALS.has(`${a.typeId}|${b.typeId}`); }
 let LAST_RIVALRY = null;

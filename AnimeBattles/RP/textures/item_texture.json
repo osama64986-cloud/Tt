@@ -226,6 +226,18 @@
   },
   "ab_egg_mahoraga_general": {
    "textures": "textures/items/egg_mahoraga_general"
+  },
+  "ab_egg_gogeta": {
+   "textures": "textures/items/egg_gogeta"
+  },
+  "ab_egg_goku_black": {
+   "textures": "textures/items/egg_goku_black"
+  },
+  "ab_egg_jiren": {
+   "textures": "textures/items/egg_jiren"
+  },
+  "ab_egg_saitama": {
+   "textures": "textures/items/egg_saitama"
   }
  }
 }
