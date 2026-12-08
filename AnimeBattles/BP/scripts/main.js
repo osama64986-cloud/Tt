@@ -336,10 +336,11 @@ const SUS_CAP = { "ab:itachi": [0, 0, 5], "ab:kakashi": [0, 0, 5], "ab:madara": 
 const SUS_LIFT = { "ab:itachi": [0, 0, 0, 0, 1.55, 8.95], "ab:kakashi": [0, 0, 0, 0, 1.55, 9.42], "ab:madara": [0, 0, 0, 0, 1.55, 10.37, 10.37], "ab:sasuke": [0, 0, 0, 0, 1.55], "ab:sasuke_adult": [0, 0, 0, 0, 1.5, 9.85, 9.85], "ab:sasuke_war": [0, 0, 0, 0, 1.55, 9.9, 9.9] };
 const SUS_PERFECT = 6;
 const SUS_START = 0.9;       // share of his health below which an owner's Susanoo starts to appear
-const SUS_HP = [0, 40, 75, 115, 165, 225, 300];   // the Susanoo's health at each stage (total blows it takes before it breaks)
-const SUS_NEXT = [0, 0, 30, 60, 95, 140, 195];    // damage it must have taken to grow to that stage (below the stage before's SUS_HP)
-const SUS_TOUGH = { "ab:sasuke": 0.8, "ab:itachi": 0.9, "ab:kakashi": 0.9 };   // a younger / weaker owner's Susanoo is thinner
-const SUS_REFORM = 400;      // ticks on foot after it shatters before the ribcage forms again
+const SUS_HP = [0, 30, 55, 85, 120, 160, 210];   // the Susanoo's health at each stage (total blows it takes before it breaks)
+const SUS_NEXT = [0, 0, 22, 45, 72, 105, 145];    // damage it must have taken to grow to that stage (below the stage before's SUS_HP)
+const SUS_TOUGH = { "ab:sasuke": 0.8, "ab:itachi": 0.25, "ab:kakashi": 0.25 };   // a younger / weaker owner's Susanoo is thinner
+const SUS_STEP = 30;         // ticks at least between two stages
+const SUS_REFORM = 600;      // ticks on foot after it shatters before the ribcage forms again
 const SUS_COLOR = { "ab:sasuke": C.purple, "ab:sasuke_war": C.purple, "ab:sasuke_adult": C.purple, "ab:madara": C.blue, "ab:itachi": C.kaioken, "ab:kakashi": C.kameBlue };
 const SUS_SAY = ["", "§5(a ribcage of chakra closes round him)", "§5(the skeleton rises — an arm reaches out)", "§5(the skeleton stands whole)",
   "§5§lSusanoo! §7— armour forms over the bones", "§5§lSusanoo! §7— a complete warrior of chakra", "§5§lPerfect Susanoo!"];
@@ -378,7 +379,7 @@ function updateConstruct(e, s) {
     if (st > 0) fx(e.dimension, "aura", V.up(e.location, 1), SUS_COLOR[e.typeId], 2.2, 0.8, { count: 12 * fxLevel(), speed: 2 });
   } else if (st === 0 && cap > 0 && now() >= (s.susReformAt ?? 0)) {
     const h = health(e);
-    if (h && (h.currentValue <= h.effectiveMax * SUS_START || s.susReformAt)) { s.susStage = 1; s.susAbs = 0; s.susReformAt = 0; susGrown(e, 1); }
+    if (h && (h.currentValue <= h.effectiveMax * SUS_START || s.susReformAt)) { s.susStage = 1; s.susAbs = 0; s.susReformAt = 0; s.susStepAt = now() + SUS_STEP; susGrown(e, 1); }
   }
   setSus(e, s.susStage ?? 0);
   const lift = susLift(e);
@@ -392,17 +393,22 @@ function susAbsorb(v, s, dmg) {
   const tough = SUS_TOUGH[v.typeId] ?? 1, cap = Math.max(st0, susCap(v));
   s.susAbs = (s.susAbs ?? 0) + dmg / tough;
   let st = st0;
-  while (st < cap && s.susAbs >= SUS_NEXT[st + 1]) st++;
-  if (s.susAbs >= SUS_HP[st]) {  // broken: what the shell could not hold reaches its owner
-    const over = (s.susAbs - SUS_HP[st]) * tough;
-    s.susStage = 0; s.susAbs = 0; s.susReformAt = now() + SUS_REFORM;
-    system.run(() => shatterSusanoo(v, s, st));
-    return over;
+  // one stage at a time, each given a moment to form (SUS_STEP ticks), so it is seen to build up
+  if (st < cap && s.susAbs >= SUS_NEXT[st + 1] && now() >= (s.susStepAt ?? 0)) { st++; s.susStepAt = now() + SUS_STEP; }
+  let over = 0;
+  if (s.susAbs >= SUS_HP[st]) {
+    over = (s.susAbs - SUS_HP[st]) * tough;  // what the shell cannot hold reaches its owner
+    if (st >= cap) {  // grown as far as it can: it shatters
+      s.susStage = 0; s.susAbs = 0; s.susReformAt = now() + SUS_REFORM;
+      system.run(() => shatterSusanoo(v, s, st));
+      return over;
+    }
+    s.susAbs = SUS_HP[st];  // still growing: it cracks but holds, and grows again at the next blow
   }
   s.susStage = st;
   if (st !== st0) system.run(() => susGrown(v, st));
   else if (Math.random() < 0.5) system.run(() => { if (v.isValid) fx(v.dimension, "flash", V.up(v.location, 1.2), SUS_COLOR[v.typeId], 1.6, 0.15); });
-  return 0;
+  return over;
 }
 // A new stage materialises: a faint swirl of light round the new part, a soft hum for the first and the whole body.
 function susGrown(e, n) {
