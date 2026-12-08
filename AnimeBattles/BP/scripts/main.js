@@ -8518,7 +8518,7 @@ const KOKUSHIBO = {
 
 const WHITEBEARD = {
   name: "Whitebeard", color: "§f", energy: 1500, regen: 24, energyName: "§bQUAKE", dodge: () => 0.05,
-  forms: [{ label: "Strongest Man in the World", power: 142 }, { label: "Last Stand", power: 156, aura: V21C.quake }],
+  forms: [{ label: "Strongest Man in the World", power: 142 }, { label: "Last Stand", power: 160, aura: V21C.quake }],
   thresholds: [0.35], transformCd: 140, formSound: [null, "mob.enderdragon.growl"],
   abilities: [
     { id: "quakepunch", label: "Gura Gura no Mi: Quake Punch", cd: 220, cost: 130, min: 0, max: 14, weight: 8,
