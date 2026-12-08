@@ -222,7 +222,7 @@
      "sus_act"
     ],
     "pre_animation": [
-     "variable.cv = (query.property('ab:form') == 1) ? 1.0 : 0.0;",
+     "variable.cv = (query.property('ab:summon') != 9 && (query.property('ab:form') == 1)) ? 1.0 : 0.0;",
      "variable.ck = 4.2308;"
     ]
    },

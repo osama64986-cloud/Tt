@@ -305,7 +305,8 @@ for p in sorted(glob.glob(f"{RP}/entity/*.json")):
                 if not any(rx.match(b) for b in bones): P("ERROR", "rc", f"{eid}: material pattern {pat} matches no bone")
         for entry in r.get("part_visibility", []):
             for bn in entry:
-                if bn != "*" and bn not in bones: P("ERROR", "rc", f"{eid}: part_visibility names a missing bone {bn}")
+                rx = re.compile("^" + re.escape(bn).replace(r"\*", ".*") + "$")  # Bedrock takes wildcards here too
+                if bn != "*" and not any(rx.match(b) for b in bones): P("ERROR", "rc", f"{eid}: part_visibility names a missing bone {bn}")
     # the built-in constructs and the creatures: every bone they animate must be there
     for key, a in anl.items():
         strict = eid in creatures or key.split("_")[0] in ("sus", "kur", "toad")

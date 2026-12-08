@@ -329,6 +329,12 @@ function showConstruct(e, ticks, acts = [], col = C.white) {
 const SUSANOO_SIZE = { 3: 1.05, 4: 2.3, 0: 4.4, 7: 4.6, 8: 2.3, 9: 4.2 };
 const SUSANOO_CHEST = { 3: 0, 4: 21, 8: 21, 0: 39, 7: 39, 9: 39 };
 const BOSS_GROWTH = 1.6;  // a raid boss is drawn 1.6x bigger (BP ab:boss), its Susanoo with it
+const SUS_BROKEN = 9;
+const SUS_RAISE = 2;
+const PERFECT_STAGES = new Set([0, 7, 9]);
+const SUS_COLOR = { 0: C.purple, 7: C.blue, 9: C.ssbBlue };
+const SUS_SHELL = 100;       // health its owner loses inside a whole Perfect Susanoo before it shatters (or under 25%)
+const SUS_REFORM = 300;      // ticks on foot before the Susanoo forms again
 const susanooLift = (stage) => Math.max(0, (SUSANOO_CHEST[stage] ?? 0) * (SUSANOO_SIZE[stage] ?? 1) / 16 - 1.0);
 function groundUnder(dim, at) {
   try {
@@ -347,6 +353,14 @@ function holdAloft(e, s, height) {  // keep a fighter floating `height` blocks o
   try { e.teleport({ x: e.location.x, y, z: e.location.z }, rot ? { keepVelocity: false, rotation: rot } : { keepVelocity: false }); } catch (err) { /* ignore */ }
 }
 function susanooStage(e) {
+  const st = rawSusanooStage(e);
+  if (st >= 0 && PERFECT_STAGES.has(st)) {
+    const s = state(e);
+    if (s.susBroken && s.susBrokenForm === formOf(e)) return -1;  // shattered: he fights on foot until it re-forms
+  }
+  return st;
+}
+function rawSusanooStage(e) {
   const f = formOf(e);
   if (e.typeId === "ab:sasuke") return f === 2 ? 3 : -1;
   if (e.typeId === "ab:sasuke_war") return f === 0 ? 4 : 0;
@@ -361,8 +375,50 @@ const TOAD_RIDE = 6.19;
 const TOAD_SIZE = 3;
 function updateConstruct(e, s) {
   if (now() < (s.rideUntil ?? 0)) { holdAloft(e, s, TOAD_RIDE); return; }
+  if (s.susBroken && (s.susBrokenForm !== formOf(e) || now() >= (s.susReformAt ?? 0))) reformSusanoo(e, s);
+  susanooShield(e, s);
   const stage = susanooStage(e);
-  if (stage >= 0) holdAloft(e, s, susanooLift(stage) * (e.hasTag("ab_boss") ? BOSS_GROWTH : 1));
+  if (stage >= 0) {
+    const raise = PERFECT_STAGES.has(stage) ? SUS_RAISE : 0;  // the whole Susanoo hovers over the ground
+    holdAloft(e, s, (susanooLift(stage) + raise) * (e.hasTag("ab_boss") ? BOSS_GROWTH : 1));
+  }
+}
+// A Perfect Susanoo cracks under the blows its owner takes inside it: once he has lost SUS_SHELL health in it, it
+// shatters and he drops out — as it does when he falls under a quarter of his health (damage itself is untouched, so the balance stays as it was).
+function susanooShield(e, s) {
+  const st = susanooStage(e);
+  if (st < 0 || !PERFECT_STAGES.has(st)) return;
+  const h = health(e);
+  if (!h) return;
+  if (s.susShellForm !== formOf(e) || s.susHpStart === undefined) { s.susShellForm = formOf(e); s.susHpStart = h.currentValue; }
+  const low = h.currentValue < h.effectiveMax * 0.25 && s.susLowForm !== formOf(e);  // the last stand: only once per form
+  if (low) s.susLowForm = formOf(e);
+  if (s.susHpStart - h.currentValue >= SUS_SHELL || low) shatterSusanoo(e, s, st);
+}
+function shatterSusanoo(e, s, st) {
+  if (!e.isValid || s.susBroken) return;
+  s.susBroken = true;
+  s.susBrokenForm = formOf(e);
+  s.susReformAt = now() + SUS_REFORM;
+  s.conAct = (s.conAct ?? 0) + 1;  // a Susanoo move still pending must not bring it back
+  setSummon(e, SUS_BROKEN);
+  const col = SUS_COLOR[st] ?? C.purple, at = V.up(e.location, 1);
+  for (let i = 0; i < 4; i++) burst(e.dimension, V.add(at, { x: 0, y: -i * 1.5, z: 0 }), col, 18, 4 + i, 0.5, 0.7);
+  sound(e.dimension, "random.glass", at, 1.0, 0.6);
+  sound(e.dimension, "random.explode", at, 0.8, 0.8);
+  shake(e.dimension, at, 0.4, 0.6);
+  announce(e, "§5The Susanoo shatters!");
+}
+function reformSusanoo(e, s) {
+  s.susBroken = false;
+  s.susShellForm = undefined;
+  s.susHpStart = undefined;
+  setSummon(e, 0);
+  if (rawSusanooStage(e) >= 0 && PERFECT_STAGES.has(rawSusanooStage(e))) {
+    const col = SUS_COLOR[rawSusanooStage(e)] ?? C.purple;
+    fx(e.dimension, "aura", V.up(e.location, 1), col, 2.4, 1.0, { count: 30 * fxLevel(), speed: 3 });
+    sound(e.dimension, "mob.wither.spawn", e.location, 0.6, 1.4);
+  }
 }
 const susanooPose = (e, act, ticks) => { if (susanooStage(e) >= 0) constructAct(e, act, ticks); };
 const kuramaAvatar = (e) => (e.typeId === "ab:naruto_war" && formOf(e) >= 1) || (e.typeId === "ab:naruto_adult" && formOf(e) === 2);

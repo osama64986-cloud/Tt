@@ -228,6 +228,9 @@ def construct_bones(fighter):
 LT = "query.life_time"
 ACT = {1: "swing", 2: "aim", 3: "leap", 4: "bite", 5: "swipe", 6: "spin"}   # ab:summon values; 8 = present, idle
 IDLE_PRESENT = 8
+SUS_BROKEN = 9      # ab:summon value: the Perfect Susanoo has been shattered and its owner fights on foot
+PERFECT_STAGES = (0, 7, 9)   # full-body Susanoo: the owner is hidden inside it, and it floats SUS_RAISE blocks up
+SUS_RAISE = 2.0
 
 
 def _sin(speed, amp, phase=0.0):
@@ -354,7 +357,7 @@ def fighter_client(name, cfg, client, rc):
     last = _num(shown[-1][1][2] / scales[shown[-1][0]])
     ck = f"({ck} : {last})" if ck else str(last)
     if fam == "sus":
-        cv = " || ".join(f"{F} == {i}" for i, _ in shown)
+        cv = f"query.property('ab:summon') != {SUS_BROKEN} && ({' || '.join(f'{F} == {i}' for i, _ in shown)})"
     else:
         cv = f"query.property('ab:summon') > 0 && ({' || '.join(f'{F} == {i}' for i, _ in shown)})"
     d.setdefault("scripts", {})["pre_animation"] = [f"variable.cv = ({cv}) ? 1.0 : 0.0;", f"variable.ck = {ck};"]
@@ -374,12 +377,20 @@ def fighter_client(name, cfg, client, rc):
     if fam == "sus":  # the Susanoo is see-through chakra
         d["materials"]["glow"] = "entity_alphablend"
         r["materials"].append({"sus*": "Material.glow"})
+        # inside a whole Perfect Susanoo its owner is not seen (he is in its forehead); once it shatters he is back,
+        # and the Susanoo is gone
+        perfect = [i for i, f in enumerate(forms) if SUSANOO_FORMS.get(name, {}).get(f) in PERFECT_STAGES]
+        vis = [{"*": True}]
+        if perfect:
+            hid = f"query.property('ab:summon') != {SUS_BROKEN} && ({' || '.join(f'{F} == {i}' for i in perfect)})"
+            vis = [{"*": f"!({hid})"}]
+        r["part_visibility"] = vis + [{"sus*": "variable.cv"}]
     else:  # Kurama and Gamabunta are only there while summoned: every one of their bones is named
         r["part_visibility"] = [{"*": True}] + [{b: "query.property('ab:summon') > 0"} for b in construct_bones(name)]
 
 
 def fighter_property(name):
-    return {"type": "int", "range": [0, IDLE_PRESENT], "default": 0, "client_sync": True} if family_of(name) else None
+    return {"type": "int", "range": [0, SUS_BROKEN], "default": 0, "client_sync": True} if family_of(name) else None
 
 
 # ------------------------------------------------------------------ B) creatures: an entity type each
@@ -588,6 +599,9 @@ def script_constants(main_js):
         "SUSANOO_SIZE": "{ " + ", ".join(f"{s}: {_num(SUSANOO[s][1])}" for s in (3, 4, 0, 7, 8, 9)) + " }",
         "SUSANOO_CHEST": "{ " + ", ".join(f"{s}: {SUSANOO[s][2]}" for s in (3, 4, 8, 0, 7, 9)) + " }",
         "TOAD_RIDE": str(toad_ride()),
+        "SUS_BROKEN": str(SUS_BROKEN),
+        "SUS_RAISE": str(_num(SUS_RAISE)),
+        "PERFECT_STAGES": "new Set([" + ", ".join(str(x) for x in PERFECT_STAGES) + "])",
         "TOAD_SIZE": str(_num(TOAD_SIZE)),
         # the fighters that have the ab:summon property
         "CONSTRUCT_FIGHTERS": "new Set([" + ", ".join(f'"ab:{f}"' for f in sorted({*SUSANOO_FORMS, *KURAMA_FORMS, *TOAD_FORMS})) + "])",

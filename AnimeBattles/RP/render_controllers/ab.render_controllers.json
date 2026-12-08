@@ -716,6 +716,14 @@
    ],
    "textures": [
     "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
+   ],
+   "part_visibility": [
+    {
+     "*": true
+    },
+    {
+     "sus*": "variable.cv"
+    }
    ]
   },
   "controller.render.ab.sasuke_war": {
@@ -758,6 +766,14 @@
    ],
    "textures": [
     "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
+   ],
+   "part_visibility": [
+    {
+     "*": "!(query.property('ab:summon') != 9 && (query.property('ab:form') == 1 || query.property('ab:form') == 2))"
+    },
+    {
+     "sus*": "variable.cv"
+    }
    ]
   },
   "controller.render.ab.sasuke_adult": {
@@ -795,6 +811,14 @@
    ],
    "textures": [
     "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
+   ],
+   "part_visibility": [
+    {
+     "*": "!(query.property('ab:summon') != 9 && (query.property('ab:form') == 1))"
+    },
+    {
+     "sus*": "variable.cv"
+    }
    ]
   },
   "controller.render.ab.ichigo": {
@@ -940,6 +964,14 @@
    ],
    "textures": [
     "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
+   ],
+   "part_visibility": [
+    {
+     "*": "!(query.property('ab:summon') != 9 && (query.property('ab:form') == 1))"
+    },
+    {
+     "sus*": "variable.cv"
+    }
    ]
   },
   "controller.render.ab.tanjiro_demon": {
@@ -1089,6 +1121,14 @@
    ],
    "textures": [
     "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
+   ],
+   "part_visibility": [
+    {
+     "*": true
+    },
+    {
+     "sus*": "variable.cv"
+    }
    ]
   },
   "controller.render.ab.kakashi": {
@@ -1131,6 +1171,14 @@
    ],
    "textures": [
     "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
+   ],
+   "part_visibility": [
+    {
+     "*": "!(query.property('ab:summon') != 9 && (query.property('ab:form') == 2))"
+    },
+    {
+     "sus*": "variable.cv"
+    }
    ]
   },
   "controller.render.ab.deku": {
