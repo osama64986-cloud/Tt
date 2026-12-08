@@ -91,7 +91,7 @@ def muscle_chest(skin):
 # GOGETA — the Fusion Dance of Goku and Vegeta (Dragon Ball Super: Broly)
 # ==================================================================================
 GOG_VEST, GOG_TRIM = (30, 34, 58), (238, 160, 40)
-GOG_PANTS, GOG_SASH = (236, 120, 26), (244, 244, 240)
+GOG_PANTS, GOG_SASH = (240, 234, 214), (60, 150, 160)   # Broly film: cream-white trousers, a teal sash
 GOG_SKIN = M.SKIN
 M.FACE32.update({
     "gogeta": dict(eye="anime", brow="angled", mouth="smirk", marks=["gogeta_eyes"]),
@@ -154,6 +154,7 @@ def gogeta(m, form):
         m.box("body", [3.4 if s_ > 0 else -7.6, 21.8, -2.5], [4.2, 2.4, 5.0], pad)
     baggy_pants(m, GOG_PANTS)
     sash(m, GOG_SASH, knot_front=True)
+    both_arms(m, [3.6, 12, -2.4], [4.8, 2.6, 4.8], layered((30, 34, 58), [lines((SIDES, [[(0, 0.2), (1, 0.2)]]), (60, 66, 100))]))   # wristbands
     db_boots(m, (26, 26, 34), toe=(26, 26, 34), cuff=(234, 230, 220))
     hair_fn(m, hair)
     gogeta_hair_fringe(m, hair, form != "base")
@@ -162,7 +163,7 @@ def gogeta(m, form):
 # ==================================================================================
 # GOKU BLACK — Zamasu in Goku's body (Dragon Ball Super, Future Trunks saga)
 # ==================================================================================
-BLK_GI, BLK_UNDER, BLK_SASH, BLK_BOOT = (56, 58, 68), (22, 22, 28), (150, 30, 44), (34, 34, 42)
+BLK_GI, BLK_UNDER, BLK_SASH, BLK_BOOT = (122, 122, 128), (64, 64, 72), (200, 30, 36), (40, 40, 48)
 M.FACE32.update({
     "goku_black": dict(eye="narrow", brow="sharp", mouth="smirk", marks=["black_lids"]),
     "goku_rose": dict(eye="narrow", brow="sharp", mouth="smirk", marks=["black_lids"]),
@@ -204,14 +205,14 @@ def goku_black(m, form):
     iris = (150, 150, 162) if rose else (34, 30, 36)
     head = head_paint(hair, iris, True, "goku_rose" if rose else "goku_black")
     sleeve = layered(BLK_UNDER, [region((0, 0.86, 1, 1), M.SKIN), region((0, 0.8, 1, 0.86), dark(BLK_UNDER, 0.7))])
-    base_body(m, solid(BLK_UNDER), sleeve, solid(BLK_GI), head)
+    base_body(m, solid(BLK_UNDER), sleeve, solid(BLK_UNDER), head)
     m.box("body", [-4.25, 12.5, -2.3], [8.5, 11.75, 4.6], layered(BLK_GI, [black_gi_front]))
     m.box("body", [-4.4, 9.5, -2.45], [8.8, 3.25, 4.9], layered(BLK_GI, [lines((SIDES, [[(0.2, 0), (0.15, 1)], [(0.75, 0), (0.85, 1)]]), dark(BLK_GI, 0.7))]))
     m.box("body", [-0.5, 18, -2.6], [1, 6.5, 0.5], solid(dark(BLK_GI, 0.85)), rot=[0, 0, -26], pivot=[0, 18, -2.6])
     m.box("body", [-0.5, 18, -2.6], [1, 6.5, 0.5], solid(dark(BLK_GI, 0.85)), rot=[0, 0, 26], pivot=[0, 18, -2.6])
     m.box("body", [-2.4, 23.2, -2.4], [4.8, 1.2, 4.8], solid(BLK_UNDER))                     # the turtleneck collar
     both_arms(m, [3.75, 19.25, -2.25], [4.5, 5, 4.5], layered(BLK_GI, [lines((SIDES, [[(0, 0.85), (1, 0.85)]]), dark(BLK_GI, 0.6))]))
-    baggy_pants(m, BLK_GI)
+    baggy_pants(m, BLK_UNDER)
     sash(m, BLK_SASH, knot_front=True)
     db_boots(m, BLK_BOOT, cuff=(20, 20, 26))
     # the green Potara earring on his left ear
@@ -226,12 +227,26 @@ def goku_black(m, form):
 # ==================================================================================
 # JIREN — the Pride Trooper of Universe 11
 # ==================================================================================
-JIR_SKIN = (176, 182, 196)
-JIR_RED, JIR_BLACK, JIR_WHITE = (196, 34, 40), (26, 26, 32), (238, 238, 242)
+JIR_SKIN = (204, 198, 216)   # pale lavender-grey
+JIR_RED, JIR_BLACK, JIR_WHITE = (214, 40, 36), (58, 58, 64), (240, 240, 244)   # red over charcoal, white gloves and boots
 M.FACE32.update({
     "jiren": dict(eye="__none__", brow="none", mouth="none", marks=["jiren_face"]),
     "jiren_full": dict(eye="__none__", brow="none", mouth="none", marks=["jiren_face", "jiren_glow"]),
 })
+
+
+def expr_mouth(F, y=26):
+    """Shout / hurt mouths for faces whose marks repaint the whole skin (the base face's mouth is wiped)."""
+    if F.expr == "shout":
+        for yy in range(y, y + 4):
+            for x in range(13, 19):
+                if (x in (13, 18)) and yy in (y, y + 3):
+                    continue
+                F.put(x, yy, (90, 20, 26) if yy > y else (240, 240, 240))
+    elif F.expr == "hurt":
+        for x in range(12, 20):
+            F.put(x, y + 1, (240, 240, 240))
+            F.put(x, y, (60, 30, 30)); F.put(x, y + 2, (60, 30, 30))
 
 
 @mark("jiren_face")
@@ -251,22 +266,21 @@ def _jiren_face(F):
         F.put(x, y + 1, sr[0] if 6 < x < 25 else sr[1])
     for x in (13, 14, 17, 18):  # the frown creases between the eyes
         F.put(x, 13, sr[1])
-    if F.open:
-        for y in range(17, 21):  # small black eyes, oval, no whites
-            for x in range(8, 12):
-                if (x in (8, 11)) and y in (17, 20):
-                    continue
-                F.both(x, y, (14, 12, 16))
-        F.put(9, 18, (120, 120, 140)); F.put(21, 18, (120, 120, 140))
+    if F.open:  # big black almond eyes slanting down toward the nose, a single white glint
+        for y, (x0, x1) in ((17, (6, 10)), (18, (6, 12)), (19, (7, 13)), (20, (8, 13)), (21, (10, 12))):
+            for x in range(x0, x1 + 1):
+                F.both(x, y, (14, 12, 18))
+        F.put(8, 18, (230, 230, 240)); F.put(23, 18, (230, 230, 240))
     else:
-        for x in range(8, 12):
-            F.both(x, 19, (14, 12, 16))
+        for x in range(6, 14):
+            F.both(x, 19 + (x > 10), (14, 12, 18))
     F.put(15, 23, sr[0]); F.put(16, 23, sr[0])  # the nose slits
     F.put(14, 22, sr[1]); F.put(17, 22, sr[1])
     if F.mouth_free:
         for x in range(13, 19):
             F.put(x, 27, sr[0])
         F.put(12, 28, sr[1]); F.put(19, 28, sr[1])
+    expr_mouth(F, 26)
     for y in range(28, 32):  # the strong jaw shading
         F.put(5 + (y - 28), y, sr[1]); F.put(26 - (y - 28), y, sr[1])
 
@@ -275,35 +289,41 @@ def _jiren_face(F):
 def _jiren_glow(F):  # Full Power: a red glint burns in each black eye
     if F.open:
         F.both(10, 19, (220, 40, 40))
-        F.both(9, 19, (140, 20, 30))
+        F.both(11, 20, (140, 20, 30))
 
 
 def _jiren_suit(face, px, w, h, base):
-    """Pride Trooper suit: a red chest and back panel framed by black sides, a black band at the waist."""
+    """Pride Trooper suit: charcoal, the red covering the shoulders and coming down the chest to a V point, the same
+    on the back; a charcoal collar at the neck."""
     for y in range(h):
         for x in range(w):
             u, v = (x + 0.5) / w, (y + 0.5) / h
-            c = JIR_RED
-            if face in ("east", "west"):
-                c = JIR_BLACK
-            elif face in ("north", "south"):
-                if u < 0.14 or u > 0.86 or v > 0.84:
-                    c = JIR_BLACK
-                if face == "north" and v < 0.1 and abs(u - 0.5) < 0.22:
-                    c = JIR_BLACK                   # the collar
-            _put(px, w, h, x, y, c if face in ("north", "east") else dark(c, 0.9))
+            c = JIR_BLACK
+            if face in ("north", "south"):
+                if v < 0.62 - abs(u - 0.5) * 0.9 or v < 0.2:
+                    c = JIR_RED
+                if face == "north" and v < 0.24 and abs(u - 0.5) < 0.2 - v * 0.4:
+                    c = JIR_BLACK                   # the charcoal yoke round the neck
+            elif face in ("east", "west") and v < 0.22:
+                c = JIR_RED
+            elif face == "up":
+                c = JIR_RED
+            _put(px, w, h, x, y, c if face in ("north", "east", "up") else dark(c, 0.9))
+
+
+jiren_suit = layered(JIR_BLACK, [_jiren_suit], grain=0.0)
 
 
 @fighter("jiren", ["base", "full"])
 def jiren(m, form):
     """Jiren: a towering, heavily muscled grey alien with a huge smooth cranium, small black eyes and a furrowed brow;
-    the Pride Trooper suit, red over the chest and back with black sides, black legs, white gloves, black boots.
+    the Pride Trooper suit: charcoal with the red over the shoulders and down the chest to a V, long white gloves, tall white boots.
     Full Power: a deep red glint in his eyes (the red aura is drawn in game)."""
     full = form == "full"
     face = skin_swap(head_paint(JIR_SKIN, (14, 12, 16), False, "jiren_full" if full else "jiren"), JIR_SKIN)
     head = plain_head(JIR_SKIN, face)
-    arm = layered(JIR_BLACK, [region((0, 0.0, 1, 0.34), JIR_RED), region((0, 0.74, 1, 1), JIR_WHITE), region((0, 0.72, 1, 0.76), (200, 200, 210))])
-    leg = layered(JIR_BLACK, [region((0, 0.82, 1, 1), (18, 18, 22))])
+    arm = layered(JIR_RED, [region((0, 0.6, 1, 1), JIR_WHITE), region((0, 0.58, 1, 0.62), (206, 206, 216))])
+    leg = layered(JIR_BLACK, [region((0, 0.6, 1, 1), JIR_WHITE)])
     with_skin(JIR_SKIN, base_body, m, jiren_suit, arm, leg, head)
     _strip_ears(m)
     sk = SC.swatch(JIR_SKIN)
@@ -315,13 +335,10 @@ def jiren(m, form):
     # a thicker chest and shoulders: the suit's red panel over a broad torso
     m.box("body", [-4.6, 15.0, -2.5], [9.2, 9.0, 5.0], jiren_suit)
     m.box("body", [-4.7, 11.8, -2.6], [9.4, 1.6, 5.2], solid(JIR_BLACK))                     # the black belt
-    both_arms(m, [3.8, 18.4, -2.3], [4.6, 5.8, 4.6], layered(JIR_RED, [region((0, 0.82, 1, 1), JIR_BLACK)]))   # heavy deltoids
-    both_arms(m, [3.7, 12.0, -2.25], [4.5, 3.6, 4.5], layered(JIR_WHITE, [region((0, 0.0, 1, 0.12), (206, 206, 214))]))  # the gloves
-    both_legs(m, [-0.35, 0, -2.35], [4.5, 4.6, 4.7], layered(JIR_BLACK, [region((0, 0, 1, 0.12), (50, 50, 58))]))
-    both_legs(m, [0.1, 0, -3.1], [3.6, 1.5, 1.0], solid(JIR_BLACK))
-
-
-jiren_suit = layered(JIR_RED, [_jiren_suit])
+    both_arms(m, [3.8, 18.4, -2.3], [4.6, 5.8, 4.6], solid(JIR_RED))                          # heavy deltoids
+    both_arms(m, [3.7, 12.0, -2.25], [4.5, 4.6, 4.5], layered(JIR_WHITE, [region((0, 0.86, 1, 1), (214, 214, 222))]))  # the long white gloves
+    both_legs(m, [-0.35, 0, -2.35], [4.5, 6.6, 4.7], layered(JIR_WHITE, [region((0, 0.9, 1, 1), (214, 214, 222))]))    # tall white boots
+    both_legs(m, [0.1, 0, -3.1], [3.6, 1.5, 1.0], solid(JIR_WHITE))
 
 
 # ==================================================================================
@@ -366,6 +383,7 @@ def _saitama_face(F):
     if F.mouth_free:
         for x in range(13, 18):
             F.put(x, 27, (150, 90, 80))
+    expr_mouth(F, 26)
 
 
 @mark("saitama_serious")
@@ -398,6 +416,7 @@ def _saitama_serious(F):
     if F.mouth_free:
         for x in range(12, 20):
             F.put(x, 27, (110, 60, 54))
+    expr_mouth(F, 26)
 
 
 def saitama_suit(face, px, w, h, base):
