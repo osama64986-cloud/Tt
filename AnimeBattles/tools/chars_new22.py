@@ -2133,7 +2133,7 @@ def kaido(m, form):
         for bone, s_ in (("rightArm", 1), ("leftArm", -1)):
             for k in range(4):
                 SC.blade(m, bone, [s_ * (6.6 + k * 1.5), 5.6, -3.0], [0, -1, -0.6], 1.8, 0.6, 0.5, claw)
-    kanabo(m)
+    kanabo(m, direction=(0, 0.4, -1))   # angled up a little more, so the swinging arm never drives its end into the ground
 
 
 def gryphon_shape(haki=False):
@@ -2721,8 +2721,10 @@ def ulquiorra(m, form):
         m.box("body", [-2.6, 22.6, -2.6], [5.2, 2.6, 5.2], layered(white, [region((0, 0, 1, 1), (220, 220, 224), faces=("up",))]))  # the high collar
         SC.blob(m, "head", [-2.6, 31.2, -0.4], [2.6, 1.6, 3.6], bone_w, slices=3)                 # the broken helmet on his left
         SC.curve_tube(m, "head", [[-4.2, 31.4, -0.8], [-6.2, 32.4, -1.4], [-7.2, 34.0, -1.0]], 0.8, 0.2, [bone_w, bone_w], n=2)
-        M.sheath(m, (-4.6, 12.4, -1.6), (0.05, -0.55, 1), 11, dict(saya=(40, 40, 46), saya_band=(60, 150, 110)))
-        M.flat_blade(m, "body", (-4.6, 12.4, -1.6), (-0.05, 0.55, -1), 0.4, 4.8, 2.0, murcielago_hilt(), grip=0.0)
+        # Murcielago sheathed at the left hip, its hilt angled in across the belly (pointing straight ahead, it ran
+        # through the left forearm in the fighting guard)
+        M.sheath(m, (-4.6, 12.4, -1.6), (-0.3, -0.55, 1), 11, dict(saya=(40, 40, 46), saya_band=(60, 150, 110)))
+        M.flat_blade(m, "body", (-4.6, 12.4, -1.6), (0.3, 0.55, -1), 0.4, 4.8, 2.0, murcielago_hilt(), grip=0.0)
         ulquiorra_hair(m)
         return
     seg = form == "segunda"
