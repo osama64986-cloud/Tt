@@ -18,7 +18,8 @@ const CR = { crow: "ab:crow", hound: "ab:ninja_hound", dogBlack: "ab:divine_dog_
   tiger: "ab:flame_tiger", fireFist: "ab:fire_fist", ofaFist: "ab:ofa_fist", nenFist: "ab:nen_fist", yoyo: "ab:yoyo",
   mahoraga: "ab:mahoraga", infant: "ab:muzan_infant", dragon: "ab:kaido_dragon", guanyin: "ab:guanyin", foxDevil: "ab:fox_devil",
   nue: "ab:nue", serpent: "ab:great_serpent", toad: "ab:toad", elephant: "ab:max_elephant", rabbit: "ab:rabbit_escape", deer: "ab:round_deer",
-  ox: "ab:piercing_ox", tigerFuneral: "ab:tiger_funeral" };  // Megumi's Ten Shadows
+  ox: "ab:piercing_ox", tigerFuneral: "ab:tiger_funeral",  // Megumi's Ten Shadows
+  igris: "ab:igris", beru: "ab:beru", tank: "ab:tank", shadowSoldier: "ab:shadow_soldier", wallTitan: "ab:wall_titan" };  // v2.1 batch B: Jinwoo's shadows
 const IGNORE_TYPES = new Set(["ab:vfx", ...Object.values(CR), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
   "minecraft:leash_knot", "minecraft:fishing_hook", "minecraft:falling_block", "minecraft:tnt", "minecraft:boat", "minecraft:minecart"]);
 
@@ -7761,7 +7762,7 @@ function giveKit(p) {
 }
 function giveEggs(p) {  // every fighter's spawn egg: /scriptevent ab:eggs
     const inv = p.getComponent("minecraft:inventory")?.container;
-    for (const id of ["ab:goku_spawn_egg", "ab:vegeta_spawn_egg", "ab:gojo_spawn_egg", "ab:yuji_spawn_egg", "ab:yuji_final_spawn_egg", "ab:sukuna_spawn_egg", "ab:luffy_spawn_egg", "ab:zoro_spawn_egg", "ab:frieza_spawn_egg", "ab:naruto_kid_spawn_egg", "ab:naruto_teen_spawn_egg", "ab:naruto_war_spawn_egg", "ab:naruto_adult_spawn_egg", "ab:sasuke_kid_spawn_egg", "ab:sasuke_spawn_egg", "ab:sasuke_war_spawn_egg", "ab:sasuke_adult_spawn_egg", "ab:ichigo_spawn_egg", "ab:tanjiro_spawn_egg", "ab:tanjiro_demon_spawn_egg", "ab:muzan_spawn_egg", "ab:broly_spawn_egg", "ab:madara_spawn_egg", "ab:itachi_spawn_egg", "ab:kakashi_spawn_egg", "ab:deku_spawn_egg", "ab:killua_spawn_egg", "ab:denji_spawn_egg", "ab:rengoku_spawn_egg", "ab:ace_spawn_egg", "ab:gohan_spawn_egg", "ab:bakugo_spawn_egg", "ab:gon_spawn_egg", "ab:akaza_spawn_egg", "ab:megumi_spawn_egg", "ab:aizen_spawn_egg", "ab:byakuya_spawn_egg", "ab:power_spawn_egg", "ab:makima_spawn_egg", "ab:allmight_spawn_egg", "ab:todoroki_spawn_egg", "ab:hisoka_spawn_egg", "ab:kurapika_spawn_egg", "ab:beerus_spawn_egg", "ab:whis_spawn_egg", "ab:giyu_spawn_egg", "ab:shinobu_spawn_egg", "ab:tengen_spawn_egg", "ab:mitsuri_spawn_egg", "ab:muichiro_spawn_egg", "ab:gyomei_spawn_egg", "ab:obanai_spawn_egg", "ab:sanemi_spawn_egg", "ab:piccolo_spawn_egg", "ab:cell_spawn_egg", "ab:toji_spawn_egg", "ab:mahito_spawn_egg", "ab:kaido_spawn_egg", "ab:shanks_spawn_egg", "ab:pain_spawn_egg", "ab:minato_spawn_egg", "ab:kenpachi_spawn_egg", "ab:ulquiorra_spawn_egg", "ab:endeavor_spawn_egg", "ab:shigaraki_spawn_egg", "ab:netero_spawn_egg", "ab:meruem_spawn_egg", "ab:mahoraga_general_spawn_egg", "ab:aki_spawn_egg", "ab:reze_spawn_egg"]) {
+    for (const id of ["ab:goku_spawn_egg", "ab:vegeta_spawn_egg", "ab:gojo_spawn_egg", "ab:yuji_spawn_egg", "ab:yuji_final_spawn_egg", "ab:sukuna_spawn_egg", "ab:luffy_spawn_egg", "ab:zoro_spawn_egg", "ab:frieza_spawn_egg", "ab:naruto_kid_spawn_egg", "ab:naruto_teen_spawn_egg", "ab:naruto_war_spawn_egg", "ab:naruto_adult_spawn_egg", "ab:sasuke_kid_spawn_egg", "ab:sasuke_spawn_egg", "ab:sasuke_war_spawn_egg", "ab:sasuke_adult_spawn_egg", "ab:ichigo_spawn_egg", "ab:tanjiro_spawn_egg", "ab:tanjiro_demon_spawn_egg", "ab:muzan_spawn_egg", "ab:broly_spawn_egg", "ab:madara_spawn_egg", "ab:itachi_spawn_egg", "ab:kakashi_spawn_egg", "ab:deku_spawn_egg", "ab:killua_spawn_egg", "ab:denji_spawn_egg", "ab:rengoku_spawn_egg", "ab:ace_spawn_egg", "ab:gohan_spawn_egg", "ab:bakugo_spawn_egg", "ab:gon_spawn_egg", "ab:akaza_spawn_egg", "ab:megumi_spawn_egg", "ab:aizen_spawn_egg", "ab:byakuya_spawn_egg", "ab:power_spawn_egg", "ab:makima_spawn_egg", "ab:allmight_spawn_egg", "ab:todoroki_spawn_egg", "ab:hisoka_spawn_egg", "ab:kurapika_spawn_egg", "ab:beerus_spawn_egg", "ab:whis_spawn_egg", "ab:giyu_spawn_egg", "ab:shinobu_spawn_egg", "ab:tengen_spawn_egg", "ab:mitsuri_spawn_egg", "ab:muichiro_spawn_egg", "ab:gyomei_spawn_egg", "ab:obanai_spawn_egg", "ab:sanemi_spawn_egg", "ab:piccolo_spawn_egg", "ab:cell_spawn_egg", "ab:toji_spawn_egg", "ab:mahito_spawn_egg", "ab:kaido_spawn_egg", "ab:shanks_spawn_egg", "ab:pain_spawn_egg", "ab:minato_spawn_egg", "ab:kenpachi_spawn_egg", "ab:ulquiorra_spawn_egg", "ab:endeavor_spawn_egg", "ab:shigaraki_spawn_egg", "ab:netero_spawn_egg", "ab:meruem_spawn_egg", "ab:mahoraga_general_spawn_egg", "ab:aki_spawn_egg", "ab:reze_spawn_egg", ...V21B_EGGS]) {
       try { inv?.addItem(new ItemStack(id, 1)); } catch (e) { warn("kit " + id, e); }
     }
 }
@@ -8657,3 +8658,384 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
     }
   } catch (e) { warn("mode event", e); }
 });
+
+// ===== v2.1 batch B =====  Rimuru Tempest (three fighters: slime, human form, True Demon Lord), Sung Jinwoo, Eren Yeager
+const V21 = {
+  slime: { red: 0.45, green: 0.78, blue: 1.0 }, water: C.kameBlue, blackFlame: { red: 0.32, green: 0.12, blue: 0.42 },
+  blackBolt: { red: 0.42, green: 0.25, blue: 0.75 }, gold: C.gold, disint: { red: 1.0, green: 0.96, blue: 0.82 },
+  shadow: { red: 0.58, green: 0.32, blue: 1.0 }, steam: C.steam, harden: { red: 0.7, green: 0.88, blue: 1.0 },
+  titan: { red: 1.0, green: 0.85, blue: 0.4 },
+};
+Object.assign(CR_LOOK, { [CR.igris]: [V21.shadow, 1.25], [CR.beru]: [V21.shadow, 1.2], [CR.tank]: [V21.shadow, 1.6],
+  [CR.shadowSoldier]: [V21.shadow, 1.0], [CR.wallTitan]: [V21.steam, 2.4] });
+
+// Black Lightning: a dark violet bolt cracks down out of the sky onto the target
+function blackBolt(e, at, dmg, t, big = false) {
+  const dim = e.dimension;
+  for (let y = 0; y < (big ? 14 : 9); y += 1.5) fx(dim, "streak", V.add(at, { x: (Math.random() - 0.5) * 0.6, y, z: (Math.random() - 0.5) * 0.6 }), V21.blackBolt, big ? 1.6 : 1.1, 0.25, { count: 3, speed: 3 });
+  fx(dim, "flash", V.up(at, 1), C.white, big ? 3.6 : 2.2, 0.12);
+  fx(dim, "shock", V.up(at, 0.1), V21.blackBolt, big ? 6 : 3.5, 0.4);
+  sound(dim, "ambient.weather.lightning.impact", at, big ? 0.9 : 0.5, 1.3);
+  if (t && alive(t) && V.dist(t.location, at) < (big ? 3.2 : 2.2)) { deal(e, t, dmg); stunFor(t, big ? 10 : 5); }
+  else hitArea(e, V.up(at, 1), big ? 3 : 2, dmg, new Set(), { knock: 0.6, lift: 0.2 });
+}
+// Predator: Rimuru swallows what comes at him — techniques vanish into him for a while, he heals and drains the foe
+function predator(e, s, t, o) {
+  busy(s, 14); setPose(e, 21); announce(e, o.say);
+  const dim = e.dimension;
+  s.predUntil = now() + (o.window ?? 60);
+  implode(dim, V.up(e.location, 1), V21.slime, 2.5, 14);
+  later(4, () => {
+    if (!e.isValid) return;
+    const h = health(e);
+    if (h) h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + h.effectiveMax * (o.heal ?? 0.05)));
+    if (alive(t) && V.dist(t.location, e.location) < (o.reach ?? 6)) {
+      deal(e, t, (o.dmg ?? 8) * powerOf(e) / 100);
+      if (isFighter(t)) { const ts = state(t); ts.energy = Math.max(0, ts.energy - (o.drain ?? 60)); }
+      for (let k = 0; k < 6; k++) fx(dim, "orb", V.add(aim(t), V.mul(V.sub(V.up(e.location, 0.8), aim(t)), k / 6)), V21.slime, 0.5, 0.4);
+    }
+    fx(dim, "aura", e.location, V21.slime, 1.0, 0.5, { count: 10, speed: 1.2 });
+  });
+  later(14, () => { if (e.isValid) setPose(e, 0); });
+}
+
+const RIMURU_SLIME = {
+  name: "Rimuru", color: "§b", energy: 900, regen: 18, energyName: "§bMAGICULE",
+  dodge: (e) => (now() < (state(e).predUntil ?? 0) ? 0.5 : 0.18),  // small and bouncy; Predator swallows what comes
+  forms: [{ label: "Slime", power: 60 }],
+  thresholds: [], formSound: [null],
+  abilities: [
+    { id: "predator", label: "Predator", cd: 320, cost: 80, min: 0, max: 8, weight: 6,
+      run(e, s, t) { predator(e, s, t, { say: "§b§lPredator! §7— *gulp*", heal: 0.05, dmg: 8, window: 50 }); } },
+    SIG.slash("watercutter", "Water Cutter", { say: "§9§lWater Cutter!", color: V21.water, count: 2, dmg: 12, size: 1.3, cd: 150, cost: 60, weight: 6 }),
+    SIG.strike("slimebounce", "Slime Tackle", { say: "§b§l*boing!*", color: V21.slime, blast: true, hits: 2, dmg: 9, finisher: 14, launch: 1.2, cd: 120, cost: 40, weight: 6 }),
+    { id: "spark", label: "Black Lightning", cd: 260, cost: 90, min: 0, max: 20, weight: 4,
+      run(e, s, t) {  // a small spark of Black Lightning
+        busy(s, 12); announce(e, "§5§lBlack Lightning! §7— a little one");
+        later(6, () => { if (e.isValid && alive(t)) blackBolt(e, t.location, 18 * powerOf(e) / 100, t); });
+      } },
+  ],
+};
+const RIMURU_HUMAN = {
+  name: "Rimuru", color: "§b", energy: 1300, regen: 24, energyName: "§bMAGICULE",
+  dodge: (e) => (now() < (state(e).predUntil ?? 0) ? 0.55 : 0.24),  // Great Sage's Thought Acceleration
+  forms: [{ label: "Human Form", power: 90 }],
+  thresholds: [], formSound: [null],
+  abilities: [
+    breath("katana", "Katana Combo", C.white, { say: "§f§l...", hits: 3, dmg: 9, finisher: 16, poses: [POSE.CUT, 28, POSE.RISING], weight: 6 }),
+    SIG.slash("watercutter", "Water Cutter", { say: "§9§lWater Cutter!", color: V21.water, count: 3, dmg: 14, size: 1.6, cd: 180, cost: 80, weight: 5 }),
+    SIG.ball("blackflame", "Black Flame", { say: "§5§lBlack Flame §7— Shizu's fire", color: V21.blackFlame, count: 3, size: 0.9, dmg: 13, spread: 2, speed: 1.4, homing: true, cd: 220, cost: 110, weight: 5 }),
+    { id: "blacklightning", label: "Black Lightning", cd: 280, cost: 140, min: 0, max: 26, weight: 5,
+      run(e, s, t) {
+        busy(s, 16); setPose(e, POSE.FINGER_UP); announce(e, "§5§lBlack Lightning!");
+        later(8, () => { if (e.isValid && alive(t)) blackBolt(e, t.location, 34 * powerOf(e) / 100, t, true); });
+        later(16, () => { if (e.isValid) setPose(e, 0); });
+      } },
+    { id: "predator", label: "Predator", cd: 380, cost: 120, min: 0, max: 8, weight: 4, cond: (e, s, c) => c.hp < 0.8,
+      run(e, s, t) { predator(e, s, t, { say: "§b§lPredator. §7— it all goes inside me", heal: 0.08, dmg: 14, window: 70, drain: 120 }); } },
+  ],
+};
+const RIMURU_DL = {
+  name: "Rimuru", color: "§6", energy: 2400, regen: 40, energyName: "§6MAGICULE",
+  // he flies; Raphael (Ciel) reads every attack before it is thrown
+  dodge: (e) => { const s = state(e); return now() < (s.raphaelUntil ?? 0) ? 0.5 : now() < (s.predUntil ?? 0) ? 0.4 : 0.2; },
+  // he holds back until he must: then Ciel, the Manas his Great Sage became, takes the reins
+  forms: [{ label: "Demon Lord", power: 170 }, { label: "True Demon Lord", power: 460, aura: V21.blackFlame },
+    { label: "Ciel — Lord of Wisdom", power: 920, aura: V21.gold }],
+  thresholds: [0.8, 0.55], transformCd: 140, formSound: [null, "mob.wither.ambient", "beacon.activate"],
+  abilities: [
+    SIG.beam("disintegration", "Disintegration", { say: "§f§lDisintegration.", color: V21.disint, dmg: 120, width: 2.6, charge: 16, cd: 520, cost: 420, carve: 2, pose: POSE.FINGER, fire: POSE.FINGER, weight: 6 }),
+    { id: "beelzebuth", label: "Beelzebuth", cd: 560, cost: 300, min: 0, max: 18, weight: 6,
+      run(e, s, t) {  // the Lord of Gluttony: a black void opens round the foe and devours everything in it
+        busy(s, 26); setPose(e, 21); announce(e, "§0§lBeelzebuth, Lord of Gluttony. §7— everything is devoured");
+        if (!alive(t)) return;
+        const dim = e.dimension, c = V.up(t.location, 1);
+        s.predUntil = now() + 120;
+        every(3, 8, (i) => {
+          if (!e.isValid) return false;
+          sphereFx(dim, c, 3.4 - i * 0.2, C.black, 24, 0.9, "orb_solid", 0.5);
+          implode(dim, c, C.void, 4, 10);
+          if (alive(t) && V.dist(t.location, c) < 5) {
+            deal(e, t, 9 * powerOf(e) / 100); slow(t, 10, 3);
+            if (isFighter(t)) { const ts = state(t); ts.energy = Math.max(0, ts.energy - 50); }
+          }
+        });
+        later(26, () => { if (e.isValid) setPose(e, 0); });
+      } },
+    { id: "raphael", label: "Raphael: Analysis", cd: 600, cost: 120, min: 0, max: 60, weight: 5,
+      run(e, s, t) {  // Ciel reads the foe: their next big technique is foreseen and countered before it lands
+        busy(s, 8); announce(e, "§e§l<Analysis complete. The next attack is predicted.> §7— Raphael");
+        s.raphaelUntil = now() + 200;
+        ring(e.dimension, V.up(e.location, 2.4), 1.2, C.gold, 16, 0.3);
+        every(4, 50, () => {
+          if (!e.isValid || now() > s.raphaelUntil) return false;
+          if (!alive(t) || !isFighter(t)) return;
+          const ts = state(t);
+          if (ts.busyUntil - now() > 8 && V.dist(t.location, e.location) < 30) {  // a technique is being wound up: counter it
+            s.raphaelUntil = 0;
+            afterimage(e); teleportNear(e, t, true, 1.4); face(e, aim(t)); setPose(e, POSE.BIG_SLASH);
+            announce(e, "§e§l<Countered.>");
+            deal(e, t, 40 * powerOf(e) / 100); ts.busyUntil = now(); stunFor(t, 16);
+            fx(t.dimension, "flash", aim(t), C.gold, 3, 0.15); burst(t.dimension, aim(t), C.gold, 18, 3, 0.4, 0.4);
+            later(8, () => { if (e.isValid) setPose(e, 0); });
+            return false;
+          }
+        });
+      } },
+    { id: "storm", label: "Black Lightning Storm", cd: 420, cost: 260, min: 0, max: 30, weight: 5,
+      run(e, s, t) {
+        busy(s, 30); setPose(e, POSE.FINGER_UP); announce(e, "§5§lBlack Lightning — a storm of it");
+        every(3, 8, () => {
+          if (!e.isValid || !alive(t)) return false;
+          blackBolt(e, V.add(t.location, { x: (Math.random() - 0.5) * 3, y: 0, z: (Math.random() - 0.5) * 3 }), 16 * powerOf(e) / 100, t, true);
+        });
+        later(28, () => { if (e.isValid) setPose(e, 0); });
+      } },
+    { id: "hellflare", label: "Hell Flare", cd: 500, cost: 320, min: 0, max: 32, weight: 5,
+      run(e, s, t) {  // a dome of black flame closes over the target and burns everything inside
+        busy(s, 22); setPose(e, POSE.PALM); announce(e, "§0§lHell Flare.");
+        if (!alive(t)) return;
+        const dim = e.dimension, c = t.location;
+        every(2, 6, (i) => { sphereFx(dim, c, 4, V21.blackFlame, 18 + i * 4, 0.8, "orb_solid", 0.6); });
+        later(12, () => {
+          if (!e.isValid) return;
+          explosion(e, V.up(c, 1), { radius: 4.5, dmg: 70 * powerOf(e) / 100, color: V21.blackFlame, knock: 1.4, carve: 1 });
+          ring(dim, V.up(c, 0.2), 4.5, V21.blackFlame, 32, 0.5);
+        });
+        later(20, () => { if (e.isValid) setPose(e, 0); });
+      } },
+    breath("dlkatana", "Demon Lord's Blade", C.gold, { say: "§6§l...", hits: 3, dmg: 14, finisher: 26, poses: [POSE.CUT, 28, POSE.BIG_SLASH], weight: 5 }),
+    { id: "dlpredator", label: "Predator", cd: 500, cost: 160, min: 0, max: 8, weight: 3, cond: (e, s, c) => c.hp < 0.7,
+      run(e, s, t) { predator(e, s, t, { say: "§b§lPredator.", heal: 0.08, dmg: 30, window: 90, drain: 200 }); } },
+  ],
+};
+
+// ---------------------------------------------------------------- Sung Jinwoo: ARISE — the shadow soldiers are creatures
+function ariseShadow(e, type, at, look, life) {
+  const dim = e.dimension;
+  let v;
+  try { v = spawnCreature(dim, type, at, look, life); } catch (err) { warn("arise", err); return undefined; }
+  for (let k = 0; k < 8 * fxLevel(); k++) {
+    const a = Math.random() * Math.PI * 2, r = Math.random() * 1.4;
+    fx(dim, "orb_solid", V.add(at, { x: Math.cos(a) * r, y: 0.1, z: Math.sin(a) * r }), C.black, 0.8, 0.6);
+  }
+  fx(dim, "aura", at, V21.shadow, 1.0, 0.6, { count: 8, speed: 2 });
+  later(life, () => dismiss(v));
+  return v;
+}
+function shadowCharge(e, v, t, from, ticks, hitAt, dmg, pose) {  // a shadow runs at the foe and strikes
+  every(1, ticks, (i) => {
+    if (!v?.isValid || !alive(t)) return false;
+    const goal = V.add(t.location, V.mul(flatDir(t.location, from), 1.6));
+    const p = V.add(from, V.mul(V.sub(goal, from), Math.min(1, (i + 1) / hitAt)));
+    try { v.teleport(p, { facingLocation: aim(t) }); } catch (err) { return false; }
+    if (i === hitAt - 2) creaturePose(v, pose);
+    if (i === hitAt) { deal(e, t, dmg); fx(t.dimension, "shock_v", aim(t), V21.shadow, 2.2, 0.25); burst(t.dimension, aim(t), V21.shadow, 10, 2.5, 0.35, 0.4); }
+  });
+}
+const JINWOO = {
+  name: "Jinwoo", color: "§5", energy: 1600, regen: 28, energyName: "§5MANA",
+  dodge: (e) => (now() < (state(e).exchangeUntil ?? 0) ? 0.5 : 0.26),
+  forms: [{ label: "S-Rank Hunter", power: 150 }, { label: "Shadow Monarch", power: 220, aura: V21.shadow }],
+  thresholds: [0.6], transformCd: 140, formSound: [null, "mob.wither.spawn"],
+  abilities: [
+    SIG.strike("daggers", "Dual Daggers", { say: "§5§l...", color: V21.shadow, blade: true, hits: 4, dmg: 8, finisher: 16, cd: 120, cost: 50, weight: 7, poses: [POSE.CUT, 28, POSE.CUT, 28] }),
+    SIG.rush("mutilation", "Mutilation", { say: "§5§lMutilation.", color: V21.shadow, hits: 6, dmg: 7, finisher: 20, cd: 220, cost: 110, weight: 5, poses: [POSE.CUT, 28, POSE.THRUST, 28, POSE.CUT, POSE.BIG_SLASH] }),
+    { id: "authority", label: "Ruler's Authority", cd: 260, cost: 120, min: 0, max: 20, weight: 5,
+      run(e, s, t) {  // an invisible hand: the foe is lifted off the ground and slammed back down
+        busy(s, 18); setPose(e, POSE.PALM); announce(e, "§5§lRuler's Authority.");
+        if (!alive(t)) return;
+        const dim = t.dimension;
+        try { t.applyKnockback({ x: 0, z: 0 }, 0.9); } catch (err) { /* ignore */ }
+        fx(dim, "shock", t.location, V21.shadow, 3, 0.3); stunFor(t, 14);
+        later(9, () => {
+          if (!alive(t) || !e.isValid) return;
+          try { t.applyKnockback({ x: 0, z: 0 }, -2.0); } catch (err) { /* ignore */ }
+          deal(e, t, 28 * powerOf(e) / 100);
+          fx(dim, "shock", t.location, V21.shadow, 6, 0.4); ring(dim, V.up(t.location, 0.2), 3, V21.shadow, 24, 0.4); shake(dim, t.location, 0.4, 0.3);
+        });
+        later(16, () => { if (e.isValid) setPose(e, 0); });
+      } },
+    { id: "exchange", label: "Shadow Exchange", cd: 200, cost: 70, min: 0, max: 40, weight: 4,
+      run(e, s, t) {  // he swaps places with a shadow: gone, and behind the foe
+        busy(s, 10); announce(e, "§5§lShadow Exchange.");
+        s.exchangeUntil = now() + 40;
+        const dim = e.dimension;
+        fx(dim, "aura", e.location, C.black, 1.2, 0.5, { count: 12, speed: 1.5 });
+        if (!alive(t)) return;
+        teleportNear(e, t, true, 1.6); face(e, aim(t));
+        fx(dim, "aura", e.location, V21.shadow, 1.2, 0.5, { count: 12, speed: 1.5 });
+        later(3, () => { if (e.isValid && alive(t)) { setPose(e, POSE.CUT); deal(e, t, 16 * powerOf(e) / 100); burst(dim, aim(t), V21.shadow, 12, 3, 0.4, 0.4); } });
+        later(10, () => { if (e.isValid) setPose(e, 0); });
+      } },
+    { id: "arise", label: "ARISE", cd: 520, cost: 260, min: 0, max: 30, weight: 7,
+      run(e, s, t) {  // ARISE: shadow knights climb out of the ground behind him and charge — the Monarch's whole army
+        busy(s, 20); setPose(e, POSE.RAISE); announce(e, "§5§l...ARISE.");
+        if (!alive(t)) return;
+        const mon = formOf(e) === 1, dir = flatDir(e.location, t.location), side = { x: -dir.z, y: 0, z: dir.x };
+        const n = mon ? 4 : 3;
+        for (let k = 0; k < n; k++) {
+          const off = (k - (n - 1) / 2) * 2.2;
+          const at = V.add(V.add(e.location, V.mul(dir, -1.5)), V.mul(side, off));
+          later(2 + k * 2, () => {
+            if (!e.isValid || !alive(t)) return;
+            const v = ariseShadow(e, CR.shadowSoldier, at, t.location, 34);
+            shadowCharge(e, v, t, at, 22, 12, (mon ? 10 : 8) * powerOf(e) / 100, 1);
+          });
+        }
+        if (mon) later(8, () => {  // Tank lumbers in with them
+          if (!e.isValid || !alive(t)) return;
+          const at = V.add(e.location, V.mul(side, 3.4));
+          const v = ariseShadow(e, CR.tank, at, t.location, 36);
+          creaturePose(v, 3);
+          shadowCharge(e, v, t, at, 24, 14, 16 * powerOf(e) / 100, 4);
+        });
+        later(18, () => { if (e.isValid) setPose(e, 0); });
+      } },
+    { id: "igris", label: "Igris", cd: 380, cost: 160, min: 0, max: 26, weight: 6,
+      run(e, s, t) {  // the Bloodred Commander rises at his side and duels the foe
+        busy(s, 14); setPose(e, POSE.RAISE); announce(e, "§4§lIgris. §7— the Bloodred Commander");
+        if (!alive(t)) return;
+        const at = V.add(t.location, V.mul(flatDir(t.location, e.location), 3.5));
+        const v = ariseShadow(e, CR.igris, at, t.location, 40);
+        later(4, () => { if (v?.isValid && alive(t)) { try { v.teleport(V.add(t.location, V.mul(flatDir(t.location, at), 1.8)), { facingLocation: aim(t) }); } catch (err) { /* ignore */ } } });
+        for (const k of [6, 16, 26]) later(k, () => {
+          if (!v?.isValid || !alive(t) || !e.isValid) return;
+          creaturePose(v, 1);
+          later(4, () => {
+            if (!alive(t) || !e.isValid) return;
+            const c = aim(t);
+            const sv = slashVfx(t.dimension, c, V.norm(V.sub(c, V.up(v.location, 2))), C.red, 2.0, k * 9); later(4, () => killVfx(sv));
+            deal(e, t, 13 * powerOf(e) / 100); burst(t.dimension, c, C.red, 10, 3, 0.35, 0.4);
+          });
+          later(9, () => creaturePose(v, 0));
+        });
+        later(12, () => { if (e.isValid) setPose(e, 0); });
+      } },
+    { id: "beru", label: "Beru", cd: 420, cost: 180, min: 0, max: 26, weight: 6, cond: G(1),
+      run(e, s, t) {  // the ant king's shadow tears into the foe with a storm of claws
+        busy(s, 12); setPose(e, POSE.RAISE); announce(e, "§5§lBeru! §7— 'My king!'");
+        if (!alive(t)) return;
+        const at = V.add(t.location, V.mul(flatDir(t.location, e.location), 1.8));
+        const v = ariseShadow(e, CR.beru, at, t.location, 34);
+        later(4, () => creaturePose(v, 7));
+        every(3, 8, (i) => {
+          if (!v?.isValid || !alive(t)) return false;
+          if (i < 2) return;
+          try { v.teleport(V.add(t.location, V.mul(flatDir(t.location, at), 1.5)), { facingLocation: aim(t) }); } catch (err) { /* ignore */ }
+          deal(e, t, 6 * powerOf(e) / 100); fx(t.dimension, "shock_v", aim(t), V21.shadow, 1.8, 0.2);
+        });
+        later(28, () => creaturePose(v, 4));
+        later(12, () => { if (e.isValid) setPose(e, 0); });
+      } },
+    SIG.wave("monarchdomain", "Monarch's Domain", { say: "§5§lThe Monarch's Domain", color: V21.shadow, radius: 6, dmg: 22, cd: 360, cost: 160, cond: G(1) }),
+  ],
+};
+
+// ---------------------------------------------------------------- Eren Yeager
+const EREN = {
+  name: "Eren", color: "§2", energy: 1500, regen: 26, energyName: "§6TITAN",
+  dodge: (e) => (formOf(e) === 0 ? 0.3 : 0.06),  // on the gear he is a hard target; a titan is not
+  forms: [{ label: "Survey Corps", power: 40 }, { label: "Attack Titan", power: 92, aura: V21.steam },
+    { label: "Founding Titan", power: 150, aura: V21.steam }],
+  thresholds: [0.85, 0.5], transformCd: 140, formSound: [null, "mob.ravager.roar", "mob.enderdragon.growl"],
+  abilities: [
+    { id: "odm", label: "ODM Gear", cd: 140, cost: 50, min: 0, max: 24, weight: 7, cond: G(0),
+      run(e, s, t) {  // the hooks bite, the gas roars: he swings in an arc over the foe and cuts the nape as he passes
+        busy(s, 16); announce(e, "§2§l*hiss* §7— ODM gear");
+        if (!alive(t)) return;
+        const dim = e.dimension, from = e.location, top = V.up(t.location, 4);
+        for (let k = 0; k <= 8; k++) fx(dim, "orb", V.add(V.up(from, 1.2), V.mul(V.sub(top, V.up(from, 1.2)), k / 8)), C.silver, 0.25, 0.3);
+        setPose(e, 24);
+        every(1, 8, (i) => {
+          if (!e.isValid || !alive(t)) return false;
+          const k = (i + 1) / 8, mid = V.add(from, V.mul(V.sub(t.location, from), k));
+          try { e.teleport(V.up(mid, Math.sin(k * Math.PI) * 3)); } catch (err) { return false; }
+          fx(dim, "aura", e.location, C.steam, 0.6, 0.3, { count: 2, speed: 1 });
+          if (i === 7) {
+            face(e, aim(t)); setPose(e, 1);
+            deal(e, t, 20 * powerOf(e) / 100);
+            const sv = slashVfx(dim, aim(t), V.norm(V.sub(aim(t), V.up(e.location, 1))), C.silver, 1.8, 30); later(4, () => killVfx(sv));
+          }
+        });
+        later(14, () => { if (e.isValid) setPose(e, 0); });
+      } },
+    SIG.strike("blades", "Dual Blades", { say: "§2§l...", color: C.silver, blade: true, hits: 3, dmg: 8, finisher: 14, cd: 120, cost: 40, weight: 6, poses: [POSE.CUT, 28, 1], cond: G(0) }),
+    SIG.strike("titanpunch", "Titan Punch", { say: "§6§lRAAAGH!", color: V21.titan, blast: true, hits: 2, dmg: 16, finisher: 26, launch: 1.8, cd: 140, cost: 60, weight: 7, poses: [5, POSE.HAYMAKER], cond: G(1, 2) }),
+    SIG.strike("harden", "Hardened Fist", { say: "§b§l(his fist crystallises) §7— Hardening", color: V21.harden, blast: true, hits: 1, dmg: 40, launch: 2.2, cd: 220, cost: 120, weight: 6, poses: [POSE.HAYMAKER], cond: G(1, 2) }),
+    SIG.wave("roar", "Titan's Roar", { say: "§6§lAAAAARGH! §7— the Attack Titan's roar", color: V21.steam, radius: 6, dmg: 14, knock: 3.2, cd: 300, cost: 100, cond: G(1, 2) }),
+    { id: "rumbling", label: "The Rumbling", cd: 700, cost: 420, min: 0, max: 40, weight: 9, cond: G(2),
+      run(e, s, t) {  // the walls crack open: the Wall Titans march in a line across the field and trample everything
+        busy(s, 20); setPose(e, POSE.RAISE); announce(e, "§4§lThe Rumbling. §7— the Wall Titans march");
+        if (!alive(t)) return;
+        const dim = e.dimension, dir = flatDir(e.location, t.location), side = { x: -dir.z, y: 0, z: dir.x };
+        const start = V.add(e.location, V.mul(dir, -4)), dist = V.dist(start, t.location) + 10, hit = new Set();
+        const titans = [];
+        for (let k = -2; k <= 2; k++) {
+          const at = V.add(start, V.mul(side, k * 3.2));
+          const v = summonCreature(e, CR.wallTitan, t, { at, life: 46 });
+          titans.push([v, at]);
+        }
+        every(2, 20, (i) => {
+          if (!e.isValid) return false;
+          const d = dist * (i + 1) / 20;
+          for (const [v, at] of titans) {
+            if (!v?.isValid) continue;
+            const p = V.add(at, V.mul(dir, d));
+            try { v.teleport(p, { facingLocation: V.add(p, dir) }); } catch (err) { /* ignore */ }
+            burst(dim, V.up(p, 0.3), DUST, 4, 2, 0.4, 0.4);
+          }
+          const front = V.add(start, V.mul(dir, d));
+          hitSegment(e, V.up(V.add(front, V.mul(side, -8)), 1), V.up(V.add(front, V.mul(side, 8)), 1), 2.2, 9 * powerOf(e) / 100, hit, { knock: 2.4, lift: 0.4 });
+          if (i % 3 === 0) { shake(dim, front, 0.5, 0.4); hit.clear(); }
+        });
+        later(18, () => { if (e.isValid) setPose(e, 0); });
+      } },
+    SIG.wave("scream", "Coordinate Scream", { say: "§f§l(a scream that every Eldian hears)", color: C.white, radius: 7, dmg: 24, knock: 2.6, cd: 380, cost: 160, cond: G(2) }),
+  ],
+};
+
+const V21B_FIGHTERS = { "ab:rimuru_slime": RIMURU_SLIME, "ab:rimuru_human": RIMURU_HUMAN, "ab:rimuru_demon_lord": RIMURU_DL, "ab:jinwoo": JINWOO, "ab:eren": EREN };
+const V21B_EGGS = Object.keys(V21B_FIGHTERS).map((k) => k + "_spawn_egg");
+Object.assign(FIGHTERS, V21B_FIGHTERS);
+Object.assign(IQ, { "ab:rimuru_slime": 6, "ab:rimuru_human": 8, "ab:rimuru_demon_lord": 10, "ab:jinwoo": 8, "ab:eren": 5 });
+for (const id of ["ab:rimuru_slime", "ab:rimuru_human", "ab:rimuru_demon_lord", "ab:jinwoo"]) CALM.add(id);
+for (const id of ["ab:rimuru_human", "ab:rimuru_demon_lord", "ab:jinwoo"]) SWORDSMEN.add(id);
+Object.assign(TRANSFORM_LINES, {
+  "ab:jinwoo": [null, "§5§l(his eyes ignite violet) §7— the Shadow Monarch awakens"],
+  "ab:rimuru_demon_lord": [null, "§0§l(the seed of a Demon Lord blooms) §7— Harvest Festival", "§e§l<Understood. Leave it to me, Master.> §7— Ciel"],
+  "ab:eren": [null, "§6§l(he bites his hand — lightning) §7— the Attack Titan!", "§4§l(the spine of bone rises from the smoke) §7— the Founding Titan"],
+});
+Object.assign(COMBOS, {
+  "ab:rimuru_slime": [["jab_r", "jab_l", "kick"], ["rush", "kick_r"], ["jab_l", "upper"]],
+  "ab:rimuru_human": [["cut_r", "rising", "cut_r", "cleave"], ["thrust", "cut_r", "sweep"], ["blink", "cut_r", "cut_r", "rising"]],
+  "ab:rimuru_demon_lord": [["cut_r", "rising", "blink", "cleave"], ["thrust", "cut_r", "sweep", "blink", "cut_r"], ["blink", "cut_r", "rising", "cleave"]],
+  "ab:jinwoo": [["cut_r", "cut_l", "cut_r", "cut_l", "kick_r"], ["blink", "cut_x", "cut_l", "cut_r"], ["cut_l", "cut_r", "kick_l", "cut_x"]],
+  "ab:eren": [["jab_r", "jab_l", "kick", "upper"], ["cut_r", "cut_l", "cut_x"], ["jab_l", "jab_r", "axe"]],
+});
+Object.assign(HIT_COLOR, { "ab:rimuru_slime": V21.slime, "ab:rimuru_human": V21.water, "ab:rimuru_demon_lord": V21.gold, "ab:jinwoo": V21.shadow, "ab:eren": V21.titan });
+Object.assign(VICTORY, { "ab:rimuru_slime": 0, "ab:rimuru_human": 0, "ab:rimuru_demon_lord": 0, "ab:jinwoo": 0, "ab:eren": 22 });
+Object.assign(ENTRANCE, { "ab:rimuru_slime": 0, "ab:rimuru_human": 21, "ab:rimuru_demon_lord": 22, "ab:jinwoo": 22, "ab:eren": 22 });
+Object.assign(ENTRANCE_LINES, {
+  "ab:rimuru_slime": "§b§lI'm not a bad slime! §7— Rimuru", "ab:rimuru_human": "§b§lI'm Rimuru Tempest. Let's get along! §7— Rimuru",
+  "ab:rimuru_demon_lord": "§6§lI am Rimuru Tempest, Demon Lord. §7— Rimuru", "ab:jinwoo": "§5§lArise. §7— Sung Jinwoo",
+  "ab:eren": "§2§lI'll destroy every last one of them! §7— Eren Yeager",
+});
+for (const [x, y] of [["rimuru_human", "rimuru_demon_lord"], ["rimuru_slime", "rimuru_human"], ["eren", "rimuru_human"], ["jinwoo", "eren"]]) {
+  RIVALS.add(`ab:${x}|ab:${y}`); RIVALS.add(`ab:${y}|ab:${x}`);
+}
+// Eren's transformation: the lightning strike of a titan shifter, then the steam
+const _transformPrevV21B = transform;
+transform = function (e, s, to, label, color, extraSound) {  // eslint-disable-line no-func-assign
+  if (e.typeId === "ab:eren") {
+    const dim = e.dimension;
+    for (let y = 0; y < 16; y += 1.5) fx(dim, "streak", V.up(e.location, y), V21.titan, 1.6, 0.3, { count: 4, speed: 4 });
+    fx(dim, "flash", V.up(e.location, 2), C.white, 5, 0.2);
+    sound(dim, "ambient.weather.lightning.impact", e.location, 1.0, 1.0);
+    every(4, 8, () => { if (e.isValid) smoke(dim, e.location, C.steam, 1.6, 1.0, 6 * fxLevel(), 0.6, 1.2, 0.6); });
+  }
+  if (e.typeId === "ab:jinwoo" && to === 1) every(3, 6, (i) => { if (e.isValid) fx(dim0(e), "shock", V.up(e.location, 0.1), V21.shadow, 4 + i * 2, 0.5); });
+  return _transformPrevV21B(e, s, to, label, color, extraSound);
+};
+function dim0(e) { return e.dimension; }
+// ===== end v2.1 batch B =====

@@ -363,6 +363,17 @@ FIGHTERS.update({
     "reze": {"hp": 1000, "forms": [(15, 0.46), (22, 0.48)], "tex": ['girl', 'bomb'], "geo": ['girl', 'bomb'], "egg": ('#3a2a4a', '#e05020')},
 })
 
+# ===== v2.1 batch B =====  Rimuru (slime / human / True Demon Lord: three fighters), Sung Jinwoo, Eren Yeager
+FIGHTERS.update({
+    "rimuru_slime": {"hp": 1000, "forms": [(16, 0.44)], "tex": ["slime"], "geo": ["slime"], "egg": ("#6cbaf0", "#2a5ea8")},
+    "rimuru_human": {"hp": 1000, "forms": [(22, 0.44)], "tex": ["human"], "geo": ["human"], "egg": ("#b0cee8", "#1a1c28"), "scale": 0.94},
+    "rimuru_demon_lord": {"hp": 1000, "forms": [(30, 0.46), (44, 0.48), (60, 0.5)], "tex": ["demon_lord"] * 3, "geo": ["demon_lord"] * 3, "egg": ("#16141e", "#e0b040"), "scale": 0.94},
+    "jinwoo": {"hp": 1000, "forms": [(28, 0.46), (36, 0.5)], "tex": ["hunter", "monarch"], "geo": ["hunter", "monarch"], "egg": ("#1a1a22", "#9a5aff")},
+    "eren": {"hp": 1000, "forms": [(12, 0.4), (26, 0.4), (34, 0.36)], "tex": ["human", "attack", "founding"], "geo": ["human", "attack", "founding"],
+             "egg": ("#4a6a40", "#b08858"), "form_scale": [1.0, 2.4, 3.0]},  # the titans tower over everyone
+})
+# ===== end v2.1 batch B =====
+
 TEAM_FILTER = {
     "any_of": [
         {"all_of": [{"test": "has_tag", "subject": "self", "value": "ab_red"},
@@ -777,6 +788,26 @@ CHAR_ANIMS = {
 }
 
 
+# ===== v2.1 batch B =====  the slime's own hop (it has no legs), the Demon Lord's wings and flight, Eren's cloak
+_LT = "query.life_time"
+_MV = "math.clamp(query.modified_move_speed * 4.0, 0.0, 1.0)"   # 0 standing .. 1 moving
+V21B_ANIMS = {
+    # override: no leg crouch or body lean from the walk on a body that has no legs; it bounces along instead
+    "animation.ab.slime_hop": {"loop": True, "override_previous_animation": True, "bones": {
+        "root": {"position": [0, f"math.abs(math.sin({_LT} * (160.0 + 360.0 * {_MV}))) * (0.5 + 3.0 * {_MV})", 0]},
+        "body": {"rotation": [0, 0, 0]},
+        "slime": {"scale": [f"1.0 + math.cos({_LT} * (320.0 + 720.0 * {_MV})) * 0.05", f"1.0 - math.cos({_LT} * (320.0 + 720.0 * {_MV})) * 0.07",
+                            f"1.0 + math.cos({_LT} * (320.0 + 720.0 * {_MV})) * 0.05"]}}},
+    "animation.ab.wing_beat": {"loop": True, "override_previous_animation": False, "bones": {
+        "wings": {"rotation": [f"math.sin({_LT} * 160.0) * 5.0", 0, 0], "scale": [f"1.0 + math.sin({_LT} * 160.0) * 0.07", 1, 1]}}},
+}
+CHAR_ANIMS.update({
+    "rimuru_slime": [("slime_hop", "animation.ab.slime_hop", "1.0")],
+    "rimuru_demon_lord": [("hover", "animation.ab.hover", "query.property('ab:pose') != 24"), ("wing_beat", "animation.ab.wing_beat", "1.0")],
+    "eren": [("cape_sway", "animation.ab.cape_sway", "query.property('ab:form') == 0")],
+})
+# ===== end v2.1 batch B =====
+
 def client_entity(name, cfg):
     textures = {}
     for t in dict.fromkeys(cfg["tex"]):
@@ -856,6 +887,7 @@ def build_entities():
     extra = extra_animations()
     an["animations"].update(extra)
     an["animations"].update(base_animations())
+    an["animations"].update(V21B_ANIMS)  # v2.1 batch B
     D = "query.modified_distance_moved * 38.17"
     an["animations"]["animation.ab.beast_run"] = {"loop": True, "override_previous_animation": True, "bones": {
         "body": {"rotation": [40, 0, 0]}, "head": {"rotation": [-34, 0, 0]},

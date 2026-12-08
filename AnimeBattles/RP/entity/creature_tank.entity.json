@@ -1,0 +1,36 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:tank",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/tank"
+   },
+   "geometry": {
+    "default": "geometry.ab.tank"
+   },
+   "animations": {
+    "appear": "animation.ab.tank.appear",
+    "vanish": "animation.ab.tank.vanish",
+    "trot": "animation.ab.tank.trot",
+    "leap": "animation.ab.tank.leap",
+    "bite": "animation.ab.tank.bite",
+    "life": "controller.animation.ab.tank.life",
+    "pose": "controller.animation.ab.tank.pose"
+   },
+   "scripts": {
+    "animate": [
+     "trot",
+     "life",
+     "pose"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.tank"
+   ]
+  }
+ }
+}

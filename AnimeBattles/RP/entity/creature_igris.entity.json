@@ -1,0 +1,36 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:igris",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/igris"
+   },
+   "geometry": {
+    "default": "geometry.ab.igris"
+   },
+   "animations": {
+    "base": "animation.ab.igris.base",
+    "appear": "animation.ab.igris.appear",
+    "vanish": "animation.ab.igris.vanish",
+    "swing": "animation.ab.igris.swing",
+    "barrage": "animation.ab.igris.barrage",
+    "life": "controller.animation.ab.igris.life",
+    "pose": "controller.animation.ab.igris.pose"
+   },
+   "scripts": {
+    "animate": [
+     "base",
+     "life",
+     "pose"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.igris"
+   ]
+  }
+ }
+}

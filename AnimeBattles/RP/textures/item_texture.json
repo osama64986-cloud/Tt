@@ -226,6 +226,21 @@
   },
   "ab_egg_mahoraga_general": {
    "textures": "textures/items/egg_mahoraga_general"
+  },
+  "ab_egg_rimuru_slime": {
+   "textures": "textures/items/egg_rimuru_slime"
+  },
+  "ab_egg_rimuru_human": {
+   "textures": "textures/items/egg_rimuru_human"
+  },
+  "ab_egg_rimuru_demon_lord": {
+   "textures": "textures/items/egg_rimuru_demon_lord"
+  },
+  "ab_egg_jinwoo": {
+   "textures": "textures/items/egg_jinwoo"
+  },
+  "ab_egg_eren": {
+   "textures": "textures/items/egg_eren"
   }
  }
 }

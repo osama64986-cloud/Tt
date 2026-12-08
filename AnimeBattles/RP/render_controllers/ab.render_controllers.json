@@ -2802,6 +2802,176 @@
     "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
    ]
   },
+  "controller.render.ab.rimuru_slime": {
+   "arrays": {
+    "textures": {
+     "Array.skins": [
+      "Texture.slime",
+      "Texture.slime_shout",
+      "Texture.slime_hurt",
+      "Texture.slime_blink"
+     ]
+    },
+    "geometries": {
+     "Array.geos": [
+      "Geometry.slime"
+     ]
+    }
+   },
+   "geometry": "Array.geos[query.property('ab:form')]",
+   "materials": [
+    {
+     "*": "Material.default"
+    },
+    {
+     "shroud*": "Material.shroud"
+    }
+   ],
+   "textures": [
+    "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
+   ]
+  },
+  "controller.render.ab.rimuru_human": {
+   "arrays": {
+    "textures": {
+     "Array.skins": [
+      "Texture.human",
+      "Texture.human_shout",
+      "Texture.human_hurt",
+      "Texture.human_blink"
+     ]
+    },
+    "geometries": {
+     "Array.geos": [
+      "Geometry.human"
+     ]
+    }
+   },
+   "geometry": "Array.geos[query.property('ab:form')]",
+   "materials": [
+    {
+     "*": "Material.default"
+    },
+    {
+     "shroud*": "Material.shroud"
+    }
+   ],
+   "textures": [
+    "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
+   ]
+  },
+  "controller.render.ab.rimuru_demon_lord": {
+   "arrays": {
+    "textures": {
+     "Array.skins": [
+      "Texture.demon_lord",
+      "Texture.demon_lord_shout",
+      "Texture.demon_lord_hurt",
+      "Texture.demon_lord_blink",
+      "Texture.demon_lord",
+      "Texture.demon_lord_shout",
+      "Texture.demon_lord_hurt",
+      "Texture.demon_lord_blink",
+      "Texture.demon_lord",
+      "Texture.demon_lord_shout",
+      "Texture.demon_lord_hurt",
+      "Texture.demon_lord_blink"
+     ]
+    },
+    "geometries": {
+     "Array.geos": [
+      "Geometry.demon_lord",
+      "Geometry.demon_lord",
+      "Geometry.demon_lord"
+     ]
+    }
+   },
+   "geometry": "Array.geos[query.property('ab:form')]",
+   "materials": [
+    {
+     "*": "Material.default"
+    },
+    {
+     "shroud*": "Material.shroud"
+    }
+   ],
+   "textures": [
+    "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
+   ]
+  },
+  "controller.render.ab.jinwoo": {
+   "arrays": {
+    "textures": {
+     "Array.skins": [
+      "Texture.hunter",
+      "Texture.hunter_shout",
+      "Texture.hunter_hurt",
+      "Texture.hunter_blink",
+      "Texture.monarch",
+      "Texture.monarch_shout",
+      "Texture.monarch_hurt",
+      "Texture.monarch_blink"
+     ]
+    },
+    "geometries": {
+     "Array.geos": [
+      "Geometry.hunter",
+      "Geometry.monarch"
+     ]
+    }
+   },
+   "geometry": "Array.geos[query.property('ab:form')]",
+   "materials": [
+    {
+     "*": "Material.default"
+    },
+    {
+     "shroud*": "Material.shroud"
+    }
+   ],
+   "textures": [
+    "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
+   ]
+  },
+  "controller.render.ab.eren": {
+   "arrays": {
+    "textures": {
+     "Array.skins": [
+      "Texture.human",
+      "Texture.human_shout",
+      "Texture.human_hurt",
+      "Texture.human_blink",
+      "Texture.attack",
+      "Texture.attack_shout",
+      "Texture.attack_hurt",
+      "Texture.attack_blink",
+      "Texture.founding",
+      "Texture.founding_shout",
+      "Texture.founding_hurt",
+      "Texture.founding_blink"
+     ]
+    },
+    "geometries": {
+     "Array.geos": [
+      "Geometry.human",
+      "Geometry.attack",
+      "Geometry.founding"
+     ]
+    }
+   },
+   "geometry": "Array.geos[query.property('ab:form')]",
+   "materials": [
+    {
+     "*": "Material.default"
+    },
+    {
+     "shroud*": "Material.shroud"
+    }
+   ],
+   "textures": [
+    "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
+   ]
+  },
   "controller.render.ab.crow": {
    "geometry": "Geometry.default",
    "materials": [
@@ -3039,6 +3209,61 @@
    ]
   },
   "controller.render.ab.tiger_funeral": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  },
+  "controller.render.ab.igris": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  },
+  "controller.render.ab.beru": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  },
+  "controller.render.ab.tank": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  },
+  "controller.render.ab.shadow_soldier": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  },
+  "controller.render.ab.wall_titan": {
    "geometry": "Geometry.default",
    "materials": [
     {

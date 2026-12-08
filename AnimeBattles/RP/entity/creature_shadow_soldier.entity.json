@@ -1,0 +1,35 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:shadow_soldier",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/shadow_soldier"
+   },
+   "geometry": {
+    "default": "geometry.ab.shadow_soldier"
+   },
+   "animations": {
+    "base": "animation.ab.shadow_soldier.base",
+    "appear": "animation.ab.shadow_soldier.appear",
+    "vanish": "animation.ab.shadow_soldier.vanish",
+    "swing": "animation.ab.shadow_soldier.swing",
+    "life": "controller.animation.ab.shadow_soldier.life",
+    "pose": "controller.animation.ab.shadow_soldier.pose"
+   },
+   "scripts": {
+    "animate": [
+     "base",
+     "life",
+     "pose"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.shadow_soldier"
+   ]
+  }
+ }
+}
