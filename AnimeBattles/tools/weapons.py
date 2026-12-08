@@ -187,11 +187,35 @@ def tsuba_face(style, metal, hi=None, accent=None):
             if abs(dy) < 0.12 and abs(dx) < 0.48:
                 return hi if dy > 0.06 else metal
             return metal if r < 0.2 else None
+        if style == "mokko":                                             # Yoriichi: a round guard with four shallow notches, gold rim
+            lobe = 0.47 - 0.05 * abs(math.sin(2 * a)) ** 6
+            if r > lobe:
+                return None
+            if r > lobe - 0.06:
+                return accent or (200, 160, 70)
+            if 0.22 < r < 0.3 and abs(math.cos(2 * a)) > 0.92:
+                return None                                              # four small openings
+            return hi if (dx < -0.1 and dy > 0.1 and r > lobe - 0.12) else metal
+        if style == "eyes":                                              # Kokushibo: flesh guard, four notches, three eyes
+            lobe = 0.47 - 0.05 * abs(math.sin(2 * a)) ** 6
+            if r > lobe:
+                return None
+            if r > lobe - 0.05:
+                return accent or (120, 50, 150)                          # the purple border
+            for ex, ey in ((-0.22, 0.12), (0.22, 0.12), (0.0, -0.24)):
+                e = ((dx - ex) / 0.13) ** 2 + ((dy - ey) / 0.075) ** 2
+                if e < 1:
+                    if abs(dx - ex) < 0.025:
+                        return (20, 6, 8)                                # the slit pupil
+                    return (246, 206, 60) if e < 0.45 else (196, 28, 40)
+            if int((a + math.pi) * 5 + r * 14) % 7 == 0:
+                return dk(metal, 0.55)                                   # dark veins
+            return metal
         return metal if r < 0.45 else None
     return f
 
 
-TSUBA_R = {"round": 1.15, "wheel": 1.15, "flame": 1.3, "manji": 1.3, "cross": 1.2, "trio": 1.15, "square": 1.1,
+TSUBA_R = {"mokko": 1.2, "eyes": 1.25, "round": 1.15, "wheel": 1.15, "flame": 1.3, "manji": 1.3, "cross": 1.2, "trio": 1.15, "square": 1.1,
            "oval": 1.25, "fullbring": 1.6, "none": 0.0}
 
 

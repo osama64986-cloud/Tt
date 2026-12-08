@@ -237,11 +237,13 @@ def _tones_yori(base):
 
 
 M.tones = _tones_yori
-# his black Nichirin blade; in the Selfless State it burns red-hot
-ST_YORI = dict(wrap=(28, 26, 30), diamond=(200, 60, 50), metal=(40, 36, 40), blade=(30, 30, 36), edge=(176, 182, 196),
-               spine=(12, 12, 16), tsuba=(52, 40, 34), tsuba_in=(180, 140, 70), tsuba_shape="round", guard=2.4,
-               saya=(30, 22, 24), saya_band=(170, 140, 90))
-ST_YORI_HOT = dict(ST_YORI, blade=(196, 34, 24), edge=(255, 196, 120), spine=(110, 12, 8), kanji=(255, 140, 60))
+# his black Nichirin blade, drawn as a flat 2D sword sprite like the other swordsmen's (weapons.katana): a dark wrap over
+# deep red rayskin, a black round guard with four shallow notches and a gold rim, a gold habaki, the jet-black blade with
+# a cold grey edge; in the Selfless State the whole blade burns red-hot, the edge glowing orange-white
+ST_YORI = dict(wrap=(34, 28, 32), diamond=(150, 40, 40), metal=(30, 28, 32), tsuba_hi=(64, 58, 60), tsuba_accent=(206, 166, 72),
+               tsuba="mokko", habaki=(206, 166, 72), blade=(32, 32, 38), edge=(150, 156, 172), spine=(12, 12, 16), kind="black",
+               saya=(26, 22, 26), saya_band=(190, 150, 70), sageo=(150, 40, 40))
+ST_YORI_HOT = dict(ST_YORI, blade=(204, 40, 22), edge=(255, 186, 96), spine=(120, 14, 8), hamon=(255, 120, 40), kind="steel")
 
 
 @M.smooth_hair
@@ -285,8 +287,8 @@ def yoriichi(m, form):
     yoriichi_hair(m)
     hanafuda(m)
     st = ST_YORI_HOT if hot else ST_YORI
-    nichirin(m, st, length=15.0)
-    saya(m, st)
+    M.katana2(m, "rightArm", (6, 12.2, -1.2), (0, 0.1, -1), 15.0, st)
+    WP.saya(m, "body", (-4.6, 12.4, -1.6), (0.05, -0.55, 1), 13, st)                         # the empty scabbard at his left hip
 
 
 # ==================================================================================
@@ -295,58 +297,118 @@ def yoriichi(m, form):
 KOKU_SKIN = (230, 206, 190)
 
 
-def kyoko_shape(final=False):
-    """Kyokokukamusari seen flat: a dark grip, a flesh-coloured guard, then the long blade of demon flesh, purple-red,
-    with eyes opening all along it."""
-    flesh, flesh_d, edge = (150, 46, 86), (96, 24, 56), (236, 170, 196)
-    hf = 0.18 if not final else 0.13
-    eyes = (0.22, 0.4, 0.58, 0.76) if not final else (0.16, 0.28, 0.4, 0.52, 0.64, 0.76, 0.88)
+KYO_FLESH, KYO_DARK, KYO_EDGE, KYO_PURPLE = (150, 46, 86), (92, 22, 54), (236, 170, 196), (110, 48, 140)
+# the side blades of the final form: (where along the blade, side (+1 = spine side), length); all of them lean ~30 deg
+# toward the tip like barbs, so none ever points back at his own face or chest when the sword comes up; only one on the
+# edge side, short and near the guard, so nothing hangs under the blade into the ground when he runs
+KYO_BRANCHES = ((0.3, 1, 5.0), (0.2, -1, 3.2), (0.58, 1, 5.2), (0.72, 1, 4.4), (0.86, 1, 3.4))
+KYO_LEAN = math.radians(30)
+
+
+def kyoko_shape(hilt, blade, W, final=False, branches=True):
+    """Kyokokukamusari seen flat, in the style of the other katana sprites (weapons.katana_shape), in model units: a
+    dark purple wrap over blood-red rayskin, the flesh guard edge-on, a flesh habaki, then the long gently curved blade
+    of demon flesh: a dark spine, the purple-red body with a dark vein, a pale pink cutting edge and eyes opening all
+    along it (red rims, golden irises, black slit pupils). Final form, on the main sheet: crescent side blades branching
+    off toward the tip."""
+    T = hilt + blade
+    bw = 1.3 if not final else 1.5
+    n_eyes = 6 if not final else 9
+    curve = 0.32
+    tip_t = 1 - min(0.3, 1.8 / blade)
+    b0 = hilt + 0.8                                       # where the blade proper starts (after the guard and habaki)
+    BL = T - b0
+
+    def centre(t):
+        return -curve * t * t + (curve + 0.16 * bw) * t      # the blade bows toward its spine, its point on the axis
+
+    def blade_px(x, L):
+        t = (L - b0) / BL
+        w = bw * (1 - 0.2 * t)
+        lo = centre(t) - w / 2
+        lo_, hi_ = lo, lo + w
+        if t > tip_t:
+            a_, b_ = WP.kissaki((t - tip_t) / (1 - tip_t))
+            lo_, hi_ = lo + w * a_, lo + w * b_
+        if not (lo_ <= x <= hi_):
+            return None
+        q = (x - lo) / w
+        for k in range(n_eyes):                                 # the eyes, evenly along the blade
+            et = 0.1 + 0.72 * k / max(1, n_eyes - 1)
+            e = ((t - et) * BL / 0.5) ** 2 + ((q - 0.5) / 0.3) ** 2
+            if e < 1:
+                if abs(q - 0.5) < 0.07:
+                    return (20, 6, 8)
+                return (246, 206, 60) if e < 0.5 else (196, 28, 40)
+        if (x - lo_) / w < 0.16:
+            return KYO_DARK
+        if hi_ - x < 0.07:
+            return (255, 224, 236)
+        if hi_ - x < 0.2:
+            return KYO_EDGE
+        if abs(q - 0.4 - 0.08 * math.sin(t * BL * 1.7)) < 0.035:
+            return dark(KYO_FLESH, 0.7)                         # a wandering vein
+        return KYO_FLESH
+
+    def branch_px(x, L):
+        for at, side, ln in KYO_BRANCHES:
+            L0 = b0 + BL * at
+            x0 = centre(at)
+            dxv, dlv = -side * math.sin(KYO_LEAN), math.cos(KYO_LEAN)     # x < 0 is the spine side
+            rx, rl = x - x0, L - L0
+            s_ = rx * dxv + rl * dlv
+            if not (0 <= s_ <= ln):
+                continue
+            perp = (rx * dlv - rl * dxv) * side
+            pp = perp + 0.35 * (s_ / ln) ** 2                   # the blade curls further toward the tip
+            hw = 0.5 * (1 - s_ / ln) ** 0.8 + 0.04
+            if abs(pp) <= hw:
+                if pp > hw - 0.16:
+                    return KYO_EDGE                              # the cutting edge faces the tip
+                return KYO_FLESH if pp > -hw + 0.14 else KYO_DARK
+        return None
 
     def f(xf, u):
-        dx = xf - 0.5
-        if u < hf:
-            if abs(dx) > 0.12:
+        x, L = (xf - 0.5) * W, u * T
+        hw = 0.38
+        if L < 0.4:
+            return (54, 30, 60) if abs(x) < hw + 0.05 else None             # kashira
+        if L < hilt - 0.35:                                                   # the wrapped grip
+            if abs(x) > hw:
                 return None
-            return (40, 24, 40) if int(u * 70) % 3 else (130, 60, 120)
-        if u < hf + 0.02:
-            return (120, 30, 60) if abs(dx) < 0.44 else None
-        t = (u - hf - 0.02) / (1 - hf - 0.02)
-        half = 0.16 * (1 - 0.15 * t)
-        cx = 0.5 + 0.05 * t * t
-        a, b = WP.kissaki((t - 0.88) / 0.12) if t > 0.88 else (0.0, 1.0)
-        q = (xf - (cx - half)) / (2 * half)
-        if not (a <= q <= b):
-            return None
-        for ey in eyes:                                      # an eye: red rim, yellow iris, black slit
-            if abs(t - ey) < 0.03 and 0.2 < q < 0.85:
-                r = abs(t - ey) / 0.03 + abs(q - 0.52) / 0.32
-                if r < 0.55:
-                    return (20, 6, 8) if abs(q - 0.52) < 0.08 else KOKU_IRIS
-                if r < 1.0:
-                    return KOKU_SCL
-        if q - a < 0.18:
-            return flesh_d
-        if b - q < 0.12:
-            return edge
-        return flesh
+            fk = ((L - 0.4) / 0.62) % 1.0
+            dd = abs(x) / hw + abs(fk - 0.5) * 2
+            if dd < 0.62:
+                return (170, 40, 60)
+            if dd < 0.78:
+                return (30, 16, 34)
+            return (72, 40, 84) if (x < 0) == (fk < 0.5) else (52, 28, 62)
+        if L < hilt:
+            return KYO_PURPLE if abs(x) < hw + 0.04 else None                # fuchi
+        if L < hilt + 0.3:
+            return (KYO_PURPLE if L > hilt + 0.15 else KYO_DARK) if abs(x) < 1.25 else None   # the guard, edge-on
+        if L < b0:
+            return KYO_DARK if abs(x) < bw / 2 + 0.05 else None              # habaki
+        c = blade_px(x, L)
+        if c is None and final and branches:
+            c = branch_px(x, L)
+        return c
     return f
 
 
 def kyoko(m, final=False):
+    """Held like the other katana sprites (weapons.held): the grip through the middle of the fist, the main sheet in the
+    blade's up plane (where the final form's branches are), a plain blade on the crossed sheet, the eyed guard face-on."""
     L = 17.0 if not final else 24.0
-    hilt = 4.0
-    M.flat_blade(m, "rightArm", (6, 13.1, -0.4), (0, 0.1, -1), hilt, L, 3.0 if not final else 3.6, kyoko_shape(final), grip=2.0)
-    if final:  # the blade branches: lesser crescent blades grow out of its spine
-        d = M.norm((0, 0.1, -1))
-        g = [6, 13.1 + 0.1 * 2.0, -0.4 - 2.0]
-        flesh = SC.swatch((150, 46, 86))
-        edge = SC.swatch((236, 170, 196))
-        # swept forward toward the tip like barbs: branches standing straight out of the blade pointed back at his
-        # own head and chest whenever the sword arm came up
-        # (the barbs on the underside stay near the guard: one under the tip dipped into the ground when he ran)
-        for k, (at, side, ln) in enumerate(((0.3, 1, 6.0), (0.42, -1, 6.4), (0.66, 1, 5.6), (0.86, 1, 4.4))):
-            p = [g[i] + d[i] * L * at for i in range(3)]
-            SC.blade(m, "rightArm", [p[0], p[1] + 0.6 * side, p[2]], [0, side * 0.55, -1.0], ln, 1.4, 0.4, flesh if k % 2 else edge)
+    hilt = 4.4
+    W = 2.8 if not final else 7.2
+    hand, d, up = (6, 13.1, -0.4), (0, 0.1, -1), (0, 1, 0)
+    if final:
+        g, d_, up_, side = WP.held(m, "rightArm", hand, d, up, hilt, hilt + L, W, kyoko_shape(hilt, L, W, True), grip=2.0,
+                                   cross=False, thick=(2.8, kyoko_shape(hilt, L, 2.8, True, branches=False)))
+    else:
+        g, d_, up_, side = WP.held(m, "rightArm", hand, d, up, hilt, hilt + L, W, kyoko_shape(hilt, L, W), grip=2.0)
+    WP.disc(m, "rightArm", WP._add(g, d_, 0.15), d_, up_, 2.5, WP.tsuba_face("eyes", KYO_FLESH, accent=KYO_PURPLE))
 
 
 @M.smooth_hair
@@ -384,7 +446,7 @@ def kokushibo(m, form):
         m.box("rightArm" if s_ > 0 else "leftArm", [x0, 14.0, -2.7], [5.0, 10.2, 5.4], layered(kim, [region((0, 0.9, 1, 1), dark(kim, 0.75))]))
     kokushibo_hair(m, final)
     kyoko(m, final)
-    WP.saya(m, "body", (-4.6, 12.4, -1.6), (0.05, -0.55, 1), 12, dict(saya=(60, 20, 40), saya_band=(150, 46, 86)))
+    WP.saya(m, "body", (-4.6, 12.4, -1.6), (0.05, -0.55, 1), 13, dict(saya=(70, 26, 54), saya_band=KYO_PURPLE, sageo=KYO_FLESH))
     if final:  # bone blades from his back and the sides of his face
         bone_c = SC.swatch((236, 226, 214))
         flesh = SC.swatch((150, 46, 86))
@@ -410,40 +472,64 @@ def moustache_shape():
     return f
 
 
-def bisento_shape(hf=0.78):
-    """The bisento seen flat (u from the butt to the tip): a gold butt cap, a long black haft bound with gold rings,
-    a gold collar, then the broad curved blade: steel, a bright edge on the curved front, a dark spine notch."""
-    gold, gold_d = (232, 190, 70), (170, 120, 30)
-    haft, haft_l = (30, 26, 30), (60, 52, 58)
-    steel, steel_d = (206, 210, 222), (140, 146, 160)
+# Murakumogiri, his naginata, in model units: a long plain black pole, a gold butt cap, a brass collar whose langets run
+# up onto the blade, and a curved single-edged blade about a quarter of the pole long and no wider than a big katana's
+# few times over: the spine curving back toward the tip, the belly swelling then sweeping into the point
+NAG_LEN, NAG_BLADE, NAG_COLLAR, NAG_HAFT = 39.0, 10.0, 1.6, 0.5
+NAG_X0, NAG_X1 = -1.7, 2.1                                  # the picture's span across, the pole's axis at x = 0
+
+
+def _nag_blade_span(t):
+    """Spine and edge across the blade (x) at t (0 at the collar, 1 at the point)."""
+    back = -1.1 * t * t                                    # the curve (sori): the whole blade bends toward its spine
+    spine = -NAG_HAFT + 0.05 + back
+    w = (1.5 + 1.6 * math.sin(math.pi * min(1.0, t / 0.62) / 2)) * (1 - max(0.0, (t - 0.62) / 0.38) ** 1.25)
+    return spine, spine + w
+
+
+def bisento_shape(edge_on=False):
+    """Murakumogiri seen flat (u from the butt to the tip). edge_on: the same seen from its edge (the crossed thin
+    sheet): only the pole, the collar and a thin strip of blade."""
+    gold, gold_d, gold_l = (226, 182, 64), (160, 112, 30), (250, 220, 120)
+    haft, haft_l = (26, 22, 26), (58, 52, 58)
+    steel, steel_d, hamon = (198, 204, 216), (120, 126, 140), (236, 240, 248)
+    T = NAG_LEN
+    c0 = T - NAG_BLADE - NAG_COLLAR
+    b0 = T - NAG_BLADE
 
     def f(xf, u):
-        dx = xf - 0.3
-        if u < 0.025:
-            return gold if abs(dx) < 0.07 else None
-        if u < hf:
-            if abs(dx) > 0.05:
+        x = (xf - 0.5) * 1.4 if edge_on else NAG_X0 + xf * (NAG_X1 - NAG_X0)
+        L = u * T
+        if L < 1.0:                                                     # the gold butt cap
+            return (gold_l if x < -0.2 else gold) if abs(x) < NAG_HAFT + 0.12 else None
+        if L < c0:                                                      # the black pole
+            if abs(x) > NAG_HAFT:
                 return None
-            if int(u * 40) % 9 == 0:
-                return gold
-            return haft_l if dx < -0.02 else haft
-        if u < hf + 0.025:
-            return gold if abs(dx) < 0.1 else (gold_d if abs(dx) < 0.13 else None)
-        t = (u - hf - 0.025) / (1 - hf - 0.025)
-        lo = 0.22 + 0.06 * t                                   # the straight spine side
-        hi = 0.42 + 0.48 * math.sin(math.pi * min(1, t * 0.85 + 0.1)) * (1 - t * 0.35)   # the broad curving belly
-        if t > 0.86:
-            hi = lo + (hi - lo) * (1 - (t - 0.86) / 0.14) + 0.02
-        if not (lo <= xf <= hi):
+            if c0 - L < 3.0 and int((c0 - L) / 0.75) % 2 == 1 and c0 - L > 0.75:
+                return gold_d if x > 0.2 else gold                      # gold bindings under the collar
+            return haft_l if -0.32 < x < -0.12 else haft
+        if L < b0:                                                      # the brass collar (habaki)
+            k = (L - c0) / NAG_COLLAR
+            r = NAG_HAFT + 0.22 + 0.12 * math.sin(k * math.pi)
+            if abs(x) > r:
+                return None
+            if abs(k - 0.5) < 0.12:
+                return gold_d
+            return gold_l if x < -0.15 else gold
+        t = (L - b0) / NAG_BLADE
+        if edge_on:
+            return (steel_d if x < 0 else hamon) if abs(x) < 0.2 * (1 - t * 0.6) else None
+        sp, ed = _nag_blade_span(t)
+        if t < 0.18 and sp - 0.06 <= x <= sp + 0.55 * (1 - t / 0.18):
+            return gold if x < sp + 0.3 else gold_d                     # the langets up the spine
+        if not (sp <= x <= ed):
             return None
-        if xf < lo + 0.04:
+        if x - sp < 0.22:
             return steel_d
-        if hi - xf < 0.05:
+        if ed - x < 0.12:
             return WP.EDGE_HI
-        if hi - xf < 0.1:
-            return (232, 236, 246)
-        if 0.06 < t < 0.2 and abs(xf - (lo + 0.1)) < 0.03:
-            return gold                                        # the gold inlay at the root of the blade
+        if ed - x < 0.45 + 0.08 * math.sin(t * 22):
+            return hamon                                                # a wavy temper line along the edge
         return steel
     return f
 
@@ -554,8 +640,12 @@ def whitebeard(m, form):
     # the great crescent moustache: from under the nose out across the cheeks, sweeping up past the head in points
     m.box("head", [-8.0, 24.4, -4.6], [16.0, 8.0, 0], M._sprite(moustache_shape()))
     m.cubes[-1]["hires"] = 4
-    # held a fifth of the way up the haft, so the butt stays clear of the ground and the legs when he walks
-    WB_BIS = 39.0
-    WP.broad(m, "rightArm", (8.6, 6.7, -0.2), (0.08, 1, -0.75), (-1, 0, 0.1), WB_BIS * 0.2, WB_BIS, 10.0, bisento_shape(0.75),
-             (28, 24, 28), grip=0.0, shift=-(0.5 - 0.3) * 10.0, t=0.3)
+    # Murakumogiri, held a fifth of the way up the pole (so the butt stays clear of the ground and his legs when he
+    # walks): a flat 2D sprite like the swords, the blade's picture on the main sheet and a thin edge-on sheet across it
+    hand, d, up = (8.6, 6.7, -0.2), (0.08, 1, -0.75), (-1, 0, 0.1)
+    d, up, side = WP._frame(d, up)
+    W = NAG_X1 - NAG_X0
+    start = WP._add(WP._add(hand, d, -NAG_LEN * 0.2), up, -(0.5 - (0 - NAG_X0) / W) * W)
+    WP.sprite_sheet(m, "rightArm", start, d, up, NAG_LEN, W, bisento_shape())
+    WP.sprite_sheet(m, "rightArm", WP._add(hand, d, -NAG_LEN * 0.2), d, side, NAG_LEN, 1.4, bisento_shape(edge_on=True))
 
