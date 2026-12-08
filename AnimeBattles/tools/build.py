@@ -461,7 +461,7 @@ def behavior_entity(name, cfg):
                 "is_summonable": True,
                 "properties": {
                     "ab:form": {"type": "int", "range": [0, n - 1], "default": 0, "client_sync": True},
-                    "ab:pose": {"type": "int", "range": [0, 80], "default": 0, "client_sync": True},
+                    "ab:pose": {"type": "int", "range": [0, 180], "default": 0, "client_sync": True},
                     "ab:expr": {"type": "int", "range": [0, 3], "default": 0, "client_sync": True},
                     "ab:stance": {"type": "bool", "default": False, "client_sync": True},
                     **({"ab:summon": constructs.fighter_property(name)} if constructs.fighter_property(name) else {}),
@@ -840,6 +840,8 @@ def client_entity(name, cfg):
         d = out["minecraft:client_entity"]["description"]
         d["animations"][key] = anim
         d["scripts"]["animate"].append({key: cond})
+    import anims_v21  # v2.1 fighters: their own poses, after the shared pose controller
+    anims_v21.client(name, out["minecraft:client_entity"]["description"])
     return out
 
 
@@ -925,7 +927,10 @@ def build_entities():
     for k in POSE_NAMES[1:]:  # eased return from every pose to the guard / idle, played by the pose controller
         an["animations"][f"animation.ab.recover_{k}"] = combat_anims.recovery(an["animations"][f"animation.ab.{k}"])
     an["animations"].update(constructs.construct_animations())
+    import anims_v21  # v2.1 fighters: their own poses (ab:pose >= 100) and controller
+    anims_v21.add_animations(an["animations"])
     ac = pose_controller()
+    anims_v21.add_controller(ac)
     ac["animation_controllers"].update(constructs.construct_controllers())
     rc = render_controllers()
     constructs.build_creatures(RP, BP, rc["render_controllers"], an["animations"], ac["animation_controllers"])

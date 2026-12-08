@@ -20,9 +20,9 @@ if style:
 used = {int(x) for x in re.findall(r"setPose\([^,()]+,\s*(\d+)\)", js)} | set(consts.values())
 for m in re.finditer(r"poses?:\s*\[([\d,\s]+)\]", js):
     used |= {int(x) for x in re.findall(r"\d+", m.group(1))}
-ac = json.load(open("RP/animation_controllers/ab.animation_controllers.json"))["animation_controllers"]["controller.animation.ab.pose"]
+acs = json.load(open("RP/animation_controllers/ab.animation_controllers.json"))["animation_controllers"]
 handled = set()
-for st in ac["states"].values():
+for st in [st for k in ("controller.animation.ab.pose", "controller.animation.ab.pose21") if k in acs for st in acs[k]["states"].values()]:  # pose21: the v2.1 fighters
     for tr in st.get("transitions", []):
         for c in tr.values():
             handled |= {int(x) for x in re.findall(r"ab:pose'\)\s*==\s*(\d+)", c)}
