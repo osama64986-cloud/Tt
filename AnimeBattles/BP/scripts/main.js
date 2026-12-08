@@ -325,18 +325,29 @@ function showConstruct(e, ticks, acts = [], col = C.white) {
     burst(e.dimension, V.up(e.location, 2), col, 24, 5, 0.45, 0.6);
   });
 }
-// The Susanoo: world size and chest height (model units) per stage; the owner floats in its chest, held
-// susanooLift() blocks over the ground, where the build places its feet (tools/constructs.py SUSANOO).
-const SUSANOO_SIZE = { 3: 1.05, 4: 2.3, 0: 4.4, 7: 4.6, 8: 2.3, 9: 4.2 };
-const SUSANOO_CHEST = { 3: 0, 4: 21, 8: 21, 0: 39, 7: 39, 9: 39 };
+// The Susanoo is built up in stages while its owner fights (tools/susanoo.py; the synced int property ab:sus):
+// 0 none, 1 ribcage, 2 skeleton with one arm, 3 full skeleton, 4 armoured upper body, 5 complete armoured body,
+// 6 Perfect Susanoo. Nobody has one at the start: once a Susanoo owner, in a form that has it, has lost SUS_START of
+// his health, the ribcage appears; every blow it takes after that builds it further, one stage per chunk of damage
+// (SUS_NEXT), up to the form's cap (SUS_CAP). It is armour: blows hit it (SUS_HP, its health so far, grows with every
+// stage) instead of its owner. Broken, it shatters; its owner fights on foot and SUS_REFORM ticks later it starts
+// again from the ribcage. From stage 4 on its owner floats in its chest, SUS_LIFT blocks over the ground.
+const SUS_CAP = { "ab:itachi": [0, 0, 5], "ab:kakashi": [0, 0, 5], "ab:madara": [0, 6, 0], "ab:sasuke": [0, 0, 4], "ab:sasuke_adult": [0, 6], "ab:sasuke_war": [5, 6, 6] };
+const SUS_LIFT = { "ab:itachi": [0, 0, 0, 0, 1.55, 8.95], "ab:kakashi": [0, 0, 0, 0, 1.55, 9.42], "ab:madara": [0, 0, 0, 0, 1.55, 10.37, 10.37], "ab:sasuke": [0, 0, 0, 0, 1.55], "ab:sasuke_adult": [0, 0, 0, 0, 1.5, 9.85, 9.85], "ab:sasuke_war": [0, 0, 0, 0, 1.55, 9.9, 9.9] };
+const SUS_PERFECT = 6;
+const SUS_START = 0.9;       // share of his health below which an owner's Susanoo starts to appear
+const SUS_HP = [0, 40, 75, 115, 165, 225, 300];   // the Susanoo's health at each stage (total blows it takes before it breaks)
+const SUS_NEXT = [0, 0, 30, 60, 95, 140, 195];    // damage it must have taken to grow to that stage (below the stage before's SUS_HP)
+const SUS_TOUGH = { "ab:sasuke": 0.8, "ab:itachi": 0.9, "ab:kakashi": 0.9 };   // a younger / weaker owner's Susanoo is thinner
+const SUS_REFORM = 400;      // ticks on foot after it shatters before the ribcage forms again
+const SUS_COLOR = { "ab:sasuke": C.purple, "ab:sasuke_war": C.purple, "ab:sasuke_adult": C.purple, "ab:madara": C.blue, "ab:itachi": C.kaioken, "ab:kakashi": C.kameBlue };
+const SUS_SAY = ["", "§5(a ribcage of chakra closes round him)", "§5(the skeleton rises — an arm reaches out)", "§5(the skeleton stands whole)",
+  "§5§lSusanoo! §7— armour forms over the bones", "§5§lSusanoo! §7— a complete warrior of chakra", "§5§lPerfect Susanoo!"];
 const BOSS_GROWTH = 1.6;  // a raid boss is drawn 1.6x bigger (BP ab:boss), its Susanoo with it
-const SUS_BROKEN = 9;
-const SUS_RAISE = 2;
-const PERFECT_STAGES = new Set([0, 7, 9]);
-const SUS_COLOR = { 0: C.purple, 7: C.blue, 9: C.ssbBlue };
-const SUS_SHELL = 100;       // health its owner loses inside a whole Perfect Susanoo before it shatters (or under 25%)
-const SUS_REFORM = 300;      // ticks on foot before the Susanoo forms again
-const susanooLift = (stage) => Math.max(0, (SUSANOO_CHEST[stage] ?? 0) * (SUSANOO_SIZE[stage] ?? 1) / 16 - 1.0);
+const susCap = (e) => SUS_CAP[e.typeId]?.[formOf(e)] ?? 0;
+const susStage = (e) => (SUS_CAP[e.typeId] ? (state(e).susStage ?? 0) : 0);
+const susLift = (e) => SUS_LIFT[e.typeId]?.[susStage(e)] ?? 0;
+function setSus(e, n) { try { if (e.isValid && SUS_CAP[e.typeId] && e.getProperty("ab:sus") !== n) e.setProperty("ab:sus", n); } catch (err) { /* ignore */ } }
 function groundUnder(dim, at) {
   try {
     const hit = dim.getBlockFromRay(V.up(at, 0.2), { x: 0, y: -1, z: 0 }, { maxDistance: 40, includeLiquidBlocks: true, includePassableBlocks: false });
@@ -347,81 +358,77 @@ function groundUnder(dim, at) {
 function holdAloft(e, s, height) {  // keep a fighter floating `height` blocks over the ground under him
   const g = groundUnder(e.dimension, e.location);
   if (g !== undefined) s.groundY = g;
+  // he sinks only slowly between two holds (the loop runs every 5 ticks), so whatever stands round him stays put
+  try { e.addEffect("slow_falling", 12, { amplifier: 0, showParticles: false }); } catch (err) { /* ignore */ }
   const y = (s.groundY ?? e.location.y) + height;
-  if (Math.abs(e.location.y - y) <= 0.25) return;
+  if (Math.abs(e.location.y - y) <= 0.15) return;
   let rot;
   try { rot = e.getRotation(); } catch (err) { rot = undefined; }
   try { e.teleport({ x: e.location.x, y, z: e.location.z }, rot ? { keepVelocity: false, rotation: rot } : { keepVelocity: false }); } catch (err) { /* ignore */ }
-}
-function susanooStage(e) {
-  const st = rawSusanooStage(e);
-  if (st >= 0 && PERFECT_STAGES.has(st)) {
-    const s = state(e);
-    if (s.susBroken && s.susBrokenForm === formOf(e)) return -1;  // shattered: he fights on foot until it re-forms
-  }
-  return st;
-}
-function rawSusanooStage(e) {
-  const f = formOf(e);
-  if (e.typeId === "ab:sasuke") return f === 2 ? 3 : -1;
-  if (e.typeId === "ab:sasuke_war") return f === 0 ? 4 : 0;
-  if (e.typeId === "ab:sasuke_adult") return f === 1 ? 0 : -1;
-  if (e.typeId === "ab:madara") return f === 1 ? 7 : -1;
-  if (e.typeId === "ab:itachi") return f === 2 ? 8 : -1;
-  if (e.typeId === "ab:kakashi") return f === 2 ? 9 : -1;
-  return -1;
 }
 // Gamabunta: Naruto stands on the top of its head, TOAD_RIDE blocks up (its size: TOAD_SIZE).
 const TOAD_RIDE = 6.19;
 const TOAD_SIZE = 3;
 function updateConstruct(e, s) {
   if (now() < (s.rideUntil ?? 0)) { holdAloft(e, s, TOAD_RIDE); return; }
-  if (s.susBroken && (s.susBrokenForm !== formOf(e) || now() >= (s.susReformAt ?? 0))) reformSusanoo(e, s);
-  susanooShield(e, s);
-  const stage = susanooStage(e);
-  if (stage >= 0) {
-    const raise = PERFECT_STAGES.has(stage) ? SUS_RAISE : 0;  // the whole Susanoo hovers over the ground
-    holdAloft(e, s, (susanooLift(stage) + raise) * (e.hasTag("ab_boss") ? BOSS_GROWTH : 1));
+  if (!SUS_CAP[e.typeId]) return;
+  const cap = susCap(e), st = s.susStage ?? 0;
+  if (st > cap) {  // a form without it (Madara as the Ten-Tails' jinchuriki): it fades away
+    s.susStage = 0; s.susAbs = 0;
+    if (st > 0) fx(e.dimension, "aura", V.up(e.location, 1), SUS_COLOR[e.typeId], 2.2, 0.8, { count: 12 * fxLevel(), speed: 2 });
+  } else if (st === 0 && cap > 0 && now() >= (s.susReformAt ?? 0)) {
+    const h = health(e);
+    if (h && (h.currentValue <= h.effectiveMax * SUS_START || s.susReformAt)) { s.susStage = 1; s.susAbs = 0; s.susReformAt = 0; susGrown(e, 1); }
   }
+  setSus(e, s.susStage ?? 0);
+  const lift = susLift(e);
+  if (lift > 0) holdAloft(e, s, lift * (e.hasTag("ab_boss") ? BOSS_GROWTH : 1));
 }
-// A Perfect Susanoo cracks under the blows its owner takes inside it: once he has lost SUS_SHELL health in it, it
-// shatters and he drops out — as it does when he falls under a quarter of his health (damage itself is untouched, so the balance stays as it was).
-function susanooShield(e, s) {
-  const st = susanooStage(e);
-  if (st < 0 || !PERFECT_STAGES.has(st)) return;
-  const h = health(e);
-  if (!h) return;
-  if (s.susShellForm !== formOf(e) || s.susHpStart === undefined) { s.susShellForm = formOf(e); s.susHpStart = h.currentValue; }
-  const low = h.currentValue < h.effectiveMax * 0.25 && s.susLowForm !== formOf(e);  // the last stand: only once per form
-  if (low) s.susLowForm = formOf(e);
-  if (s.susHpStart - h.currentValue >= SUS_SHELL || low) shatterSusanoo(e, s, st);
+// A blow on a fighter inside his Susanoo (called from the hurt event, before the damage lands): the Susanoo takes it,
+// grows with it, and breaks once its health is spent. Returns the part of the blow that gets through to him.
+function susAbsorb(v, s, dmg) {
+  const st0 = s.susStage ?? 0;
+  if (st0 <= 0 || dmg <= 0) return dmg;
+  const tough = SUS_TOUGH[v.typeId] ?? 1, cap = Math.max(st0, susCap(v));
+  s.susAbs = (s.susAbs ?? 0) + dmg / tough;
+  let st = st0;
+  while (st < cap && s.susAbs >= SUS_NEXT[st + 1]) st++;
+  if (s.susAbs >= SUS_HP[st]) {  // broken: what the shell could not hold reaches its owner
+    const over = (s.susAbs - SUS_HP[st]) * tough;
+    s.susStage = 0; s.susAbs = 0; s.susReformAt = now() + SUS_REFORM;
+    system.run(() => shatterSusanoo(v, s, st));
+    return over;
+  }
+  s.susStage = st;
+  if (st !== st0) system.run(() => susGrown(v, st));
+  else if (Math.random() < 0.5) system.run(() => { if (v.isValid) fx(v.dimension, "flash", V.up(v.location, 1.2), SUS_COLOR[v.typeId], 1.6, 0.15); });
+  return 0;
+}
+// A new stage materialises: a faint swirl of light round the new part, a soft hum for the first and the whole body.
+function susGrown(e, n) {
+  if (!e.isValid) return;
+  setSus(e, n);
+  const col = SUS_COLOR[e.typeId] ?? C.purple, lift = SUS_LIFT[e.typeId]?.[n] ?? 0;
+  const at = V.up(e.location, n >= 4 ? 0.6 : 1.1);
+  fx(e.dimension, "aura", at, col, n >= 5 ? 2.6 : 1.8, 0.8, { count: (n >= 5 ? 16 : 10) * fxLevel(), speed: 1.5 });
+  if (n === 4 || n >= 5) ring(e.dimension, V.up(e.location, -lift + 0.3), n >= 5 ? 4 : 2.6, col, 12, 0.25);
+  if (n === 1 || n === 5) sound(e.dimension, "mob.wither.spawn", e.location, 0.35, 1.5);
+  if (n >= 4) announce(e, SUS_SAY[n]);
 }
 function shatterSusanoo(e, s, st) {
-  if (!e.isValid || s.susBroken) return;
-  s.susBroken = true;
-  s.susBrokenForm = formOf(e);
-  s.susReformAt = now() + SUS_REFORM;
-  s.conAct = (s.conAct ?? 0) + 1;  // a Susanoo move still pending must not bring it back
-  setSummon(e, SUS_BROKEN);
-  const col = SUS_COLOR[st] ?? C.purple, at = V.up(e.location, 1);
-  for (let i = 0; i < 4; i++) burst(e.dimension, V.add(at, { x: 0, y: -i * 1.5, z: 0 }), col, 18, 4 + i, 0.5, 0.7);
+  if (!e.isValid) return;
+  s.conAct = (s.conAct ?? 0) + 1;  // a Susanoo move still pending must not play on
+  setSus(e, 0);
+  setSummon(e, 0);
+  const col = SUS_COLOR[e.typeId] ?? C.purple, at = V.up(e.location, 1), lift = SUS_LIFT[e.typeId]?.[st] ?? 0;
+  const step = Math.max(1.2, (lift + 2) / 4);
+  for (let i = 0; i < 4; i++) burst(e.dimension, V.add(at, { x: 0, y: -i * step, z: 0 }), col, st >= 4 ? 18 : 10, 3 + i, 0.5, 0.7);
   sound(e.dimension, "random.glass", at, 1.0, 0.6);
-  sound(e.dimension, "random.explode", at, 0.8, 0.8);
-  shake(e.dimension, at, 0.4, 0.6);
+  sound(e.dimension, "random.explode", at, st >= 4 ? 0.8 : 0.5, 0.8);
+  shake(e.dimension, at, st >= 4 ? 0.4 : 0.2, 0.6);
   announce(e, "§5The Susanoo shatters!");
 }
-function reformSusanoo(e, s) {
-  s.susBroken = false;
-  s.susShellForm = undefined;
-  s.susHpStart = undefined;
-  setSummon(e, 0);
-  if (rawSusanooStage(e) >= 0 && PERFECT_STAGES.has(rawSusanooStage(e))) {
-    const col = SUS_COLOR[rawSusanooStage(e)] ?? C.purple;
-    fx(e.dimension, "aura", V.up(e.location, 1), col, 2.4, 1.0, { count: 30 * fxLevel(), speed: 3 });
-    sound(e.dimension, "mob.wither.spawn", e.location, 0.6, 1.4);
-  }
-}
-const susanooPose = (e, act, ticks) => { if (susanooStage(e) >= 0) constructAct(e, act, ticks); };
+const susanooPose = (e, act, ticks) => { if (susStage(e) >= 2) constructAct(e, act, ticks); };
 const kuramaAvatar = (e) => (e.typeId === "ab:naruto_war" && formOf(e) >= 1) || (e.typeId === "ab:naruto_adult" && formOf(e) === 2);
 function shake(dim, loc, power = 0.25, secs = 0.3) {
   try { dim.runCommand(`camerashake add @a[x=${Math.floor(loc.x)},y=${Math.floor(loc.y)},z=${Math.floor(loc.z)},r=14] ${power} ${secs} positional`); } catch (e) { /* ignore */ }
@@ -3658,7 +3665,7 @@ SAS.fuma = () => ({ id: "fuma", label: "Demon Wind Shuriken", cd: 160, cost: 50,
     later(10, () => { if (e.isValid) setPose(e, 0); });
   } });
 SAS.katana = () => SIG.rush("chidorikatana", "Chidori Katana", { say: "§b§lChidori Katana! §7— lightning runs down the Kusanagi", color: C.kameBlue, dmg: 10, finisher: 34, hits: 4, poses: [19, 28, 19, 5] });
-SAS.onslaught = () => ({ id: "onslaught", label: "Susanoo Onslaught", cd: 420, cost: 260, min: 0, max: 26, weight: 6, cond: (e) => susanooStage(e) >= 0,
+SAS.onslaught = () => ({ id: "onslaught", label: "Susanoo Onslaught", cd: 420, cost: 260, min: 0, max: 26, weight: 6, cond: (e) => susStage(e) >= 1,
   run(e, s, t) {  // the Susanoo itself fights: the sword, the fist, then the bow
     busy(s, 40); setPose(e, 26); announce(e, "§5§lSusanoo! §7— sword, fist, arrow");
     later(4, () => { susanooPose(e, 1, 16); if (alive(t)) { flyingSlash(e, t, { color: C.purple, dmg: 40 * powerOf(e) / 100, range: 30, roll: 85, size: 3.4 }); } });
@@ -6998,7 +7005,7 @@ function updateFighter(e, tick) {
   ctx.tDomain = activeDomains.has(target.id);
   ctx.follow = tick < (s.followUntil ?? 0) && s.followTarget === target.id;
   const style = styleOf(e);
-  const inGiant = susanooLift(susanooStage(e)) > 2.5;  // floating in a Susanoo's chest: the Susanoo does the fighting, no fist combos
+  const inGiant = susLift(e) > 2.5;  // floating in a Susanoo's chest: the Susanoo does the fighting, no fist combos
   // Smart retreat: badly hurt and outclassed up close, a clever fighter breaks off to fight from range.
   if (iq >= 7 && ctx.hp < 0.3 && ctx.tPower > ctx.power && ctx.dist < 5 && tick >= (s.cd.retreat ?? 0) && Math.random() < 0.05 * iq) {
     s.cd.retreat = tick + 220;
@@ -7091,7 +7098,7 @@ function hopBack(e, from, dist) {
   try { e.tryTeleport(V.add(e.location, V.mul(away, dist)), { checkForBlocks: true, facingLocation: aim(from) }); } catch (err) { /* ignore */ }
 }
 
-const inGiantNow = (e) => (SASUKES.has(e.typeId) || e.typeId === "ab:madara" || e.typeId === "ab:itachi" || e.typeId === "ab:kakashi") && susanooLift(susanooStage(e)) > 2.5;
+const inGiantNow = (e) => (SASUKES.has(e.typeId) || e.typeId === "ab:madara" || e.typeId === "ab:itachi" || e.typeId === "ab:kakashi") && susLift(e) > 2.5;
 function seekFarEnemy(e, team) {
   const far = nearestEnemy(e, team, 128);
   if (!far) return false;
@@ -7145,6 +7152,11 @@ function updateTag(e) {
   let text;
   if (isFighter(e)) {
     text = `${team === RED ? "§c" : team === BLUE ? "§9" : "§7"}▌${bar(pct)}`;
+    const st = susStage(e);
+    if (st > 0) {  // the Susanoo's own health, after his
+      const s = state(e), left = clamp(1 - (s.susAbs ?? 0) / SUS_HP[st], 0, 1), n = Math.max(1, Math.round(left * 6));
+      text += ` §d${"|".repeat(n)}§8${"|".repeat(6 - n)}`;
+    }
   } else if (team) {
     text = `${team === RED ? "§c" : "§9"}▌${bar(pct)}`;
   } else return;
@@ -7282,10 +7294,6 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
       if (age > SUDDEN_DEATH) ev.damage *= 1 + (age - SUDDEN_DEATH) / SUDDEN_DEATH_RAMP;
     }
     if (BOSS) ev.damage = bossDamage(src, v, ev.damage);  // boss raid: the boss hits harder and has a huge health pool
-    if ((v.typeId === "ab:sasuke" && formOf(v) === 2) || v.typeId === "ab:sasuke_war" || (v.typeId === "ab:sasuke_adult" && formOf(v) === 1)) {  // Susanoo takes part of every blow
-      ev.damage *= 0.85;
-      system.run(() => { if (v.isValid) fx(v.dimension, "flash", V.up(v.location, 1.2), C.purple, 2.2, 0.2); });
-    }
     if (now() < (s.calmUntil ?? 0) && src && src.isValid) {  // Tanjiro's Dead Calm: parry and counter
       ev.damage *= 0.3;
       system.run(() => {
@@ -7335,6 +7343,11 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
         system.run(() => dodgeFx(v, src));
         return;
       }
+    }
+    // Inside a Susanoo: the blow strikes the Susanoo, not him (only the Kill Stick and sure-hit techniques reach him)
+    if ((s.susStage ?? 0) > 0) {
+      ev.damage = susAbsorb(v, s, ev.damage);
+      if (ev.damage <= 0) { ev.cancel = true; return; }
     }
     if (ev.damage > 1.5) system.run(() => setExpr(v, 2, ev.damage > 25 ? 14 : 8));
     // A heavy blow sends the target flying (about seven blocks) with a trail and a crash where it lands.

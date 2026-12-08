@@ -186,8 +186,14 @@
     "recover_knocked": "animation.ab.recover_knocked",
     "pose_ctrl": "controller.animation.ab.pose",
     "nrun": "animation.ab.nrun",
+    "sus_rise1": "animation.ab.sus_rise1",
+    "sus_rise2": "animation.ab.sus_rise2",
+    "sus_rise3": "animation.ab.sus_rise3",
+    "sus_rise4": "animation.ab.sus_rise4",
+    "sus_rise5": "animation.ab.sus_rise5",
+    "sus_rise6": "animation.ab.sus_rise6",
+    "sus_stage": "animation.ab.sus_stage",
     "sus_idle": "animation.ab.sus_idle",
-    "sus_rise": "animation.ab.sus_rise",
     "sus_swing": "animation.ab.sus_swing",
     "sus_aim": "animation.ab.sus_aim",
     "sus_swipe": "animation.ab.sus_swipe",
@@ -219,11 +225,18 @@
       "sus_idle": "variable.cv"
      },
      "sus_show",
-     "sus_act"
+     "sus_act",
+     {
+      "sus_stage": "variable.cv"
+     }
     ],
     "pre_animation": [
-     "variable.cv = (query.property('ab:summon') != 9 && (query.property('ab:form') == 1)) ? 1.0 : 0.0;",
-     "variable.ck = 4.2308;"
+     "variable.cs = (query.property('ab:form') == 1) ? query.property('ab:sus') : 0;",
+     "variable.cv = variable.cs > 0 ? 1.0 : 0.0;",
+     "variable.ck = 4.2308;",
+     "variable.sus_s = (variable.cs <= 3 ? 0.375 : (variable.cs <= 4 ? 0.5455 : 1));",
+     "variable.sus_y = (variable.cs <= 3 ? -38.077 : (variable.cs <= 4 ? -69.231 : -142.308));",
+     "variable.sus_arm = (variable.cs <= 3 ? -50 : (variable.cs <= 4 ? -34 : -8));"
     ]
    },
    "render_controllers": [

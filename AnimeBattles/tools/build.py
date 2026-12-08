@@ -464,7 +464,7 @@ def behavior_entity(name, cfg):
                     "ab:pose": {"type": "int", "range": [0, 180], "default": 0, "client_sync": True},
                     "ab:expr": {"type": "int", "range": [0, 3], "default": 0, "client_sync": True},
                     "ab:stance": {"type": "bool", "default": False, "client_sync": True},
-                    **({"ab:summon": constructs.fighter_property(name)} if constructs.fighter_property(name) else {}),
+                    **constructs.fighter_properties(name),
                 },
             },
             "component_groups": groups,
@@ -1072,7 +1072,7 @@ def build_entities():
             json.dump(client, f, indent=1)
     with open(os.path.join(RP, "render_controllers", "ab.render_controllers.json"), "w") as f:
         json.dump(rc, f, indent=1)
-    constructs.script_constants(os.path.join(BP, "scripts", "main.js"))
+    constructs.script_constants(os.path.join(BP, "scripts", "main.js"), FIGHTERS)
 
 
 # ---------------------------------------------------------------- 3D VFX entity (beams + energy balls)

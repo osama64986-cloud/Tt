@@ -46,6 +46,15 @@
      ],
      "default": 0,
      "client_sync": true
+    },
+    "ab:sus": {
+     "type": "int",
+     "range": [
+      0,
+      6
+     ],
+     "default": 0,
+     "client_sync": true
     }
    }
   },

@@ -723,6 +723,21 @@
     },
     {
      "sus*": "variable.cv"
+    },
+    {
+     "susG13*": "variable.cs >= 1 && variable.cs <= 3"
+    },
+    {
+     "susG23*": "variable.cs >= 2 && variable.cs <= 3"
+    },
+    {
+     "susG33*": "variable.cs == 3"
+    },
+    {
+     "susG44*": "variable.cs == 4"
+    },
+    {
+     "susG46*": "variable.cs >= 4 && variable.cs <= 6"
     }
    ]
   },
@@ -769,10 +784,31 @@
    ],
    "part_visibility": [
     {
-     "*": "!(query.property('ab:summon') != 9 && (query.property('ab:form') == 1 || query.property('ab:form') == 2))"
+     "*": "variable.cs != 6"
     },
     {
      "sus*": "variable.cv"
+    },
+    {
+     "susG13*": "variable.cs >= 1 && variable.cs <= 3"
+    },
+    {
+     "susG23*": "variable.cs >= 2 && variable.cs <= 3"
+    },
+    {
+     "susG33*": "variable.cs == 3"
+    },
+    {
+     "susG44*": "variable.cs == 4"
+    },
+    {
+     "susG46*": "variable.cs >= 4 && variable.cs <= 6"
+    },
+    {
+     "susG56*": "variable.cs >= 5 && variable.cs <= 6"
+    },
+    {
+     "susG66*": "variable.cs == 6"
     }
    ]
   },
@@ -814,10 +850,31 @@
    ],
    "part_visibility": [
     {
-     "*": "!(query.property('ab:summon') != 9 && (query.property('ab:form') == 1))"
+     "*": "variable.cs != 6"
     },
     {
      "sus*": "variable.cv"
+    },
+    {
+     "susG13*": "variable.cs >= 1 && variable.cs <= 3"
+    },
+    {
+     "susG23*": "variable.cs >= 2 && variable.cs <= 3"
+    },
+    {
+     "susG33*": "variable.cs == 3"
+    },
+    {
+     "susG44*": "variable.cs == 4"
+    },
+    {
+     "susG46*": "variable.cs >= 4 && variable.cs <= 6"
+    },
+    {
+     "susG56*": "variable.cs >= 5 && variable.cs <= 6"
+    },
+    {
+     "susG66*": "variable.cs == 6"
     }
    ]
   },
@@ -967,10 +1024,31 @@
    ],
    "part_visibility": [
     {
-     "*": "!(query.property('ab:summon') != 9 && (query.property('ab:form') == 1))"
+     "*": "variable.cs != 6"
     },
     {
      "sus*": "variable.cv"
+    },
+    {
+     "susG13*": "variable.cs >= 1 && variable.cs <= 3"
+    },
+    {
+     "susG23*": "variable.cs >= 2 && variable.cs <= 3"
+    },
+    {
+     "susG33*": "variable.cs == 3"
+    },
+    {
+     "susG44*": "variable.cs == 4"
+    },
+    {
+     "susG46*": "variable.cs >= 4 && variable.cs <= 6"
+    },
+    {
+     "susG56*": "variable.cs >= 5 && variable.cs <= 6"
+    },
+    {
+     "susG66*": "variable.cs == 6"
     }
    ]
   },
@@ -1128,6 +1206,24 @@
     },
     {
      "sus*": "variable.cv"
+    },
+    {
+     "susG13*": "variable.cs >= 1 && variable.cs <= 3"
+    },
+    {
+     "susG23*": "variable.cs >= 2 && variable.cs <= 3"
+    },
+    {
+     "susG33*": "variable.cs == 3"
+    },
+    {
+     "susG44*": "variable.cs == 4"
+    },
+    {
+     "susG46*": "variable.cs >= 4 && variable.cs <= 6"
+    },
+    {
+     "susG56*": "variable.cs >= 5 && variable.cs <= 6"
     }
    ]
   },
@@ -1174,10 +1270,28 @@
    ],
    "part_visibility": [
     {
-     "*": "!(query.property('ab:summon') != 9 && (query.property('ab:form') == 2))"
+     "*": true
     },
     {
      "sus*": "variable.cv"
+    },
+    {
+     "susG13*": "variable.cs >= 1 && variable.cs <= 3"
+    },
+    {
+     "susG23*": "variable.cs >= 2 && variable.cs <= 3"
+    },
+    {
+     "susG33*": "variable.cs == 3"
+    },
+    {
+     "susG44*": "variable.cs == 4"
+    },
+    {
+     "susG46*": "variable.cs >= 4 && variable.cs <= 6"
+    },
+    {
+     "susG56*": "variable.cs >= 5 && variable.cs <= 6"
     }
    ]
   },

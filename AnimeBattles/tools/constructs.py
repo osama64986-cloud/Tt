@@ -21,6 +21,7 @@ from PIL import Image
 
 import models as M
 import summons as SM
+import susanoo
 
 GHOST = 0.75   # Susanoo opacity: clearly there (alpha ~0.6 on the shell, brighter edges) while the fighter still shows
 
@@ -29,12 +30,10 @@ def ghost(fn, k=GHOST):
     return SM._ghost(fn, k)
 
 
-MODELS = {
-    "susanoo_ribs": ghost(SM.susanoo_ribs), "susanoo_armour": ghost(SM.susanoo_armour),
-    "susanoo_perfect": ghost(SM.susanoo_perfect), "susanoo_madara": ghost(SM.susanoo_madara),
-    "susanoo_itachi": ghost(SM.susanoo_itachi), "susanoo_kakashi": ghost(SM.susanoo_kakashi),
-    "kurama": SM.kurama, "gamabunta": SM.gamabunta,
-}
+MODELS = {"kurama": SM.kurama, "gamabunta": SM.gamabunta}
+for _line in susanoo.LINES:   # the staged Susanoo of each owner, up to its 4th, 5th or 6th stage
+    for _top in (4, 5, 6):
+        MODELS[f"susanoo_{_line}_{_top}"] = (lambda line=_line, top=_top: susanoo.model(line, top))
 _cache = {}
 
 
@@ -55,27 +54,47 @@ def export_model(name, fn=None):
 
 
 # ------------------------------------------------------------------ A) constructs in the fighters' models
-# Susanoo: world size and the height (model units) of the chest the owner floats in. main.js holds the owner up at
-# susanooLift() = CHEST * SIZE / 16 - 1 blocks over the ground; the Susanoo's feet are placed that far below his.
-SUSANOO = {  # stage (main.js susanooStage) -> (model, size, chest)
-    3: ("susanoo_ribs", 1.05, 0), 4: ("susanoo_armour", 2.3, 21), 0: ("susanoo_perfect", 4.4, 39),
-    7: ("susanoo_madara", 4.6, 39), 8: ("susanoo_itachi", 2.3, 21), 9: ("susanoo_kakashi", 4.2, 39),
+# The Susanoo is built in stages (tools/susanoo.py): ab:sus = 0 none, 1 ribcage, 2 skeleton with one arm, 3 full
+# skeleton, 4 armoured upper body, 5 complete armoured body, 6 Perfect Susanoo. Every form of an owner that can have
+# one carries the whole staged model; how far it may grow in that form is its cap (main.js SUS_CAP).
+SUSANOO_FORMS = {  # fighter -> {form name: highest stage in that form}
+    "sasuke": {"susanoo": 4}, "sasuke_war": {"ems": 5, "perfect": 6, "rinnegan": 6}, "sasuke_adult": {"adult_sus": 6},
+    "madara": {"susanoo": 6}, "itachi": {"susanoo": 5}, "kakashi": {"dms": 5},
 }
-SUSANOO_FORMS = {  # fighter -> {form name: stage}
-    "sasuke": {"susanoo": 3}, "sasuke_war": {"ems": 4, "perfect": 0, "rinnegan": 0}, "sasuke_adult": {"adult_sus": 0},
-    "madara": {"susanoo": 7}, "itachi": {"susanoo": 8}, "kakashi": {"dms": 9},
-}
+SUS_LINE = {"sasuke": "sasuke", "sasuke_war": "sasuke", "sasuke_adult": "sasuke", "madara": "madara", "itachi": "itachi", "kakashi": "kakashi"}
+SUS_FULL = {"sasuke": 4.4, "madara": 4.6, "itachi": 4.0, "kakashi": 4.2}   # world size of the complete body (blocks per 16 units)
+SUS_SKELETON = 1.65      # world size of the skeleton (stages 1-3): its waist on the ground, the ribs round the owner
+SUS_HALF = 2.4           # world size of the half Susanoo (stage 4), its waist plates just over the ground
+SUS_GROUND = {1: 24.0, 2: 24.0, 3: 24.0, 4: 22.0, 5: 0.0, 6: 0.0}   # model y that stands on the ground in each stage
+SUS_HOVER = {1: 0.0, 2: 0.0, 3: 0.0, 4: 0.3, 5: 0.6, 6: 0.6}        # ...and how far over it (blocks)
+OWNER_CHEST = 1.15       # blocks from the owner's feet to his chest
+SUS_PERFECT = 6          # the stage that hides its owner inside it
+SUS_ARM = {1: -50, 2: -50, 3: -50, 4: -34, 5: -8, 6: -8}  # arms held forward at rest, so the hands stay over the ground
+
+
+def sus_top(fighter):
+    return max(SUSANOO_FORMS[fighter].values())
+
+
+def stage_frame(fighter, n, scale=1.0):
+    """(world size, owner lift, Susanoo origin) of stage n: the owner is held `lift` blocks over the ground (main.js
+    SUS_LIFT), his chest in the Susanoo's chest from stage 4 on; the Susanoo's origin (the feet of the model) is
+    `origin` blocks from his feet."""
+    full = SUS_FULL[SUS_LINE[fighter]]
+    size = SUS_SKELETON if n <= 3 else SUS_HALF if n == 4 else full
+    ground, hover = SUS_GROUND[n], SUS_HOVER[n]
+    lift = 0.0 if n <= 3 else (susanoo.CHEST - ground) * size / 16 - OWNER_CHEST * scale + hover
+    lift = round(lift, 2)
+    origin = -lift + hover - ground * size / 16
+    return size, lift, origin
+
+
 KURAMA_SIZE, KURAMA_BEHIND = 3.0, 5.5          # the fox stands 5.5 blocks behind Naruto, looming over him
 KURAMA_FORMS = {"naruto_war": ["kurama", "sagekurama", "spsm"], "naruto_adult": ["link"]}
 TOAD_SIZE = 3.0                                 # Gamabunta; Naruto stands on the top of its head
 TOAD_FORMS = {"naruto_kid": ["base", "cloak"], "naruto_teen": ["base", "sage"]}
 TOAD_HEAD = (0.0, -14.0)                        # model x, z of the spot on its head he stands on
 TOAD_HEAD_TOP = 33.0                            # model y of the top of its head there
-
-
-def susanoo_lift(stage):
-    _, size, chest = SUSANOO[stage]
-    return max(0.0, chest * size / 16 - 1.0)
 
 
 def toad_ride():
@@ -89,10 +108,8 @@ FAMILY = {"sus": "Susanoo", "kur": "Kurama", "toad": "Gamabunta"}
 
 def attachment(fighter, form):
     """(prefix, model, size in blocks, offset in blocks) of the construct inside this form's model, or None."""
-    if form in SUSANOO_FORMS.get(fighter, {}):
-        stage = SUSANOO_FORMS[fighter][form]
-        model, size, _ = SUSANOO[stage]
-        return "sus", model, size, (0.0, -susanoo_lift(stage), 0.0)
+    if form in SUSANOO_FORMS.get(fighter, {}):  # the whole staged model at its full size, its feet at the owner's
+        return "sus", f"susanoo_{SUS_LINE[fighter]}_{sus_top(fighter)}", SUS_FULL[SUS_LINE[fighter]], (0.0, 0.0, 0.0)
     if form in KURAMA_FORMS.get(fighter, []):
         return "kur", "kurama", KURAMA_SIZE, (0.0, 0.0, KURAMA_BEHIND)
     if form in TOAD_FORMS.get(fighter, []):
@@ -228,9 +245,10 @@ def construct_bones(fighter):
 LT = "query.life_time"
 ACT = {1: "swing", 2: "aim", 3: "leap", 4: "bite", 5: "swipe", 6: "spin"}   # ab:summon values; 8 = present, idle
 IDLE_PRESENT = 8
-SUS_BROKEN = 9      # ab:summon value: the Perfect Susanoo has been shattered and its owner fights on foot
-PERFECT_STAGES = (0, 7, 9)   # full-body Susanoo: the owner is hidden inside it, and it floats SUS_RAISE blocks up
-SUS_RAISE = 2.0
+SUMMON_MAX = 9      # top of the ab:summon range
+SUS_RISE = {  # stage -> (leaf bones that grow in, from scale): each new part of the Susanoo materialises from its joint
+    1: (["susGrow"], 0.25), 2: (["susG23skull", "susG23bones"], 0.15), 3: (["susG33bones"], 0.15),
+    4: (["susGrow"], 0.72), 5: (["susGrow"], 0.8), 6: (["susG66wing", "susG66crown"], 0.1)}
 
 
 def _sin(speed, amp, phase=0.0):
@@ -247,12 +265,16 @@ def construct_animations():
     A["sus_idle"] = {"loop": True, "bones": {
         S("Body"): {"rotation": [f"{_sin(70, 1.2)} + {mv} * 14.0", _sin(35, 2.0), 0], "position": [0, f"{_sin(120, 0.6)} * variable.ck", 0]},
         S("Head"): {"rotation": [_sin(70, 2.0), _sin(45, 5.0), 0]},
-        S("RightArm"): {"rotation": [_sin(90, 3.0), 0, _sin(60, 2.0)]},
-        S("LeftArm"): {"rotation": [f"-{_sin(90, 3.0)}", 0, f"-{_sin(60, 2.0)}"]},
+        S("RightArm"): {"rotation": [f"{_sin(90, 3.0)} + variable.sus_arm", 0, f"{_sin(60, 2.0)} + variable.sus_arm * 0.16"]},
+        S("LeftArm"): {"rotation": [f"variable.sus_arm - {_sin(90, 3.0)}", 0, f"-{_sin(60, 2.0)} - variable.sus_arm * 0.16"]},
         S("RightWing"): {"rotation": [0, f"-10 + {_sin(160, 12.0)}", _sin(160, 6.0)]},
         S("LeftWing"): {"rotation": [0, f"10 - {_sin(160, 12.0)}", f"-{_sin(160, 6.0)}"]}}}
-    A["sus_rise"] = {"loop": "hold_on_last_frame", "animation_length": 0.5, "bones": {
-        S("Root"): {"scale": {"0.0": [0.12, 0.12, 0.12], "0.32": [1.06, 1.06, 1.06], "0.5": [1, 1, 1]}}}}
+    # the stage: the same model scaled and moved so the stage stands where it should (variables from pre_animation)
+    A["sus_stage"] = {"loop": True, "bones": {S("Root"): {"scale": ["variable.sus_s", "variable.sus_s", "variable.sus_s"],
+                                                           "position": [0, "variable.sus_y", 0]}}}
+    for n, (bones, k) in SUS_RISE.items():   # a stage appears: its new parts grow out of their joints
+        A[f"sus_rise{n}"] = {"loop": "hold_on_last_frame", "animation_length": 0.6, "bones": {
+            b: {"scale": {"0.0": [k, k, k], "0.4": [1.04, 1.04, 1.04], "0.6": [1, 1, 1]}} for b in bones}}
     A["sus_swing"] = {"loop": "hold_on_last_frame", "animation_length": 0.75, "bones": {   # the great sword: up, and down
         S("RightArm"): {"rotation": {"0.0": [0, 0, 0], "0.22": [-150, 12, -12], "0.3": [-162, 12, -12], "0.42": [28, -6, 6], "0.75": [12, 0, 0]}},
         S("LeftArm"): {"rotation": {"0.0": [0, 0, 0], "0.22": [-30, 0, 10], "0.42": [10, 0, 0]}},
@@ -327,9 +349,16 @@ def construct_controllers():
     P = "query.property('ab:summon')"
     out = {}
     for fam, acts in FAMILY_ACTS.items():
-        out[f"controller.animation.ab.{fam}_show"] = {"initial_state": "off", "states": {
-            "off": {"transitions": [{"on": "variable.cv"}]},
-            "on": {"animations": [f"{fam}_rise"], "transitions": [{"off": "!variable.cv"}]}}}
+        if fam == "sus":  # one state per stage: entering it plays that stage's materialisation
+            states = {"s0": {"transitions": [{f"s{n}": f"variable.cs == {n}"} for n in SUS_RISE]}}
+            for n in SUS_RISE:
+                states[f"s{n}"] = {"animations": [f"sus_rise{n}"],
+                                   "transitions": [{f"s{m}": f"variable.cs == {m}"} for m in [0, *SUS_RISE] if m != n]}
+            out["controller.animation.ab.sus_show"] = {"initial_state": "s0", "states": states}
+        else:
+            out[f"controller.animation.ab.{fam}_show"] = {"initial_state": "off", "states": {
+                "off": {"transitions": [{"on": "variable.cv"}]},
+                "on": {"animations": [f"{fam}_rise"], "transitions": [{"off": "!variable.cv"}]}}}
         states = {"rest": {"transitions": [{f"a{v}": f"{P} == {v}"} for v in acts], "blend_transition": 0.2}}
         for v, a in acts.items():
             states[f"a{v}"] = {"animations": [f"{fam}_{a}"], "transitions": [{"rest": f"{P} != {v}"}], "blend_transition": 0.2}
@@ -356,19 +385,27 @@ def fighter_client(name, cfg, client, rc):
     ck = " : ".join(f"{F} == {i} ? {_num(spec[2] / scales[i])}" for i, spec in shown[:-1])
     last = _num(shown[-1][1][2] / scales[shown[-1][0]])
     ck = f"({ck} : {last})" if ck else str(last)
-    if fam == "sus":
-        cv = f"query.property('ab:summon') != {SUS_BROKEN} && ({' || '.join(f'{F} == {i}' for i, _ in shown)})"
-    else:
-        cv = f"query.property('ab:summon') > 0 && ({' || '.join(f'{F} == {i}' for i, _ in shown)})"
-    d.setdefault("scripts", {})["pre_animation"] = [f"variable.cv = ({cv}) ? 1.0 : 0.0;", f"variable.ck = {ck};"]
+    inform = " || ".join(f"{F} == {i}" for i, _ in shown)
     anims = d["animations"]
+    if fam == "sus":  # variable.cs: the stage the Susanoo has reached (ab:sus), in a form that carries it
+        pre = [f"variable.cs = ({inform}) ? query.property('ab:sus') : 0;", "variable.cv = variable.cs > 0 ? 1.0 : 0.0;",
+               f"variable.ck = {ck};"] + sus_frame_script(name, cfg)
+        for n in SUS_RISE:  # (an owner whose Susanoo stops short of a stage never enters its state)
+            anims[f"sus_rise{n}"] = f"animation.ab.sus_rise{min(n, sus_top(name))}"
+        anims["sus_stage"] = "animation.ab.sus_stage"
+        d.setdefault("scripts", {})["pre_animation"] = pre
+    else:
+        cv = f"query.property('ab:summon') > 0 && ({inform})"
+        d.setdefault("scripts", {})["pre_animation"] = [f"variable.cv = ({cv}) ? 1.0 : 0.0;", f"variable.ck = {ck};"]
+        anims[f"{fam}_rise"] = f"animation.ab.{fam}_rise"
     anims[f"{fam}_idle"] = f"animation.ab.{fam}_idle"
-    anims[f"{fam}_rise"] = f"animation.ab.{fam}_rise"
     for a in FAMILY_ACTS[fam].values():
         anims[f"{fam}_{a}"] = f"animation.ab.{fam}_{a}"
     anims[f"{fam}_show"] = f"controller.animation.ab.{fam}_show"
     anims[f"{fam}_act"] = f"controller.animation.ab.{fam}_act"
     d["scripts"]["animate"] += [{f"{fam}_idle": "variable.cv"}, f"{fam}_show", f"{fam}_act"]
+    if fam == "sus":
+        d["scripts"]["animate"].append({"sus_stage": "variable.cv"})
     if fam == "toad":  # standing on the toad's head is not a jump: no tucked legs while riding
         for item in d["scripts"]["animate"]:
             if isinstance(item, dict) and "airborne" in item:
@@ -377,20 +414,61 @@ def fighter_client(name, cfg, client, rc):
     if fam == "sus":  # the Susanoo is see-through chakra
         d["materials"]["glow"] = "entity_alphablend"
         r["materials"].append({"sus*": "Material.glow"})
-        # inside a whole Perfect Susanoo its owner is not seen (he is in its forehead); once it shatters he is back,
-        # and the Susanoo is gone
-        perfect = [i for i, f in enumerate(forms) if SUSANOO_FORMS.get(name, {}).get(f) in PERFECT_STAGES]
-        vis = [{"*": True}]
-        if perfect:
-            hid = f"query.property('ab:summon') != {SUS_BROKEN} && ({' || '.join(f'{F} == {i}' for i in perfect)})"
-            vis = [{"*": f"!({hid})"}]
-        r["part_visibility"] = vis + [{"sus*": "variable.cv"}]
+        # inside a Perfect Susanoo its owner is not seen; in the earlier stages he shows through its chest
+        vis = [{"*": f"variable.cs != {SUS_PERFECT}"}] if sus_top(name) >= SUS_PERFECT else [{"*": True}]
+        vis.append({"sus*": "variable.cv"})
+        for g in sus_groups(name):  # each part only in its own stages (leaf bones g<first><last>...)
+            lo, hi = int(g[4]), int(g[5])
+            vis.append({f"{g}*": f"variable.cs >= {lo} && variable.cs <= {hi}" if lo != hi else f"variable.cs == {lo}"})
+        r["part_visibility"] = vis
     else:  # Kurama and Gamabunta are only there while summoned: every one of their bones is named
         r["part_visibility"] = [{"*": True}] + [{b: "query.property('ab:summon') > 0"} for b in construct_bones(name)]
 
 
 def fighter_property(name):
-    return {"type": "int", "range": [0, SUS_BROKEN], "default": 0, "client_sync": True} if family_of(name) else None
+    return {"type": "int", "range": [0, SUMMON_MAX], "default": 0, "client_sync": True} if family_of(name) else None
+
+
+def fighter_properties(name):
+    """The synced properties a construct needs: ab:summon (its moves, Kurama / Gamabunta shown) and, for a Susanoo
+    owner, ab:sus (the stage it has reached; 0 = none, the default: nobody starts with one)."""
+    out = {}
+    if family_of(name):
+        out["ab:summon"] = fighter_property(name)
+    if family_of(name) == "sus":
+        out["ab:sus"] = {"type": "int", "range": [0, sus_top(name)], "default": 0, "client_sync": True}
+    return out
+
+
+def sus_groups(name):
+    """The g<first><last> prefixes of this owner's Susanoo leaf bones (sorted)."""
+    bones = export_model(attachment(name, next(iter(SUSANOO_FORMS[name])))[1])[0]["minecraft:geometry"][0]["bones"]
+    return sorted({bone_name("sus", b["name"])[:6] for b in bones if b["name"][0] == "g" and b["name"][1].isdigit()})
+
+
+def sus_frame_script(name, cfg):
+    """pre_animation lines that place each stage: variable.sus_s (scale of the model), variable.sus_y (its height,
+    model units) and variable.sus_arm (the arms' rest angle)."""
+    forms = cfg["geo"]
+    scales = cfg.get("form_scale") or [cfg.get("scale", 1.0)] * len(forms)
+    sc = {scales[i] for i, f in enumerate(forms) if f in SUSANOO_FORMS[name]}
+    assert len(sc) == 1, f"{name}: Susanoo forms of different scales"
+    scale = sc.pop()
+    full = SUS_FULL[SUS_LINE[name]]
+
+    def pick(vals):
+        expr = _num(vals[sus_top(name)])
+        for n in range(sus_top(name) - 1, 0, -1):
+            if vals[n] != vals[n + 1]:
+                expr = f"(variable.cs <= {n} ? {_num(vals[n])} : {expr})"
+        return expr
+    s_, y_, arm = {}, {}, {}
+    for n in range(1, sus_top(name) + 1):
+        size, lift, origin = stage_frame(name, n, scale)
+        s_[n] = round(size / full, 4)
+        y_[n] = round(origin * 16 / scale, 3)
+        arm[n] = SUS_ARM[n]
+    return [f"variable.sus_s = {pick(s_)};", f"variable.sus_y = {pick(y_)};", f"variable.sus_arm = {pick(arm)};"]
 
 
 # ------------------------------------------------------------------ B) creatures: an entity type each
@@ -596,16 +674,22 @@ def build_creatures(RP, BP, rc_all, an_all, ac_all):
         ac_all.update(ctrls)
 
 
-def script_constants(main_js):
+def _scale(cfg):
+    assert not cfg.get("form_scale"), "a Susanoo owner with a scale per form"
+    return cfg.get("scale", 1.0)
+
+
+def script_constants(main_js, fighters):
     """The numbers main.js must agree with (asserted by the build)."""
     src = open(main_js, encoding="utf-8").read()
     want = {
-        "SUSANOO_SIZE": "{ " + ", ".join(f"{s}: {_num(SUSANOO[s][1])}" for s in (3, 4, 0, 7, 8, 9)) + " }",
-        "SUSANOO_CHEST": "{ " + ", ".join(f"{s}: {SUSANOO[s][2]}" for s in (3, 4, 8, 0, 7, 9)) + " }",
         "TOAD_RIDE": str(toad_ride()),
-        "SUS_BROKEN": str(SUS_BROKEN),
-        "SUS_RAISE": str(_num(SUS_RAISE)),
-        "PERFECT_STAGES": "new Set([" + ", ".join(str(x) for x in PERFECT_STAGES) + "])",
+        # per Susanoo owner: the highest stage in each form, and how high each stage holds him (blocks)
+        "SUS_CAP": "{ " + ", ".join(f'"ab:{f}": [' + ", ".join(str(SUSANOO_FORMS[f].get(g, 0)) for g in fighters[f]["geo"]) + "]"
+                                    for f in sorted(SUSANOO_FORMS)) + " }",
+        "SUS_LIFT": "{ " + ", ".join(f'"ab:{f}": [0, ' + ", ".join(str(_num(stage_frame(f, n, _scale(fighters[f]))[1])) for n in range(1, sus_top(f) + 1)) + "]"
+                                     for f in sorted(SUSANOO_FORMS)) + " }",
+        "SUS_PERFECT": str(SUS_PERFECT),
         "TOAD_SIZE": str(_num(TOAD_SIZE)),
         # the fighters that have the ab:summon property
         "CONSTRUCT_FIGHTERS": "new Set([" + ", ".join(f'"ab:{f}"' for f in sorted({*SUSANOO_FORMS, *KURAMA_FORMS, *TOAD_FORMS})) + "])",
