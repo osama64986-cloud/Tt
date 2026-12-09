@@ -1,0 +1,28 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:fx_purple",
+   "materials": {
+    "default": "entity_alphablend"
+   },
+   "textures": {
+    "default": "textures/entity/vfx/fx_purple"
+   },
+   "geometry": {
+    "default": "geometry.ab.fx_purple"
+   },
+   "animations": {
+    "fire": "animation.ab.fx_purple.fire"
+   },
+   "scripts": {
+    "animate": [
+     "fire"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.fx_purple"
+   ]
+  }
+ }
+}

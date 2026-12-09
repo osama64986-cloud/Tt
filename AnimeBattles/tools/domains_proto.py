@@ -289,3 +289,97 @@ def write(AB):
         d = json.load(open(p))
         d[key].update(val)
         json.dump(d, open(p, "w"), indent=1)
+
+
+# ------------------------------------------------------------------ PROTOTYPE ability: Hollow Purple
+# ab:fx_purple — Lapse Blue in one hand, Reversal Red in the other; they are driven together, collide in a flash of
+# imaginary mass, and the purple sphere tears forward 40 blocks, scoring a glowing trench in the ground, then fades.
+# One entity, one 3.4 s animation; the script only spawns it facing the target (its root's yaw is the entity's).
+PTEX = 32
+P_BLUE, P_RED, P_PURP, P_CORE, P_SCAR, P_ARC = (0, 0, 4, 4), (4, 0, 4, 4), (8, 0, 4, 4), (12, 0, 4, 4), (16, 0, 4, 4), (20, 0, 4, 4)
+
+
+def purple_texture(path):
+    im = Image.new("RGBA", (PTEX, PTEX), (0, 0, 0, 0))
+    px = im.load()
+    for reg, col in ((P_BLUE, (70, 140, 255, 220)), (P_RED, (255, 60, 60, 220)), (P_PURP, (150, 70, 255, 170)),
+                     (P_CORE, (245, 225, 255, 255)), (P_SCAR, (90, 30, 170, 200)), (P_ARC, (225, 190, 255, 230))):
+        x0, y0, w, h = reg
+        for y in range(h):
+            for x in range(w):
+                px[x0 + x, y0 + y] = col
+    im.save(path)
+
+
+def _ball(c, size, reg, n=6):
+    rots = [[0, 0, 0], [0, 45, 0], [45, 0, 0], [0, 0, 45], [0, 22.5, 0], [22.5, 0, 0], [0, 67.5, 0], [0, 0, 67.5]][:n]
+    return [_cube(c, [size] * 3, reg, rot=r, pivot=c) for r in rots]
+
+
+def purple_geometry():
+    H = 1.4 * U    # chest height
+    bones = [{"name": "root", "pivot": [0, 0, 0]},
+             {"name": "blue", "parent": "root", "pivot": [-1.3 * U, H, 6], "cubes": _ball([-1.3 * U, H, 6], 7, P_BLUE)},
+             {"name": "red", "parent": "root", "pivot": [1.3 * U, H, 6], "cubes": _ball([1.3 * U, H, 6], 7, P_RED)},
+             {"name": "shot", "parent": "root", "pivot": [0, H, 10]},
+             {"name": "core", "parent": "shot", "pivot": [0, H, 10], "cubes": _ball([0, H, 10], 14, P_CORE, 4)},
+             {"name": "shell", "parent": "shot", "pivot": [0, H, 10], "cubes": _ball([0, H, 10], 30, P_PURP, 8)}]
+    for k, rot in enumerate([[90, 0, 0], [90, 0, 60], [90, 0, -60]]):
+        arc = []
+        for j in range(20):
+            th = 2 * math.pi * j / 20
+            p = [22 * math.cos(th), H + 22 * math.sin(th), 10]
+            arc.append(_cube(p, [1.0, 4.2, 1.0], P_ARC, rot=[0, 0, round(math.degrees(th), 1)], pivot=p))
+        bones.append({"name": f"arc{k}", "parent": "shot", "pivot": [0, H, 10], "rotation": rot, "cubes": arc})
+    # the trench: a glowing strip along the ground, grown out along +z as the sphere travels
+    bones.append({"name": "scar", "parent": "root", "pivot": [0, 0, 0], "cubes": [_cube([0, 0.3, 8], [2.6 * U, 0.6, 16], P_SCAR)]})
+    return {"format_version": "1.12.0", "minecraft:geometry": [{
+        "description": {"identifier": "geometry.ab.fx_purple", "texture_width": PTEX, "texture_height": PTEX,
+                        "visible_bounds_width": 90, "visible_bounds_height": 12, "visible_bounds_offset": [0, 3, 0]},
+        "bones": bones}]}
+
+
+def purple_animations():
+    D = 40 * U   # how far it flies
+    a = {
+        "blue": {"scale": _k([(0, [0] * 3), (0.35, [1.2] * 3), (0.9, [1.0] * 3), (1.15, [0.6] * 3), (1.2, [0] * 3)]),
+                 "position": _k([(0, [0, 0, 0]), (0.85, [0, 0, 0]), (1.15, [-1.3 * U, 0, 4]), (1.2, [-1.3 * U, 0, 4])]),
+                 "rotation": _k([(0, [0, 0, 0]), (1.2, [300, 500, 0])])},
+        "red": {"scale": _k([(0, [0] * 3), (0.35, [1.2] * 3), (0.9, [1.0] * 3), (1.15, [0.6] * 3), (1.2, [0] * 3)]),
+                "position": _k([(0, [0, 0, 0]), (0.85, [0, 0, 0]), (1.15, [1.3 * U, 0, 4]), (1.2, [1.3 * U, 0, 4])]),
+                "rotation": _k([(0, [0, 0, 0]), (1.2, [-300, -500, 0])])},
+        "shot": {"scale": _k([(0, [0] * 3), (1.15, [0] * 3), (1.22, [1.0] * 3), (1.4, [0.6] * 3), (1.6, [0.75] * 3),
+                              (2.7, [1.7] * 3), (3.0, [1.8] * 3), (3.4, [0] * 3)]),
+                 "position": _k([(0, [0, 0, 0]), (1.6, [0, 0, 0]), (2.9, [0, 0, D]), (3.4, [0, 0, D + 2 * U])])},
+        "core": {"rotation": ["query.life_time * 400.0", "query.life_time * 600.0", 0]},
+        "shell": {"rotation": [0, "-query.life_time * 300.0", "query.life_time * 200.0"],
+                  "scale": ["1.0 + math.sin(query.life_time * 1800.0) * 0.06"] * 3},
+        "arc0": {"rotation": [0, "query.life_time * 900.0", 0]},
+        "arc1": {"rotation": [0, "-query.life_time * 1100.0", 0]},
+        "arc2": {"rotation": [0, "query.life_time * 1300.0", 0]},
+        "scar": {"scale": _k([(0, [0, 1, 0]), (1.6, [0, 1, 0]), (1.65, [1, 1, 1]), (2.9, [1.6, 1, D / 16]), (3.2, [1.6, 1, D / 16]),
+                              (3.4, [1.2, 1, D / 16]), (4.6, [0, 1, D / 16])])},
+    }
+    return {"animation.ab.fx_purple.fire": {"loop": "hold_on_last_frame", "animation_length": 4.6, "bones": a}}
+
+
+def purple_write(AB):
+    RP, BP = os.path.join(AB, "RP"), os.path.join(AB, "BP")
+    purple_texture(os.path.join(RP, "textures/entity/vfx/fx_purple.png"))
+    json.dump(purple_geometry(), open(os.path.join(RP, "models/entity/fx_purple.geo.json"), "w"), indent=1)
+    bp = bp_entity()
+    bp["minecraft:entity"]["description"] = {"identifier": "ab:fx_purple", "is_spawnable": False, "is_summonable": True}
+    json.dump(bp, open(os.path.join(BP, "entities/fx_purple.json"), "w"), indent=1)
+    json.dump({"format_version": "1.10.0", "minecraft:client_entity": {"description": {
+        "identifier": "ab:fx_purple", "materials": {"default": "entity_alphablend"},
+        "textures": {"default": "textures/entity/vfx/fx_purple"}, "geometry": {"default": "geometry.ab.fx_purple"},
+        "animations": {"fire": "animation.ab.fx_purple.fire"}, "scripts": {"animate": ["fire"]},
+        "render_controllers": ["controller.render.ab.fx_purple"]}}}, open(os.path.join(RP, "entity/fx_purple.entity.json"), "w"), indent=1)
+    for rel, key, val in (("animations/ab.animation.json", "animations", purple_animations()),
+                          ("render_controllers/ab.render_controllers.json", "render_controllers",
+                           {"controller.render.ab.fx_purple": {"geometry": "Geometry.default", "textures": ["Texture.default"],
+                                                               "materials": [{"*": "Material.default"}], "ignore_lighting": True}})):
+        p = os.path.join(RP, rel)
+        d = json.load(open(p))
+        d[key].update(val)
+        json.dump(d, open(p, "w"), indent=1)
