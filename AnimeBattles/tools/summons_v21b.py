@@ -10,68 +10,7 @@ from summons import _bones, QUAD, _quad
 from shadow_kit import (Shade, P, hline, vline, rim_bottom, rim_top, border, vee, dots, streaks, FRONT, BACK, SIDES4,
                         mix, track, cycle, anim, sinw, rise, sink, VIO, VIO_L)
 
-SH, SH2, SH3 = (26, 22, 36), (44, 38, 60), (62, 54, 84)       # shadow black, armour, highlights
-VIO, VIO_L = (150, 90, 255), (220, 196, 255)
 SH_EYE, SH_CORE = (124, 98, 255), (232, 228, 255)    # the shadow army's blue-violet eye glow, white-hot core
-
-
-def _plate(col, rim=VIO, seams=True):
-    def f(face, px, w, h, base):
-        if face in ("up", "down"):
-            return
-        for x in range(w):
-            _put(px, w, h, x, h - 1, rim)
-        if seams and face in ("north", "south"):
-            for y in range(h):
-                _put(px, w, h, w // 2, y, dark(col, 0.7))
-    return layered(col, [f])
-
-
-def _knight(m, plume=None, cape=None, sword_len=20.0, horns=False):
-    """A shadow knight in full plate: helmet with a visor slit glowing violet, pauldrons, gauntlets, greaves, a long
-    sword in the right hand (on the swing bone)."""
-    m.bones = _bones({"root": [0, 0, 0], "body": [0, 18, 0], "head": [0, 30, 0], "rightArm": [7.2, 28, 0], "leftArm": [-7.2, 28, 0],
-                      "rightLeg": [2.4, 16, 0], "leftLeg": [-2.4, 16, 0], "tails": [0, 28, 3.5]})
-    A, B, C = _plate(SH2), _plate(SH), _plate(SH3, seams=False)
-    for s_, leg in ((1, "rightLeg"), (-1, "leftLeg")):
-        m.box(leg, [s_ * 2.4 - 2.2, 1.6, -2.4], [4.4, 14.4, 4.8], A)                       # greaves
-        m.box(leg, [s_ * 2.4 - 2.4, 0.0, -3.4], [4.8, 1.8, 6.0], C)                        # sabatons
-        m.box(leg, [s_ * 2.4 - 2.5, 7.0, -2.7], [5.0, 2.2, 5.4], C)                        # knee cop
-    m.box("body", [-5.0, 13.0, -2.8], [10.0, 4.4, 5.6], layered(SH, [region((0, 0, 1, 0.25), SH3)]))    # the fauld
-    m.box("body", [-5.6, 17.0, -3.2], [11.2, 11.4, 6.4], A)                                 # breastplate
-    m.box("body", [-2.4, 28.0, -2.4], [4.8, 2.0, 4.8], B)                                   # gorget
-    S.box_at(m, "body", [0, 22.6, -3.4], [1.0, 9.0, 0.5], solid(SH3))                       # the ridge down the chest
-    for s_, arm in ((1, "rightArm"), (-1, "leftArm")):
-        m.box(arm, [s_ * 7.4 - 3.0, 25.4, -3.2], [6.0, 4.4, 6.4], C)                        # pauldron
-        m.box(arm, [s_ * 7.4 - 2.0, 18.0, -2.0], [4.0, 7.6, 4.0], A)
-        m.box(arm, [s_ * 7.4 - 2.3, 12.6, -2.3], [4.6, 5.6, 4.6], C)                         # gauntlet
-    # helmet with the visor slit, glowing eyes behind it
-    def visor(face, px, w, h, base):
-        if face == "north":
-            for x in range(int(w * 0.12), int(w * 0.88)):
-                _put(px, w, h, x, int(h * 0.42), (10, 8, 14)); _put(px, w, h, x, int(h * 0.42) + 1, (10, 8, 14))
-            for cx in (0.3, 0.7):
-                _put(px, w, h, int(w * cx), int(h * 0.42), VIO_L); _put(px, w, h, int(w * cx) + 1, int(h * 0.42), VIO)
-            for y in range(int(h * 0.5), h):
-                _put(px, w, h, w // 2, y, SH3)
-    m.box("head", [-3.6, 30.0, -3.8], [7.2, 8.4, 7.6], layered(SH2, [visor]))
-    if plume:  # Igris: the long red plume streaming back from the crest
-        for k in range(6):
-            S.box_at(m, "head", [0, 38.8 - k * 0.6, -2.4 + k * 1.6], [1.2, 1.4 + k * 0.2, 2.0], S.swatch(plume if k % 2 else dark(plume, 0.8)))
-        S.curve_tube(m, "head", [[0, 36.6, 6.0], [0, 33.0, 8.6], [0, 27.0, 9.4]], 1.0, 0.4, [S.swatch(plume), S.swatch(dark(plume, 0.8))], n=2)
-    if horns:
-        for s_ in (1, -1):
-            S.curve_tube(m, "head", [[s_ * 3.4, 36.0, -1.0], [s_ * 5.4, 38.0, -0.6], [s_ * 6.0, 41.0, 0.4]], 0.7, 0.2, [S.swatch(SH3)], n=2)
-    if cape:
-        m.box("tails", [-5.4, 6.0, 3.3], [10.8, 22.0, 0.6], layered(cape, [region((0, 0.92, 1, 1), dark(cape, 0.6))]))
-    # the long sword, point down-forward in the right hand
-    blade = S.swatch((60, 56, 76))
-    S.box_at(m, "rightArm", [7.4, 13.6, -3.4], [1.2, 1.2, 4.4], S.swatch((20, 18, 26)))       # grip
-    S.box_at(m, "rightArm", [7.4, 13.6, -6.0], [5.0, 1.0, 1.0], S.swatch(VIO))                # cross guard
-    S.box_at(m, "rightArm", [7.4, 13.6, -6.4 - sword_len / 2], [0.5, 2.0, sword_len], blade)
-    S.box_at(m, "rightArm", [7.4, 14.7, -6.4 - sword_len / 2], [0.55, 0.3, sword_len], S.swatch(VIO_L))
-    S.box_at(m, "rightArm", [7.4, 13.6, -6.9 - sword_len], [0.5, 1.2, 1.0], blade, rot=[45, 0, 0])
-    return m
 
 
 # ------------------------------------------------------------------ Igris, the Blood-Red Commander
@@ -277,11 +216,6 @@ def _igris_anims():
 
 
 SHADOW_POSES = {1: "atk1", 2: "atk2", 3: "special"}
-
-
-def shadow_soldier():
-    """A shadow knight of Jinwoo's army: plain black plate, two small horns on the helm, a shorter sword."""
-    return _knight(M.Model(), horns=True, sword_len=15.0)
 
 
 # ------------------------------------------------------------------ Beru, the Ant King's shadow
@@ -579,6 +513,174 @@ def _tank_anims():
             "special": anim(1.5, roar_b), "appear": rise(36, 1.0), "vanish": sink(36, 0.45)}
 
 
+# ------------------------------------------------------------------ the shadow soldiers (infantry)
+SO_A, SO_B, SO_E = (36, 32, 50), (18, 16, 26), (84, 78, 116)          # black plate, gaps, steel edge light
+SO_STEEL, SO_STEEL2, SO_WOOD = (118, 114, 140), (190, 188, 212), (46, 34, 40)
+SMOKE, SMOKE2 = (20, 12, 36), (66, 46, 128)
+WPN = {0: ("wpnSword", "wpnShield"), 1: ("wpnSpear",), 2: ("wpnAxe",)}   # variable.wpn: which arms this soldier carries
+
+
+def _soldier():
+    """A soldier of the shadow army (2.2 blocks): black plate - a rounded sallet helm with a crest and a dark visor
+    with two blue-violet eyes, a plain breastplate with a centre ridge, spaulders, a mail skirt, greaves - and wisps of
+    shadow smoke curling round its feet. It carries one of three sets of arms (chosen when it appears, variable.wpn):
+    sword and kite shield, a long spear, or a bearded war axe. Faces -z."""
+    piv = {"root": [0, 0, 0], "pool": [0, 0, 0], "body": [0, 18, 0], "head": [0, 29.4, 0], "rightArm": [6.4, 27, 0], "leftArm": [-6.4, 27, 0],
+           "rightFore": [6.6, 21.6, 0], "leftFore": [-6.6, 21.6, 0], "wpnSword": [6.6, 14.6, 0], "wpnSpear": [6.6, 14.6, 0],
+           "wpnAxe": [6.6, 14.6, 0], "wpnShield": [-8.2, 17.0, 0], "rightLeg": [2.4, 17, 0], "leftLeg": [-2.4, 17, 0],
+           "rightShin": [2.4, 9.4, 0], "leftShin": [-2.4, 9.4, 0], "smoke0": [3.6, 0, -2.6], "smoke1": [-3.8, 0, -1.6],
+           "smoke2": [3.2, 0, 3.0], "smoke3": [-3.0, 0, 3.4]}
+    par = {"body": "root", "head": "body", "rightArm": "body", "leftArm": "body", "rightFore": "rightArm", "leftFore": "leftArm",
+           "wpnSword": "rightFore", "wpnSpear": "rightFore", "wpnAxe": "rightFore", "wpnShield": "leftFore", "rightLeg": "root",
+           "leftLeg": "root", "rightShin": "rightLeg", "leftShin": "leftLeg", "smoke0": "root", "smoke1": "root", "smoke2": "root", "smoke3": "root"}
+    k = Shade(piv, par, rest={"wpnSword": [32, 0, 0], "wpnAxe": [24, 0, 0]})
+    A = lambda *d: P(SO_A, *d)
+    B = lambda *d: P(SO_B, *d)
+    # ---- legs
+    for s_, leg, shin in ((1, "rightLeg", "rightShin"), (-1, "leftLeg", "leftShin")):
+        c = s_ * 2.4
+        k.box(leg, [c - 2.0, 9.4, -2.1], [4.0, 8.6, 4.2], B(vline(0.5, SO_A, FRONT)))
+        k.box(shin, [c - 1.9, 2.2, -2.0], [3.8, 7.6, 4.0], A(vline(0.5, SO_E, FRONT), rim_top(SO_E, FRONT)))
+        k.at(shin, [c, 9.2, -2.3], [3.4, 2.6, 1.2], A(rim_bottom(SO_B)))                                   # knee cop
+        k.box(shin, [c - 2.1, 0.0, -3.2], [4.2, 2.2, 5.4], B(rim_top(SO_A)))                              # sabaton
+    # ---- torso: mail skirt, belt, breastplate, spaulders' anchor
+    k.box("body", [-4.6, 12.4, -2.7], [9.2, 5.4, 5.4], B(hline(0.3, SO_A, SIDES4), hline(0.6, SO_A, SIDES4), hline(0.9, SO_A, SIDES4)))  # mail skirt
+    k.box("body", [-4.6, 17.4, -2.8], [9.2, 1.8, 5.6], P((26, 20, 26), hline(0.5, SO_B)))                # belt
+    k.at("body", [0, 18.3, -2.95], [1.8, 1.4, 0.4], P(SO_STEEL))                                          # buckle
+    k.box("body", [-5.2, 19.0, -3.2], [10.4, 9.0, 6.4], A(vline(0.5, SO_E, FRONT, 0.0, 0.8), vee(SO_B, 0.5, 0.75),
+                                                          rim_bottom(SO_B, FRONT + BACK), hline(0.35, SO_B, BACK)))
+    k.box("body", [-3.0, 27.8, -2.5], [6.0, 1.8, 5.0], B())                                               # gorget
+    # ---- arms: spaulder, upper arm, couter, vambrace, gauntlet
+    for s_, arm, fore in ((1, "rightArm", "rightFore"), (-1, "leftArm", "leftFore")):
+        cx = s_ * 6.6
+        k.at(arm, [cx + s_ * 0.4, 27.2, 0], [5.6, 3.0, 6.2], A(rim_bottom(SO_B), rim_top(SO_E)), rot=[0, 0, -s_ * 14])
+        k.at(arm, [cx + s_ * 0.9, 25.2, 0], [5.0, 2.0, 5.6], B(), rot=[0, 0, -s_ * 20])
+        k.box(arm, [cx - 1.7, 21.4, -1.7], [3.4, 4.6, 3.4], B())
+        k.box(fore, [cx - 1.9, 20.2, -1.9], [3.8, 2.4, 3.8], A())
+        k.box(fore, [cx - 1.7, 16.8, -1.7], [3.4, 3.6, 3.4], A(vline(0.5, SO_E, FRONT)))
+        k.box(fore, [cx - 1.7, 13.2, -1.9], [3.4, 3.0, 3.8], B(rim_top(SO_A)))                           # gauntlet
+    # ---- head: a rounded sallet with a crest, a dark visor and two blue-violet eyes
+    k.box("head", [-3.2, 29.6, -3.3], [6.4, 6.4, 6.6], A(hline(0.45, (8, 6, 12), FRONT, 0.1, 0.9, 2), vline(0.5, SO_E, FRONT, 0.62, 1.0)))
+    k.box("head", [-3.5, 34.4, -3.6], [7.0, 1.6, 7.2], A(rim_top(SO_E)))                                 # the dome's brim
+    k.box("head", [-3.4, 29.0, 0.6], [6.8, 2.0, 3.2], B())                                                # neck guard
+    k.at("head", [0, 36.4, 0.2], [1.0, 1.6, 6.4], B(rim_top(SO_E)))                                       # crest
+    for s_ in (1, -1):
+        k.glow("head", [s_ * 1.35, 32.4, -3.42], [1.7, 0.7, 0.3], SH_EYE, SH_CORE)
+    # ---- arms 0: a straight sword (grip through the fist) and a kite shield on the left forearm
+    sw = "wpnSword"
+    k.at(sw, [6.6, 14.6, 0.4], [0.9, 0.9, 4.6], P(SO_WOOD))
+    k.at(sw, [6.6, 14.6, 3.0], [1.4, 1.4, 1.2], P(SO_STEEL))
+    k.at(sw, [6.6, 14.6, -2.4], [1.0, 5.0, 0.9], P(SO_STEEL, rim_top(SO_STEEL2)))
+    blade = P(SO_STEEL, rim_top(SO_STEEL2, ("east", "west", "up")), hline(0.5, (74, 70, 92), ("east", "west")))
+    k.at(sw, [6.6, 14.6, -11.6], [0.6, 1.9, 17.6], blade)
+    k.at(sw, [6.6, 14.6, -20.6], [0.6, 1.3, 1.3], blade, rot=[45, 0, 0])
+    sh = "wpnShield"
+    k.box(sh, [-9.0, 12.0, -4.6], [0.9, 10.0, 9.2], P(SO_A, border(SO_E, ("west", "east")), vline(0.5, SO_E, ("west",)), hline(0.4, SO_E, ("west",))))
+    k.at(sh, [-9.0, 11.2, 0.0], [0.9, 2.2, 6.0], P(SO_A, rim_bottom(SO_E, ("west", "east"))))           # the kite's point
+    k.at(sh, [-9.0, 9.6, 0.0], [0.9, 1.6, 2.8], P(SO_A))
+    k.glow(sh, [-9.5, 17.6, 0.0], [0.2, 1.4, 1.4], SH_EYE, SH_CORE)                                    # the boss: a shadow rune
+    k.at(sh, [-8.3, 17.0, 0.0], [0.6, 1.2, 5.0], P(SO_WOOD))                                              # strap to the forearm
+    # ---- arms 1: a long spear, the shaft through the fist, the head forward
+    sp = "wpnSpear"
+    k.at(sp, [6.6, 14.6, -4.0], [0.9, 0.9, 32.0], P(SO_WOOD, streaks((60, 46, 52), 3, ("east", "west", "up", "down"))))
+    k.at(sp, [6.6, 14.6, -21.4], [1.4, 1.4, 1.4], P(SO_STEEL))                                            # socket
+    k.at(sp, [6.6, 14.6, -24.6], [0.5, 2.6, 5.4], P(SO_STEEL, rim_top(SO_STEEL2, ("east", "west", "up"))))
+    k.at(sp, [6.6, 14.6, -27.6], [0.5, 1.6, 1.6], P(SO_STEEL), rot=[45, 0, 0])
+    k.at(sp, [6.6, 14.6, 12.2], [1.2, 1.2, 1.2], P(SO_STEEL))                                             # butt cap
+    # ---- arms 2: a bearded war axe
+    ax = "wpnAxe"
+    k.at(ax, [6.6, 14.6, -5.0], [1.0, 1.0, 17.0], P(SO_WOOD))
+    k.at(ax, [6.6, 14.6, 3.6], [1.3, 1.3, 1.0], P(SO_STEEL))
+    k.at(ax, [6.6, 15.6, -12.0], [0.7, 4.2, 3.4], P(SO_STEEL, rim_top(SO_STEEL2, ("east", "west", "up"))))   # the blade above the haft
+    k.at(ax, [6.6, 18.2, -11.4], [0.7, 1.6, 4.4], P(SO_STEEL2), rot=[-20, 0, 0])                          # the bearded edge
+    k.at(ax, [6.6, 13.0, -12.4], [0.7, 1.6, 2.6], P(SO_STEEL))
+    k.at(ax, [6.6, 14.6, -12.0], [1.3, 1.3, 2.0], P(SO_B))                                               # the eye round the haft
+    # ---- the wisps of shadow smoke round its feet
+    for i in range(4):
+        b = f"smoke{i}"
+        x, _, z = piv[b]
+        for j, (dy, w) in enumerate(((0.8, 3.4), (2.4, 2.6), (4.0, 1.8), (5.4, 1.0))):
+            k.at(b, [x + (0.4 if j % 2 else -0.3), dy, z], [w, 1.6, w], P(SMOKE if j % 2 == 0 else SMOKE2), rot=[0, 25 * j + 20 * i, 0])
+    k.pool(11.0)
+    return k
+
+
+def shadow_soldier():
+    return _soldier().m
+
+
+def shadow_soldier_glow():
+    return _soldier().g
+
+
+def _soldier_anims():
+    def idle(ph):
+        return {"body": {"rotation": [sinw(ph, 1.2), 0, 0], "position": [0, sinw(ph, 0.25, 2), 0]},
+                "head": {"rotation": [sinw(ph, 2, 1, 0.1), sinw(ph, 7, 1, 0.3), 0]},
+                "rightArm": {"rotation": [sinw(ph, 2), 0, 2]}, "rightFore": {"rotation": [-12, 0, 0]},
+                "leftArm": {"rotation": [-8 - sinw(ph, 2), 0, -4]}, "leftFore": {"rotation": [-34, 0, 0]}}
+
+    def walk(ph):
+        b = {k_: {"rotation": v} for k_, v in _walk_legs(ph, 24, 30, 10, 8).items()}
+        b["body"] = {"rotation": [3, 4 * math.sin(2 * math.pi * ph), 0], "position": [0, 0.5 * math.cos(4 * math.pi * ph) - 0.25, 0]}
+        b["head"] = {"rotation": [-3, -3 * math.sin(2 * math.pi * ph), 0]}
+        return b
+
+    def smoke(ph):  # each wisp curls up and thins out, then a new one wells up (four out of step)
+        out = {}
+        for i in range(4):
+            f = (ph + i / 4) % 1.0
+            out[f"smoke{i}"] = {"position": [0, 3.0 * f, 0], "rotation": [0, 160 * f, 0],
+                                "scale": [max(0.05, 1.0 - 0.8 * f) * min(1.0, f * 6 + 0.15)] * 3}
+        return out
+
+    def arms(ph):  # only the arms this soldier carries are drawn
+        return {}
+    R = lambda *k: {"rotation": track(list(k))}
+    # a cut from the shoulder (or a sweeping blow of the spear / axe)
+    atk1 = anim(0.7, {
+        "rightArm": R((0, [0, 0, 0]), (0.15, [-150, -10, 22], "out"), (0.28, [-30, 20, -24], "in"), (0.42, [-24, 20, -26]), (0.7, [0, 0, 0])),
+        "rightFore": R((0, [0, 0, 0]), (0.15, [-30, 0, 0]), (0.28, [-6, 0, 0], "in"), (0.7, [0, 0, 0])),
+        "wpnSword": R((0, [0, 0, 0]), (0.15, [10, 0, 0]), (0.28, [-26, 0, 0], "in"), (0.7, [0, 0, 0])),
+        "wpnAxe": R((0, [0, 0, 0]), (0.15, [10, 0, 0]), (0.28, [-20, 0, 0], "in"), (0.7, [0, 0, 0])),
+        "leftArm": R((0, [0, 0, 0]), (0.15, [-30, 0, -10]), (0.28, [-10, 0, -6]), (0.7, [0, 0, 0])),
+        "body": R((0, [0, 0, 0]), (0.15, [-6, 22, 0], "out"), (0.28, [10, -20, 0], "in"), (0.42, [8, -16, 0]), (0.7, [0, 0, 0])),
+        "rightLeg": R((0, [0, 0, 0]), (0.2, [-20, 0, 3]), (0.5, [-20, 0, 3]), (0.7, [0, 0, 0])),
+        "rightShin": R((0, [0, 0, 0]), (0.2, [16, 0, 0]), (0.5, [16, 0, 0]), (0.7, [0, 0, 0])),
+        "leftLeg": R((0, [0, 0, 0]), (0.2, [14, 0, -3]), (0.5, [14, 0, -3]), (0.7, [0, 0, 0])),
+        "root": {"position": track([(0, [0, 0, 0]), (0.25, [0, -0.6, -2.5], "out"), (0.5, [0, -0.6, -2.5]), (0.7, [0, 0, 0])])},
+    })
+    # heavy: a charging thrust, weapon levelled (the spear's natural blow; the sword and axe drive in point / spike first)
+    atk2 = anim(1.0, {
+        "rightArm": R((0, [0, 0, 0]), (0.3, [30, 20, 0], "out"), (0.45, [30, 20, 0]), (0.56, [-84, -4, 0], "in"), (0.78, [-84, -4, 0]), (1.0, [0, 0, 0])),
+        "rightFore": R((0, [0, 0, 0]), (0.3, [-76, 0, 0], "out"), (0.45, [-76, 0, 0]), (0.56, [-4, 0, 0], "in"), (0.78, [-4, 0, 0]), (1.0, [0, 0, 0])),
+        "wpnSword": R((0, [0, 0, 0]), (0.3, [30, 0, 0]), (0.56, [58, 0, 0], "in"), (0.78, [58, 0, 0]), (1.0, [0, 0, 0])),
+        "wpnSpear": R((0, [0, 0, 0]), (0.3, [46, 0, 0]), (0.56, [88, 0, 0], "in"), (0.78, [88, 0, 0]), (1.0, [0, 0, 0])),
+        "wpnAxe": R((0, [0, 0, 0]), (0.3, [30, 0, 0]), (0.56, [60, 0, 0], "in"), (0.78, [60, 0, 0]), (1.0, [0, 0, 0])),
+        "leftArm": R((0, [0, 0, 0]), (0.3, [-50, 0, -6]), (0.56, [-60, 10, -10], "in"), (1.0, [0, 0, 0])),
+        "body": R((0, [0, 0, 0]), (0.3, [6, 28, 0], "out"), (0.45, [8, 30, 0]), (0.56, [20, -6, 0], "in"), (0.78, [20, -6, 0]), (1.0, [0, 0, 0])),
+        "head": R((0, [0, 0, 0]), (0.3, [-4, -24, 0]), (0.56, [-16, 6, 0], "in"), (1.0, [0, 0, 0])),
+        "rightLeg": R((0, [0, 0, 0]), (0.3, [-12, 0, 0]), (0.56, [-46, 0, 0], "in"), (0.78, [-46, 0, 0]), (1.0, [0, 0, 0])),
+        "rightShin": R((0, [0, 0, 0]), (0.3, [22, 0, 0]), (0.56, [44, 0, 0], "in"), (0.78, [44, 0, 0]), (1.0, [0, 0, 0])),
+        "leftLeg": R((0, [0, 0, 0]), (0.3, [18, 0, 0]), (0.56, [36, 0, 0], "in"), (0.78, [36, 0, 0]), (1.0, [0, 0, 0])),
+        "root": {"position": track([(0, [0, 0, 0]), (0.3, [0, -1.4, 1.8], "out"), (0.45, [0, -1.6, 2.0]), (0.56, [0, -4.2, -10.0], "in"),
+                                    (0.78, [0, -4.2, -10.0]), (1.0, [0, 0, 0])])},
+    })
+
+    # special: a rush of blows, the weapon rising and falling, the shield (if any) braced
+    def rush(ph):
+        s = math.sin(2 * math.pi * ph)
+        return {"rightArm": {"rotation": [-90 - 55 * s, 14 * s, 10]}, "rightFore": {"rotation": [-16, 0, 0]},
+                "wpnSword": {"rotation": [-20 * max(0.0, -s), 0, 0]}, "leftArm": {"rotation": [-60, 20, -10]}, "leftFore": {"rotation": [-20, 0, 0]},
+                "body": {"rotation": [8 + 6 * max(0.0, -s), 12 * s, 0]}, "head": {"rotation": [-4, -6 * s, 0]},
+                "rightLeg": {"rotation": [-20, 0, 4]}, "rightShin": {"rotation": [18, 0, 0]}, "leftLeg": {"rotation": [16, 0, -4]},
+                "root": {"position": [0, -0.8, 0]}}
+    show = {b_: {"scale": f"variable.wpn == {v} ? 1.0 : 0.0"} for v, bs in WPN.items() for b_ in bs}
+    return {"idle": anim(None, _cyc(3.0, idle), True), "walk": anim(None, _cyc(1.0, walk), True), "atk1": atk1, "atk2": atk2,
+            "special": anim(None, _cyc(0.5, rush), True), "smoke": anim(None, _cyc(1.6, smoke), True), "arms": {"loop": True, "bones": show},
+            "appear": rise(38, 0.9), "vanish": sink(38, 0.45)}
+
+
 def wall_titan():
     """One of the Wall Titans of the Rumbling: a colossal skinless giant — red-brown muscle with pale sinew lines,
     a blank face of exposed teeth, steam-pale eyes. Built in plain boxes; the script marches it forward."""
@@ -609,6 +711,8 @@ CREATURES = {
     "igris": dict(fn=igris, glow_fn=igris_glow, size=1.0, loops=["idle"], anims=_igris_anims(), poses=SHADOW_POSES, walk="walk", label="Igris"),
     "beru": dict(fn=beru, glow_fn=beru_glow, size=1.0, loops=["idle"], anims=_beru_anims(), poses=SHADOW_POSES, walk="walk", label="Beru"),
     "tank": dict(fn=tank, glow_fn=tank_glow, size=1.2, loops=["idle"], anims=_tank_anims(), poses=SHADOW_POSES, walk="walk", label="Tank"),
-    "shadow_soldier": dict(fn=shadow_soldier, size=1.0, poses={1: "swing"}, appear=0.3, label="Shadow Soldier"),
+    "shadow_soldier": dict(fn=shadow_soldier, glow_fn=shadow_soldier_glow, size=1.0, loops=["idle", "smoke", "arms"], anims=_soldier_anims(),
+                           pre=["variable.wpn = variable.wpn ?? math.random_integer(0, 2);"], poses=SHADOW_POSES, walk="walk",
+                           label="Shadow Soldier"),
     "wall_titan": dict(fn=wall_titan, size=2.4, appear=0.4, label="Wall Titan"),
 }
