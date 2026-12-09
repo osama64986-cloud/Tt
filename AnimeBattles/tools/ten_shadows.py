@@ -1,0 +1,731 @@
+"""Megumi's Ten Shadows, rebuilt in the clean block style of Mahoraga (summons.mahoraga): a few well-proportioned
+boxes per part with crisp PAINTED detail (fur strokes, the black-and-white shikigami markings, eyes that read),
+instead of lumpy many-cube blobs. Shapes and colours follow the anime:
+
+  Divine Dogs   Shiro (white, black markings) and Kuro (black, white markings): wolf-like hounds with tall ears,
+                a neck ruff and the shikigami marks on the brow; Totality: the two merged into one huge, feral,
+                black wolf with a white mane and mask.
+  Nue           a great owl with a pale, mask-like face and huge wings, lightning on the wing edges.
+  Toad          a big squat frog with bulging eyes and a long tongue.
+  Great Serpent a giant white serpent with black bands, rising out of the ground; a horned head.
+  Max Elephant  a massive elephant with marks on its forehead, knees and back; water floods from its trunk.
+  Rabbit Escape small white rabbits.
+  Round Deer    a white deer with a round, halo-like wheel of antlers; it heals.
+  Piercing Ox   a charging black bull with long forward horns.
+  Tiger Funeral a white tiger with black stripes.
+
+Every shikigami has the animations idle / walk / atk1 / atk2 (+ special), and rises out of a black pool of shadow
+(appear) and sinks back into it (vanish). All face -z; model units (16 = one block) before the creature's size.
+"""
+import math
+
+import models as M
+from models import layered, _put
+import sculpt as S
+import weapons as WP
+
+LT = "query.anim_time"
+INK = (20, 20, 26)
+
+
+# ------------------------------------------------------------------ painting
+FACE_K = {"up": 3, "north": 2, "west": 2, "east": 2, "south": 2, "down": 1}
+
+
+def P(base, *details):
+    """A clean painted material with detail painters on top: one even tone per side (the game's own lighting shades
+    the sides, so white fur stays white), a lit top, a one-pixel rim light and a contact shadow at the bottom."""
+    def p(face, img):
+        w, h = img.size
+        px = img.load()
+        t = M.tones(base)
+        main = FACE_K[face]
+        for y in range(h):
+            for x in range(w):
+                k = main
+                if face not in ("up", "down") and h >= 6:
+                    if y >= h - max(1, h // 10):
+                        k = main - 1
+                    elif y == 0:
+                        k = main + 1
+                px[x, y] = t[k] + (255,)
+        for f in details:
+            f(face, px, w, h, base)
+    return p
+
+
+def decal(faces, fn):
+    """Detail painter: fn(face, u, v) -> colour or None, u and v in [0, 1] across the face picture."""
+    def f(face, px, w, h, base):
+        if face not in faces:
+            return
+        for y in range(h):
+            for x in range(w):
+                c = fn(face, (x + 0.5) / w, (y + 0.5) / h)
+                if c is not None:
+                    _put(px, w, h, x, y, c)
+    return f
+
+
+def fur(col, faces=("north", "south", "east", "west"), every=7, seed=0):
+    """Short fur strokes: little two-pixel ticks scattered in rows."""
+    def f(face, px, w, h, base):
+        if face not in faces:
+            return
+        for y in range(2, h - 2, 4):
+            off = (y * 5 + seed) % every
+            for x in range(off, w - 1, every):
+                _put(px, w, h, x, y, col)
+                _put(px, w, h, x + 1, y + 1, col)
+    return f
+
+
+def edge(col, faces=("north", "south", "east", "west")):
+    """A thin dark outline round the face (reads as a crisp edge, like the fighters' ink)."""
+    def f(face, px, w, h, base):
+        if face not in faces:
+            return
+        for x in range(w):
+            _put(px, w, h, x, h - 1, col)
+    return f
+
+
+def bx(m, bone, center, size, paint, rot=None, hires=1):
+    """A box centred on `center` (rotated about its centre)."""
+    S.box_at(m, bone, center, size, paint, rot=rot)
+    if hires > 1:
+        m.cubes[-1]["hires"] = hires
+
+
+def bxp(m, bone, center, size, paint, rot, pivot, hires=1):
+    """A box centred on `center`, rotated about `pivot`."""
+    frm = [center[i] - size[i] / 2 for i in range(3)]
+    m.box(bone, frm, size, paint, rot=rot, pivot=list(pivot))
+    if hires > 1:
+        m.cubes[-1]["hires"] = hires
+
+
+def bones(pivots, parents):
+    return S.bones_from(pivots, parents)
+
+
+def pool_parts(m, r=0.5):
+    """The pool of shadow the shikigami rises out of: a tiny dark disc on its own top-level bone, scaled up by the
+    appear / vanish animations (and scaled to nothing the rest of the time). Plain colour tiles, so it stays crisp
+    however far it is scaled."""
+    w = 2 * math.tan(math.pi / 12)   # six slabs 30 degrees apart: a round twelve-sided disc
+    for sp in range(0, 180, 30):
+        S.obox(m, "pool", [0, 0.1, 0], [r * 2, 0.25, r * w], S.swatch((8, 6, 12)), (0, 1, 0), sp)
+    for sp in range(15, 180, 30):   # a faint violet rim
+        S.obox(m, "pool", [0, 0.0, 0], [r * 2.25, 0.25, r * 2.25 * w], S.swatch((46, 26, 72)), (0, 1, 0), sp)
+
+
+# ------------------------------------------------------------------ animation helpers
+def _ease(t):
+    return t * t * (3 - 2 * t)
+
+
+def track(keys, dt=0.04, ease=_ease):
+    """Smooth keyframes: `keys` = [(time, [x, y, z]), ...]; eased (smoothstep) between keys, sampled every dt."""
+    out = {}
+    for (t0, a), (t1, b) in zip(keys, keys[1:]):
+        n = max(1, int(round((t1 - t0) / dt)))
+        for i in range(n):
+            f = ease(i / n)
+            out[f"{round(t0 + (t1 - t0) * i / n, 3)}"] = [round(a[j] + (b[j] - a[j]) * f, 3) for j in range(3)]
+    out[f"{round(keys[-1][0], 3)}"] = [round(v, 3) for v in keys[-1][1]]
+    return out
+
+
+def clip(length, bones_, loop="hold_on_last_frame"):
+    """An animation from {bone: {channel: keys}}: keys are [(t, xyz), ...] (eased) or a constant / molang list."""
+    out = {}
+    for b, chans in bones_.items():
+        out[b] = {}
+        for ch, v in chans.items():
+            out[b][ch] = track(v) if isinstance(v, list) and v and isinstance(v[0], tuple) else v
+    a = {"loop": loop, "bones": out}
+    if length:
+        a["animation_length"] = length
+    return a
+
+
+def wave(period, amp, phase=0.0, base=0.0):
+    """A molang sine over the animation's own time: one cycle per `period` seconds."""
+    s = f"math.sin({LT} * {round(360.0 / period, 3)}{' + ' + str(phase) if phase else ''}) * {amp}"
+    return f"{base} + {s}" if base else s
+
+
+def lift(period, amp, phase=0.0):
+    """Half-wave: only the positive half of a sine (a leg folding while it swings forward)."""
+    return f"math.max(0.0, math.sin({LT} * {round(360.0 / period, 3)} + {phase})) * {amp}"
+
+
+def shadow_rise(height, pool, t=0.9):
+    """Appear: a pool of shadow spreads, the shikigami rises out of it and the pool closes under it."""
+    s = pool
+    return clip(t, {
+        "pool": {"scale": [(0.0, [0.01, 1, 0.01]), (0.22, [s, 1, s]), (t - 0.2, [s * 1.05, 1, s * 1.05]), (t, [0.0, 0.0, 0.0])]},
+        "root": {"position": [(0.0, [0, -height, 0]), (0.12, [0, -height, 0]), (t - 0.2, [0, height * 0.04, 0]), (t - 0.08, [0, 0, 0]), (t, [0, 0, 0])],
+                 "scale": [(0.0, [0.8, 0.8, 0.8]), (t - 0.2, [1.02, 1.02, 1.02]), (t, [1, 1, 1])]}})
+
+
+def shadow_sink(height, pool, t=0.4):
+    """Vanish: the pool opens under it and it sinks back into its own shadow."""
+    s = pool
+    return clip(t, {
+        "pool": {"scale": [(0.0, [0.01, 1, 0.01]), (0.1, [s, 1, s]), (t, [s * 0.9, 1, s * 0.9])]},
+        "root": {"position": [(0.0, [0, 0, 0]), (0.06, [0, height * 0.03, 0]), (t, [0, -height * 1.05, 0])],
+                 "scale": [(0.0, [1, 1, 1]), (t, [0.85, 0.85, 0.85])]}})
+
+
+def spec_for(fn, size, label, anims, height, pool, special=True, **kw):
+    """The CREATURES entry of a shikigami: its model, size, animations and the pose / walk hooks."""
+    a = dict(anims)
+    a["appear"] = shadow_rise(height, pool)
+    a["vanish"] = shadow_sink(height, pool)
+    poses = {1: "atk1", 2: "atk2"}
+    if special and "special" in a:
+        poses[3] = "special"
+    return dict(fn=fn, size=size, label=label, anims=a, loops=["idle"], poses=poses, walk="walk", **kw)
+
+
+# ------------------------------------------------------------------ the Divine Dogs
+DOG_BONES = {"root": [0, 0, 0], "pool": [0, 0, 0], "body": [0, 14, 0], "neck": [0, 16, -7], "head": [0, 19, -10], "jaw": [0, 18.8, -15],
+             "earR": [2.2, 23.5, -12], "earL": [-2.2, 23.5, -12], "tail": [0, 16, 11.5],
+             "rightArm": [3.2, 14.5, -6], "rightFore": [3.2, 8, -6], "leftArm": [-3.2, 14.5, -6], "leftFore": [-3.2, 8, -6],
+             "rightLeg": [3.2, 14.5, 9], "rightShin": [3.2, 7.5, 11.5], "leftLeg": [-3.2, 14.5, 9], "leftShin": [-3.2, 7.5, 11.5]}
+DOG_PARENTS = {"body": "root", "neck": "body", "head": "neck", "jaw": "head", "earR": "head", "earL": "head", "tail": "body",
+               "rightArm": "body", "rightFore": "rightArm", "leftArm": "body", "leftFore": "leftArm",
+               "rightLeg": "body", "rightShin": "rightLeg", "leftLeg": "body", "leftShin": "leftLeg"}
+
+
+def _dog(furc, mark, eye, light_side=False, big=1.0, feral=False):
+    """A Divine Dog: a lean, deep-chested wolf with a neck ruff, a long muzzle, tall pointed ears, a bushy tail and
+    the shikigami markings (in `mark`) round the eyes, on the brow and down the legs. Faces -z."""
+    m = M.Model()
+    m.bones = bones(DOG_BONES, DOG_PARENTS)
+    shade = M.dark(furc, 0.8) if sum(furc) > 300 else M.light(furc, 0.12)
+    stroke = M.dark(furc, 0.9) if sum(furc) > 300 else M.light(furc, 0.1)
+    pale = (238, 236, 232) if sum(furc) > 300 else (232, 232, 236)
+
+    def body_mark(face, u, v):  # the shikigami's flame-like marks on its flanks and shoulders
+        if face in ("east", "west"):
+            uu = u if face == "west" else 1 - u     # uu: 0 at the front
+            if 0.06 < uu < 0.3 and abs(v - (0.25 + 0.5 * (uu - 0.06))) < 0.07:
+                return mark
+            if 0.1 < uu < 0.22 and abs(v - (0.55 + 0.4 * (uu - 0.1))) < 0.06:
+                return mark
+        if face == "up" and abs(u - 0.5) < 0.04 and v > 0.15:
+            return mark                                  # a line down the spine
+        return None
+    furp = P(furc, fur(stroke), decal(("east", "west", "up"), body_mark))
+    plain = P(furc, fur(stroke))
+    belly = P(shade, fur(stroke))
+    bx(m, "body", [0, 14.6, -4.6], [8.6, 9.8, 8.6], furp)                        # deep chest
+    bx(m, "body", [0, 15.4, 2.6], [7.0, 6.4, 8.0], plain)                         # waist (tucked up)
+    bx(m, "body", [0, 15.0, 8.6], [7.6, 7.4, 5.2], furp)                         # hips
+    bx(m, "body", [0, 19.2, -5.4], [6.6, 1.2, 6.0], plain)                        # withers
+    bx(m, "body", [0, 10.4, -4.2], [7.0, 2.0, 6.6], belly)                       # brisket
+    # neck and its ruff of rough fur
+    bx(m, "neck", [0, 18.0, -8.8], [6.6, 7.2, 6.0], plain, rot=[-28, 0, 0])
+    ruff = P(furc, fur(stroke, every=3))
+    for sx in (1, -1):
+        bxp(m, "neck", [sx * 3.6, 17.0, -8.6], [1.6, 6.8, 5.0], ruff, [0, sx * 10, sx * -14], [sx * 3.0, 19, -8.6])
+    bx(m, "neck", [0, 14.4, -9.6], [5.4, 4.6, 3.2], ruff, rot=[20, 0, 0])        # chest tuft
+
+    # head: skull, long muzzle, nose, eyes and the markings
+    def skull_paint(face, u, v):
+        if feral and face == "north":   # Totality: a white mask over the brow and round the eyes
+            for ex in (0.17, 0.83):
+                dx, dy = (u - ex), (v - 0.36)
+                if abs(dx) < 0.1 and abs(dy + dx * (0.45 if ex < 0.5 else -0.45)) < 0.06:
+                    return INK if abs(dx) < 0.03 else eye
+                if abs(dx) < 0.17 and abs(dy) < 0.15:
+                    return INK
+            if v < 0.3 or (abs(u - 0.5) < 0.18 and v < 0.55):
+                return mark if not (abs(u - 0.5) < 0.05 and 0.06 < v < 0.24) else INK
+            return None
+        if face == "north":
+            # eyes: almond, slanted, pale with a dark pupil, set either side above the muzzle
+            for ex in (0.17, 0.83):
+                dx, dy = (u - ex), (v - 0.36)
+                sl = dy + (dx if ex < 0.5 else -dx) * 0.45
+                if abs(dx) < 0.13 and abs(sl) < 0.065:
+                    return INK if abs(dx + (0.03 if ex < 0.5 else -0.03)) < 0.035 else eye
+                if abs(dx) < 0.16 and -0.14 < sl < -0.065:
+                    return mark                                   # the line over each eye
+                if abs(dx) < 0.1 and 0.065 < sl < 0.1:
+                    return mark                                   # and the liner under it
+            if abs(u - 0.5) < 0.06 and 0.04 < v < 0.34 - abs(u - 0.5):
+                return mark                                       # the mark on the brow: a flame
+            if abs(u - 0.5) < 0.17 - v * 0.3 and 0.1 < v < 0.17:
+                return mark
+        if face in ("east", "west"):
+            uu = u if face == "west" else 1 - u                   # 0 at the front
+            if uu < 0.16 and abs(v - 0.37) < 0.07:
+                return INK if uu < 0.06 else eye
+            if uu < 0.6 and abs(v - (0.29 + 0.25 * uu)) < 0.045:
+                return mark                                       # the streak back from the eye
+        if face == "up" and abs(u - 0.5) < 0.05 and v > 0.3:
+            return mark
+        return None
+    bx(m, "head", [0, 21.0, -13.0], [6.6, 6.0, 6.4], P(furc, decal(("north", "east", "west", "up"), skull_paint)), hires=3)
+    for sx in (1, -1):   # cheek fur flaring out under the ears
+        bxp(m, "head", [sx * 3.6, 19.6, -12.0], [1.4, 3.8, 4.4], ruff, [0, 0, sx * -16], [sx * 3.0, 21, -12])
+
+    def muzzle_paint(face, u, v):
+        if face == "north" and v > 0.78:
+            return INK                                            # the mouth line
+        if face in ("east", "west"):
+            if v > 0.8:
+                return INK
+        if face == "up" and abs(u - 0.5) < 0.05:
+            return M.dark(furc, 0.85) if sum(furc) > 300 else M.light(furc, 0.15)
+        return None
+    bx(m, "head", [0, 19.5, -18.4], [3.8, 3.2, 5.0], P(furc, decal(("north", "east", "west", "up"), muzzle_paint)), hires=2)
+    bx(m, "head", [0, 20.5, -21.0], [2.0, 1.4, 0.8], P((24, 22, 26)))           # nose
+    for sx in (1, -1):
+        bx(m, "head", [sx * 1.4, 18.0, -20.4], [0.5, 0.9, 0.5], P((248, 246, 238)))   # fangs
+    bx(m, "jaw", [0, 17.6, -18.0], [3.2, 1.2, 4.8], P(shade))
+    bx(m, "jaw", [0, 18.3, -17.8], [2.4, 0.25, 4.2], P((170, 60, 70)))         # inside of the mouth
+
+    # tall pointed ears: base and tip, dark inside
+    def ear_shape(xf, u):
+        half = 0.5 * (1 - u) ** 0.85
+        d = abs(xf - 0.5)
+        if d > half:
+            return None
+        if u > 0.74:
+            return mark if not light_side else furc
+        return (60, 40, 46) if (d < half * 0.5 and u < 0.7) else furc
+    for sx, ear in ((1, "earR"), (-1, "earL")):
+        WP.extruded(m, ear, [sx * 2.2, 23.0, -12.0], [sx * 0.18, 1, 0.12], [1, 0, 0], 6.2, 3.8, ear_shape, furc, t=0.9, step=1.0, res=3)
+
+    # legs: upper leg, lower leg, paw with dark claws; the markings run down the front of the legs
+    def leg_paint(face, u, v):
+        if face == "north" and abs(u - 0.5) < 0.12 and 0.2 < v < 0.8:
+            return mark
+        return None
+    legp = P(furc, fur(stroke), decal(("north",), leg_paint))
+    paw = P(furc, decal(("north",), lambda f, u, v: INK if v > 0.55 and int(u * 4) != u * 4 and abs((u * 4) % 1 - 0) < 0.12 else None))
+    for sx, arm, fore in ((1, "rightArm", "rightFore"), (-1, "leftArm", "leftFore")):
+        x = sx * 3.2
+        bx(m, arm, [x, 11.4, -6.0], [3.0, 7.4, 3.8], legp)
+        bx(m, fore, [x, 4.6, -6.1], [2.4, 7.0, 2.6], legp)
+        bx(m, fore, [x, 0.8, -6.9], [3.0, 1.6, 3.8], paw)
+        for k in (-1, 0, 1):
+            bx(m, fore, [x + k * 0.9, 0.4, -9.0], [0.5, 0.6, 0.8], P((30, 28, 32)))
+    for sx, leg, shin in ((1, "rightLeg", "rightShin"), (-1, "leftLeg", "leftShin")):
+        x = sx * 3.2
+        bx(m, leg, [x, 11.4, 9.6], [3.4, 7.6, 5.4], furp)                       # thigh
+        bxp(m, shin, [x, 4.4, 12.2], [2.4, 7.0, 2.6], legp, [18, 0, 0], [x, 7.5, 11.5])   # hock, angled back
+        bx(m, shin, [x, 0.8, 11.0], [3.0, 1.6, 3.8], paw)
+        for k in (-1, 0, 1):
+            bx(m, shin, [x + k * 0.9, 0.4, 8.9], [0.5, 0.6, 0.8], P((30, 28, 32)))
+    # a long bushy tail hanging in a gentle curve, its tip in the marking colour
+    tailp = P(furc, fur(stroke, every=4))
+    pts = [[0, 16.4, 11.2], [0, 15.2, 14.6], [0, 12.6, 17.2], [0, 9.6, 18.4], [0, 7.0, 18.6]]
+    for i, (a, b) in enumerate(zip(pts, pts[1:])):
+        d = [b[j] - a[j] for j in range(3)]
+        L = math.sqrt(sum(x * x for x in d))
+        w = 2.6 + 0.6 * math.sin(math.pi * (i + 0.5) / 4)
+        S.obox(m, "tail", [(a[j] + b[j]) / 2 for j in range(3)], [w, L + 1.0, w], tailp if i < 3 else P(mark), d)
+    if feral:
+        _totality_extras(m, furc, mark, pale)
+    pool_parts(m)
+    if big != 1.0:
+        for c in m.cubes:
+            c["frm"] = [v * big for v in c["frm"]]
+            c["size"] = [v * big for v in c["size"]]
+            if c.get("pivot"):
+                c["pivot"] = [v * big for v in c["pivot"]]
+    return m
+
+
+def _totality_extras(m, furc, mark, pale):
+    """Divine Dog: Totality — a mane of white flame-like spikes over the head, neck and back, a white collar of fur
+    and long white claws."""
+    spike = P(pale, fur(M.dark(pale, 0.88), every=4))
+    for sx in (1, -1, 0):  # the white collar of fur round the neck
+        if sx:
+            bxp(m, "neck", [sx * 3.8, 17.4, -8.4], [2.2, 8.0, 6.4], spike, [0, sx * 8, sx * -18], [sx * 3.0, 20, -8.4])
+        else:
+            bx(m, "neck", [0, 21.6, -8.0], [7.6, 2.6, 6.6], spike, rot=[-28, 0, 0])
+    for i in range(8):   # spikes of the mane: from the crown down the neck and along the back
+        z = -12.5 + i * 2.7
+        y = 24.4 - i * 1.3 if i < 3 else 20.4 - (i - 3) * 0.5
+        bone = "head" if i == 0 else "neck" if i < 3 else "body"
+        L = 6.0 - i * 0.45
+        bx(m, bone, [0, y + L * 0.25, z + L * 0.2], [3.2 - i * 0.2, L, 2.0], spike, rot=[-58 + i * 3, 0, 0])
+        for sx in (1, -1):
+            bx(m, bone, [sx * 2.4, y - 0.6 + L * 0.2, z + 0.6], [1.6, L * 0.8, 1.8], spike, rot=[-52 + i * 3, 0, sx * -32])
+    for sx in (1, -1):    # long white claws
+        for k in (-1, 0, 1):
+            for bone_, z in (("rightFore" if sx > 0 else "leftFore", -9.6), ("rightShin" if sx > 0 else "leftShin", 8.6)):
+                bx(m, bone_, [sx * 3.2 + k * 0.9, 0.5, z], [0.5, 0.7, 2.0], P(pale))
+
+
+def divine_dog_white():
+    """Shiro: the white Divine Dog with black shikigami markings."""
+    return _dog((236, 236, 240), (28, 28, 34), (90, 90, 110))
+
+
+def divine_dog_black():
+    """Kuro: the black Divine Dog with white shikigami markings."""
+    return _dog((34, 34, 40), (236, 236, 240), (200, 200, 214), light_side=True)
+
+
+def divine_dog_totality():
+    """Divine Dog: Totality — the two dogs merged into one huge, feral black wolf with a white mane."""
+    return _dog((30, 30, 36), (236, 236, 240), (240, 230, 160), light_side=True, feral=True)
+
+
+def dog_anims(k, howl=False):
+    """Divine Dog animations; k: the creature's size, positions are model units * k."""
+    W = 0.5   # trot period
+    p = lambda v: round(v * k, 3)  # noqa: E731
+    A = {}
+    A["idle"] = clip(None, {   # breathing, the head looking about, the tail swaying
+        "body": {"position": [0, wave(2.4, p(0.2)), 0]},
+        "neck": {"rotation": [wave(2.4, 2.0), 0, 0]},
+        "head": {"rotation": [wave(3.1, 3.0), wave(4.3, 8.0), 0]},
+        "jaw": {"rotation": [f"4 + {wave(1.2, 3.0)}", 0, 0]},
+        "earR": {"rotation": [0, 0, wave(2.7, 4.0)]}, "earL": {"rotation": [0, 0, wave(2.7, -4.0, 40)]},
+        "tail": {"rotation": [wave(2.4, 4.0, base=0), wave(1.6, 10.0), 0]}}, loop=True)
+    # trot: diagonal pairs (front right with hind left), the lower legs folding as each leg swings forward
+    A["walk"] = clip(W, {
+        "rightArm": {"rotation": [wave(W, -30), 0, 0]}, "leftLeg": {"rotation": [wave(W, 26), 0, 0]},
+        "leftArm": {"rotation": [wave(W, 30), 0, 0]}, "rightLeg": {"rotation": [wave(W, -26), 0, 0]},
+        "rightFore": {"rotation": [lift(W, 40, 90), 0, 0]}, "leftFore": {"rotation": [lift(W, 40, 270), 0, 0]},
+        "rightShin": {"rotation": [f"-{lift(W, 30, 270)}", 0, 0]}, "leftShin": {"rotation": [f"-{lift(W, 30, 90)}", 0, 0]},
+        "body": {"position": [0, f"math.abs(math.sin({LT} * {360 / W})) * {p(0.7)}", 0], "rotation": [wave(W / 2, 1.5), 0, 0]},
+        "head": {"rotation": [wave(W / 2, 3.0, 90), 0, 0]},
+        "tail": {"rotation": [-15, wave(W, 12.0), 0]},
+        "jaw": {"rotation": [12, 0, 0]}}, loop=True)
+    # atk1: a lunging bite — head back, jaws open wide, then forward and snap shut
+    A["atk1"] = clip(0.6, {
+        "body": {"position": [(0, [0, 0, 0]), (0.18, [0, p(-0.6), p(1.5)]), (0.32, [0, p(0.4), p(-4.5)]), (0.6, [0, 0, p(-1)])],
+                 "rotation": [(0, [0, 0, 0]), (0.18, [-6, 0, 0]), (0.32, [8, 0, 0]), (0.6, [2, 0, 0])]},
+        "neck": {"rotation": [(0, [0, 0, 0]), (0.18, [-18, 0, 0]), (0.32, [12, 0, 0]), (0.6, [2, 0, 0])]},
+        "head": {"rotation": [(0, [0, 0, 0]), (0.18, [-14, 0, 0]), (0.32, [10, 0, 0]), (0.6, [0, 0, 0])]},
+        "jaw": {"rotation": [(0, [4, 0, 0]), (0.18, [45, 0, 0]), (0.3, [42, 0, 0]), (0.36, [0, 0, 0]), (0.6, [6, 0, 0])]},
+        "rightArm": {"rotation": [(0, [0, 0, 0]), (0.32, [-40, 0, 0]), (0.6, [-6, 0, 0])]},
+        "leftArm": {"rotation": [(0, [0, 0, 0]), (0.32, [-30, 0, 0]), (0.6, [-4, 0, 0])]},
+        "earR": {"rotation": [(0, [0, 0, 0]), (0.18, [30, 0, 0]), (0.6, [0, 0, 0])]},
+        "earL": {"rotation": [(0, [0, 0, 0]), (0.18, [30, 0, 0]), (0.6, [0, 0, 0])]}})
+    # atk2: a pounce — crouch, spring up and forward with the forelegs reaching, land and maul
+    A["atk2"] = clip(1.0, {
+        "body": {"position": [(0, [0, 0, 0]), (0.22, [0, p(-3.0), p(2)]), (0.5, [0, p(9), p(-10)]), (0.72, [0, p(0.5), p(-16)]), (0.85, [0, p(-1.5), p(-16)]), (1.0, [0, 0, p(-15)])],
+                 "rotation": [(0, [0, 0, 0]), (0.22, [8, 0, 0]), (0.45, [-22, 0, 0]), (0.72, [10, 0, 0]), (1.0, [3, 0, 0])]},
+        "rightArm": {"rotation": [(0, [0, 0, 0]), (0.22, [20, 0, 0]), (0.45, [-75, 0, -6]), (0.72, [-20, 0, 0]), (0.85, [-45, 0, 0]), (1.0, [-8, 0, 0])]},
+        "leftArm": {"rotation": [(0, [0, 0, 0]), (0.22, [20, 0, 0]), (0.45, [-75, 0, 6]), (0.72, [-20, 0, 0]), (0.85, [-30, 0, 0]), (1.0, [-8, 0, 0])]},
+        "rightFore": {"rotation": [(0, [0, 0, 0]), (0.22, [-30, 0, 0]), (0.45, [-10, 0, 0]), (0.72, [10, 0, 0]), (1.0, [0, 0, 0])]},
+        "leftFore": {"rotation": [(0, [0, 0, 0]), (0.22, [-30, 0, 0]), (0.45, [-10, 0, 0]), (0.72, [10, 0, 0]), (1.0, [0, 0, 0])]},
+        "rightLeg": {"rotation": [(0, [0, 0, 0]), (0.22, [-30, 0, 0]), (0.45, [45, 0, 0]), (0.72, [-10, 0, 0]), (1.0, [0, 0, 0])]},
+        "leftLeg": {"rotation": [(0, [0, 0, 0]), (0.22, [-30, 0, 0]), (0.45, [45, 0, 0]), (0.72, [-10, 0, 0]), (1.0, [0, 0, 0])]},
+        "rightShin": {"rotation": [(0, [0, 0, 0]), (0.22, [35, 0, 0]), (0.45, [-10, 0, 0]), (1.0, [0, 0, 0])]},
+        "leftShin": {"rotation": [(0, [0, 0, 0]), (0.22, [35, 0, 0]), (0.45, [-10, 0, 0]), (1.0, [0, 0, 0])]},
+        "neck": {"rotation": [(0, [0, 0, 0]), (0.45, [-12, 0, 0]), (0.8, [16, 0, 0]), (1.0, [6, 0, 0])]},
+        "jaw": {"rotation": [(0, [4, 0, 0]), (0.45, [40, 0, 0]), (0.78, [44, 0, 0]), (0.86, [0, 0, 0]), (1.0, [6, 0, 0])]},
+        "tail": {"rotation": [(0, [0, 0, 0]), (0.45, [-40, 0, 0]), (1.0, [-10, 0, 0])]}})
+    if howl:   # Totality: rears back and howls at the sky
+        A["special"] = clip(1.4, {
+            "body": {"rotation": [(0, [0, 0, 0]), (0.35, [-22, 0, 0]), (1.1, [-24, 0, 0]), (1.4, [0, 0, 0])],
+                     "position": [(0, [0, 0, 0]), (0.35, [0, p(-1.5), p(3)]), (1.1, [0, p(-1.5), p(3)]), (1.4, [0, 0, 0])]},
+            "rightLeg": {"rotation": [(0, [0, 0, 0]), (0.35, [22, 0, 0]), (1.1, [22, 0, 0]), (1.4, [0, 0, 0])]},
+            "leftLeg": {"rotation": [(0, [0, 0, 0]), (0.35, [22, 0, 0]), (1.1, [22, 0, 0]), (1.4, [0, 0, 0])]},
+            "rightArm": {"rotation": [(0, [0, 0, 0]), (0.35, [18, 0, 0]), (1.1, [18, 0, 0]), (1.4, [0, 0, 0])]},
+            "leftArm": {"rotation": [(0, [0, 0, 0]), (0.35, [18, 0, 0]), (1.1, [18, 0, 0]), (1.4, [0, 0, 0])]},
+            "neck": {"rotation": [(0, [0, 0, 0]), (0.4, [-40, 0, 0]), (1.1, [-44, 0, 0]), (1.4, [0, 0, 0])]},
+            "head": {"rotation": [(0, [0, 0, 0]), (0.4, [-20, 0, 0]), (0.8, [-24, 4, 0]), (1.1, [-20, -4, 0]), (1.4, [0, 0, 0])]},
+            "jaw": {"rotation": [(0, [4, 0, 0]), (0.4, [34, 0, 0]), (1.1, [30, 0, 0]), (1.4, [4, 0, 0])]},
+            "earR": {"rotation": [(0, [0, 0, 0]), (0.4, [35, 0, 0]), (1.1, [35, 0, 0]), (1.4, [0, 0, 0])]},
+            "earL": {"rotation": [(0, [0, 0, 0]), (0.4, [35, 0, 0]), (1.1, [35, 0, 0]), (1.4, [0, 0, 0])]},
+            "tail": {"rotation": [(0, [0, 0, 0]), (0.4, [-30, 0, 0]), (1.4, [0, 0, 0])]}})
+    return A
+
+
+# ------------------------------------------------------------------ Nue
+NUE_BONES = {"root": [0, 0, 0], "pool": [0, 0, 0], "body": [0, 15, 0], "head": [0, 20, -2], "tail": [0, 14, 5.5],
+             "rightWing": [4, 18.5, -1], "rightWingTip": [17, 19.8, -1], "leftWing": [-4, 18.5, -1], "leftWingTip": [-17, 19.8, -1],
+             "rightLeg": [2.2, 11.5, 0], "leftLeg": [-2.2, 11.5, 0]}
+NUE_PARENTS = {"body": "root", "head": "body", "tail": "body", "rightWing": "body", "rightWingTip": "rightWing",
+               "leftWing": "body", "leftWingTip": "leftWing", "rightLeg": "body", "leftLeg": "body"}
+
+
+def nue():
+    """Nue: a great black owl with a pale, mask-like face (heart-shaped disc, dark eyes, tufted 'horns'), a light
+    collar, huge fingered wings with grey feather lines, a fan tail and long yellow legs with black talons."""
+    m = M.Model()
+    m.bones = bones(NUE_BONES, NUE_PARENTS)
+    BLK, BLK2, LINE, MASK, LEG = (30, 30, 38), (44, 44, 56), (92, 94, 116), (238, 236, 228), (196, 170, 96)
+
+    def breast(face, u, v):   # rows of small feather chevrons down the breast
+        if face != "north" or v < 0.12:
+            return None
+        row = int(v * 7)
+        fu = (u * 4 + (row % 2) * 0.5) % 1
+        if abs((v * 7) % 1 - (0.3 + abs(fu - 0.5) * 0.8)) < 0.09 and 0.1 < fu < 0.9:
+            return LINE
+        return None
+    plum = P(BLK, decal(("north", "east", "west"), breast))
+    bx(m, "body", [0, 16.0, -1.0], [8.4, 8.6, 7.4], plum)                       # chest
+    bx(m, "body", [0, 12.4, 0.0], [7.0, 3.6, 6.2], P(BLK))                      # belly
+    bx(m, "body", [0, 17.0, 4.0], [7.2, 6.4, 5.4], P(BLK2))                    # back
+    bx(m, "body", [0, 19.6, -2.6], [7.0, 2.2, 3.6], P((214, 214, 224)))       # the pale throat under the mask
+    # the head: a dark skull, the white heart-shaped mask, deep black eyes with a gold glint, a small hooked beak
+    bx(m, "head", [0, 23.4, -2.0], [8.2, 7.0, 7.0], P(BLK))
+
+    def mask(face, u, v):
+        if face != "north":
+            return None
+        cx = abs(u - 0.5)
+        top = 0.08 + 0.18 * math.cos(cx * math.pi * 2) if cx < 0.5 else 1      # the heart: dipped in the middle
+        if v < top or v > 0.98 - cx * 0.6:
+            return BLK
+        for ex in (0.27, 0.73):
+            d = math.hypot((u - ex) * 1.2, v - 0.45)
+            if d < 0.08:
+                return (250, 214, 90) if d < 0.03 else INK
+            if d < 0.14:
+                return INK if v < 0.42 else (60, 60, 70)
+        if cx < 0.03 and v < 0.6:
+            return (150, 150, 160)
+        return None
+    bx(m, "head", [0, 23.2, -5.8], [7.8, 6.8, 0.6], P(MASK, decal(("north",), mask)), hires=4)
+    bx(m, "head", [0, 21.6, -6.3], [1.2, 1.8, 1.2], P((70, 70, 80)), rot=[20, 0, 0])   # beak
+    for sx in (1, -1):   # the tufts, like horns
+        bxp(m, "head", [sx * 3.2, 28.0, -2.8], [1.8, 3.8, 1.6], P(BLK2), [0, 0, sx * -24], [sx * 3.0, 26.4, -2.8])
+    # legs: a feathered thigh, a long yellow shank, three talons forward and one back
+    for sx, leg in ((1, "rightLeg"), (-1, "leftLeg")):
+        x = sx * 2.2
+        bx(m, leg, [x, 10.4, 0.0], [2.8, 3.2, 3.2], P(BLK2))
+        bx(m, leg, [x, 6.6, -0.2], [1.1, 5.0, 1.1], P(LEG, decal(("north", "east", "west"), lambda f, u, v: M.dark(LEG, 0.8) if int(v * 6) % 2 else None)))
+        for k in (-1, 0, 1):
+            bxp(m, leg, [x + k * 0.8, 3.9, -1.4], [0.5, 0.6, 2.0], P((24, 24, 28)), [-30, k * 20, 0], [x, 4.2, -0.4])
+        bxp(m, leg, [x, 3.9, 1.0], [0.5, 0.6, 1.6], P((24, 24, 28)), [30, 0, 0], [x, 4.2, 0])
+    # a fan tail
+    for k in (-2, -1, 0, 1, 2):
+        S.obox(m, "tail", [k * 1.1, 12.8, 9.0], [1.6, 8.0, 0.4], P(BLK2, decal(SIDES_ALL, lambda f, u, v: LINE if abs(u - 0.5) < 0.12 else None)),
+               [k * 0.15, -0.35, 1], 0, [1, 0, 0])
+
+    # the wings: an inner wing (coverts and secondaries) and a fingered wingtip (primaries), extruded pictures
+    def inner(xf, u):
+        k = (u * 6) % 1
+        te = 0.86 - 0.1 * k
+        if xf < 0.03 or xf > te:
+            return None
+        if xf < 0.36:
+            return BLK2 if (xf * 6 + u * 3) % 1 > 0.12 else LINE      # coverts in rows
+        return LINE if k < 0.1 else BLK
+
+    def tip(xf, u):
+        lead = 0.03 + 0.18 * u
+        te = 0.88 - 0.35 * u * u
+        if xf < lead or xf > te or u > 0.98:
+            return None
+        if u > 0.45:   # the primaries part into fingers
+            f = ((xf - lead) / max(0.01, te - lead) * 5) % 1
+            if f > 0.82:
+                return None
+            if u > 0.86:
+                return (210, 210, 222)
+            return LINE if f < 0.08 else BLK
+        if xf < 0.3:
+            return BLK2 if (xf * 6 + u * 3) % 1 > 0.12 else LINE
+        return LINE if ((u * 6) % 1) < 0.1 else BLK
+    for sx, w, t in ((1, "rightWing", "rightWingTip"), (-1, "leftWing", "leftWingTip")):
+        WP.extruded(m, w, [sx * 4, 18.5, -0.6], [sx, 0.1, 0], [0, 0, -1], 13.2, 10.0, inner, BLK, t=0.7, step=1.1, res=2)
+        WP.extruded(m, t, [sx * 17, 19.8, -0.6], [sx, 0.05, 0.12], [0, 0, -1], 15.0, 10.0, tip, BLK, t=0.6, step=1.25, res=2)
+    pool_parts(m)
+    return m
+
+
+SIDES_ALL = ("north", "south", "east", "west", "up", "down")
+
+
+def nue_anims(k):
+    p = lambda v: round(v * k, 3)  # noqa: E731
+    A = {}
+    F = 1.0
+    A["idle"] = clip(None, {   # hovering: slow, deep wingbeats, the tip lagging behind, the body bobbing with them
+        "rightWing": {"rotation": [0, wave(F, 6), wave(F, 34, 0, 6)]}, "leftWing": {"rotation": [0, wave(F, -6), wave(F, -34, 0, -6)]},
+        "rightWingTip": {"rotation": [0, 0, wave(F, 22, -70)]}, "leftWingTip": {"rotation": [0, 0, wave(F, -22, -70)]},
+        "body": {"position": [0, wave(F, p(-0.9)), 0], "rotation": [wave(F, 3), 0, 0]},
+        "head": {"rotation": [wave(F, -3), wave(3.7, 14), 0]},
+        "tail": {"rotation": [wave(F, 6), 0, 0]},
+        "rightLeg": {"rotation": [wave(F, 6, 90, 4), 0, 0]}, "leftLeg": {"rotation": [wave(F, 6, 90, 4), 0, 0]}}, loop=True)
+    G = 0.55
+    A["walk"] = clip(G, {     # flying forward: leaned in, faster beats, legs swept back
+        "body": {"rotation": [18, 0, wave(G * 2, 4)], "position": [0, wave(G, p(-0.6)), 0]},
+        "head": {"rotation": [-16, 0, 0]},
+        "rightWing": {"rotation": [0, wave(G, 10, 0, 8), wave(G, 40, 0, 4)]}, "leftWing": {"rotation": [0, wave(G, -10, 0, -8), wave(G, -40, 0, -4)]},
+        "rightWingTip": {"rotation": [0, wave(G, 8, -70), wave(G, 26, -70)]}, "leftWingTip": {"rotation": [0, wave(G, -8, -70), wave(G, -26, -70)]},
+        "rightLeg": {"rotation": [50, 0, 0]}, "leftLeg": {"rotation": [50, 0, 0]},
+        "tail": {"rotation": [-12, 0, 0]}}, loop=True)
+    up = lambda a, b: [(0, [0, 0, 0]), (a[0], a[1]), (b[0], b[1]), (b[0] + 0.25, [0, 0, 0])]  # noqa: E731
+    A["atk1"] = clip(0.75, {  # talons: it rears back, wings flared, and rakes forward with both feet
+        "body": {"rotation": [(0, [0, 0, 0]), (0.2, [-34, 0, 0]), (0.42, [-10, 0, 0]), (0.75, [0, 0, 0])],
+                 "position": [(0, [0, 0, 0]), (0.2, [0, p(2), p(2)]), (0.42, [0, p(-1), p(-5)]), (0.75, [0, 0, 0])]},
+        "rightLeg": {"rotation": [(0, [0, 0, 0]), (0.2, [-75, 0, 0]), (0.42, [20, 0, 0]), (0.75, [0, 0, 0])]},
+        "leftLeg": {"rotation": [(0, [0, 0, 0]), (0.2, [-75, 0, 0]), (0.42, [20, 0, 0]), (0.75, [0, 0, 0])]},
+        "head": {"rotation": [(0, [0, 0, 0]), (0.2, [24, 0, 0]), (0.42, [10, 0, 0]), (0.75, [0, 0, 0])]},
+        "rightWing": {"rotation": [(0, [0, 0, 0]), (0.2, [0, -30, 46]), (0.42, [0, 10, -20]), (0.75, [0, 0, 0])]},
+        "leftWing": {"rotation": [(0, [0, 0, 0]), (0.2, [0, 30, -46]), (0.42, [0, -10, 20]), (0.75, [0, 0, 0])]},
+        "rightWingTip": {"rotation": [(0, [0, 0, 0]), (0.2, [0, 0, 20]), (0.42, [0, 0, -30]), (0.75, [0, 0, 0])]},
+        "leftWingTip": {"rotation": [(0, [0, 0, 0]), (0.2, [0, 0, -20]), (0.42, [0, 0, 30]), (0.75, [0, 0, 0])]}})
+    A["atk2"] = clip(1.0, {   # the electric dive: wings swept back tight, it plunges head first, then flares
+        "body": {"rotation": [(0, [0, 0, 0]), (0.25, [-20, 0, 0]), (0.5, [55, 0, 0]), (0.75, [55, 0, 0]), (1.0, [0, 0, 0])],
+                 "position": [(0, [0, 0, 0]), (0.25, [0, p(4), p(2)]), (0.75, [0, p(-6), p(-10)]), (1.0, [0, 0, p(-4)])]},
+        "head": {"rotation": [(0, [0, 0, 0]), (0.5, [-30, 0, 0]), (0.75, [-30, 0, 0]), (1.0, [0, 0, 0])]},
+        "rightWing": {"rotation": [(0, [0, 0, 0]), (0.25, [0, 0, 50]), (0.5, [0, 60, 10]), (0.75, [0, 62, 6]), (0.9, [0, -10, 40]), (1.0, [0, 0, 0])]},
+        "leftWing": {"rotation": [(0, [0, 0, 0]), (0.25, [0, 0, -50]), (0.5, [0, -60, -10]), (0.75, [0, -62, -6]), (0.9, [0, 10, -40]), (1.0, [0, 0, 0])]},
+        "rightWingTip": {"rotation": [(0, [0, 0, 0]), (0.5, [0, 40, 0]), (0.75, [0, 40, 0]), (1.0, [0, 0, 0])]},
+        "leftWingTip": {"rotation": [(0, [0, 0, 0]), (0.5, [0, -40, 0]), (0.75, [0, -40, 0]), (1.0, [0, 0, 0])]},
+        "rightLeg": {"rotation": [(0, [0, 0, 0]), (0.5, [60, 0, 0]), (0.85, [-50, 0, 0]), (1.0, [0, 0, 0])]},
+        "leftLeg": {"rotation": [(0, [0, 0, 0]), (0.5, [60, 0, 0]), (0.85, [-50, 0, 0]), (1.0, [0, 0, 0])]},
+        "tail": {"rotation": [(0, [0, 0, 0]), (0.5, [-25, 0, 0]), (1.0, [0, 0, 0])]}})
+    # special: lightning — wings thrown wide and held, shuddering with the current, head thrown up
+    jit = [(round(0.3 + i * 0.05, 2), [0, 0, (-1) ** i * 5]) for i in range(14)]
+    A["special"] = clip(1.3, {
+        "rightWing": {"rotation": [(0, [0, 0, 0]), (0.3, [0, -14, 34])] + [(t, [0, -14, 34 + d[2]]) for t, d in jit] + [(1.3, [0, 0, 0])]},
+        "leftWing": {"rotation": [(0, [0, 0, 0]), (0.3, [0, 14, -34])] + [(t, [0, 14, -34 - d[2]]) for t, d in jit] + [(1.3, [0, 0, 0])]},
+        "rightWingTip": {"rotation": [(0, [0, 0, 0]), (0.3, [0, 0, 12]), (1.0, [0, 0, 12]), (1.3, [0, 0, 0])]},
+        "leftWingTip": {"rotation": [(0, [0, 0, 0]), (0.3, [0, 0, -12]), (1.0, [0, 0, -12]), (1.3, [0, 0, 0])]},
+        "body": {"rotation": [(0, [0, 0, 0]), (0.3, [-16, 0, 0]), (1.0, [-16, 0, 0]), (1.3, [0, 0, 0])],
+                 "position": [(0, [0, 0, 0]), (0.3, [0, p(3), 0]), (1.0, [0, p(3), 0]), (1.3, [0, 0, 0])]},
+        "head": {"rotation": [(0, [0, 0, 0]), (0.3, [-24, 0, 0]), (1.0, [-24, 0, 0]), (1.3, [0, 0, 0])]},
+        "tail": {"rotation": [(0, [0, 0, 0]), (0.3, [-20, 0, 0]), (1.3, [0, 0, 0])]}})
+    return A
+
+
+# ------------------------------------------------------------------ Toad
+TOAD_BONES = {"root": [0, 0, 0], "pool": [0, 0, 0], "body": [0, 6, 2], "head": [0, 10, -3.5], "jaw": [0, 8.6, -3.5],
+              "tongue": [0, 8.9, -9.2], "rightArm": [5.4, 7, -4.5], "leftArm": [-5.4, 7, -4.5],
+              "rightLeg": [6, 8, 5], "rightFoot": [7.4, 3.8, 1.6], "leftLeg": [-6, 8, 5], "leftFoot": [-7.4, 3.8, 1.6]}
+TOAD_PARENTS = {"body": "root", "head": "body", "jaw": "head", "tongue": "jaw", "rightArm": "body", "leftArm": "body",
+                "rightLeg": "body", "rightFoot": "rightLeg", "leftLeg": "body", "leftFoot": "leftLeg"}
+
+
+def toad():
+    """Toad: a big, squat, dark frog with a pale belly, the white shikigami lines over its back, golden bulging eyes
+    with black bar pupils, a wide mouth and a long pink tongue that shoots out. Faces -z."""
+    m = M.Model()
+    m.bones = bones(TOAD_BONES, TOAD_PARENTS)
+    SK, SK2, BEL, MARK, EYE, PINK = (64, 74, 66), (46, 54, 50), (226, 222, 190), (232, 234, 226), (236, 184, 58), (226, 112, 140)
+
+    def back(face, u, v):   # the white marks: a chevron down the back and spots
+        if face == "up":
+            if abs(abs(u - 0.5) - (0.12 + 0.25 * v)) < 0.03 and v < 0.75:
+                return MARK
+            for cu, cv in ((0.18, 0.3), (0.82, 0.3), (0.24, 0.7), (0.76, 0.7), (0.5, 0.86)):
+                if math.hypot(u - cu, v - cv) < 0.05:
+                    return SK2
+        if face in ("east", "west"):
+            if abs(v - (0.35 + 0.1 * math.sin(u * 9))) < 0.04:
+                return MARK
+            if v > 0.62:
+                return BEL
+        return None
+    bx(m, "body", [0, 8.0, 2.4], [13.0, 8.4, 13.0], P(SK, decal(("up", "east", "west"), back)), hires=2)
+    bx(m, "body", [0, 4.6, 1.0], [11.4, 3.4, 11.0], P(BEL))                      # pale belly
+    bx(m, "body", [0, 12.6, 6.6], [9.0, 1.4, 6.0], P(SK2))                       # the hump of the back
+
+    def head_paint(face, u, v):
+        if face == "north":
+            if v > 0.82:
+                return INK                                                       # the wide mouth line
+            for nx in (0.42, 0.58):
+                if abs(u - nx) < 0.03 and 0.2 < v < 0.3:
+                    return INK                                                   # nostrils
+        if face == "up":
+            if abs(u - 0.5) < 0.03 and v > 0.3:
+                return MARK
+        if face in ("east", "west") and v > 0.82:
+            return INK
+        return None
+    bx(m, "head", [0, 10.8, -6.6], [12.4, 4.8, 7.0], P(SK, decal(("north", "up", "east", "west"), head_paint)), hires=2)
+    bx(m, "jaw", [0, 7.6, -6.4], [11.8, 2.2, 6.8], P(BEL))
+    bx(m, "jaw", [0, 8.8, -6.2], [10.6, 0.25, 6.0], P((176, 70, 86)))           # inside of the mouth
+    # the tongue, coiled in the mouth: it shoots out by stretching its bone
+    bx(m, "tongue", [0, 8.95, -7.6], [2.6, 0.5, 4.0], P(PINK))
+    bx(m, "tongue", [0, 9.0, -9.9], [3.0, 0.75, 1.4], P(M.light(PINK, 0.2)))
+
+    def eye_paint(face, u, v):
+        if face in ("north", "east", "west", "up"):
+            if abs(v - 0.5) < 0.1 and 0.15 < u < 0.85 and face != "up":
+                return INK                                                       # the bar pupil
+        return None
+    for sx in (1, -1):
+        bx(m, "head", [sx * 4.2, 14.2, -6.0], [3.8, 3.6, 3.8], P(EYE, decal(("north", "east", "west"), eye_paint)), hires=3)
+        bx(m, "head", [sx * 4.2, 13.0, -6.0], [4.4, 1.6, 4.4], P(SK))           # the lids round the eyes
+        bx(m, "head", [sx * 4.2, 16.1, -5.8], [3.6, 0.5, 3.2], P(SK2))
+        arm, leg, foot = ("rightArm", "rightLeg", "rightFoot") if sx > 0 else ("leftArm", "leftLeg", "leftFoot")
+        x = sx * 5.8
+        bxp(m, arm, [x, 4.4, -5.8], [2.4, 5.6, 2.4], P(SK), [-14, 0, sx * -10], [sx * 5.4, 7, -4.5])
+        hand = P(SK2, decal(("up",), lambda f, u, v: BEL if int(u * 6) % 2 and v < 0.6 else None))
+        bx(m, arm, [sx * 6.6, 0.7, -7.6], [3.8, 1.4, 3.8], hand)
+        for k in (-1, 0, 1):
+            bx(m, arm, [sx * 6.6 + k * 1.3, 0.6, -9.9], [0.9, 0.9, 1.0], P(BEL))  # toe pads
+        # the big folded hind leg: thigh, shin folded under it, and a long webbed foot
+        bx(m, leg, [sx * 7.4, 7.0, 5.2], [4.0, 5.4, 8.4], P(SK, decal(("east", "west", "up"), back)))
+        bx(m, foot, [sx * 7.8, 2.8, 2.4], [3.2, 3.0, 6.2], P(SK2))
+        bx(m, foot, [sx * 8.4, 0.6, -1.2], [4.6, 1.2, 5.4], hand)
+        for k in (-1, 0, 1):
+            bx(m, foot, [sx * 8.4 + k * 1.5, 0.55, -4.3], [1.0, 0.9, 1.0], P(BEL))
+    pool_parts(m)
+    return m
+
+
+def toad_anims(k):
+    p = lambda v: round(v * k, 3)  # noqa: E731
+    A = {}
+    A["idle"] = clip(None, {   # its throat pumping, the body breathing, eyes turning
+        "jaw": {"position": [0, wave(0.6, p(-0.25), 0, p(-0.1)), 0]},
+        "body": {"scale": [wave(2.2, 0.02, 0, 1), wave(2.2, -0.02, 0, 1), 1]},
+        "head": {"rotation": [wave(3.1, 2), wave(4.7, 6), 0]}}, loop=True)
+    H = 0.8   # one hop: crouch, kick off, fly, land
+    hop_y = [(0, [0, 0, 0]), (0.15, [0, p(-0.6), 0]), (0.42, [0, p(5.5), 0]), (0.66, [0, 0, 0]), (0.72, [0, p(-0.5), 0]), (H, [0, 0, 0])]
+    A["walk"] = clip(H, {
+        "body": {"position": hop_y, "rotation": [(0, [0, 0, 0]), (0.15, [6, 0, 0]), (0.3, [-14, 0, 0]), (0.55, [6, 0, 0]), (H, [0, 0, 0])]},
+        "rightLeg": {"rotation": [(0, [0, 0, 0]), (0.15, [-8, 0, 0]), (0.3, [40, 0, 0]), (0.55, [10, 0, 0]), (H, [0, 0, 0])]},
+        "leftLeg": {"rotation": [(0, [0, 0, 0]), (0.15, [-8, 0, 0]), (0.3, [40, 0, 0]), (0.55, [10, 0, 0]), (H, [0, 0, 0])]},
+        "rightFoot": {"rotation": [(0, [0, 0, 0]), (0.3, [30, 0, 0]), (0.55, [0, 0, 0]), (H, [0, 0, 0])]},
+        "leftFoot": {"rotation": [(0, [0, 0, 0]), (0.3, [30, 0, 0]), (0.55, [0, 0, 0]), (H, [0, 0, 0])]},
+        "rightArm": {"rotation": [(0, [0, 0, 0]), (0.3, [30, 0, 0]), (0.5, [-30, 0, 0]), (0.66, [0, 0, 0]), (H, [0, 0, 0])]},
+        "leftArm": {"rotation": [(0, [0, 0, 0]), (0.3, [30, 0, 0]), (0.5, [-30, 0, 0]), (0.66, [0, 0, 0]), (H, [0, 0, 0])]}}, loop=True)
+    # atk1: the tongue lash — the mouth gapes and the tongue shoots out (its bone stretched), wraps, and snaps back
+    A["atk1"] = clip(0.8, {
+        "jaw": {"rotation": [(0, [0, 0, 0]), (0.12, [26, 0, 0]), (0.55, [26, 0, 0]), (0.7, [0, 0, 0]), (0.8, [0, 0, 0])]},
+        "head": {"rotation": [(0, [0, 0, 0]), (0.12, [-10, 0, 0]), (0.55, [-6, 0, 0]), (0.8, [0, 0, 0])]},
+        "tongue": {"scale": [(0, [1, 1, 1]), (0.12, [1, 1, 1]), (0.25, [1.2, 1.2, 9]), (0.45, [1.2, 1.2, 8.5]), (0.62, [1, 1, 1]), (0.8, [1, 1, 1])],
+                   "rotation": [(0, [0, 0, 0]), (0.12, [-26, 0, 0]), (0.25, [-24, 0, 0]), (0.45, [-14, 0, 0]), (0.62, [0, 0, 0])]},
+        "body": {"rotation": [(0, [0, 0, 0]), (0.12, [-4, 0, 0]), (0.3, [3, 0, 0]), (0.8, [0, 0, 0])]}})
+    # atk2: the body slam — a huge leap up and forward and a crushing, squashing landing
+    A["atk2"] = clip(1.1, {
+        "body": {"position": [(0, [0, 0, 0]), (0.2, [0, p(-1.2), 0]), (0.55, [0, p(14), p(-8)]), (0.8, [0, 0, p(-14)]), (0.9, [0, p(-1), p(-14)]), (1.1, [0, 0, p(-14)])],
+                 "scale": [(0, [1, 1, 1]), (0.2, [1.08, 0.9, 1.08]), (0.5, [0.95, 1.08, 0.95]), (0.8, [1, 1, 1]), (0.88, [1.18, 0.78, 1.18]), (1.1, [1, 1, 1])],
+                 "rotation": [(0, [0, 0, 0]), (0.35, [-18, 0, 0]), (0.7, [12, 0, 0]), (0.9, [0, 0, 0])]},
+        "rightLeg": {"rotation": [(0, [0, 0, 0]), (0.2, [-10, 0, 0]), (0.4, [50, 0, 0]), (0.75, [-10, 0, 0]), (1.1, [0, 0, 0])]},
+        "leftLeg": {"rotation": [(0, [0, 0, 0]), (0.2, [-10, 0, 0]), (0.4, [50, 0, 0]), (0.75, [-10, 0, 0]), (1.1, [0, 0, 0])]},
+        "rightFoot": {"rotation": [(0, [0, 0, 0]), (0.4, [40, 0, 0]), (0.75, [0, 0, 0])]},
+        "leftFoot": {"rotation": [(0, [0, 0, 0]), (0.4, [40, 0, 0]), (0.75, [0, 0, 0])]},
+        "rightArm": {"rotation": [(0, [0, 0, 0]), (0.4, [40, 0, 0]), (0.7, [-50, 0, 0]), (0.88, [0, 0, -20]), (1.1, [0, 0, 0])]},
+        "leftArm": {"rotation": [(0, [0, 0, 0]), (0.4, [40, 0, 0]), (0.7, [-50, 0, 0]), (0.88, [0, 0, 20]), (1.1, [0, 0, 0])]},
+        "jaw": {"rotation": [(0, [0, 0, 0]), (0.5, [14, 0, 0]), (0.85, [0, 0, 0])]}})
+    return A
+
+
+# ------------------------------------------------------------------ the creature specs
+def creatures():
+    out = {}
+    out["nue"] = spec_for(nue, 1.4, "Nue", nue_anims(1.4), height=30 * 1.4, pool=40)
+    for name, fn, size, label, howl in (("divine_dog_white", divine_dog_white, 1.0, "Divine Dog: White", False),
+                                        ("divine_dog_black", divine_dog_black, 1.0, "Divine Dog: Black", False),
+                                        ("divine_dog_totality", divine_dog_totality, 2.0, "Divine Dog: Totality", True)):
+        out[name] = spec_for(fn, size, label, dog_anims(size, howl), height=26 * size, pool=36)
+    return out
+
+
+CREATURES = creatures()
