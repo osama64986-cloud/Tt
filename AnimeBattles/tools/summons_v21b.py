@@ -13,12 +13,31 @@ from shadow_kit import (Shade, P, hline, vline, rim_bottom, rim_top, border, vee
 SH_EYE, SH_CORE = (124, 98, 255), (232, 228, 255)    # the shadow army's blue-violet eye glow, white-hot core
 
 
+def yvisor(col):
+    """Igris's visor: a Y-shaped opening - two arms rising from the middle of the face to its upper corners, a slot
+    running down from where they meet."""
+    def f(face, px, w, h, base):
+        if face != "north":
+            return
+        cx, cy = (w - 1) / 2, h * 0.52
+        for i in range(41):
+            t = i / 40
+            for sx in (-1, 1):
+                x, y = cx + sx * t * w * 0.4, cy - t * h * 0.27
+                for dy in (0, 1):
+                    _put(px, w, h, int(round(x)), int(round(y)) + dy, col)
+            for dx in (0, 1) if w % 2 == 0 else (0,):
+                _put(px, w, h, int(cx) + dx, int(cy + t * h * 0.36), col)
+    return f
+
+
 # ------------------------------------------------------------------ Igris, the Blood-Red Commander
 IG_A, IG_B, IG_E = (58, 14, 22), (28, 8, 14), (112, 34, 44)        # blood-red plate, dark plate / gaps, edge light
 IG_T = (16, 10, 14)                                                  # blackened trims
 IG_R, IG_R2, IG_RL = (172, 26, 40), (112, 14, 26), (226, 70, 76)     # crimson: plume, cape, trims
 IG_EYE, IG_CORE = SH_EYE, SH_CORE
 IG_STEEL, IG_STEEL2 = (122, 116, 140), (196, 192, 214)
+IG_GOLD, IG_GOLD2 = (150, 112, 52), (204, 166, 92)                       # the sword's red-and-gold hilt
 
 
 def _igris():
@@ -71,20 +90,27 @@ def _igris():
         k.box(fore, [cx - 1.8, 19.8, -1.8], [3.6, 4.0, 3.6], A(vline(0.5, IG_E, FRONT)))                # vambrace
         k.box(fore, [cx - 2.3, 18.6, -2.3], [4.6, 2.0, 4.6], B(rim_top(IG_T)))                          # flared cuff
         k.box(fore, [cx - 1.8, 15.6, -2.0], [3.6, 3.2, 4.0], B(hline(0.3, IG_A, ("north", "east", "west")))) # fist
-    # ---- the head: a closed great helm, keel down the visor, a slit with two violet eyes, neck guard, crest
-    k.box("head", [-3.3, 34.8, -3.5], [6.6, 7.0, 7.0], A(hline(0.45, (12, 8, 16), FRONT, 0.08, 0.92, 2),
-                                                          dots(IG_B, [(0.3, 0.7), (0.3, 0.8), (0.7, 0.7), (0.7, 0.8)]),
-                                                          hline(0.45, (12, 8, 16), ("east", "west"), 0.0, 0.3, 2)))
-    k.at("head", [0, 38.0, -3.7], [0.9, 6.4, 0.6], P(IG_E))                                              # keel
-    k.box("head", [-3.5, 39.0, -3.8], [7.0, 1.2, 1.0], B(rim_top(IG_E, FRONT)))                           # brow band
+    # ---- the head: a closed great helm with Igris's Y-shaped opening (the eyes burn in its two arms), four horns
+    # (two to a side, swept up and back; the upper one on the right broken off), neck guard, crest
+    k.box("head", [-3.3, 34.8, -3.5], [6.6, 7.0, 7.0], A(yvisor((10, 6, 12)), dots(IG_B, [(0.25, 0.75), (0.25, 0.85), (0.75, 0.75), (0.75, 0.85)]),
+                                                          rim_top(IG_E, FRONT), hline(0.45, (12, 8, 16), ("east", "west"), 0.0, 0.3, 2)))
     for s_ in (1, -1):
         k.at("head", [s_ * 3.3, 36.6, -2.2], [1.0, 4.2, 3.6], A(rim_bottom(IG_T, ("east", "west", "north"))), rot=[0, -s_ * 12, 0])  # cheek guards
         k.at("head", [s_ * 3.45, 40.4, 0.2], [0.6, 1.6, 4.4], B())                                      # temple ridges
+        k.glow("head", [s_ * 1.35, 39.05, -3.62], [1.7, 0.7, 0.3], IG_EYE, IG_CORE, rot=[0, 0, -s_ * 30])
+    horn = [P(IG_B, vline(0.5, IG_E, ("up",)))]
+    for s_ in (1, -1):
+        S.curve_tube(k.m, "head", [[s_ * 3.4, 39.8, -1.0], [s_ * 4.8, 40.8, 0.2], [s_ * 5.4, 42.2, 2.4], [s_ * 5.2, 43.2, 5.0]],
+                     0.85, 0.25, horn, n=2, knuckles=False)                                             # lower horns
+        if s_ > 0:  # the upper right horn: broken off short, a jagged stump
+            S.curve_tube(k.m, "head", [[s_ * 2.5, 41.4, -0.8], [s_ * 3.0, 43.0, 0.1], [s_ * 3.2, 43.9, 0.8]], 0.8, 0.6, horn, n=1, knuckles=False)
+            k.at("head", [s_ * 3.7, 44.3, 0.9], [0.6, 0.7, 0.6], P(IG_E), rot=[20, 0, 30])
+        else:
+            S.curve_tube(k.m, "head", [[s_ * 2.5, 41.4, -0.8], [s_ * 3.1, 43.6, 0.4], [s_ * 3.4, 45.2, 2.6], [s_ * 3.1, 46.0, 5.4]],
+                         0.8, 0.22, horn, n=2, knuckles=False)                                          # upper horns
     k.box("head", [-3.6, 33.8, 0.4], [7.2, 2.4, 3.6], B(red_rim))                                         # neck guard
     k.at("head", [0, 42.0, 0.0], [1.2, 1.2, 6.6], B())                                                    # crest
     k.at("head", [0, 42.4, 2.5], [2.0, 1.6, 2.0], P(IG_R2))                                               # plume socket
-    for s_ in (1, -1):
-        k.glow("head", [s_ * 1.45, 38.2, -3.62], [1.8, 0.75, 0.3], IG_EYE, IG_CORE)
     # ---- the plume: a crimson horse-hair tail, up out of the crest and streaming down the back
     pts = S.spline([[0, 42.4, 2.2], [0, 43.2, 4.8], [0, 41.4, 7.2], [0, 37.4, 8.4], [0, 32.6, 8.6], [0, 27.6, 7.8]], 2)
     for i in range(len(pts) - 1):
@@ -95,16 +121,19 @@ def _igris():
     # ---- the cape: hangs from under the pauldrons to the ankles, its hem torn into strips of different lengths
     CP = lambda *d: P(IG_R2, streaks(dark(IG_R2, 0.7), 4, ("north", "south")), *d)
     k.box("cape", [-5.6, 27.0, 3.8], [11.2, 6.6, 0.8], CP(rim_top(IG_R)))
-    for i, (x0, L) in enumerate(((-5.6, 21.5), (-2.8, 24.5), (0.0, 23.0), (2.8, 25.5))):
+    for i, (x0, L) in enumerate(((-5.6, 18.0), (-2.8, 21.0), (0.0, 19.5), (2.8, 22.0))):   # to the calves
         k.box("cape", [x0, 27.0 - L, 3.8], [2.8, L, 0.8], CP(rim_bottom(dark(IG_R2, 0.6), ("north", "south"))))
     for s_ in (1, -1):  # the clasps
         k.at("cape", [s_ * 4.6, 32.0, 3.6], [1.6, 1.6, 0.8], P(IG_STEEL))
-    # ---- the sword: leather grip through the fist, steel pommel, a long crossguard, a long blade with a fuller
+    # ---- the sword: a long knightly blade, nearly his height - crimson grip through the fist, gold pommel and a long gold
+    # crossguard with a red stone, a steel blade with a fuller
     sw = "sword"
-    k.at(sw, [7.8, 17.2, 0.4], [1.0, 1.0, 5.4], P((40, 20, 26), streaks((70, 30, 36), 2)))
-    k.at(sw, [7.8, 17.2, 3.5], [1.6, 1.6, 1.4], P(IG_STEEL))
-    k.at(sw, [7.8, 17.2, -2.7], [1.2, 6.2, 1.0], P(IG_STEEL, rim_top(IG_STEEL2)))
-    k.at(sw, [7.8, 17.2, -2.7], [1.4, 1.4, 1.4], P(IG_R2))                                               # guard's gem
+    k.at(sw, [7.8, 17.2, 0.4], [1.0, 1.0, 5.4], P(IG_R2, streaks(IG_B, 2)))
+    k.at(sw, [7.8, 17.2, 3.5], [1.6, 1.6, 1.4], P(IG_GOLD, rim_top(IG_GOLD2)))
+    k.at(sw, [7.8, 17.2, -2.7], [1.2, 6.2, 1.0], P(IG_GOLD, rim_top(IG_GOLD2)))
+    for s_ in (1, -1):
+        k.at(sw, [7.8, 17.2 + s_ * 3.3, -2.9], [1.3, 1.0, 1.3], P(IG_GOLD2))                            # its flared ends
+    k.at(sw, [7.8, 17.2, -2.7], [1.4, 1.4, 1.4], P(IG_R))                                                # guard's red stone
     blade = P(IG_STEEL, rim_top(IG_STEEL2, ("east", "west", "up")), hline(0.5, (78, 72, 96), ("east", "west")))
     k.at(sw, [7.8, 17.2, -16.6], [0.6, 2.2, 26.8], blade)
     k.at(sw, [7.8, 17.2, -30.4], [0.6, 1.6, 1.6], blade, rot=[45, 0, 0])
@@ -142,10 +171,12 @@ def _cyc(length, fn):
 
 
 def _igris_anims():
+    """Timed to his brain in main.js (PET[CR.igris]): pose 1 and 2 are single cuts landing at 0.25 s (tick 5) and over by
+    0.55 s; pose 3 is the cross: the blow lands at 0.3 s as the script carries him straight through the enemy, done by 0.8 s."""
     def idle(ph):
         return {"body": {"rotation": [sinw(ph, 1.2), 0, 0], "position": [0, sinw(ph, 0.25, 2), 0]},
                 "head": {"rotation": [sinw(ph, 2, 1, 0.1), sinw(ph, 6, 1, 0.3), 0]},
-                "rightArm": {"rotation": [sinw(ph, 2), 0, 2]}, "rightFore": {"rotation": [-12, 0, 0]},
+                "rightArm": {"rotation": [sinw(ph, 2), 0, 2]}, "rightFore": {"rotation": [-14, 0, 0]},
                 "leftArm": {"rotation": [-sinw(ph, 2), 0, -3]}, "leftFore": {"rotation": [-10 + sinw(ph, 2), 0, 0]},
                 "cape": {"rotation": [5 + sinw(ph, 2, 2), 0, sinw(ph, 1.5)]},
                 "plume": {"rotation": [sinw(ph, 4, 1, 0.2), sinw(ph, 4, 1, 0.5), 0]}}
@@ -153,68 +184,68 @@ def _igris_anims():
     def walk(ph):
         legs = _walk_legs(ph)
         b = {k_: {"rotation": v} for k_, v in legs.items()}
+        b["rightFore"] = {"rotation": [-26, 0, 0]}       # the sword carried point-forward, clear of the ground
+        b["sword"] = {"rotation": [-14, 0, 0]}
         b["body"] = {"rotation": [4, 4 * math.sin(2 * math.pi * ph), 0], "position": [0, 0.6 * math.cos(4 * math.pi * ph) - 0.3, 0]}
         b["head"] = {"rotation": [-4, -3 * math.sin(2 * math.pi * ph), 0]}
         b["cape"] = {"rotation": [22 + 5 * math.sin(4 * math.pi * ph), 0, 2 * math.sin(2 * math.pi * ph)]}
         b["plume"] = {"rotation": [10 + 4 * math.sin(4 * math.pi * ph + 1), 0, 0]}
         return b
     R = lambda *k: {"rotation": track(list(k))}
-    # combo: a diagonal cut from over the right shoulder, then a rising backhand
-    atk1 = anim(0.85, {
-        "rightArm": R((0, [0, 0, 0]), (0.14, [-160, -10, 24], "out"), (0.26, [-36, 20, -26], "in"), (0.38, [-28, 22, -30]),
-                      (0.52, [-128, -20, 34], "in"), (0.62, [-118, -22, 36]), (0.85, [0, 0, 0])),
-        "rightFore": R((0, [0, 0, 0]), (0.14, [-30, 0, 0]), (0.26, [-6, 0, 0], "in"), (0.38, [-20, 0, 0]), (0.52, [-8, 0, 0], "in"), (0.85, [0, 0, 0])),
-        "sword": R((0, [0, 0, 0]), (0.14, [10, 0, 0]), (0.26, [-28, 0, 0], "in"), (0.38, [-28, 0, 0]), (0.52, [-34, 0, 0], "in"), (0.85, [0, 0, 0])),
-        "leftArm": R((0, [0, 0, 0]), (0.14, [-30, 0, -24]), (0.26, [20, 0, -10]), (0.52, [-20, 0, -30]), (0.85, [0, 0, 0])),
-        "body": R((0, [0, 0, 0]), (0.14, [-6, 24, 0], "out"), (0.26, [10, -22, 0], "in"), (0.38, [8, -18, 0]), (0.52, [-4, 20, 0], "in"),
-                  (0.62, [-2, 18, 0]), (0.85, [0, 0, 0])),
-        "head": R((0, [0, 0, 0]), (0.14, [4, -16, 0]), (0.26, [-6, 16, 0]), (0.52, [2, -14, 0]), (0.85, [0, 0, 0])),
-        "rightLeg": R((0, [0, 0, 0]), (0.2, [-22, 0, 4]), (0.6, [-22, 0, 4]), (0.85, [0, 0, 0])),
-        "rightShin": R((0, [0, 0, 0]), (0.2, [18, 0, 0]), (0.6, [18, 0, 0]), (0.85, [0, 0, 0])),
-        "leftLeg": R((0, [0, 0, 0]), (0.2, [16, 0, -3]), (0.6, [16, 0, -3]), (0.85, [0, 0, 0])),
-        "root": {"position": track([(0, [0, 0, 0]), (0.22, [0, -0.8, -3.0], "out"), (0.6, [0, -0.8, -3.0]), (0.85, [0, 0, 0])])},
-        "cape": R((0, [0, 0, 0]), (0.26, [22, 0, 6]), (0.52, [16, 0, -6]), (0.85, [0, 0, 0])),
+    stance = lambda T, t0, t1: {  # feet planted for the cut: right foot forward, knees bent
+        "rightLeg": R((0, [0, 0, 0]), (t0, [-22, 0, 4]), (t1, [-22, 0, 4]), (T, [0, 0, 0])),
+        "rightShin": R((0, [0, 0, 0]), (t0, [18, 0, 0]), (t1, [18, 0, 0]), (T, [0, 0, 0])),
+        "leftLeg": R((0, [0, 0, 0]), (t0, [16, 0, -3]), (t1, [16, 0, -3]), (T, [0, 0, 0])),
+        "leftShin": R((0, [0, 0, 0]), (t0, [10, 0, 0]), (t1, [10, 0, 0]), (T, [0, 0, 0])),
+        "root": {"position": track([(0, [0, 0, 0]), (t0, [0, -0.8, -2.5], "out"), (t1, [0, -0.8, -2.5]), (T, [0, 0, 0])])}}
+    # pose 1: a diagonal cut from over the right shoulder down across to the left hip
+    atk1 = anim(0.55, dict(stance(0.55, 0.2, 0.4), **{
+        "rightArm": R((0, [0, 0, 0]), (0.12, [-160, -10, 24], "out"), (0.25, [-40, 22, -24], "in"), (0.4, [-34, 22, -26]), (0.55, [0, 0, 0])),
+        "rightFore": R((0, [0, 0, 0]), (0.12, [-30, 0, 0]), (0.25, [-8, 0, 0], "in"), (0.4, [-14, 0, 0]), (0.55, [0, 0, 0])),
+        "sword": R((0, [0, 0, 0]), (0.12, [10, 0, 0]), (0.25, [-28, 0, 0], "in"), (0.4, [-28, 0, 0]), (0.55, [0, 0, 0])),
+        "leftArm": R((0, [0, 0, 0]), (0.12, [-30, 0, -24]), (0.25, [20, 0, -14]), (0.55, [0, 0, 0])),
+        "body": R((0, [0, 0, 0]), (0.12, [-6, 24, 0], "out"), (0.25, [10, -22, 0], "in"), (0.4, [8, -18, 0]), (0.55, [0, 0, 0])),
+        "head": R((0, [0, 0, 0]), (0.12, [4, -16, 0]), (0.25, [-6, 16, 0]), (0.55, [0, 0, 0])),
+        "cape": R((0, [0, 0, 0]), (0.25, [22, 0, 6]), (0.55, [0, 0, 0])),
+        "plume": R((0, [0, 0, 0]), (0.25, [14, 0, -8]), (0.55, [0, 0, 0])),
+    }))
+    # pose 2: the rising backhand - the blade drawn low across to the left, then swept up and out to the right
+    atk2 = anim(0.55, dict(stance(0.55, 0.2, 0.4), **{
+        "rightArm": R((0, [0, 0, 0]), (0.12, [-58, 28, -34], "out"), (0.25, [-150, -18, 30], "in"), (0.4, [-140, -20, 32]), (0.55, [0, 0, 0])),
+        "rightFore": R((0, [0, 0, 0]), (0.12, [-36, 0, 0]), (0.25, [-6, 0, 0], "in"), (0.4, [-10, 0, 0]), (0.55, [0, 0, 0])),
+        "sword": R((0, [0, 0, 0]), (0.12, [36, 0, 0]), (0.25, [-36, 0, 0], "in"), (0.4, [-30, 0, 0]), (0.55, [0, 0, 0])),
+        "leftArm": R((0, [0, 0, 0]), (0.12, [10, 0, -20]), (0.25, [-36, 0, -30]), (0.55, [0, 0, 0])),
+        "body": R((0, [0, 0, 0]), (0.12, [8, -26, 0], "out"), (0.25, [-8, 22, 0], "in"), (0.4, [-6, 18, 0]), (0.55, [0, 0, 0])),
+        "head": R((0, [0, 0, 0]), (0.12, [2, 18, 0]), (0.25, [-8, -14, 0]), (0.55, [0, 0, 0])),
+        "cape": R((0, [0, 0, 0]), (0.25, [18, 0, -6]), (0.55, [0, 0, 0])),
+        "plume": R((0, [0, 0, 0]), (0.25, [16, 0, 8]), (0.55, [0, 0, 0])),
+    }))
+    # pose 3: the cross - crouched, sword drawn back low at his right; a lunge that sweeps it level across through the
+    # enemy (the script carries him through), held in the follow-through on the far side, then he rises
+    special = anim(0.8, {
+        "root": {"position": track([(0, [0, 0, 0]), (0.18, [0, -2.4, 2.0], "out"), (0.3, [0, -4.2, -10.0], "in"), (0.55, [0, -3.8, -10.0]),
+                                    (0.8, [0, 0, 0])])},
+        "body": R((0, [0, 0, 0]), (0.18, [14, 34, 0], "out"), (0.3, [22, -30, 0], "in"), (0.55, [20, -28, 0]), (0.8, [0, 0, 0])),
+        "head": R((0, [0, 0, 0]), (0.18, [-10, -28, 0]), (0.3, [-18, 24, 0]), (0.55, [-16, 22, 0]), (0.8, [0, 0, 0])),
+        "rightArm": R((0, [0, 0, 0]), (0.18, [-40, 64, 24], "out"), (0.3, [-84, -58, 0], "in"), (0.55, [-80, -56, 0]), (0.8, [0, 0, 0])),
+        "rightFore": R((0, [0, 0, 0]), (0.18, [-20, 0, 0]), (0.3, [-4, 0, 0], "in"), (0.55, [-6, 0, 0]), (0.8, [0, 0, 0])),
+        "sword": R((0, [0, 0, 0]), (0.18, [20, 0, 0]), (0.3, [56, 0, 0], "in"), (0.55, [56, 0, 0]), (0.8, [0, 0, 0])),
+        "leftArm": R((0, [0, 0, 0]), (0.18, [-50, 0, -14]), (0.3, [30, 0, -36], "in"), (0.55, [30, 0, -36]), (0.8, [0, 0, 0])),
+        "leftFore": R((0, [0, 0, 0]), (0.18, [-30, 0, 0]), (0.3, [-10, 0, 0]), (0.8, [0, 0, 0])),
+        "rightLeg": R((0, [0, 0, 0]), (0.18, [-16, 0, 0]), (0.3, [-56, 0, 0], "in"), (0.55, [-54, 0, 0]), (0.8, [0, 0, 0])),
+        "rightShin": R((0, [0, 0, 0]), (0.18, [30, 0, 0]), (0.3, [56, 0, 0], "in"), (0.55, [54, 0, 0]), (0.8, [0, 0, 0])),
+        "leftLeg": R((0, [0, 0, 0]), (0.18, [18, 0, 0]), (0.3, [40, 0, 0], "in"), (0.55, [38, 0, 0]), (0.8, [0, 0, 0])),
+        "leftShin": R((0, [0, 0, 0]), (0.18, [20, 0, 0]), (0.3, [10, 0, 0], "in"), (0.8, [0, 0, 0])),
+        "cape": R((0, [0, 0, 0]), (0.18, [8, 0, 0]), (0.3, [46, 0, 10], "in"), (0.55, [40, 0, 8]), (0.8, [0, 0, 0])),
+        "plume": R((0, [0, 0, 0]), (0.3, [36, 0, 0], "in"), (0.55, [30, 0, 0]), (0.8, [0, 0, 0])),
     })
-    # heavy: a charging thrust - the sword drawn back level at the hip, then a lunge that drives it straight through
-    atk2 = anim(1.15, {
-        "rightArm": R((0, [0, 0, 0]), (0.32, [34, 26, 0], "out"), (0.5, [34, 26, 0]), (0.62, [-84, -4, 0], "in"), (0.86, [-84, -4, 0]), (1.15, [0, 0, 0])),
-        "rightFore": R((0, [0, 0, 0]), (0.32, [-80, 0, 0], "out"), (0.5, [-80, 0, 0]), (0.62, [-4, 0, 0], "in"), (0.86, [-4, 0, 0]), (1.15, [0, 0, 0])),
-        "sword": R((0, [0, 0, 0]), (0.32, [30, 0, 0], "out"), (0.5, [30, 0, 0]), (0.62, [58, 0, 0], "in"), (0.86, [58, 0, 0]), (1.15, [0, 0, 0])),
-        "leftArm": R((0, [0, 0, 0]), (0.32, [-60, 0, -10]), (0.5, [-64, 0, -10]), (0.62, [30, 0, -20], "in"), (0.86, [34, 0, -20]), (1.15, [0, 0, 0])),
-        "leftFore": R((0, [0, 0, 0]), (0.32, [-40, 0, 0]), (0.62, [-10, 0, 0]), (1.15, [0, 0, 0])),
-        "body": R((0, [0, 0, 0]), (0.32, [6, 32, 0], "out"), (0.5, [8, 34, 0]), (0.62, [22, -8, 0], "in"), (0.86, [22, -8, 0]), (1.15, [0, 0, 0])),
-        "head": R((0, [0, 0, 0]), (0.32, [-4, -28, 0]), (0.62, [-18, 8, 0], "in"), (0.86, [-18, 8, 0]), (1.15, [0, 0, 0])),
-        "rightLeg": R((0, [0, 0, 0]), (0.32, [-14, 0, 0]), (0.62, [-50, 0, 0], "in"), (0.86, [-50, 0, 0]), (1.15, [0, 0, 0])),
-        "rightShin": R((0, [0, 0, 0]), (0.32, [26, 0, 0]), (0.62, [50, 0, 0], "in"), (0.86, [50, 0, 0]), (1.15, [0, 0, 0])),
-        "leftLeg": R((0, [0, 0, 0]), (0.32, [20, 0, 0]), (0.62, [40, 0, 0], "in"), (0.86, [40, 0, 0]), (1.15, [0, 0, 0])),
-        "leftShin": R((0, [0, 0, 0]), (0.32, [16, 0, 0]), (0.62, [6, 0, 0], "in"), (1.15, [0, 0, 0])),
-        "root": {"position": track([(0, [0, 0, 0]), (0.32, [0, -1.6, 2.0], "out"), (0.5, [0, -1.8, 2.4]), (0.62, [0, -5.0, -12.0], "in"),
-                                    (0.86, [0, -5.0, -12.0]), (1.15, [0, 0, 0])])},
-        "cape": R((0, [0, 0, 0]), (0.5, [8, 0, 0]), (0.62, [30, 0, 0], "in"), (0.86, [26, 0, 0]), (1.15, [0, 0, 0])),
-        "plume": R((0, [0, 0, 0]), (0.62, [30, 0, 0], "in"), (0.86, [24, 0, 0]), (1.15, [0, 0, 0])),
-    })
-
-    # special: a storm of cuts - four slashes from alternating sides, round and round
-    def flurry(ph):
-        keys = [(0, [-150, -10, 30], 22), (0.25, [-30, 20, -34], -24), (0.5, [-140, 20, -30], -16), (0.75, [-36, -20, 34], 26), (1.0, [-150, -10, 30], 22)]
-        for (p0, a0, y0), (p1, a1, y1) in zip(keys, keys[1:]):
-            if p0 <= ph <= p1:
-                f = (ph - p0) / (p1 - p0)
-                f = f * f * (3 - 2 * f)
-                arm = [a + (b - a) * f for a, b in zip(a0, a1)]
-                yaw = y0 + (y1 - y0) * f
-                break
-        return {"rightArm": {"rotation": arm}, "rightFore": {"rotation": [-14, 0, 0]}, "sword": {"rotation": [-26, 0, 0]},
-                "body": {"rotation": [6, yaw, 0]}, "head": {"rotation": [0, -yaw * 0.6, 0]},
-                "leftArm": {"rotation": [-24, 0, -26]}, "leftFore": {"rotation": [-30, 0, 0]},
-                "rightLeg": {"rotation": [-24, 0, 6]}, "rightShin": {"rotation": [22, 0, 0]}, "leftLeg": {"rotation": [20, 0, -6]},
-                "root": {"position": [0, -1.0, 0]}, "cape": {"rotation": [18 + 6 * math.sin(4 * math.pi * ph), 0, -yaw * 0.3]}}
     return {"idle": anim(None, _cyc(3.0, idle), True), "walk": anim(None, _cyc(1.0, walk), True), "atk1": atk1, "atk2": atk2,
-            "special": anim(None, _cyc(0.64, flurry), True),
-            "appear": rise(46, 1.0, {"cape": {"rotation": track([(0, [30, 0, 0]), (0.8, [30, 0, 0]), (1.0, [0, 0, 0])])}}),
+            "special": special,
+            "appear": rise(46, APPEAR, {"cape": {"rotation": track([(0, [30, 0, 0]), (APPEAR - 0.2, [30, 0, 0]), (APPEAR, [0, 0, 0])])}}),
             "vanish": sink(46, 0.45)}
 
 
+APPEAR = 0.7   # seconds to climb out of the shadow (main.js holds a shadow's first move until it is up: PET_RISE)
 SHADOW_POSES = {1: "atk1", 2: "atk2", 3: "special"}
 
 
