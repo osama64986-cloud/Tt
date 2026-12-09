@@ -504,6 +504,9 @@ CREATURES = {  # name -> spec. size: blocks per model unit x16 (the old summon s
 import summons_v21b  # noqa: E402
 CREATURES.update(summons_v21b.CREATURES)
 # ===== end v2.1 batch B =====
+# Megumi's Ten Shadows, redesigned (ten_shadows.py): own models, idle / walk / attack animations, the shadow pool
+import ten_shadows  # noqa: E402
+CREATURES.update(ten_shadows.CREATURES)
 VANISH = 8   # ab:pose of a creature shrinking away before it is removed
 # Companions: creatures that stay and fight beside their summoner (main.js PET). name -> health. They can be hurt
 # (by the other team only: main.js cancels friendly fire) and die; the rest of the creatures are effects that take no
@@ -549,7 +552,7 @@ def creature_animations(name):
             "jaw": {"rotation": [f"6 + {_sin(60, 3)}", 0, 0]}, "wheel": {"rotation": [0, f"{LT} * 30.0", 0]}}
     bones = {b["name"] for b in creature_geometry(name)[0]["minecraft:geometry"][0]["bones"]}
     loops = spec.get("loops", [])
-    if not set(loops) & {"flap", "trot", "palms"}:
+    if not set(loops) & {"flap", "trot", "palms"} and "idle" not in spec.get("anims", {}):
         A["base"] = {"loop": True, "bones": {b: v for b, v in base.items() if b in bones}}
     s0, t1 = spec.get("start", 0.1), spec.get("appear", 0.45)
     A["appear"] = {"loop": "hold_on_last_frame", "animation_length": t1, "bones": {"root": {"scale": {"0.0": [s0] * 3, str(t1): [1, 1, 1]}}}}
