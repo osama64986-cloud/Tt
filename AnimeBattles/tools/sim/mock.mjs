@@ -70,7 +70,13 @@ class Dim {
       const e = new Entity(id, loc, { families: d.components["minecraft:type_family"].family, hp: d.components["minecraft:health"]?.value ?? 20 });
       e.dimension = this; stats.fighters++; return e;
     }
-    const e = new Entity(id, loc, { families: [creature ? "ab_creature" : "ab_vfx"], hp: 1 });
+    // a creature's health and families from its BP file (companions can be hurt and killed)
+    let fam = [creature ? "ab_creature" : "ab_vfx"], hp = 1;
+    if (creature && process.env.AB) try {
+      const c = JSON.parse(fs.readFileSync(`${process.env.AB}/BP/entities/creature_${id.slice(3)}.json`))["minecraft:entity"].components;
+      fam = c["minecraft:type_family"]?.family ?? fam; hp = c["minecraft:health"]?.value ?? hp;
+    } catch (err) { /* keep the defaults */ }
+    const e = new Entity(id, loc, { families: fam, hp });
     e.props = {};
     for (const [k, d] of Object.entries(defs ?? {})) e.props[k] = d.default;
     e.dimension = this; stats.vfx = (stats.vfx ?? 0) + 1;

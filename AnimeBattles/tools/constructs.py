@@ -502,6 +502,17 @@ import summons_v21b  # noqa: E402
 CREATURES.update(summons_v21b.CREATURES)
 # ===== end v2.1 batch B =====
 VANISH = 8   # ab:pose of a creature shrinking away before it is removed
+# Companions: creatures that stay and fight beside their summoner (main.js PET). name -> health. They can be hurt
+# (by the other team only: main.js cancels friendly fire) and die; the rest of the creatures are effects that take no
+# damage. All creatures are flown by the script; ab:move (synced) is true while a companion walks, so the walk cycle
+# (spec["walk"]) plays from it by default, and ab:pose plays its moves: 1 atk1, 2 atk2, 3 special.
+COMPANIONS = {
+    "divine_dog_black": 110, "divine_dog_white": 110, "divine_dog_totality": 260, "nue": 90, "toad": 110,
+    "round_deer": 150, "piercing_ox": 170, "tiger_funeral": 150, "mahoraga": 800,
+    "great_serpent": 160, "max_elephant": 240, "rabbit_escape": 12,  # the technique-like ones: a few seconds each
+    "igris": 300, "beru": 280, "tank": 340, "shadow_soldier": 80,
+}
+PET_IMMUNE = ("fall", "suffocation", "drowning", "fire", "fire_tick", "lava", "magma", "freezing", "fly_into_wall", "contact")
 
 
 def creature_geometry(name):
@@ -609,7 +620,8 @@ def creature_files(name):
     ident = f"ab:{name}"
     bp = {"format_version": "1.21.60", "minecraft:entity": {
         "description": {"identifier": ident, "is_spawnable": False, "is_summonable": True,
-                        "properties": {"ab:pose": {"type": "int", "range": [0, VANISH], "default": 0, "client_sync": True}}},
+                        "properties": {"ab:pose": {"type": "int", "range": [0, VANISH], "default": 0, "client_sync": True},
+                                       "ab:move": {"type": "bool", "default": False, "client_sync": True}}},
         "components": {
             "minecraft:type_family": {"family": ["ab_creature", "inanimate"]},
             "minecraft:collision_box": creature_box(geo["minecraft:geometry"][0]),
@@ -623,6 +635,12 @@ def creature_files(name):
         },
         "events": {"minecraft:entity_spawned": {"set_property": {"ab:pose": 0}}},
     }}
+    if name in COMPANIONS:  # it can be hurt and killed (the script turns the killing blow into its vanish)
+        hp = COMPANIONS[name]
+        c = bp["minecraft:entity"]["components"]
+        c["minecraft:health"] = {"value": hp, "max": hp}
+        c["minecraft:damage_sensor"] = {"triggers": [{"cause": k, "deals_damage": "no"} for k in PET_IMMUNE]}
+        c["minecraft:type_family"]["family"] = ["ab_creature", "ab_companion", "inanimate"]
     keys = {k.split(".")[-1]: k for k in anims}
     life = f"controller.animation.ab.{name}.life"
     ctrls = {life: {"initial_state": "here", "states": {
@@ -630,7 +648,7 @@ def creature_files(name):
         "gone": {"animations": ["vanish"], "transitions": [{"here": f"query.property('ab:pose') != {VANISH}"}]}}}}
     animate = [k for k in ("base", *spec.get("loops", [])) if k in keys] + ["life"]
     if spec.get("walk") in keys:  # its own walk cycle, played while it moves (spec["walk_cond"] overrides the test)
-        animate.append({spec["walk"]: spec.get("walk_cond", "query.modified_move_speed > 0.05")})
+        animate.append({spec["walk"]: spec.get("walk_cond", "query.property('ab:move')")})
     amap = dict(keys)
     amap["life"] = life
     poses = spec.get("poses", {})

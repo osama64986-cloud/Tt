@@ -22,6 +22,8 @@ const CR = { crow: "ab:crow", hound: "ab:ninja_hound", dogBlack: "ab:divine_dog_
   igris: "ab:igris", beru: "ab:beru", tank: "ab:tank", shadowSoldier: "ab:shadow_soldier", wallTitan: "ab:wall_titan" };  // v2.1 batch B: Jinwoo's shadows
 const IGNORE_TYPES = new Set(["ab:vfx", ...Object.values(CR), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
   "minecraft:leash_knot", "minecraft:fishing_hook", "minecraft:falling_block", "minecraft:tnt", "minecraft:boat", "minecraft:minecart"]);
+// Divine Dog: Totality - a creature of its own once the pack has one (until then the black wolf stands in for it)
+CR.dogTotality = "ab:divine_dog_totality"; IGNORE_TYPES.add(CR.dogTotality);
 
 // Settings are read from the world at most once per tick: fxLevel() alone is asked hundreds of times a second.
 const settingCache = new Map();
@@ -293,6 +295,469 @@ function houndAmbush(e, t, n = 3, types = [CR.hound]) {
   }
 }
 
+// ------------------------------------------------------------------ companions
+// Shikigami and shadow soldiers that STAY and fight beside their summoner: they walk (or fly) to the enemy, strike
+// again and again (ab:pose 1 atk1, 2 atk2, 3 special, then back to 0), follow their summoner when there is nobody to
+// fight, can be hurt by the other team and die, and go back into the shadows when their time is up, when their
+// summoner falls or leaves the team, or when the fight is over. They are flown by the script (no gravity, no
+// collision: tools/constructs.py), walking along the ground under them; ab:move (synced) is true while they walk, so
+// the client plays their walk cycle. Their team is a tag of its own (PET_TAG): the fighters' brains and the vanilla
+// target goals look for ab_red / ab_blue and so keep fighting the summoner, while blasts (canHit) and a fighter that
+// is being mauled (petSwat) do hit them. Health is per creature (constructs.COMPANIONS).
+const PET_TAG = { [RED]: "ab_red_pet", [BLUE]: "ab_blue_pet" };
+const PETS = new Map();  // creature id -> companion
+let PET_N = 0;
+const PET_STEP = 2;      // ticks between two moves of the companions' loop
+// how many companions (slots) one summoner keeps out at once
+const PET_CAP = { "ab:megumi": 3, "ab:sukuna": 3, "ab:jinwoo": 6 };
+// A companion's kind. life: ticks; speed: blocks a tick; reach: blocks to its strikes; gap: ticks between moves;
+// fly: blocks over the ground; slots: of its summoner's cap; heavy: big blows send the enemy sliding.
+// moves: { pose, hit (tick the blow lands), len (ticks the move takes), dmg (x summoner power / 100), w (weight),
+//   min/max (range it is used from), cd (ticks before the same move again), run (a move of its own) }
+const PET = {
+  [CR.dogBlack]: { life: 600, speed: 0.34, reach: 2.2, gap: 14, slots: 1, col: C.black, moves: [
+    { pose: 1, hit: 6, len: 12, dmg: 7, w: 3 }, { pose: 2, hit: 5, len: 11, dmg: 6, w: 2 },
+    { pose: 3, hit: 9, len: 16, dmg: 13, w: 2, min: 3.5, max: 8, cd: 90, run: petPounce }] },
+  [CR.dogTotality]: { life: 800, speed: 0.36, reach: 2.8, gap: 12, slots: 2, col: C.black, moves: [
+    { pose: 1, hit: 6, len: 12, dmg: 11, w: 3 }, { pose: 2, hit: 5, len: 11, dmg: 9, w: 2 },
+    { pose: 3, hit: 9, len: 16, dmg: 22, w: 2, min: 3.5, max: 9, cd: 80, run: petPounce }] },
+  [CR.nue]: { life: 500, speed: 0.38, reach: 2.6, gap: 16, fly: 3.2, slots: 1, col: C.kameBlue, moves: [
+    { pose: 1, hit: 6, len: 12, dmg: 6, w: 3 },
+    { pose: 2, hit: 6, len: 14, dmg: 8, w: 2, max: 10, run: petBolt },
+    { pose: 3, hit: 10, len: 22, dmg: 20, w: 3, max: 12, cd: 120, run: petDive }] },
+  [CR.toad]: { life: 440, speed: 0.22, reach: 2.0, gap: 18, slots: 1, guard: 2.5, col: C.steam, moves: [
+    { pose: 1, hit: 5, len: 12, dmg: 6, w: 3, max: 7, run: petTongue },
+    { pose: 2, hit: 5, len: 11, dmg: 6, w: 2 },
+    { pose: 3, hit: 6, len: 18, dmg: 8, w: 4, max: 8, cd: 160, run: petGrab }] },
+  [CR.deer]: { life: 500, speed: 0.22, reach: 2.2, gap: 20, slots: 1, guard: 2, healer: true, col: C.heal, moves: [
+    { pose: 2, hit: 6, len: 12, dmg: 5, w: 1 }] },
+  [CR.ox]: { life: 340, speed: 0.26, reach: 2.4, gap: 16, slots: 1, col: C.black, heavy: true, moves: [
+    { pose: 1, hit: 6, len: 12, dmg: 8, w: 2 }, { pose: 2, hit: 7, len: 14, dmg: 6, w: 1, run: petStomp },
+    { pose: 3, hit: 2, len: 16, dmg: 12, w: 4, min: 4.5, max: 16, cd: 70, run: petCharge }] },
+  [CR.tigerFuneral]: { life: 440, speed: 0.32, reach: 2.4, gap: 14, slots: 1, col: C.white, heavy: true, moves: [
+    { pose: 1, hit: 6, len: 12, dmg: 9, w: 3 }, { pose: 2, hit: 5, len: 11, dmg: 7, w: 2 },
+    { pose: 3, hit: 9, len: 16, dmg: 16, w: 2, min: 3.5, max: 9, cd: 90, run: petPounce }] },
+  [CR.mahoraga]: { life: 600, speed: 0.24, reach: 3.6, gap: 16, slots: 3, col: C.white, heavy: true, moves: [
+    { pose: 1, hit: 8, len: 16, dmg: 17, w: 3, run: petSword },
+    { pose: 2, hit: 3, len: 22, dmg: 4, w: 2, run: petBarrage }] },
+  // the technique-like ones: a few seconds each, driven by their own technique (no brain of their own)
+  [CR.serpent]: { life: 60, scripted: true, slots: 0 },
+  [CR.elephant]: { life: 80, scripted: true, slots: 0 },
+  [CR.rabbit]: { life: 70, scripted: true, slots: 0 },
+  // Jinwoo's shadows
+  [CR.shadowSoldier]: { life: 460, speed: 0.3, reach: 2.2, gap: 14, slots: 1, jw: true, moves: [
+    { pose: 1, hit: 6, len: 12, dmg: 5, w: 3 }, { pose: 2, hit: 5, len: 11, dmg: 5, w: 2 },
+    { pose: 3, hit: 7, len: 14, dmg: 9, w: 2, min: 3, max: 7, cd: 80, run: petPounce }] },
+  [CR.tank]: { life: 560, speed: 0.24, reach: 2.8, gap: 18, slots: 1, jw: true, heavy: true, moves: [
+    { pose: 1, hit: 7, len: 14, dmg: 8, w: 3 }, { pose: 2, hit: 6, len: 12, dmg: 8, w: 2 },
+    { pose: 3, hit: 10, len: 20, dmg: 12, w: 2, cd: 120, run: petSlam }] },
+  [CR.igris]: { life: 640, speed: 0.32, reach: 2.8, gap: 12, slots: 1, jw: true, moves: [
+    { pose: 1, hit: 5, len: 11, dmg: 9, w: 3, run: petCut }, { pose: 2, hit: 5, len: 11, dmg: 9, w: 2, run: petCut },
+    { pose: 3, hit: 6, len: 16, dmg: 15, w: 2, max: 8, cd: 100, run: petCross }] },
+  [CR.beru]: { life: 560, speed: 0.38, reach: 2.4, gap: 12, slots: 1, jw: true, moves: [
+    { pose: 1, hit: 5, len: 10, dmg: 7, w: 3 }, { pose: 2, hit: 5, len: 11, dmg: 7, w: 2 },
+    { pose: 3, hit: 3, len: 20, dmg: 3, w: 2, cd: 100, run: petBarrage }] },
+};
+PET[CR.dogWhite] = PET[CR.dogBlack];
+const petColor = (p) => (p.def.jw ? V21.shadow : p.def.col ?? C.black);
+const isPet = (o) => !!o && PETS.has(o.id);
+function petsOf(owner, type) {
+  const out = [];
+  for (const p of PETS.values()) if (p.ownerId === owner.id && (!type || p.type === type) && !p.gone) out.push(p);
+  return out;
+}
+const petSlotsUsed = (owner) => petsOf(owner).reduce((n, p) => n + p.def.slots, 0);
+// room for `slots` more companions (and none of `type` out already)
+function petRoom(owner, slots = 1, type) {
+  if (type && petsOf(owner, type).length) return false;
+  return petSlotsUsed(owner) + slots <= (PET_CAP[owner.typeId] ?? 2);
+}
+// A companion rising for `owner` at `at`, facing `look`. Returns the creature (or undefined). o.life overrides its time.
+function summonPet(owner, type, at, look, o = {}) {
+  const def = PET[type];
+  if (!def || !owner.isValid) return undefined;
+  const life = o.life ?? def.life;
+  let v;
+  try { v = spawnCreature(owner.dimension, type, at, look, life); } catch (err) {
+    if (!o.fallback) { warn("pet", err); return undefined; }
+    try { v = spawnCreature(owner.dimension, o.fallback, at, look, life); } catch (err2) { warn("pet", err2); return undefined; }  // a creature this pack does not have
+  }
+  const team = teamOf(owner);
+  if (team) { try { v.addTag(PET_TAG[team]); } catch (err) { /* ignore */ } }
+  const p = { v, id: v.id, type, def, owner, ownerId: owner.id, team, born: now(), until: now() + life, nextAt: now() + (o.wait ?? 6),
+    busyUntil: now() + (o.wait ?? 6), moveCd: {}, bonus: 1, moving: false, seenFoe: now(), side: (PET_N++ % 2) ? 1 : -1 };
+  PETS.set(v.id, p);
+  petTag(p);
+  return p;
+}
+function petOk(p) { return !!p && !p.gone && p.v.isValid; }
+function petTag(p) {  // a small health bar in its team's colour (shown when looked at)
+  const h = health(p.v);
+  if (!h || !p.team) return;
+  const n = clamp(Math.round(10 * h.currentValue / h.effectiveMax), 1, 10);
+  const text = `${p.team === RED ? "§c" : "§9"}${"|".repeat(n)}§8${"|".repeat(10 - n)}`;
+  try { if (p.v.nameTag !== text) p.v.nameTag = text; } catch (err) { /* ignore */ }
+}
+function setMove(p, on) {
+  if (p.moving === on) return;
+  p.moving = on;
+  vset(p.v, "ab:move", on);
+}
+// Gone: killed (a burst of shadow as it breaks apart) or dismissed (it sinks back into a pool of shadow).
+function petGone(p, killed = false) {
+  if (!p || p.gone) return;
+  p.gone = true;
+  PETS.delete(p.id);
+  const v = p.v;
+  if (!v.isValid) return;
+  try { if (p.team) v.removeTag(PET_TAG[p.team]); } catch (err) { /* ignore */ }
+  setMove(p, false);
+  const dim = v.dimension, at = v.location, col = petColor(p);
+  if (killed) {
+    burst(dim, V.up(at, 1), col, 22, 3.5, 0.45, 0.6); burst(dim, V.up(at, 0.6), C.black, 16, 2, 0.5, 0.7);
+    fx(dim, "flash", V.up(at, 1), C.white, 1.6, 0.15);
+    sound(dim, "mob.wither.hurt", at, 0.5, 1.6);
+  } else {
+    for (let k = 0; k < 6 * fxLevel(); k++) {
+      const a = Math.random() * Math.PI * 2, r = Math.random() * 1.4;
+      fx(dim, "orb_solid", V.add(at, { x: Math.cos(a) * r, y: 0.1, z: Math.sin(a) * r }), C.black, 0.8, 0.6);
+    }
+  }
+  dismiss(v, killed ? 6 : 8);
+}
+function dismissPets(owner, killed = false) { for (const p of petsOf(owner)) petGone(p, killed); }
+function petFace(p, loc) {
+  const v = p.v;
+  try { v.teleport(v.location, { facingLocation: { x: loc.x, y: v.location.y, z: loc.z } }); } catch (err) { /* ignore */ }
+}
+// One step toward `goal`, stopping `stop` blocks short, along the ground (or `fly` blocks over it), facing `look`.
+function petWalk(p, goal, stop, look) {
+  const v = p.v, pos = v.location;
+  const dx = goal.x - pos.x, dz = goal.z - pos.z, d = Math.hypot(dx, dz);
+  let nx = pos.x, nz = pos.z, moved = false;
+  if (d > stop + 0.05) {
+    const k = Math.min(p.def.speed * PET_STEP, d - stop) / d;
+    nx += dx * k; nz += dz * k; moved = true;
+  }
+  const g = groundUnder(v.dimension, { x: nx, y: pos.y + 1.5, z: nz }) ?? pos.y - (p.def.fly ? 0 : 0.3);
+  const fly = p.def.fly ? p.def.fly + Math.sin((now() - p.born) * 0.12) * 0.3 : 0;
+  const ty = g + fly;
+  const y = pos.y + clamp(ty - pos.y, -0.8, 0.6);
+  const at = { x: nx, y, z: nz };
+  const lk = look ?? (moved ? { x: nx + dx, y, z: nz + dz } : undefined);
+  if (!moved && Math.abs(y - pos.y) < 0.02 && !lk) { setMove(p, false); return; }
+  try { v.teleport(at, lk ? { facingLocation: { x: lk.x, y, z: lk.z } } : undefined); } catch (err) { /* ignore */ }
+  setMove(p, moved);
+}
+// The enemy it goes for: the nearest of the other team round it (fighters first, the summoner's own foe most of
+// all, enemy companions only when they are right there), never one far from its summoner.
+function petPickTarget(p) {
+  if (!p.team) return undefined;
+  const v = p.v, foe = enemyOf(p.team);
+  let best, bestS = Infinity;
+  const ownerFoe = p.owner.isValid ? nearestEnemy(p.owner, p.team, 40) : undefined;
+  for (const tag of [foe, PET_TAG[foe]]) {
+    let list = [];
+    try { list = v.dimension.getEntities({ location: v.location, maxDistance: 28, tags: [tag] }); } catch (err) { continue; }
+    for (const o of list) {
+      if (!alive(o) || (tag === PET_TAG[foe] && !isPet(o))) continue;
+      const d = V.dist(o.location, v.location);
+      if (p.owner.isValid && V.dist(o.location, p.owner.location) > 30) continue;
+      const sc = d + (tag === foe ? 0 : 6) - (ownerFoe && o.id === ownerFoe.id ? 4 : 0);
+      if (sc < bestS) { bestS = sc; best = o; }
+    }
+  }
+  return best;
+}
+// Its next move against `t` at distance `d` (undefined: nothing fits, walk closer).
+function petChoose(p, t, d) {
+  const ok = p.def.moves.filter((m) => d >= (m.min ?? 0) && d <= (m.max ?? p.def.reach) && now() >= (p.moveCd[m.pose] ?? 0));
+  if (!ok.length) return undefined;
+  let r = Math.random() * ok.reduce((n, m) => n + m.w, 0);
+  return ok.find((m) => (r -= m.w) <= 0) ?? ok[0];
+}
+function petAct(p, t, m) {
+  const v = p.v;
+  p.busyUntil = now() + m.len;
+  p.nextAt = now() + m.len + Math.round(p.def.gap * (0.7 + Math.random() * 0.6));
+  if (m.cd) p.moveCd[m.pose] = now() + m.cd;
+  setMove(p, false);
+  petFace(p, t.location);
+  creaturePose(v, m.pose);
+  p.posed = m.pose;
+  if (m.run) m.run(p, t, m);
+  else later(m.hit, () => petStrike(p, t, m.dmg));
+  later(m.len, () => { if (petOk(p) && p.posed === m.pose) { p.posed = 0; vset(v, "ab:pose", 0); } });
+}
+const petPower = (p) => (p.owner.isValid ? powerOf(p.owner) : 50) / 100;
+// A blow of the companion on `t` (counted as its summoner's, like the shikigami techniques always were).
+function petHit(p, t, dmg, o = {}) {
+  if (!petOk(p) || !alive(t) || !p.owner.isValid) return false;
+  deal(p.owner, t, dmg * petPower(p) * p.bonus, !!o.sure);
+  const c = aim(t), col = petColor(p);
+  fx(t.dimension, "shock_v", c, col, o.big ? 2.6 : 1.8, 0.25);
+  burst(t.dimension, c, col, o.big ? 14 : 8, o.big ? 3.5 : 2.5, 0.35, 0.4);
+  sound(t.dimension, "ab.impact", c, o.big ? 0.8 : 0.5, 0.9 + Math.random() * 0.3);
+  if (o.launch && isFighter(t)) launch(p.v, t, o.launch);
+  return true;
+}
+function petStrike(p, t, dmg) {  // a plain bite / claw / slash: lands if the enemy is still within reach
+  if (!petOk(p) || !alive(t)) return;
+  if (V.dist(p.v.location, t.location) > p.def.reach + 1.6) return;
+  petHit(p, t, dmg);
+}
+// --- moves of their own
+function petPounce(p, t, m) {  // a leap in an arc onto the enemy, then the bite
+  const v = p.v, from = { ...v.location }, n = Math.max(2, m.hit);
+  every(1, n, (i) => {
+    if (!petOk(p) || !alive(t)) return false;
+    const goal = V.add(t.location, V.mul(flatDir(t.location, from), 1.4));
+    const k = (i + 1) / n;
+    const at = V.add(V.add(from, V.mul(V.sub(goal, from), k)), { x: 0, y: Math.sin(k * Math.PI) * 1.8, z: 0 });
+    try { v.teleport(at, { facingLocation: { x: t.location.x, y: at.y, z: t.location.z } }); } catch (err) { return false; }
+    if (i === n - 1) petHit(p, t, m.dmg, { big: true, launch: p.def.heavy ? 0.9 : 0 });
+  });
+}
+function petBolt(p, t, m) {  // Nue: lightning from its wings
+  later(m.hit, () => {
+    if (!petOk(p) || !alive(t)) return;
+    const a = V.up(p.v.location, 1), b = aim(t);
+    for (let k = 0; k <= 8; k++) fx(p.v.dimension, "orb", V.add(V.add(a, V.mul(V.sub(b, a), k / 8)), { x: (Math.random() - 0.5) * 0.4, y: (Math.random() - 0.5) * 0.4, z: 0 }), k % 2 ? C.white : C.kameBlue, 0.35, 0.2);
+    sound(p.v.dimension, "ambient.weather.lightning.impact", b, 0.25, 1.8);
+    petHit(p, t, m.dmg);
+  });
+}
+function petDive(p, t, m) {  // Nue: up, then a dive onto the enemy wreathed in lightning
+  const v = p.v, top = V.up(v.location, 3);
+  every(1, m.hit, (i) => {
+    if (!petOk(p) || !alive(t)) return false;
+    const goal = V.up(t.location, 1.2);
+    const at = i < 4 ? V.add(v.location, V.mul(V.sub(top, v.location), 0.5)) : V.add(top, V.mul(V.sub(goal, top), (i - 3) / (m.hit - 3)));
+    try { v.teleport(at, { facingLocation: aim(t) }); } catch (err) { return false; }
+    if (i >= 4) fx(v.dimension, "orb", at, C.kameBlue, 0.7, 0.3);
+    if (i === m.hit - 1 && p.owner.isValid) {
+      explosion(p.owner, V.up(t.location, 1), { radius: 2.6, dmg: m.dmg * petPower(p), color: C.kameBlue, knock: 1.2 });
+      stunFor(t, 8);
+    }
+  });
+}
+function petTongue(p, t, m) {  // Toad: the tongue lashes out
+  later(m.hit, () => {
+    if (!petOk(p) || !alive(t)) return;
+    const a = V.up(p.v.location, 0.8), b = aim(t);
+    for (let k = 0; k <= 10; k++) fx(p.v.dimension, "orb", V.add(a, V.mul(V.sub(b, a), k / 10)), C.steam, 0.3, 0.25);
+    petHit(p, t, m.dmg);
+  });
+}
+function petGrab(p, t, m) {  // Toad: the tongue wraps round the enemy and drags it to the summoner
+  later(m.hit, () => {
+    if (!petOk(p) || !alive(t) || !p.owner.isValid) return;
+    const a = V.up(p.v.location, 0.8), b = aim(t);
+    for (let k = 0; k <= 10; k++) fx(p.v.dimension, "orb", V.add(a, V.mul(V.sub(b, a), k / 10)), C.steam, 0.35, 0.3);
+    petHit(p, t, m.dmg); stunFor(t, 12);
+    if (!isBoss(t)) {
+      const o = p.owner, goal = V.add(o.location, V.mul(flatDir(o.location, t.location), 2.2));
+      try { t.teleport({ x: goal.x, y: Math.max(goal.y, t.location.y), z: goal.z }); } catch (err) { /* ignore */ }
+    }
+  });
+}
+function petStomp(p, t, m) {  // Piercing Ox: a stamp of the hooves round it
+  later(m.hit, () => {
+    if (!petOk(p) || !p.owner.isValid) return;
+    const at = p.v.location;
+    fx(p.v.dimension, "shock", V.up(at, 0.1), DUST, 5, 0.4); burst(p.v.dimension, V.up(at, 0.3), DUST, 12, 3, 0.4, 0.5);
+    hitArea(p.owner, at, 3, m.dmg * petPower(p) * p.bonus, new Set(), { knock: 1.2, lift: 0.3 });
+  });
+}
+function petCharge(p, t, m) {  // Piercing Ox: a dead-straight charge through the enemy, harder the longer the run
+  const v = p.v, from = { ...v.location }, dir = flatDir(from, t.location);
+  const dist = Math.min(18, V.dist(from, t.location) + 4), hit = new Set();
+  let prev = from;
+  every(1, 10, (i) => {
+    if (!petOk(p) || !p.owner.isValid) return false;
+    const q = V.add(from, V.mul(dir, dist * (i + 1) / 10));
+    const g = groundUnder(v.dimension, V.up(q, 1.5));
+    const at = { x: q.x, y: g ?? q.y, z: q.z };
+    try { v.teleport(at, { facingLocation: V.add(at, dir) }); } catch (err) { return false; }
+    burst(v.dimension, V.up(at, 0.3), DUST, 5, 2, 0.4, 0.4);
+    hitSegment(p.owner, V.up(prev, 1), V.up(at, 1), 1.7, (m.dmg + dist * 0.8) * petPower(p) * p.bonus, hit, { knock: 2.2, lift: 0.4 });
+    prev = at;
+  });
+}
+function petSlam(p, t, m) {  // Tank: up on its hind legs, then down on the ground
+  later(m.hit, () => {
+    if (!petOk(p) || !p.owner.isValid) return;
+    const at = p.v.location, dim = p.v.dimension;
+    fx(dim, "shock", V.up(at, 0.1), V21.shadow, 7, 0.5); burst(dim, V.up(at, 0.3), DUST, 18, 4, 0.45, 0.6);
+    shake(dim, at, 0.3, 0.3); sound(dim, "ab.boom", at, 0.6, 0.9);
+    hitArea(p.owner, at, 3.4, m.dmg * petPower(p) * p.bonus, new Set(), { knock: 1.8, lift: 0.4 });
+  });
+}
+function petCut(p, t, m) {  // Igris: a sword cut with a red trail
+  later(m.hit, () => {
+    if (!petOk(p) || !alive(t) || V.dist(p.v.location, t.location) > p.def.reach + 1.6) return;
+    const c = aim(t);
+    const sv = slashVfx(t.dimension, c, V.norm(V.sub(c, V.up(p.v.location, 2))), C.red, 1.6, Math.random() * 180);
+    later(4, () => killVfx(sv));
+    petHit(p, t, m.dmg);
+  });
+}
+function petCross(p, t, m) {  // Igris: a dash straight through the enemy, two crossing cuts
+  later(m.hit, () => {
+    if (!petOk(p) || !alive(t)) return;
+    const v = p.v, dir = flatDir(v.location, t.location), c = aim(t);
+    const to = V.add(t.location, V.mul(dir, 2));
+    try { v.teleport({ x: to.x, y: v.location.y, z: to.z }, { facingLocation: t.location }); } catch (err) { /* ignore */ }
+    for (const roll of [45, -45]) { const sv = slashVfx(t.dimension, c, dir, C.red, 2.2, roll); later(5, () => killVfx(sv)); }
+    fx(t.dimension, "flash", c, C.red, 2.2, 0.15);
+    petHit(p, t, m.dmg, { big: true });
+  });
+}
+function petBarrage(p, t, m) {  // Mahoraga's and Beru's storm of blows: five quick hits, the last one heavy
+  every(3, 5, (k) => {
+    if (!petOk(p) || !alive(t)) return false;
+    if (k === 0) return;
+    if (V.dist(p.v.location, t.location) > p.def.reach + 1.6) return false;
+    petHit(p, t, k === 4 ? m.dmg * 2.5 : m.dmg, { big: k === 4, launch: k === 4 && p.def.heavy ? 1.0 : 0 });
+  });
+}
+function petSword(p, t, m) {  // Mahoraga: the Sword of Extermination, raised and brought down with a silver trail
+  later(m.hit - 2, () => { if (petOk(p) && alive(t)) mahoragaTrail(p.v, t); });
+  later(m.hit, () => {
+    if (!petOk(p) || !alive(t) || V.dist(p.v.location, t.location) > p.def.reach + 2) return;
+    petHit(p, t, m.dmg, { big: true, sure: (p.turns ?? 0) >= 2, launch: 0.9 });  // adapted twice: nothing stops the blade
+    shake(t.dimension, t.location, 0.4, 0.3);
+  });
+}
+// Mahoraga's wheel turns (special, pose 3): adapted to a technique, it heals a little and strikes harder.
+function mahoragaTurn(p) {
+  if (!petOk(p)) return;
+  const v = p.v;
+  p.turns = (p.turns ?? 0) + 1;
+  p.bonus = 1 + 0.2 * Math.min(p.turns, 4);
+  const h = health(v);
+  if (h) try { h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + h.effectiveMax * 0.08)); } catch (err) { /* ignore */ }
+  const at = V.up(v.location, 55 * MAHORAGA_SIZE / 16);
+  ring(v.dimension, at, 3.5, C.gold, 28, 0.5); fx(v.dimension, "flash", at, C.gold, 3, 0.2);
+  sound(v.dimension, "random.anvil_use", at, 1.2, 0.6);
+  if (now() >= p.busyUntil) {
+    p.busyUntil = now() + 16; p.nextAt = Math.max(p.nextAt, now() + 18);
+    setMove(p, false); creaturePose(v, 3); p.posed = 3;
+    later(16, () => { if (petOk(p) && p.posed === 3) { p.posed = 0; vset(v, "ab:pose", 0); } });
+  }
+  petTag(p);
+}
+// Round Deer: its reversed cursed energy keeps its summoner's wounds closing; when he is badly hurt, a burst.
+function deerHeal(p) {
+  const o = p.owner, v = p.v;
+  const h = health(o);
+  if (!h || !alive(o)) return;
+  const low = h.currentValue < h.effectiveMax * 0.4 && now() >= (p.moveCd.big ?? 0);
+  if (h.currentValue >= h.effectiveMax && !low) return;
+  const amt = h.effectiveMax * (low ? 0.05 : 0.009);
+  if (low) { p.moveCd.big = now() + 240; const os = state(o); os.stunUntil = Math.min(os.stunUntil, now()); }
+  try { h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + amt)); } catch (err) { /* ignore */ }
+  fx(o.dimension, "aura", o.location, C.heal, low ? 1.6 : 1.0, 0.6, { count: (low ? 24 : 8) * fxLevel(), speed: 1.5 });
+  if (low || now() >= (p.moveCd.glow ?? 0)) {  // the glow and its pose every other pulse, the burst always
+    p.moveCd.glow = now() + 40;
+    const pose = low ? 3 : 1;
+    p.busyUntil = now() + 14; creaturePose(v, pose); p.posed = pose;
+    for (let k = 0; k <= 6; k++) fx(v.dimension, "orb", V.add(V.up(v.location, 1.4), V.mul(V.sub(V.up(o.location, 1), V.up(v.location, 1.4)), k / 6)), C.heal, 0.4, 0.4);
+    later(14, () => { if (petOk(p) && p.posed === pose) { p.posed = 0; vset(v, "ab:pose", 0); } });
+  }
+}
+// The companions' loop.
+function petThink(p, tick) {
+  const v = p.v, o = p.owner;
+  if (!v.isValid) { PETS.delete(p.id); return; }
+  if (!alive(o) || (p.team && teamOf(o) !== p.team) || tick >= p.until) { petGone(p); return; }
+  if (p.def.scripted) return;  // a technique moves it
+  vfxAlive.set(v.id, p.until + 40);
+  if (inCountdown()) { setMove(p, false); return; }
+  if (tick < p.busyUntil) return;  // in the middle of a move (a leap, a charge: the move flies it)
+  if (p.def.healer && tick >= (p.healAt ?? 0)) { p.healAt = tick + 20; deerHeal(p); if (tick < p.busyUntil) return; }
+  if (!p.target || !alive(p.target) || (tick >= (p.retarget ?? 0))) { p.target = petPickTarget(p); p.retarget = tick + 10; }
+  const t = p.target;
+  const dOwner = V.dist(v.location, o.location);
+  if (dOwner > 34) {  // lost far behind (its summoner dashed off): it steps out of his shadow again
+    const at = V.add(o.location, V.mul(sideOf(o.getViewDirection()), 1.8));
+    try { v.teleport(at); } catch (err) { /* ignore */ }
+    fx(v.dimension, "orb_solid", V.up(at, 0.1), C.black, 1.2, 0.5);
+    return;
+  }
+  if (t) p.seenFoe = tick;
+  else if (tick - p.seenFoe > 100 && !hasFoeNear(o, p.team)) { petGone(p); return; }  // the fight is over
+  if (t && !(p.def.guard && dOwner > 12)) {
+    const d = V.dist(v.location, t.location);
+    if (tick >= p.nextAt) {
+      const m = petChoose(p, t, d);
+      if (m) { petAct(p, t, m); return; }
+    }
+    // a guard (Toad, Round Deer) keeps by its summoner, on his enemy's side; the rest go for the enemy
+    if (p.def.guard || p.def.healer) {
+      const goal = V.add(o.location, V.mul(flatDir(o.location, t.location), p.def.guard ?? 2));
+      petWalk(p, goal, 0.6, t.location);
+    } else petWalk(p, t.location, Math.max(1.2, p.def.reach - 0.6), t.location);
+    return;
+  }
+  // nobody to fight: at its summoner's side
+  const side = V.add(o.location, V.mul(sideOf(flatDir(o.location, V.add(o.location, o.getViewDirection()))), p.side * 2.2));
+  petWalk(p, side, 1.2, V.dist(v.location, side) > 1.6 ? undefined : V.add(o.location, o.getViewDirection()));
+}
+system.runInterval(() => {
+  if (!PETS.size) return;
+  const tick = now();
+  for (const p of [...PETS.values()]) { try { petThink(p, tick); } catch (e) { warn("pet", e); } }
+  if (tick % 20 === 0) for (const p of PETS.values()) if (p.v.isValid) petTag(p);
+}, PET_STEP);
+// A blow on a companion (from the hurt event, before it lands): never from its own side; the killing blow becomes
+// its death (a burst of shadow) instead of the vanilla fall. Mahoraga adapts to whatever keeps hitting it.
+function petHurt(ev, p, src, cause) {
+  if (!p.team || p.gone) { ev.cancel = true; return; }
+  if (src && src.isValid && (src.id === p.ownerId || teamOf(src) === p.team)) { ev.cancel = true; return; }
+  if (cause === EntityDamageCause.fall) { ev.cancel = true; return; }
+  if (p.type === CR.mahoraga && src && src.isValid) {
+    const ss = isFighter(src) ? state(src) : undefined;
+    const tech = ss && now() - (ss.curAbAt ?? -99) < 40 ? ss.curAb : "body";
+    const key = src.id + ":" + tech;
+    const a = (p.adapt ??= {})[key] ?? { hits: 0, n: 0, at: -99 };
+    ev.damage *= [1, 0.55, 0.25, 0.08][Math.min(a.n, 3)];
+    if (now() - a.at > 8) {
+      a.hits++; a.at = now();
+      if (a.hits >= 3 && a.n < 3) { a.hits = 0; a.n++; system.run(() => mahoragaTurn(p)); }
+    }
+    p.adapt[key] = a;
+  }
+  const h = health(p.v);
+  if (h && ev.damage >= h.currentValue) { ev.cancel = true; system.run(() => petGone(p, true)); return; }
+  system.run(() => { if (petOk(p)) petTag(p); });
+}
+// A fighter being mauled by an enemy companion now and then turns on it (it mostly keeps fighting the summoner).
+function petSwat(e, s, team, tick) {
+  if (tick < (s.cd.swat ?? 0) || !PETS.size) return false;
+  s.cd.swat = tick + 20;
+  const foe = enemyOf(team);
+  let best, bd = 3.6;
+  for (const p of PETS.values()) {
+    if (p.team !== foe || p.gone || !p.v.isValid || p.target?.id !== e.id) continue;
+    const d = V.dist(p.v.location, e.location);
+    if (d < bd) { bd = d; best = p; }
+  }
+  if (!best || Math.random() > 0.3) return false;
+  s.cd.swat = tick + 50 + Math.floor(Math.random() * 40);
+  const v = best.v;
+  face(e, aim(v)); setPose(e, Math.random() < 0.5 ? 5 : 8);
+  busy(s, 8);
+  later(3, () => {
+    if (!e.isValid || !v.isValid) return;
+    deal(e, v, 22 * powerOf(e) / 100);
+    fx(e.dimension, "flash", aim(v), HIT_COLOR[e.typeId] ?? C.white, 1.6, 0.15);
+    burst(e.dimension, aim(v), C.white, 8, 3, 0.3, 0.35);
+  });
+  later(8, () => { if (e.isValid) setPose(e, 0); });
+  return true;
+}
+
 // ------------------------------------------------------------------ constructs in the fighter's own model
 // The Susanoo (Sasuke, Itachi, Madara, Kakashi), the Kurama avatar (Naruto in Kurama mode) and Gamabunta (young
 // Naruto rides on its head) are built INTO their fighter's model (tools/constructs.py), like Luffy's Tankman belly:
@@ -557,6 +1022,7 @@ function teamOf(e) {
   try {
     if (e.hasTag(RED)) return RED;
     if (e.hasTag(BLUE)) return BLUE;
+    if (PETS.has(e.id)) return PETS.get(e.id).team;  // a companion: its summoner's side
   } catch (e2) { /* invalid */ }
   return undefined;
 }
@@ -647,7 +1113,7 @@ function nearestEnemy(e, team, range) {
 // Who can be hit by an ability from `src`: enemies, and un-teamed mobs caught in the blast.
 // Players are only hit when they joined a team. Allies are never hit.
 function canHit(src, srcTeam, o) {
-  if (!o.isValid || o.id === src.id || IGNORE_TYPES.has(o.typeId)) return false;
+  if (!o.isValid || o.id === src.id || (IGNORE_TYPES.has(o.typeId) && !isPet(o))) return false;
   const t = teamOf(o);
   if (t && t === srcTeam) return false;
   if (o.typeId === "minecraft:player" && !t) return false;
@@ -2396,33 +2862,12 @@ const SUKUNA = {
     SIG.slash("web", "Dismantle: Web", { say: "§c§lDismantle: Web §7— the ground is cut in a net", color: C.red, count: 4, dmg: 14, size: 2.2, roll: 20, cd: 300, cost: 200, poses: [POSE.FLICK_R, POSE.FLICK_L] }),
     SIG.wave("maxelephant", "Max Elephant", { cond: G(1), say: "§9§lTen Shadows: Max Elephant! §7— a flood pours down", color: C.blue, radius: 6, dmg: 30, cd: 400, cost: 220 }),
     SIG.slash("dismantlebarrage", "Dismantle Barrage", { say: "§c§lDismantle. §7— cut after cut after cut", color: C.red, count: 6, dmg: 7, size: 1.6, cd: 240, poses: [POSE.FLICK_R, POSE.FLICK_L] }),
-    { id: "mahoraga", label: "Ten Shadows: Mahoraga", cd: 1200, cost: 600, min: 0, max: 26, weight: 7, cond: G(1, 2),
-      run(e, s, t) {  // the strongest shikigami of the Ten Shadows: it ADAPTS — every turn of its wheel, one technique stops working
+    { id: "mahoraga", label: "Ten Shadows: Mahoraga", cd: 1200, cost: 600, min: 0, max: 26, weight: 7,
+      cond: (e) => G(1, 2)(e) && !petsOf(e, CR.mahoraga).length,
+      run(e, s, t) {  // the strongest shikigami of the Ten Shadows fights beside him, and ADAPTS (summonMahoraga)
         busy(s, 34); setPose(e, 21); announce(e, "§f§lWith this treasure I summon... §lEight-Handled Sword Divergent Sila Divine General MAHORAGA!");
-        const life = 200;
-        const v = summonCreature(e, CR.mahoraga, t, { behind: 3, life });
-        const dim = e.dimension;
-        s.mahoUntil = now() + life; s.mahoVfx = v; s.mahoAdapt = {}; s.mahoTurns = 0;
-        every(30, 6, (i) => {  // it fights for ten seconds: the Sword of Extermination, then crushing blows, harder after every adaptation
-          if (!e.isValid || now() > s.mahoUntil || !alive(t)) return;
-          const bonus = 1 + 0.25 * (s.mahoTurns ?? 0);
-          try { if (v?.isValid) v.teleport(v.location, { facingLocation: { x: t.location.x, y: v.location.y, z: t.location.z } }); } catch (err) { /* ignore */ }  // it turns to face the enemy
-          if (i % 2 === 0) {  // the Sword of Extermination: raised overhead, then brought down — a silver trail follows the blade
-            creaturePose(v, 1);
-            later(6, () => { if (v?.isValid && alive(t)) mahoragaTrail(v, t); });
-            later(8, () => { if (alive(t)) { flyingSlash(e, t, { color: C.white, dmg: 40 * bonus * powerOf(e) / 100, range: 20, roll: 80, size: 3.4 }); shake(dim, t.location, 0.5, 0.4); } });
-          } else {  // a storm of punches: six blows, the last one sends the enemy sliding
-            creaturePose(v, 7);
-            every(3, 6, (k) => {
-              if (!alive(t) || !e.isValid) return false;
-              const c = aim(t);
-              deal(e, t, (k === 5 ? 14 : 6) * bonus * powerOf(e) / 100);
-              fx(dim, "shock_v", c, C.white, 2.6, 0.25); burst(dim, c, C.white, 10, 2, 0.4, 0.4);
-              sound(dim, "ab.impact", c, 0.8, 0.8 + k * 0.05);
-              if (k === 5) { launch(e, t, 1.1); later(4, () => creaturePose(v, 0)); }
-            });
-          }
-        });
+        summonMahoraga(e, t);
+        shake(e.dimension, e.location, 0.3, 0.5);
         later(12, () => { if (e.isValid) setPose(e, 0); });
       } },
     { id: "nue", label: "Ten Shadows: Nue", cd: 260, cost: 140, min: 0, max: 36, weight: 4, cond: G(1, 2),
@@ -4873,101 +5318,128 @@ const AKAZA = {
 
 // Megumi's Ten Shadows shikigami (tools/summons.py, entity types of their own like the Divine Dogs and Mahoraga)
 // A shikigami rising out of a pool of shadow at `at`, facing `look`: gone again after `life` ticks.
-function shadowShiki(e, type, at, look, life) {
-  const dim = e.dimension;
-  let v;
-  try { v = spawnCreature(dim, type, at, look, life); } catch (err) { warn("shiki", err); return undefined; }
-  for (let k = 0; k < 10 * fxLevel(); k++) {
+function shadowPool(dim, at, n = 10) {
+  for (let k = 0; k < n * fxLevel(); k++) {
     const a = Math.random() * Math.PI * 2, r = Math.random() * 1.8;
     fx(dim, "orb_solid", V.add(at, { x: Math.cos(a) * r, y: 0.1, z: Math.sin(a) * r }), C.black, 0.9, 0.6);
   }
   burst(dim, V.up(at, 1), C.black, 14, 2.5, 0.4, 0.5);
-  later(life, () => dismiss(v));
+}
+// A shikigami rising out of a pool of shadow at `at`, facing `look`: a companion (PET) that fights on beside him, or,
+// for the technique-like ones, gone again after `life` ticks. Returns the creature.
+function shadowShiki(e, type, at, look, life, o = {}) {
+  const dim = e.dimension;
+  let v;
+  if (PET[type]) v = summonPet(e, type, at, look, { life: PET[type].scripted ? life : undefined, ...o })?.v;
+  else {
+    try { v = spawnCreature(dim, type, at, look, life); } catch (err) { warn("shiki", err); return undefined; }
+    later(life, () => dismiss(v));
+  }
+  if (v) shadowPool(dim, at);
   return v;
+}
+// its first move, straight out of the shadow (then it fights on by itself)
+function petOpen(v, t, pose, wait = 3) {
+  const p = v && PETS.get(v.id);
+  if (!p) return;
+  const m = p.def.moves?.find((x) => x.pose === pose);
+  if (!m) return;
+  p.busyUntil = now() + wait + m.len;
+  later(wait, () => {
+    if (petOk(p) && alive(t) && V.dist(p.v.location, t.location) <= (m.max ?? p.def.reach) + 3) petAct(p, t, m);
+    else if (petOk(p)) p.busyUntil = now();  // too far for it: it runs in instead
+  });
 }
 const flatDir = (a, b) => V.norm({ x: b.x - a.x, y: 0, z: b.z - a.z });
 function stunFor(t, ticks) { if (isFighter(t)) { const ts2 = state(t); ts2.stunUntil = Math.max(ts2.stunUntil ?? 0, now() + ticks); } }
 const MEGUMI_SHIKI = {
-  nue: { id: "nue", label: "Ten Shadows: Nue", cd: 240, cost: 80, min: 0, max: 36, weight: 6,
-    run(e, s, t) {  // the owl dives out of the sky onto the enemy, wings crackling with lightning
+  nue: { id: "nue", label: "Ten Shadows: Nue", cd: 300, cost: 80, min: 0, max: 36, weight: 6, cond: (e) => petRoom(e, 1, CR.nue),
+    run(e, s, t) {  // the owl dives out of the sky onto the enemy, wings crackling with lightning — and stays up there
       busy(s, 16); setPose(e, 21); announce(e, "§b§lNue! §7— the owl dives, crackling with lightning");
-      const top = V.up(t.location, 10);
-      const v = shadowShiki(e, CR.nue, top, t.location, 22);
-      every(1, 10, (i) => {
-        if (!v?.isValid || !alive(t)) return false;
-        const p = V.add(top, V.mul(V.sub(V.up(t.location, 1.2), top), (i + 1) / 10));
-        try { v.teleport(p, { facingLocation: aim(t) }); } catch (err) { return false; }
-        fx(e.dimension, "orb", p, C.kameBlue, 0.8, 0.3);
-        if (i === 9) {
-          explosion(e, V.up(t.location, 1), { radius: 3, dmg: 34 * powerOf(e) / 100, color: C.kameBlue, knock: 1.6 });
-          stunFor(t, 10);
-        }
-      });
+      const top = V.up(t.location, 7);
+      const v = shadowShiki(e, CR.nue, top, t.location, 0);
+      petOpen(v, t, 3, 2);
       later(14, () => { if (e.isValid) setPose(e, 0); });
     } },
   serpent: { id: "serpent", label: "Ten Shadows: Great Serpent", cd: 300, cost: 120, min: 0, max: 30, weight: 5,
-    run(e, s, t) {  // the giant snake bursts up out of the ground under the enemy and bites
+    run(e, s, t) {  // the giant snake bursts up out of the ground under the enemy, grabs it in its jaws and sinks again
       busy(s, 16); setPose(e, 21); announce(e, "§5§lGreat Serpent! §7— it bursts out of the ground");
       const base = t.location, dir = flatDir(e.location, base);
       const at = V.add(base, V.mul(dir, 2.2));
-      const v = shadowShiki(e, CR.serpent, V.up(at, -4), V.sub(base, V.mul(dir, 6)), 36);
+      const v = shadowShiki(e, CR.serpent, V.up(at, -4), V.sub(base, V.mul(dir, 6)), 56);
       shake(e.dimension, base, 0.4, 0.4);
+      vset(v, "ab:move", true);
       every(1, 8, (i) => { if (v?.isValid) { try { v.teleport(V.up(at, -4 + (i + 1) * 0.5), { facingLocation: V.sub(at, V.mul(dir, 6)) }); } catch (err) { /* ignore */ } } });
-      later(6, () => creaturePose(v, 4));
+      later(8, () => vset(v, "ab:move", false));
+      later(5, () => creaturePose(v, 3));  // the grab
       later(10, () => {
-        if (!alive(t) || !e.isValid) return;
-        deal(e, t, 32 * powerOf(e) / 100); stunFor(t, 14);
+        if (!alive(t) || !e.isValid || !v?.isValid) return;
+        deal(e, t, 30 * powerOf(e) / 100); stunFor(t, 18);
         burst(t.dimension, aim(t), C.purple, 16, 3, 0.4, 0.5); fx(t.dimension, "shock_v", aim(t), C.white, 2.6, 0.3);
         try { t.applyKnockback({ x: 0, z: 0 }, 0.9); } catch (err) { /* ignore */ }
       });
+      later(26, () => creaturePose(v, 0));
+      later(30, () => { if (v?.isValid) creaturePose(v, 1); });  // a last bite before it goes
+      later(36, () => { if (alive(t) && e.isValid && v?.isValid && V.dist(v.location, t.location) < 6) deal(e, t, 10 * powerOf(e) / 100); });
+      later(44, () => { vset(v, "ab:pose", 0); vset(v, "ab:move", true); every(1, 10, (i) => { if (v?.isValid) { try { v.teleport(V.up(at, -(i + 1) * 0.5)); } catch (err) { /* ignore */ } } }); });  // sinks back
       later(14, () => { if (e.isValid) setPose(e, 0); });
     } },
-  toad: { id: "toad", label: "Ten Shadows: Toad", cd: 200, cost: 60, min: 4, max: 24, weight: 4,
-    run(e, s, t) {  // the toad's tongue snaps out, wraps round the enemy and drags them in to Megumi
+  toad: { id: "toad", label: "Ten Shadows: Toad", cd: 280, cost: 60, min: 4, max: 24, weight: 4, cond: (e) => petRoom(e, 1, CR.toad),
+    run(e, s, t) {  // the toad squats beside him: its tongue snaps out, wraps round the enemy and drags them in to Megumi
       busy(s, 16); setPose(e, 21); announce(e, "§2§lToad! §7— its tongue lashes out");
       const dir = flatDir(e.location, t.location);
       const at = V.add(e.location, V.mul(dir, 1.6));
-      const v = shadowShiki(e, CR.toad, at, t.location, 26);
-      later(3, () => creaturePose(v, 4));
-      later(6, () => {
-        if (!alive(t) || !e.isValid) return;
-        const c = aim(t);
-        for (let k = 0; k <= 10; k++) fx(e.dimension, "orb", V.add(V.up(at, 1), V.mul(V.sub(c, V.up(at, 1)), k / 10)), C.steam, 0.35, 0.3);
-        deal(e, t, 12 * powerOf(e) / 100); stunFor(t, 12);
-        const goal = V.add(e.location, V.mul(dir, 2.2));
-        try { t.teleport({ x: goal.x, y: t.location.y, z: goal.z }); } catch (err) { /* ignore */ }  // dragged in
-      });
-      later(10, () => { if (alive(t) && e.isValid) { face(e, aim(t)); setPose(e, 9); deal(e, t, 10 * powerOf(e) / 100); launch(e, t, 0.9); } });
-      later(16, () => { if (e.isValid) setPose(e, 0); });
+      const v = shadowShiki(e, CR.toad, at, t.location, 0);
+      petOpen(v, t, 3, 2);
+      later(12, () => { if (alive(t) && e.isValid && V.dist(e.location, t.location) < 4) { face(e, aim(t)); setPose(e, 9); deal(e, t, 10 * powerOf(e) / 100); launch(e, t, 0.9); } });
+      later(18, () => { if (e.isValid) setPose(e, 0); });
     } },
   elephant: { id: "maxelephant", label: "Ten Shadows: Max Elephant", cd: 380, cost: 140, min: 0, max: 26, weight: 5, cond: G(1),
-    run(e, s, t) {  // the elephant drops out of the sky onto the enemy and a flood pours from its trunk
+    run(e, s, t) {  // the elephant drops out of the sky onto the enemy, then floods the ground from its trunk
       busy(s, 18); setPose(e, 21); announce(e, "§9§lMax Elephant! §7— a flood crashes down from above");
       const top = V.up(t.location, 9);
-      const v = shadowShiki(e, CR.elephant, top, V.add(top, flatDir(e.location, t.location)), 34);
+      const v = shadowShiki(e, CR.elephant, top, V.add(top, flatDir(e.location, t.location)), 76);
+      creaturePose(v, 3);
       every(1, 10, (i) => {
         if (!v?.isValid) return false;
         const p = V.up(alive(t) ? t.location : top, 9 - (i + 1) * 0.85);
         try { v.teleport(p); } catch (err) { return false; }
         for (let k = 0; k < 4; k++) fx(e.dimension, "orb", V.add(p, { x: (Math.random() - 0.5) * 4, y: -Math.random() * 3, z: (Math.random() - 0.5) * 4 }), C.blue, 0.6, 0.5);
         if (i === 9) {
-          explosion(e, t.location, { radius: 5, dmg: 36 * powerOf(e) / 100, color: C.blue, knock: 2.2 });
+          explosion(e, t.location, { radius: 5, dmg: 32 * powerOf(e) / 100, color: C.blue, knock: 2.2 });
           ring(e.dimension, V.up(t.location, 0.2), 6, C.kameBlue, 32, 0.5); shake(e.dimension, t.location, 0.6, 0.5);
           stunFor(t, 12);
+          creaturePose(v, 0);
         }
       });
+      for (const [at, pose] of [[24, 1], [44, 2]]) {  // the flood: water pours from the trunk twice
+        later(at, () => {
+          if (!v?.isValid || !e.isValid) return;
+          creaturePose(v, pose);
+          later(6, () => {
+            if (!v.isValid || !e.isValid) return;
+            const c = v.location;
+            for (let k = 0; k < 14 * fxLevel(); k++) fx(e.dimension, "orb", V.add(c, { x: (Math.random() - 0.5) * 7, y: Math.random() * 1.5, z: (Math.random() - 0.5) * 7 }), C.blue, 0.7, 0.6);
+            ring(e.dimension, V.up(c, 0.2), 4.5, C.kameBlue, 24, 0.45);
+            hitArea(e, c, 4.5, 7 * powerOf(e) / 100, new Set(), { knock: 1.6, lift: 0.3 });
+            sound(e.dimension, "random.splash", c, 1, 0.7);
+          });
+          later(16, () => { if (v.isValid) creaturePose(v, 0); });
+        });
+      }
       later(16, () => { if (e.isValid) setPose(e, 0); });
     } },
   rabbits: { id: "rabbits", label: "Ten Shadows: Rabbit Escape", cd: 320, cost: 70, min: 0, max: 20, weight: 4,
     cond: (e, s, c) => c.hp < 0.8,
-    run(e, s, t) {  // a swarm of white rabbits pours out: the enemy loses sight of him while they scatter
+    run(e, s, t) {  // a swarm of white rabbits pours out: the enemy loses sight of him while they scatter (decoys: blows hit them)
       busy(s, 10); setPose(e, 21); announce(e, "§f§lRabbit Escape! §7— a swarm of rabbits hides him");
       s.rabbitUntil = now() + 80;
       stunFor(t, 8);
       for (let n = 0; n < 6; n++) {
         const a = (n / 6) * Math.PI * 2;
         const at = V.add(e.location, { x: Math.cos(a) * 1.5, y: 0, z: Math.sin(a) * 1.5 });
-        const v = shadowShiki(e, CR.rabbit, at, t.location, 60);
+        const v = shadowShiki(e, CR.rabbit, at, t.location, 64);
+        vset(v, "ab:move", true);
         every(6, 9, (i) => {  // hopping around the enemy, getting in the way
           if (!v?.isValid || !alive(t)) return false;
           const b = a + i * 0.7;
@@ -4979,61 +5451,68 @@ const MEGUMI_SHIKI = {
       later(10, () => { if (e.isValid) setPose(e, 0); });
     } },
   deer: { id: "rounddeer", label: "Ten Shadows: Round Deer", cd: 700, cost: 150, min: 0, max: 60, weight: 8,
-    cond: (e, s, c) => c.hp < 0.55,
-    run(e, s, t) {  // the round deer's reversed cursed energy closes his wounds
+    cond: (e, s, c) => c.hp < 0.6 && petRoom(e, 1, CR.deer),
+    run(e, s, t) {  // the round deer stays at his side: its reversed cursed energy keeps closing his wounds
       busy(s, 20); setPose(e, 21); announce(e, "§a§lRound Deer! §7— its light heals his wounds");
       const dir = alive(t) ? flatDir(e.location, t.location) : { x: 0, y: 0, z: 1 };
       const at = V.add(e.location, V.mul({ x: -dir.z, y: 0, z: dir.x }, 2));
-      shadowShiki(e, CR.deer, at, V.add(at, dir), 50);
-      every(5, 8, () => {
-        if (!e.isValid) return false;
-        const h = health(e);
-        if (h) h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + h.effectiveMax * 0.02));
-        fx(e.dimension, "aura", e.location, C.heal, 1.2, 0.6, { count: 12, speed: 1.5 });
-      });
+      shadowShiki(e, CR.deer, at, V.add(at, dir), 0);
       later(20, () => { if (e.isValid) setPose(e, 0); });
     } },
-  ox: { id: "ox", label: "Ten Shadows: Piercing Ox", cd: 260, cost: 100, min: 6, max: 30, weight: 5,
-    run(e, s, t) {  // the bull charges in a dead straight line: the longer its run, the harder it hits
+  ox: { id: "ox", label: "Ten Shadows: Piercing Ox", cd: 320, cost: 100, min: 6, max: 30, weight: 5, cond: (e) => petRoom(e, 1, CR.ox),
+    run(e, s, t) {  // the bull charges in a dead straight line (the longer its run, the harder it hits) — and again, and again
       busy(s, 14); setPose(e, 21); announce(e, "§8§lPiercing Ox! §7— a straight-line charge");
       const dir = flatDir(e.location, t.location);
       const from = V.add(e.location, V.mul(dir, -2));
-      const dist = Math.min(30, V.dist(from, t.location) + 4);
-      const v = shadowShiki(e, CR.ox, from, V.add(from, dir), 24);
-      const hit = new Set();
-      let prev = from;
-      every(1, 12, (i) => {
-        if (!v?.isValid || !e.isValid) return false;
-        const p = V.add(from, V.mul(dir, dist * (i + 1) / 12));
-        try { v.teleport(p, { facingLocation: V.add(p, dir) }); } catch (err) { return false; }
-        burst(e.dimension, V.up(p, 0.3), DUST, 6, 2, 0.4, 0.4);
-        hitSegment(e, V.up(prev, 1), V.up(p, 1), 1.8, (16 + dist * 1.2) * powerOf(e) / 100, hit, { knock: 2.6, lift: 0.4 });
-        prev = p;
+      const v = shadowShiki(e, CR.ox, from, V.add(from, dir), 0);
+      petOpen(v, t, 3, 3);
+      later(14, () => { if (e.isValid) setPose(e, 0); });
+    } },
+  tiger: { id: "tigerfuneral", label: "Ten Shadows: Tiger Funeral", cd: 300, cost: 90, min: 0, max: 22, weight: 5, cond: (e) => petRoom(e, 1, CR.tigerFuneral),
+    run(e, s, t) {  // the tiger shikigami leaps out of the shadows and mauls — then keeps on hunting
+      busy(s, 16); setPose(e, 21); announce(e, "§f§lTiger Funeral! §7— the tiger pounces");
+      const dir = flatDir(e.location, t.location);
+      const at = V.add(t.location, V.mul({ x: -dir.z, y: 0, z: dir.x }, 4.5));
+      const v = shadowShiki(e, CR.tigerFuneral, at, t.location, 0);
+      petOpen(v, t, 3, 2);
+      later(16, () => { if (e.isValid) setPose(e, 0); });
+    } },
+  totality: { id: "totality", label: "Ten Shadows: Divine Dog Totality", cd: 600, cost: 160, min: 0, max: 30, weight: 6,
+    cond: (e) => formOf(e) === 1 && !petsOf(e, CR.dogTotality).length &&
+      petSlotsUsed(e) - petsOf(e, CR.dogBlack).length - petsOf(e, CR.dogWhite).length + 2 <= PET_CAP["ab:megumi"],
+    run(e, s, t) {  // the two wolves become one: the Divine Dogs merge into Totality, bigger and far fiercer
+      busy(s, 14); setPose(e, 21); announce(e, "§8§lDivine Dog: Totality! §7— the two wolves become one");
+      for (const p of [...petsOf(e, CR.dogBlack), ...petsOf(e, CR.dogWhite)]) petGone(p);
+      const dir = flatDir(e.location, t.location);
+      const at = V.add(e.location, V.mul(dir, 2));
+      later(4, () => {
+        if (!e.isValid || !alive(t)) return;
+        const v = shadowShiki(e, CR.dogTotality, at, t.location, 0, { fallback: CR.dogBlack });
+        petOpen(v, t, 3, 2);
       });
       later(14, () => { if (e.isValid) setPose(e, 0); });
     } },
-  tiger: { id: "tigerfuneral", label: "Ten Shadows: Tiger Funeral", cd: 240, cost: 90, min: 0, max: 22, weight: 5,
-    run(e, s, t) {  // the tiger shikigami leaps out of the shadows and mauls
-      busy(s, 16); setPose(e, 21); announce(e, "§f§lTiger Funeral! §7— the tiger pounces");
-      const dir = flatDir(e.location, t.location);
-      const at = V.add(t.location, V.mul({ x: -dir.z, y: 0, z: dir.x }, 3.5));
-      const v = shadowShiki(e, CR.tigerFuneral, at, t.location, 30);
-      later(2, () => creaturePose(v, 3));
-      every(1, 7, (i) => {
-        if (!v?.isValid || !alive(t)) return false;
-        const p = V.add(at, V.mul(V.sub(t.location, at), (i + 1) / 8));
-        try { v.teleport(p, { facingLocation: aim(t) }); } catch (err) { return false; }
-      });
-      later(9, () => creaturePose(v, 4));
-      later(10, () => {
-        if (!alive(t) || !e.isValid) return;
-        deal(e, t, 30 * powerOf(e) / 100);
-        fx(t.dimension, "shock_v", aim(t), C.white, 2.8, 0.3); burst(t.dimension, aim(t), C.blood, 12, 3, 0.4, 0.4);
-        launch(e, t, 1.0);
-      });
-      later(16, () => { if (e.isValid) setPose(e, 0); });
-    } },
 };
+function divineDogs(e, t) {  // the black and white wolves burst out of the enemy's shadow, bite, and stay on the hunt
+  for (let i = 0; i < 2; i++) {
+    const a = (i / 2) * Math.PI * 2 + Math.random();
+    const at = V.add(t.location, { x: Math.cos(a) * 2.2, y: 0, z: Math.sin(a) * 2.2 });
+    const v = shadowShiki(e, i ? CR.dogWhite : CR.dogBlack, at, aim(t), 0);
+    burst(t.dimension, V.up(at, 1), DUST, 18, 3, 0.45, 0.6);
+    petOpen(v, t, 1, 1);
+  }
+}
+// Mahoraga stands up behind its summoner out of a burst of light and fights beside him. It ADAPTS: whatever keeps
+// hitting it soon stops working on it, every turn of its wheel heals it a little and makes its blows land harder.
+function summonMahoraga(e, t) {
+  for (const p of petsOf(e)) if (p.type !== CR.mahoraga) petGone(p);  // the other shikigami make way for it
+  const dir = alive(t) ? flatDir(e.location, t.location) : flatDir({ x: 0, y: 0, z: 0 }, e.getViewDirection());
+  const at = V.add(e.location, V.mul(dir, -3)), dim = e.dimension;
+  const p = summonPet(e, CR.mahoraga, at, V.add(at, V.mul(dir, 10)), { wait: 20 });  // the sword slides out first
+  fx(dim, "aura", V.up(at, 3), C.white, 1.84, 1.0, { count: 30 * fxLevel(), speed: 3 });
+  burst(dim, V.up(at, 2), C.white, 20, 5.1, 0.4, 0.6);
+  return p;
+}
 
 // Megumi Fushiguro: the Ten Shadows Technique — shikigami from his own shadow.
 const MEGUMI = {
@@ -5042,14 +5521,14 @@ const MEGUMI = {
   forms: [{ label: "Ten Shadows", power: 50 }, { label: "Ten Shadows: Unleashed", power: 72, aura: C.black }],
   thresholds: [0.65], transformCd: 120, formSound: [null, "mob.wither.ambient"],
   abilities: [
-    { id: "dogs", label: "Divine Dogs", cd: 200, cost: 90, min: 0, max: 30, weight: 6,
-      run(e, s, t) {  // the black and white wolves burst out of the target's shadow and bite
+    { id: "dogs", label: "Divine Dogs", cd: 300, cost: 90, min: 0, max: 30, weight: 6,
+      cond: (e) => petRoom(e, 2) && !petsOf(e, CR.dogBlack).length && !petsOf(e, CR.dogWhite).length && !petsOf(e, CR.dogTotality).length,
+      run(e, s, t) {  // the black and white wolves burst out of the target's shadow, bite — and stay on the hunt
         busy(s, 12); setPose(e, 21); announce(e, "§8§lDivine Dogs!");
-        later(3, () => { if (alive(t)) houndAmbush(e, t, 2, [CR.dogBlack, CR.dogWhite]); });
-        later(9, () => { if (alive(t)) { deal(e, t, 30 * powerOf(e) / 100); fx(t.dimension, "shock", t.location, C.white, 3, 0.3); } });
+        later(3, () => { if (alive(t) && e.isValid) divineDogs(e, t); });
         later(12, () => { if (e.isValid) setPose(e, 0); });
       } },
-    MEGUMI_SHIKI.nue, MEGUMI_SHIKI.toad, MEGUMI_SHIKI.serpent, MEGUMI_SHIKI.ox, MEGUMI_SHIKI.tiger, MEGUMI_SHIKI.rabbits, MEGUMI_SHIKI.deer,
+    MEGUMI_SHIKI.totality, MEGUMI_SHIKI.nue, MEGUMI_SHIKI.toad, MEGUMI_SHIKI.serpent, MEGUMI_SHIKI.ox, MEGUMI_SHIKI.tiger, MEGUMI_SHIKI.rabbits, MEGUMI_SHIKI.deer,
     SIG.strike("shadowsword", "Shadow Sword", { say: "§8§l(a sword drawn out of his shadow)", color: C.black, blade: true, hits: 2, dmg: 13, finisher: 13, cd: 180, cost: 60, weight: 3, poses: [19, 28] }),
     MEGUMI_SHIKI.elephant,
     ((b) => ({ ...b, run(e, s, t) {  // the ground floods with liquid shadow; shikigami rise out of it and the enemy sinks
@@ -5067,7 +5546,7 @@ const MEGUMI = {
         }
       });
     } }))(SIG.wave("garden", "Domain Expansion: Chimera Shadow Garden", { say: "§8§lDomain Expansion: Chimera Shadow Garden", color: C.black, radius: 7, dmg: 30, cd: 900, cost: 400, cond: G(1) })),
-    abFrom(SUKUNA, "mahoraga", { cond: (e, s, c) => c.hp < 0.3, weight: 12 }),  // his last resort, as in the anime: only when he is about to lose
+    abFrom(SUKUNA, "mahoraga", { cond: (e, s, c) => c.hp < 0.3 && !petsOf(e, CR.mahoraga).length, weight: 12 }),  // his last resort, as in the anime: only when he is about to lose
   ],
 };
 
@@ -6966,6 +7445,7 @@ function updateFighter(e, tick) {
   s.lastPos = { x: e.location.x, z: e.location.z };
   if (tryTransform(e, s, target, tick)) return;
   if (tick < s.busyUntil) { s.stillSince = tick; return; }
+  if (petSwat(e, s, team, tick)) return;  // a companion of the other side mauling it: now and then it turns on it
   if (tick < (s.climbAt ?? 0)) return;  // gathering itself for the next form, due in a moment
   // a pose whose reset was skipped (the fighter was busy at that moment) must not stay frozen: arms held out, standing still
   if (s.pose && tick - (s.poseAt ?? 0) > 16) setPose(e, 0);
@@ -7234,6 +7714,9 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
       const item = heldItem(src);
       if (item === "ab:team_stick" || item === "ab:kill_stick" || item === "ab:boss_crown" || item === "ab:tournament_trophy") { ev.cancel = true; return; }
     }
+    const pet = PETS.get(v.id);
+    if (pet) { petHurt(ev, pet, src, cause); return; }
+    if (v.hasTag?.("ab_red_pet") || v.hasTag?.("ab_blue_pet")) { ev.cancel = true; return; }  // a companion left from before a reload
     const def = FIGHTERS[v.typeId];
     if (def && cause === EntityDamageCause.fall) { ev.cancel = true; return; }  // fighters land from any height unhurt (leaving a Susanoo)
     if (!def) return;
@@ -7262,22 +7745,6 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
       ev.damage *= 1 + 0.035 * (iqOf(src) - iqOf(v)) * clamp((1.3 - gap) / 0.3, 0, 1);
       if (now() < (s.transformUntil ?? 0)) ev.damage *= 0.25;  // the transformation aura pushes blows back
       ev.damage *= paceMul;
-    }
-    if (now() < (s.mahoUntil ?? 0) && src && src.isValid && src.id !== v.id) {  // Mahoraga adapts to whatever hit its summoner
-      const ss = isFighter(src) ? state(src) : undefined;
-      const tech = ss && now() - (ss.curAbAt ?? 0) < 40 ? ss.curAb : "body";
-      const key = src.id + ":" + tech;
-      const a = (s.mahoAdapt ??= {})[key] ?? { n: 0, at: -99 };
-      ev.damage *= [1, 0.5, 0.2, 0][Math.min(a.n, 3)];
-      if (now() - a.at > 10 && a.n < 3) {  // the wheel turns: one step closer to full adaptation
-        a.n++; a.at = now(); s.mahoAdapt[key] = a; s.mahoTurns = (s.mahoTurns ?? 0) + 1;
-        const mv = s.mahoVfx;
-        system.run(() => {
-          const at = mv && mv.isValid ? V.up(mv.location, 55 * MAHORAGA_SIZE / 16) : V.up(v.location, 3);  // its wheel
-          ring(v.dimension, at, 3.5, C.gold, 28, 0.5); fx(v.dimension, "flash", at, C.gold, 3, 0.2);
-          sound(v.dimension, "random.anvil_use", at, 1.2, 0.6);
-        });
-      }
     }
     if (v.typeId === "ab:makima") ev.damage *= 0.75;
     if (v.typeId === "ab:whis" && now() < (s.barrierUntil ?? 0)) {  // the Angelic Barrier: blows ripple off the sphere of light
@@ -7641,7 +8108,7 @@ function setTeam(e, team) {
 function onStickHit(p, t) {
   const item = heldItem(p);
   if (item === "ab:team_stick") {
-    if (!t.isValid) return;
+    if (!t.isValid || PETS.has(t.id)) return;  // a companion is on its summoner's side
     const team = nextTeam.get(p.id) ?? RED;
     setTeam(t, team);
     nextTeam.set(p.id, enemyOf(team));
@@ -7654,6 +8121,7 @@ function onStickHit(p, t) {
     fx(dim, "orb_solid", loc, C.black, 2, 0.5);
     burst(dim, loc, C.red, 30, 4, 0.4, 0.6);
     sound(dim, "mob.warden.sonic_boom", loc, 1, 1.4);
+    if (PETS.has(t.id)) { petGone(PETS.get(t.id), true); later(7, () => { if (t.isValid) try { t.remove(); } catch (e) { /* ignore */ } }); return; }  // a companion
     states.delete(t.id);
     killing.add(t.id);
     later(4, () => killing.delete(t.id));
@@ -7722,6 +8190,9 @@ world.afterEvents.entityDie.subscribe((ev) => {
     if (def) { try { e.setProperty("ab:expr", 2); e.setProperty("ab:pose", 0); } catch (err) { /* ignore */ } }  // falls with a pained face
     const ds = states.get(e.id);
     if (ds && ds.clones) for (const c of ds.clones) poof(c);  // the original falls: every clone vanishes
+    if (def) dismissPets(e);  // ...and every companion goes back into the shadows
+    const dp = PETS.get(e.id);
+    if (dp) { dp.gone = true; PETS.delete(e.id); }  // a companion killed outright (not through its own death)
     states.delete(e.id);
     if (def && !e.hasTag("ab_clone")) {  // the finishing blow: the fallen fighter is slammed into a crater, their domain breaks
       const dim = e.dimension, at = e.location;
@@ -7750,6 +8221,7 @@ world.afterEvents.entityDie.subscribe((ev) => {
 world.afterEvents.entityRemove.subscribe((ev) => {
   const id = ev.removedEntityId;
   states.delete(id); lastWhoosh.delete(id); activeBeams.delete(id); vfxAlive.delete(id); nextTeam.delete(id);
+  const rp = PETS.get(id); if (rp) { rp.gone = true; PETS.delete(id); }
 });
 // Victory screen: when one side has no fighters left standing, the winners' names and forms fill the screen.
 function checkWinner(dim, losingTeam) {
@@ -9284,27 +9756,16 @@ const RIMURU_DL = {
 };
 
 // ---------------------------------------------------------------- Sung Jinwoo: ARISE — the shadow soldiers are creatures
-function ariseShadow(e, type, at, look, life) {
+function ariseShadow(e, type, at, look) {  // a shadow soldier climbs out of the ground and fights on beside him
   const dim = e.dimension;
-  let v;
-  try { v = spawnCreature(dim, type, at, look, life); } catch (err) { warn("arise", err); return undefined; }
+  const v = summonPet(e, type, at, look)?.v;
+  if (!v) return undefined;
   for (let k = 0; k < 8 * fxLevel(); k++) {
     const a = Math.random() * Math.PI * 2, r = Math.random() * 1.4;
     fx(dim, "orb_solid", V.add(at, { x: Math.cos(a) * r, y: 0.1, z: Math.sin(a) * r }), C.black, 0.8, 0.6);
   }
   fx(dim, "aura", at, V21.shadow, 1.0, 0.6, { count: 8, speed: 2 });
-  later(life, () => dismiss(v));
   return v;
-}
-function shadowCharge(e, v, t, from, ticks, hitAt, dmg, pose) {  // a shadow runs at the foe and strikes
-  every(1, ticks, (i) => {
-    if (!v?.isValid || !alive(t)) return false;
-    const goal = V.add(t.location, V.mul(flatDir(t.location, from), 1.6));
-    const p = V.add(from, V.mul(V.sub(goal, from), Math.min(1, (i + 1) / hitAt)));
-    try { v.teleport(p, { facingLocation: aim(t) }); } catch (err) { return false; }
-    if (i === hitAt - 2) creaturePose(v, pose);
-    if (i === hitAt) { deal(e, t, dmg); fx(t.dimension, "shock_v", aim(t), V21.shadow, 2.2, 0.25); burst(t.dimension, aim(t), V21.shadow, 10, 2.5, 0.35, 0.4); }
-  });
 }
 const JINWOO = {
   name: "Jinwoo", color: "§5", energy: 1600, regen: 28, energyName: "§5MANA",
@@ -9341,64 +9802,43 @@ const JINWOO = {
         later(3, () => { if (e.isValid && alive(t)) { setPose(e, POSE.JW_X); deal(e, t, 16 * powerOf(e) / 100); burst(dim, aim(t), V21.shadow, 12, 3, 0.4, 0.4); } });
         later(10, () => { if (e.isValid) setPose(e, 0); });
       } },
-    { id: "arise", label: "ARISE", cd: 520, cost: 260, min: 0, max: 30, weight: 7,
-      run(e, s, t) {  // ARISE: shadow knights climb out of the ground behind him and charge — the Monarch's whole army
+    { id: "arise", label: "ARISE", cd: 560, cost: 260, min: 0, max: 30, weight: 7, cond: (e) => petRoom(e, 2),
+      run(e, s, t) {  // ARISE: shadow knights climb out of the ground behind him and fight on at his side — the Monarch's army
         busy(s, 20); setPose(e, POSE.JW_ARISE); announce(e, "§5§l...ARISE.");
         if (!alive(t)) return;
         const mon = formOf(e) === 1, dir = flatDir(e.location, t.location), side = { x: -dir.z, y: 0, z: dir.x };
-        const n = mon ? 4 : 3;
+        const room = (PET_CAP[e.typeId] ?? 6) - petSlotsUsed(e);
+        const tank = mon && room >= 3 && !petsOf(e, CR.tank).length;
+        const n = Math.min(mon ? 4 : 3, room - (tank ? 1 : 0));
         for (let k = 0; k < n; k++) {
           const off = (k - (n - 1) / 2) * 2.2;
           const at = V.add(V.add(e.location, V.mul(dir, -1.5)), V.mul(side, off));
           later(2 + k * 2, () => {
             if (!e.isValid || !alive(t)) return;
-            const v = ariseShadow(e, CR.shadowSoldier, at, t.location, 34);
-            shadowCharge(e, v, t, at, 22, 12, (mon ? 10 : 8) * powerOf(e) / 100, 1);
+            petOpen(ariseShadow(e, CR.shadowSoldier, at, t.location), t, 3, 6);
           });
         }
-        if (mon) later(8, () => {  // Tank lumbers in with them
+        if (tank) later(8, () => {  // Tank lumbers in with them
           if (!e.isValid || !alive(t)) return;
           const at = V.add(e.location, V.mul(side, 3.4));
-          const v = ariseShadow(e, CR.tank, at, t.location, 36);
-          creaturePose(v, 3);
-          shadowCharge(e, v, t, at, 24, 14, 16 * powerOf(e) / 100, 4);
+          ariseShadow(e, CR.tank, at, t.location);
         });
         later(18, () => { if (e.isValid) setPose(e, 0); });
       } },
-    { id: "igris", label: "Igris", cd: 380, cost: 160, min: 0, max: 26, weight: 6,
-      run(e, s, t) {  // the Bloodred Commander rises at his side and duels the foe
+    { id: "igris", label: "Igris", cd: 440, cost: 160, min: 0, max: 26, weight: 6, cond: (e) => petRoom(e, 1, CR.igris),
+      run(e, s, t) {  // the Bloodred Commander rises at his side and duels the foe — to the end
         busy(s, 14); setPose(e, POSE.JW_ARISE); announce(e, "§4§lIgris. §7— the Bloodred Commander");
         if (!alive(t)) return;
-        const at = V.add(t.location, V.mul(flatDir(t.location, e.location), 3.5));
-        const v = ariseShadow(e, CR.igris, at, t.location, 40);
-        later(4, () => { if (v?.isValid && alive(t)) { try { v.teleport(V.add(t.location, V.mul(flatDir(t.location, at), 1.8)), { facingLocation: aim(t) }); } catch (err) { /* ignore */ } } });
-        for (const k of [6, 16, 26]) later(k, () => {
-          if (!v?.isValid || !alive(t) || !e.isValid) return;
-          creaturePose(v, 1);
-          later(4, () => {
-            if (!alive(t) || !e.isValid) return;
-            const c = aim(t);
-            const sv = slashVfx(t.dimension, c, V.norm(V.sub(c, V.up(v.location, 2))), C.red, 2.0, k * 9); later(4, () => killVfx(sv));
-            deal(e, t, 13 * powerOf(e) / 100); burst(t.dimension, c, C.red, 10, 3, 0.35, 0.4);
-          });
-          later(9, () => creaturePose(v, 0));
-        });
+        const at = V.add(t.location, V.mul(flatDir(t.location, e.location), 4.5));
+        petOpen(ariseShadow(e, CR.igris, at, t.location), t, 3, 6);
         later(12, () => { if (e.isValid) setPose(e, 0); });
       } },
-    { id: "beru", label: "Beru", cd: 420, cost: 180, min: 0, max: 26, weight: 6, cond: G(1),
-      run(e, s, t) {  // the ant king's shadow tears into the foe with a storm of claws
+    { id: "beru", label: "Beru", cd: 480, cost: 180, min: 0, max: 26, weight: 6, cond: (e) => G(1)(e) && petRoom(e, 1, CR.beru),
+      run(e, s, t) {  // the ant king's shadow tears into the foe with a storm of claws, and stays on it
         busy(s, 12); setPose(e, POSE.JW_ARISE); announce(e, "§5§lBeru! §7— 'My king!'");
         if (!alive(t)) return;
         const at = V.add(t.location, V.mul(flatDir(t.location, e.location), 1.8));
-        const v = ariseShadow(e, CR.beru, at, t.location, 34);
-        later(4, () => creaturePose(v, 7));
-        every(3, 8, (i) => {
-          if (!v?.isValid || !alive(t)) return false;
-          if (i < 2) return;
-          try { v.teleport(V.add(t.location, V.mul(flatDir(t.location, at), 1.5)), { facingLocation: aim(t) }); } catch (err) { /* ignore */ }
-          deal(e, t, 6 * powerOf(e) / 100); fx(t.dimension, "shock_v", aim(t), V21.shadow, 1.8, 0.2);
-        });
-        later(28, () => creaturePose(v, 4));
+        petOpen(ariseShadow(e, CR.beru, at, t.location), t, 3, 4);
         later(12, () => { if (e.isValid) setPose(e, 0); });
       } },
     SIG.wave("monarchdomain", "Monarch's Domain", { say: "§5§lThe Monarch's Domain", color: V21.shadow, radius: 6, dmg: 22, cd: 360, cost: 160, cond: G(1), pose: POSE.JW_DOMAIN }),
