@@ -204,3 +204,7 @@ entity.ab:fx_purple.name=Hollow Purple
 entity.ab:domain_shrine.name=Malevolent Shrine
 entity.ab:fx_cut.name=Dismantle
 entity.ab:fx_cleave.name=Cleave
+entity.ab:fx_blue.name=Lapse Blue
+entity.ab:fx_red.name=Reversal Red
+entity.ab:fx_blood_orb.name=Blood Orb
+entity.ab:fx_blood_beam.name=Piercing Blood

@@ -1,0 +1,277 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.ab.fx_blood_beam",
+    "texture_width": 128,
+    "texture_height": 64,
+    "visible_bounds_width": 64,
+    "visible_bounds_height": 4,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "root",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "shaft",
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "parent": "root"
+    },
+    {
+     "name": "tipmove",
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "parent": "root"
+    },
+    {
+     "name": "sh",
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "parent": "shaft",
+     "cubes": [
+      {
+       "origin": [
+        -8.0,
+        -2.8,
+        -8.0
+       ],
+       "size": [
+        16.0,
+        5.6,
+        0.0
+       ],
+       "uv": {
+        "north": {
+         "uv": [
+          0.25,
+          32.25
+         ],
+         "uv_size": [
+          63.5,
+          15.5
+         ]
+        },
+        "south": {
+         "uv": [
+          63.75,
+          32.25
+         ],
+         "uv_size": [
+          -63.5,
+          15.5
+         ]
+        }
+       },
+       "rotation": [
+        0.0,
+        90.0,
+        0.0
+       ],
+       "pivot": [
+        0.0,
+        0.0,
+        -8.0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "sh_x",
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "parent": "shaft",
+     "rotation": [
+      0.0,
+      0.0,
+      90.0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -8.0,
+        -2.8,
+        -8.0
+       ],
+       "size": [
+        16.0,
+        5.6,
+        0.0
+       ],
+       "uv": {
+        "north": {
+         "uv": [
+          0.25,
+          32.25
+         ],
+         "uv_size": [
+          63.5,
+          15.5
+         ]
+        },
+        "south": {
+         "uv": [
+          63.75,
+          32.25
+         ],
+         "uv_size": [
+          -63.5,
+          15.5
+         ]
+        }
+       },
+       "rotation": [
+        0.0,
+        90.0,
+        0.0
+       ],
+       "pivot": [
+        0.0,
+        0.0,
+        -8.0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tp",
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "parent": "tipmove",
+     "cubes": [
+      {
+       "origin": [
+        -8.0,
+        -4.8,
+        -24.0
+       ],
+       "size": [
+        16.0,
+        9.6,
+        0.0
+       ],
+       "uv": {
+        "north": {
+         "uv": [
+          64.25,
+          32.25
+         ],
+         "uv_size": [
+          31.5,
+          15.5
+         ]
+        },
+        "south": {
+         "uv": [
+          95.75,
+          32.25
+         ],
+         "uv_size": [
+          -31.5,
+          15.5
+         ]
+        }
+       },
+       "rotation": [
+        0.0,
+        -90.0,
+        0.0
+       ],
+       "pivot": [
+        0.0,
+        0.0,
+        -24.0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tp_x",
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "parent": "tipmove",
+     "rotation": [
+      0.0,
+      0.0,
+      90.0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -8.0,
+        -4.8,
+        -24.0
+       ],
+       "size": [
+        16.0,
+        9.6,
+        0.0
+       ],
+       "uv": {
+        "north": {
+         "uv": [
+          64.25,
+          32.25
+         ],
+         "uv_size": [
+          31.5,
+          15.5
+         ]
+        },
+        "south": {
+         "uv": [
+          95.75,
+          32.25
+         ],
+         "uv_size": [
+          -31.5,
+          15.5
+         ]
+        }
+       },
+       "rotation": [
+        0.0,
+        -90.0,
+        0.0
+       ],
+       "pivot": [
+        0.0,
+        0.0,
+        -24.0
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

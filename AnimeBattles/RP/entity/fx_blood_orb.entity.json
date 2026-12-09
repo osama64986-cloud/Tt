@@ -1,0 +1,28 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:fx_blood_orb",
+   "materials": {
+    "default": "entity_alphablend"
+   },
+   "textures": {
+    "default": "textures/entity/vfx/fx_blood"
+   },
+   "geometry": {
+    "default": "geometry.ab.fx_blood_orb"
+   },
+   "animations": {
+    "spin": "animation.ab.fx_blood_orb.spin"
+   },
+   "scripts": {
+    "animate": [
+     "spin"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.fx_blood_orb"
+   ]
+  }
+ }
+}

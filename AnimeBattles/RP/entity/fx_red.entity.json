@@ -1,0 +1,28 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:fx_red",
+   "materials": {
+    "default": "entity_alphablend"
+   },
+   "textures": {
+    "default": "textures/entity/vfx/fx_purple"
+   },
+   "geometry": {
+    "default": "geometry.ab.fx_red"
+   },
+   "animations": {
+    "spin": "animation.ab.fx_red.spin"
+   },
+   "scripts": {
+    "animate": [
+     "spin"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.fx_red"
+   ]
+  }
+ }
+}

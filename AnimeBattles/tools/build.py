@@ -1361,6 +1361,8 @@ if __name__ == "__main__":
     import domains_proto  # PROTOTYPE: the Unlimited Void as a 3D effect entity (branch domains-proto only)
     domains_proto.write(os.path.dirname(BP))
     domains_proto.purple_write(os.path.dirname(BP))
+    import orb_fx  # Gojo's Blue and Red on their own, Itadori's blood: painted effect entities
+    orb_fx.write(os.path.dirname(BP))
     build_icons()
     build_egg_icons()
     validate_json()

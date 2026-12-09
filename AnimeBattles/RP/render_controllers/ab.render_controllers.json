@@ -3877,6 +3877,54 @@
     }
    ],
    "ignore_lighting": true
+  },
+  "controller.render.ab.fx_blue": {
+   "geometry": "Geometry.default",
+   "textures": [
+    "Texture.default"
+   ],
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.fx_red": {
+   "geometry": "Geometry.default",
+   "textures": [
+    "Texture.default"
+   ],
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.fx_blood_orb": {
+   "geometry": "Geometry.default",
+   "textures": [
+    "Texture.default"
+   ],
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.fx_blood_beam": {
+   "geometry": "Geometry.default",
+   "textures": [
+    "Texture.default"
+   ],
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "ignore_lighting": true
   }
  }
 }

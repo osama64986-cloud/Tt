@@ -23,7 +23,7 @@ const CR = { crow: "ab:crow", hound: "ab:ninja_hound", dogBlack: "ab:divine_dog_
 // The Ten Shadows' flat 2D effects (tools/shiki_fx.py): Max Elephant's water jet and the splash waves where it lands,
 // Nue's pink lightning, Round Deer's healing glow — entity types of their own, drawn at full size from the start.
 const FXE = { jet: "ab:fx_water_jet", wave: "ab:fx_water_wave", bolts: "ab:fx_nue_bolts", heal: "ab:fx_heal_glow" };
-const IGNORE_TYPES = new Set(["ab:vfx", "ab:domain_void", "ab:fx_purple", "ab:domain_shrine", "ab:fx_cut", "ab:fx_cleave", ...Object.values(CR), ...Object.values(FXE), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
+const IGNORE_TYPES = new Set(["ab:vfx", "ab:domain_void", "ab:fx_purple", "ab:domain_shrine", "ab:fx_cut", "ab:fx_cleave", "ab:fx_blue", "ab:fx_red", "ab:fx_blood_orb", "ab:fx_blood_beam", ...Object.values(CR), ...Object.values(FXE), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
   "minecraft:leash_knot", "minecraft:fishing_hook", "minecraft:falling_block", "minecraft:tnt", "minecraft:boat", "minecraft:minecart"]);
 // Divine Dog: Totality - a creature of its own once the pack has one (until then the black wolf stands in for it)
 
@@ -1837,17 +1837,22 @@ function beam(src, target, o) {
   const side = sideOf(dir);
   const up2 = V.norm({ x: dir.y * side.z - dir.z * side.y, y: dir.z * side.x - dir.x * side.z, z: dir.x * side.y - dir.y * side.x });
   const bsize = o.width * 0.85;
-  const shaft = spawnVfx(dim, 0, start, { slot: o.slot ?? slotOf(o.color), size: bsize, dir, life: 120 });
+  let shaft;
+  if (o.fxBeam) {  // a painted shaft (tools/orb_fx.py) stretched to the beam's reach
+    shaft = orbFx(dim, o.fxBeam, start, o.width * 2.4, 120);
+    try { if (shaft) shaft.teleport(start, { facingLocation: V.add(start, dir) }); } catch (err) { /* ignore */ }
+  } else shaft = spawnVfx(dim, 0, start, { slot: o.slot ?? slotOf(o.color), size: bsize, dir, life: 120 });
+  const setLen = (r) => vset(shaft, "ab:len", o.fxBeam ? Math.max(0, Math.min(64, Math.round(r))) : r);
   fx(dim, "shock_v", start, o.color, o.width * 3, 0.4);
   const id = system.runInterval(() => {
     try {
       if (!src.isValid || ended) { system.clearRun(id); killVfx(shaft); return; }
       const prev = reach;
       reach = Math.min(len, reach + grow);
-      vset(shaft, "ab:len", reach);
+      setLen(reach);
       for (let s = prev; s <= reach; s += spacing) {
         const p = V.add(start, V.mul(dir, s));
-        if (!griefing() && solidAt(dim, p)) { reach = s; ended = true; vset(shaft, "ab:len", reach); break; }
+        if (!griefing() && solidAt(dim, p)) { reach = s; ended = true; setLen(reach); break; }
         if (Math.floor(s * 2) % 3 === 0) fx(dim, "orb", p, o.color, o.width * 1.3, 0.35);
         const a = s * 1.3;
         const off = V.add(V.mul(side, Math.cos(a) * o.width), V.mul(up2, Math.sin(a) * o.width));
@@ -1871,7 +1876,7 @@ function beam(src, target, o) {
         ended = true;
         system.clearRun(id);
         const tip = V.add(start, V.mul(dir, reach));
-        later(8, () => fadeVfx(shaft, bsize, 6));
+        later(8, () => (o.fxBeam ? orbFade(shaft, o.width * 2.4, 6) : fadeVfx(shaft, bsize, 6)));
         explosion(src, tip, { radius: o.blast ?? 2.5, dmg: o.dmg * 0.35, color: o.color, carve: o.carve ? o.carve + 1 : 0 });
       }
     } catch (e) { warn("beam", e); system.clearRun(id); }
@@ -1884,6 +1889,20 @@ function beam(src, target, o) {
   if (mine) activeBeams.set(src.id, mine);
 }
 
+// A painted ball (tools/orb_fx.py: Gojo's Blue / Red, Itadori's blood) — `size` in blocks across, kept as a synced
+// int ab:size in quarter blocks (set again a tick later: a value set in the tick an entity appears can be missed).
+function orbFx(dim, type, pos, size, life) {
+  let v;
+  try { v = dim.spawnEntity(type, pos); } catch (err) { return undefined; }
+  orbSize(v, size); later(1, () => orbSize(v, size));
+  vfxAlive.set(v.id, now() + life + 10);
+  later(life, () => killVfx(v));
+  return v;
+}
+function orbSize(v, size) { vset(v, "ab:size", Math.max(1, Math.min(40, Math.round(size * 4)))); }
+function orbFade(v, from, ticks = 4) {
+  every(1, ticks, (i) => { orbSize(v, from * (1 - (i + 1) / ticks)); if (i === ticks - 1) killVfx(v); });
+}
 // A moving energy ball. Pierce = keeps going through everything (Hollow Purple).
 function projectile(src, start, dir, o) {
   if (isFighter(src) && inClash(src)) return;  // released after its caster got locked in a clash: swallowed by it
@@ -1893,7 +1912,8 @@ function projectile(src, start, dir, o) {
   const team = teamOf(src);
   const sub = Math.max(1, Math.ceil(o.speed));
   // the giant balls (Spirit Bomb, Hollow Purple, Supernova) stay big, but never big enough to swallow the arena
-  const ball = o.size >= 0.7 ? spawnVfx(dim, 1, start, { slot: o.slot ?? slotOf(o.color), size: Math.min(o.size, 5) * 0.62, life: 400 }) : undefined;
+  const ball = o.fxType ? orbFx(dim, o.fxType, start, Math.min(o.size, 5) * 1.25, 400)
+    : o.size >= 0.7 ? spawnVfx(dim, 1, start, { slot: o.slot ?? slotOf(o.color), size: Math.min(o.size, 5) * 0.62, life: 400 }) : undefined;
   // a big ball from a fighter can meet an enemy ball or beam head-on (a clash), or be answered by the target's own move
   const entry = isFighter(src) && o.size >= 0.8 && team ? { src, team, pos, side: clashSide(src, "ball", { color: o.color, size: o.size, dmg: o.explode?.dmg ?? o.dmg, carve: o.explode?.carve ?? o.carve }),
     stop: () => { done = true; system.clearRun(id); killVfx(ball); activeBalls.delete(entry); }, counter: undefined } : undefined;
@@ -1905,8 +1925,8 @@ function projectile(src, start, dir, o) {
       for (let i = 0; i < sub && !done; i++) {
         pos = V.add(pos, V.mul(dir, o.speed / sub));
         travelled += o.speed / sub;
-        fx(dim, o.solid ? "orb_solid" : "orb", pos, o.color, o.size, 0.25);
-        if (o.core) fx(dim, "orb", pos, o.core, o.size * 0.55, 0.2);
+        if (!o.fxType) fx(dim, o.solid ? "orb_solid" : "orb", pos, o.color, o.size, 0.25);  // a painted ball draws itself
+        if (o.core && !o.fxType) fx(dim, "orb", pos, o.core, o.size * 0.55, 0.2);
         if (o.trail && i === 0) fx(dim, "orb", pos, o.color, o.size * 0.6, 0.6);
         if (o.pierce) {
           hitArea(src, pos, o.radius, o.dmg, hit, { knock: 0.6 });
@@ -2109,7 +2129,7 @@ const SIG = {
           if (!e.isValid) return false;
           const { pos } = handPos(e, alive(t) ? t : e);
           const tgt = alive(t) ? V.add(aim(t), { x: (Math.random() - 0.5) * (o.spread ?? 0), y: 0, z: (Math.random() - 0.5) * (o.spread ?? 0) }) : V.add(pos, e.getViewDirection());
-          projectile(e, pos, V.norm(V.sub(tgt, pos)), { speed: o.speed ?? 1.3, maxDist: 40, radius: 1.3, size: o.size ?? 1, color: o.color, trail: true,
+          projectile(e, pos, V.norm(V.sub(tgt, pos)), { speed: o.speed ?? 1.3, maxDist: 40, radius: 1.3, size: o.size ?? 1, color: o.color, trail: true, fxType: o.fxType,
             homing: o.homing && alive(t) ? t : undefined, homingStrength: 0.1, target: alive(t) ? t : undefined,
             explode: { radius: o.radius ?? 2.4, dmg: o.dmg * powerOf(e) / 100, color: o.color, knock: o.knock ?? 1.6, carve: o.carve ?? 0 } });
         });
@@ -2649,14 +2669,14 @@ const GOJO = {
   formSound: [null, "beacon.activate"],
   abilities: [
     SIG.beam("maxred", "Reversal Red: Maximum", { cond: G(1), say: "§c§lReversal: §4§lRed — Maximum Output", color: C.red, width: 2.2, dmg: 110, charge: 10, pose: 25, cd: 420, cost: 280 }),
-    SIG.ball("blueorbs", "Lapse Blue: Orbs", { say: "§9§lBlue. §7— three points of attraction", color: C.blue, count: 3, size: 1.1, dmg: 16, homing: true, cd: 220, pose: 25 }),
+    SIG.ball("blueorbs", "Lapse Blue: Orbs", { say: "§9§lBlue. §7— three points of attraction", color: C.blue, count: 3, size: 1.1, dmg: 16, homing: true, cd: 220, pose: 25, fxType: "ab:fx_blue" }),
     SIG.rush("infinityrush", "Infinity Barrage", { say: "§b§lUntouchable. §7— he hits; nothing touches him", color: C.blue, dmg: 8, finisher: 30, hits: 6, poses: [5, 6, 7, 5, 6, 9] }),
     { id: "maxblue", label: "Lapse Blue: Maximum Output", cd: 360, cost: 240, min: 0, max: 20, weight: 5, cond: G(1),
       run(e, s, t) {  // everything nearby is dragged into one point and crushed
         busy(s, 26); setPose(e, POSE.HAKAI); announce(e, "§9§lCursed Technique Lapse: §1§lBlue — Maximum Output");
         const dim = e.dimension;
         const c = alive(t) ? V.up(t.location, 1.5) : V.add(e.location, V.mul(e.getViewDirection(), 6));
-        const ball = spawnVfx(dim, 1, c, { slot: 5, size: 1.2, life: 40 });
+        const ball = orbFx(dim, "ab:fx_blue", c, 4.5, 40);
         every(2, 12, () => {
           let list = []; try { list = dim.getEntities({ location: c, maxDistance: 12 }); } catch (err) { /* ignore */ }
           for (const x of list) if (canHit(e, teamOf(e), x)) { const d = V.norm(V.sub(c, x.location)); try { x.applyKnockback({ x: d.x * 1.0, z: d.z * 1.0 }, lowLift(0.2)); } catch (err) { /* ignore */ } }
@@ -2676,9 +2696,9 @@ const GOJO = {
         sound(dim, "mob.endermen.portal", center, 2, 0.5);
         carve(dim, center, 2);
         later(10, () => setPose(e, 0));
-        const vb = spawnVfx(dim, 1, center, { slot: 5, size: 0.4, life: 60 });
-        every(1, 8, (i) => vset(vb, "ab:size", 0.4 + i * 0.18));
-        later(38, () => fadeVfx(vb, 1.8, 4));
+        const vb = orbFx(dim, "ab:fx_blue", center, 0.8, 60);  // the painted Blue (tools/orb_fx.py)
+        every(1, 8, (i) => orbSize(vb, 0.8 + i * 0.3));
+        later(38, () => orbFade(vb, 3.0, 4));
         every(2, 20, (i) => {
           if (!e.isValid) return false;
           fx(dim, "orb", center, C.blue, 1.4, 0.2);
@@ -2712,7 +2732,7 @@ const GOJO = {
           const tt = alive(t) ? t : e;
           const { pos, dir } = handPos(e, tt);
           sound(e.dimension, "mob.wither.shoot", pos, 1.5, 1.5);
-          projectile(e, pos, dir, { speed: 1.8, maxDist: 32, radius: 1.1, size: 0.8, color: C.red, core: C.white, trail: true,
+          projectile(e, pos, dir, { speed: 1.8, maxDist: 32, radius: 1.1, size: 0.8, color: C.red, core: C.white, trail: true, fxType: "ab:fx_red",
             explode: { radius: 3.5, dmg: 75 * powerOf(e) / 100, color: C.red, carve: 2, knock: 3.5 } });
           later(6, () => setPose(e, 0));
         });
@@ -2994,11 +3014,11 @@ const YUJI = {
 const YUJI_FINAL = {
   name: "Itadori", color: "§c", energy: 1200, regen: 22, energyName: "§dCE",
   dodge: () => 0.12,
-  forms: [{ label: "Modulo (2086)", power: 138, aura: C.blood }],
+  forms: [{ label: "Modulo (2086)", power: 190, aura: C.blood }],  // far above Gojo (115) and Heian Sukuna (145): no contest
   thresholds: [], formSound: [null],
   abilities: [
     SIG.rush("flowingred", "Flowing Red Scale", { say: "§c§lFlowing Red Scale! §7— his blood races", color: C.blood, dmg: 10, finisher: 34, hits: 5, poses: [5, 7, 6, 8, 9] }),
-    SIG.ball("bloodmeteor", "Blood Meteorite", { say: "§4§lBlood Meteorite!", color: C.blood, count: 4, size: 1.0, dmg: 14, spread: 1.5, cd: 260 }),divergent, yujiCommon(0.6), {
+    SIG.ball("bloodmeteor", "Blood Meteorite", { say: "§4§lBlood Meteorite!", color: C.blood, count: 4, size: 1.0, dmg: 14, spread: 1.5, cd: 260, weight: 5, fxType: "ab:fx_blood_orb" }),divergent, yujiCommon(0.6), {
     id: "bf7", label: "Black Flash x7", cd: 700, cost: 400, min: 0, max: 10, weight: 5,
     run(e, s, t) {
       busy(s, 30); announce(e, "§0§l§kX§r §4§lBlack Flash x7 §0§l§kX");
@@ -3015,14 +3035,14 @@ const YUJI_FINAL = {
       });
     },
   }, {
-    id: "dismantle", label: "Dismantle", cd: 120, cost: 120, min: 3, max: 24, weight: 4, technique: true,
+    id: "dismantle", label: "Dismantle", cd: 120, cost: 120, min: 3, max: 24, weight: 5, technique: true,
     run(e, s, t) {
       busy(s, 14); setPose(e, POSE.FLICK_R); announce(e, "§c§lDismantle");
       every(3, 3, (i) => { if (!alive(t) || !e.isValid) return false; face(e, aim(t)); flyingSlash(e, t, { color: C.white, dmg: 16 * powerOf(e) / 100, range: 22, roll: 20 + i * 70, carve: true, cut: true }); });
       later(12, () => setPose(e, 0));
     },
   }, {
-    id: "cleave", label: "Cleave", cd: 220, cost: 160, min: 0, max: 4, weight: 4, technique: true,
+    id: "cleave", label: "Cleave", cd: 220, cost: 160, min: 0, max: 4, weight: 5, technique: true,
     run(e, s, t) {
       busy(s, 16); setPose(e, POSE.FLICK_L); announce(e, "§c§lCleave");
       const h = health(t); const extra = h ? Math.min(8, h.effectiveMax * 0.01) : 0;  // Cleave adjusts to the target's toughness (capped)
@@ -3030,18 +3050,18 @@ const YUJI_FINAL = {
       later(12, () => setPose(e, 0));
     },
   }, {
-    id: "piercing", label: "Piercing Blood", cd: 200, cost: 140, min: 4, max: 40, weight: 3,
+    id: "piercing", label: "Piercing Blood", cd: 200, cost: 140, min: 4, max: 40, weight: 5,
     run(e, s, t) {
       busy(s, 22); face(e, aim(t)); announce(e, "§4§lPiercing Blood");
       chargeOrb(e, t, 10, C.blood, 0.2, 0.6, 2);
-      later(10, () => { if (!e.isValid) return; setPose(e, 1); beam(e, alive(t) ? t : e, { color: C.blood, width: 0.35, length: 40, dmg: 55 * powerOf(e) / 100, ticks: 3, blast: 1.2, pitch: 1.6 }); later(8, () => setPose(e, 0)); });
+      later(10, () => { if (!e.isValid) return; setPose(e, 1); beam(e, alive(t) ? t : e, { color: C.blood, width: 0.35, length: 40, dmg: 55 * powerOf(e) / 100, ticks: 3, blast: 1.2, pitch: 1.6, fxBeam: "ab:fx_blood_beam" }); later(8, () => setPose(e, 0)); });
     },
   }, {
-    id: "supernova", label: "Supernova", cd: 300, cost: 180, min: 3, max: 18, weight: 3,
+    id: "supernova", label: "Supernova", cd: 300, cost: 180, min: 3, max: 18, weight: 5,
     run(e, s, t) {
       busy(s, 20); setPose(e, 3); announce(e, "§4§lSupernova");
       const dim = e.dimension;
-      const orbs = [0, 1, 2, 3, 4].map((k) => spawnVfx(dim, 1, V.up(e.location, 2.5), { slot: 12, size: 0.35, life: 40 }));
+      const orbs = [0, 1, 2, 3, 4].map((k) => orbFx(dim, "ab:fx_blood_orb", V.up(e.location, 2.5), 0.9, 40));
       every(1, 12, (i) => orbs.forEach((o, k) => {
         const a = k * 1.256 + i * 0.4;
         try { if (o && o.isValid) o.teleport(V.add(V.up(e.location, 2.2), { x: Math.cos(a) * 1.4, y: Math.sin(a * 2) * 0.3, z: Math.sin(a) * 1.4 })); } catch (err) { /* ignore */ }
@@ -3052,7 +3072,7 @@ const YUJI_FINAL = {
           if (!e.isValid) return;
           const tt = alive(t) ? t : e; const { pos, dir } = handPos(e, tt);
           projectile(e, V.add(pos, { x: (Math.random() - 0.5), y: Math.random() * 0.6, z: (Math.random() - 0.5) }), dir,
-            { speed: 1.4, maxDist: 24, radius: 0.9, size: 0.7, color: C.blood, slot: 12, explode: { radius: 2, dmg: 14 * powerOf(e) / 100, color: C.blood, knock: 0.8 } });
+            { speed: 1.4, maxDist: 24, radius: 0.9, size: 0.7, color: C.blood, slot: 12, fxType: "ab:fx_blood_orb", explode: { radius: 2, dmg: 14 * powerOf(e) / 100, color: C.blood, knock: 0.8 } });
         });
         later(12, () => setPose(e, 0));
       });
