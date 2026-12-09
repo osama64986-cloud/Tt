@@ -1493,7 +1493,7 @@ def creatures():
                            poses={1: "atk1", 2: "slap", 3: "grab", 4: "atk2"})            # tongue, slap, tongue grab, slam
     out["great_serpent"] = spec_for(great_serpent, 2.0, "Great Serpent", serpent_anims(2.0), height=50 * 2.0, pool=30, rise_t=0.45,
                                     poses={1: "atk1", 3: "grab"})                         # bite, the grab and throw
-    out["max_elephant"] = spec_for(max_elephant, 1.9, "Max Elephant", elephant_anims(1.9), height=46 * 1.9, pool=40,
+    out["max_elephant"] = spec_for(max_elephant, 1.9, "Max Elephant", elephant_anims(1.9), height=12, pool=0.01, rise_t=0.5,  # out of the sky
                                    poses={1: "special", 3: "atk2", 4: "atk1", 5: "fall"})   # flood, stomp, gore, the drop
     deer_a = dict(deer_anims(1.5), heal=extra_anims(1.5)["heal"])
     out["round_deer"] = spec_for(round_deer, 1.5, "Round Deer", deer_a, height=42 * 1.5, pool=30,

@@ -340,7 +340,7 @@ def water_jet():
         z1, y1 = jet_point((i + 1) * seg)
         L = math.hypot(z1 - z0, y1 - y0)
         pitch = math.degrees(math.atan2(y0 - y1, z0 - z1))   # nose down (positive x rotation) as the stream falls
-        wd = 9 + 13 * (i + 0.5) / JET_SEGS                     # it widens as it goes
+        wd = 13 + 20 * (i + 0.5) / JET_SEGS                    # it widens as it goes
         g.bone(f"s{i}", pivot=(0, y0, z0), rotation=(pitch, 0, 0))
         for k in range(3):
             b = g.bone(f"s{i}f{k}", parent=f"s{i}", pivot=(0, y0, z0))
@@ -355,8 +355,8 @@ def water_jet():
         for k in range(3):   # the flow: one of three paintings at a time, each segment a frame behind the last
             anim[f"s{i}f{k}"] = {"scale": [f"math.mod(math.floor({LT} * 14.0) + {2 * (JET_SEGS - i)}, 3) == {k} ? 1.0 : 0.0"] * 3}
     b = g.bone("nozzle", pivot=(0, 0, 0))
-    g.plane(b, (0, 0, -8), (16, 12), fan, "x")
-    g.plane(b, (0, 0, -8), (16, 12), fan, "x", rot=(0, 0, 90), pivot=(0, 0, 0))
+    g.plane(b, (0, 0, -10), (20, 16), fan, "x")
+    g.plane(b, (0, 0, -10), (20, 16), fan, "x", rot=(0, 0, 90), pivot=(0, 0, 0))
     anim["nozzle"] = {"scale": [f"(1.0 + math.sin({LT} * 1500.0) * 0.15) * {clampf(f'{LT} / 0.08')} * {clampf(f'({JET_T} - {LT}) / 0.08')}"] * 3,
                       "rotation": [0, 0, f"{LT} * 400.0"]}
     animations = {"animation.ab.fx_water_jet.flow": {"loop": True, "bones": anim}}
@@ -373,7 +373,7 @@ def water_wave():
     R, N = 22.0, 10
     T = 1.15
     anim = {}
-    for ring, (rad, hgt, delay, pic) in enumerate(((R, 18.0, 0.0, crest[0]), (R * 0.62, 13.0, 0.16, crest[1]))):
+    for ring, (rad, hgt, delay, pic) in enumerate(((R, 24.0, 0.0, crest[0]), (R * 0.62, 17.0, 0.16, crest[1]))):
         g.bone(f"ring{ring}")
         for k in range(N):
             b = g.bone(f"r{ring}c{k}", parent=f"ring{ring}", pivot=(0, 0, 0), rotation=(0, k * 360 / N + ring * 18, 0))
@@ -412,13 +412,13 @@ def nue_bolts():
     g.bone("root", parent=None)
     rnd = random.Random(9)
     anim = {}
-    for k in range(10):   # bolts all round the body and out along the wings
-        wing = k >= 6
+    for k in range(14):   # bolts all round the body and out along the wings
+        wing = k >= 8
         tilt = (rnd.uniform(-35, 35), rnd.uniform(0, 360), 90 + rnd.uniform(-20, 20) if wing else rnd.uniform(-40, 40))
         g.bone(f"b{k}", pivot=(0, 0, 0), rotation=tilt)
         b = g.bone(f"b{k}p", parent=f"b{k}", pivot=(0, 0, 0))
-        L = rnd.uniform(26, 36) if not wing else rnd.uniform(34, 46)
-        off = rnd.uniform(4, 9) if not wing else rnd.uniform(12, 18) * (1 if k % 2 else -1)
+        L = rnd.uniform(36, 52) if not wing else rnd.uniform(44, 60)
+        off = rnd.uniform(5, 12) if not wing else rnd.uniform(16, 26) * (1 if k % 2 else -1)
         g.plane(b, (0, off if wing else 0, -off if not wing else 0), (L * 0.25, L), bolts[k % 5], "z")
         ph = rnd.uniform(0, 10)
         # each bolt flashes on two frames in five and jumps to a new angle every time it does
@@ -426,10 +426,10 @@ def nue_bolts():
                           "rotation": [0, f"math.floor({LT} * 11.0 + {ph:.2f}) * 67.0", f"math.mod(math.floor({LT} * 11.0 + {ph:.2f}) * 23.0, 50.0) - 25.0"]}
     for k in range(2):
         b = g.bone(f"g{k}", pivot=(0, 0, 0))
-        g.plane(b, (0, 0, 0), (40, 40), glow, "z" if k == 0 else "x")
+        g.plane(b, (0, 0, 0), (60, 60), glow, "z" if k == 0 else "x")
         anim[f"g{k}"] = {"scale": [f"1.0 + math.sin({LT} * 1300.0 + {k * 90}) * 0.15"] * 3}
     animations = {"animation.ab.fx_nue_bolts.crackle": {"loop": True, "bones": anim}}
-    return g, animations, (8, 8, [0, 0, 0])
+    return g, animations, (10, 10, [0, 0, 0])
 
 
 # ------------------------------------------------------------------ Round Deer: the healing glow
