@@ -788,7 +788,7 @@ CREATURES = {
     "igris": dict(fn=igris, glow_fn=igris_glow, size=1.0, loops=["idle"], anims=_igris_anims(), poses=SHADOW_POSES, walk="walk", label="Igris"),
     "beru": dict(fn=beru, glow_fn=beru_glow, size=1.0, loops=["idle"], anims=_beru_anims(), poses=SHADOW_POSES, walk="walk", label="Beru"),
     "tank": dict(fn=tank, glow_fn=tank_glow, size=1.2, loops=["idle"], anims=_tank_anims(), poses=SHADOW_POSES, walk="walk", label="Tank"),
-    "shadow_soldier": dict(fn=shadow_soldier, glow_fn=shadow_soldier_glow, size=1.0, loops=["idle", "smoke", "arms"], anims=_soldier_anims(),
+    "shadow_soldier": dict(fn=shadow_soldier, glow_fn=shadow_soldier_glow, size=0.9, loops=["idle", "smoke", "arms"], anims=_soldier_anims(),
                            pre=["variable.wpn = variable.wpn ?? math.random_integer(0, 2);"], poses=SHADOW_POSES, walk="walk",
                            label="Shadow Soldier"),
     "wall_titan": dict(fn=wall_titan, size=2.4, appear=0.4, label="Wall Titan"),
