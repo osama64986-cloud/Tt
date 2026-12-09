@@ -1,0 +1,32 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:domain_void",
+   "materials": {
+    "default": "entity_alphatest",
+    "glow": "entity_alphablend"
+   },
+   "textures": {
+    "default": "textures/entity/vfx/domain_void"
+   },
+   "geometry": {
+    "default": "geometry.ab.domain_void"
+   },
+   "animations": {
+    "open": "animation.ab.domain_void.open",
+    "hold": "animation.ab.domain_void.hold",
+    "collapse": "animation.ab.domain_void.collapse",
+    "ctrl": "controller.animation.ab.domain_void"
+   },
+   "scripts": {
+    "animate": [
+     "ctrl"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.domain_void"
+   ]
+  }
+ }
+}

@@ -23,7 +23,7 @@ const CR = { crow: "ab:crow", hound: "ab:ninja_hound", dogBlack: "ab:divine_dog_
 // The Ten Shadows' flat 2D effects (tools/shiki_fx.py): Max Elephant's water jet and the splash waves where it lands,
 // Nue's pink lightning, Round Deer's healing glow — entity types of their own, drawn at full size from the start.
 const FXE = { jet: "ab:fx_water_jet", wave: "ab:fx_water_wave", bolts: "ab:fx_nue_bolts", heal: "ab:fx_heal_glow" };
-const IGNORE_TYPES = new Set(["ab:vfx", ...Object.values(CR), ...Object.values(FXE), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
+const IGNORE_TYPES = new Set(["ab:vfx", "ab:domain_void", "ab:fx_purple", ...Object.values(CR), ...Object.values(FXE), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
   "minecraft:leash_knot", "minecraft:fishing_hook", "minecraft:falling_block", "minecraft:tnt", "minecraft:boat", "minecraft:minecart"]);
 // Divine Dog: Totality - a creature of its own once the pack has one (until then the black wolf stands in for it)
 
@@ -1631,11 +1631,45 @@ function buildDome(e, center, R, shell, star, ticks) {
   });
   later(ticks, () => breakDome(e.id, true));
 }
+// PROTOTYPE: a domain drawn by one 3D effect entity (tools/domains_proto.py) instead of placed blocks. It grows out
+// of the caster's hand sign, lasts `ticks`, and on its end (or when broken) falls apart (ab:dphase 1).
+// Hollow Purple drawn by one effect entity (tools/domains_proto.py): Blue and Red meet in front of Gojo at ~1.6 s,
+// then the sphere tears 40 blocks forward. Purely visual; the projectile below still does the damage.
+function purpleFx(e, t) {
+  const dim = e.dimension;
+  const tt = alive(t) ? t : e;
+  const d = tt === e ? e.getViewDirection() : { x: tt.location.x - e.location.x, z: tt.location.z - e.location.z };
+  let v;
+  try { v = dim.spawnEntity("ab:fx_purple", { x: e.location.x, y: e.location.y, z: e.location.z }); } catch (err) { return undefined; }
+  try { v.setRotation({ x: 0, y: Math.atan2(-d.x, d.z) * 180 / Math.PI }); } catch (err) { /* ignore */ }
+  vfxAlive.set(v.id, now() + 100);
+  later(96, () => killVfx(v));
+  return v;
+}
+function domainFx(e, type, ticks) {
+  const dim = e.dimension;
+  breakDome(e.id, false);
+  let v;
+  try { v = dim.spawnEntity(type, { x: e.location.x, y: Math.floor(e.location.y + 0.01), z: e.location.z }); } catch (err) { return undefined; }
+  vfxAlive.set(v.id, now() + ticks + 60);
+  DOMES.set(e.id, { dim, placed: [], open: true, fx: v });
+  sound(dim, "ab.domain", e.location, 3, 1);
+  later(30, () => { sound(dim, "block.end_portal.spawn", e.location, 1, 0.8); screenFade(dim, e.location, 26, 0.05, 0.3, 0.5, [0, 0, 0]); shake(dim, e.location, 0.5, 0.5); });
+  later(ticks, () => breakDome(e.id, true));
+  return v;
+}
 function breakDome(id, shatter) {
   const rec = DOMES.get(id);
   if (!rec) return;
   DOMES.delete(id);
   rec.open = false;
+  if (rec.fx) {
+    const v = rec.fx;
+    try { if (v.isValid) { v.setProperty("ab:dphase", 1); sound(rec.dim, "random.glass", v.location, 3, 0.5); } } catch (err) { /* ignore */ }
+    vfxAlive.set(v.id, now() + 30);
+    later(28, () => killVfx(v));
+    return;
+  }
   const list = rec.placed;
   const per = Math.ceil(list.length / 6);
   every(1, 6, (i) => {
@@ -2575,12 +2609,11 @@ function domain(e, s) {
   const team = teamOf(e);
   drawInside(e, center, R);
   cinematic(e, 40, 6);
-  buildDome(e, center, R + 1, "minecraft:black_concrete", "minecraft:sea_lantern", 124);
+  domainFx(e, "ab:domain_void", 440);
   domainOpened(e);
-  every(4, 30, (i) => {
+  every(4, 110, (i) => {
     if (!e.isValid || (state(e).domainBroken ?? 0) > now()) return false;
-    sphereFx(dim, center, R, C.void, 40, 1.6, "orb_solid", 0.5);
-    sphereFx(dim, center, R * 0.85, C.white, 12, 0.2, "orb", 0.6);
+    if (i % 3 === 0) sphereFx(dim, center, R * 0.85, C.white, 8, 0.2, "orb", 0.6);  // (the dome itself is the entity)
     if (i % 5 === 0) {
       let list = [];
       try { list = dim.getEntities({ location: center, maxDistance: R }); } catch (err) { /* ignore */ }
@@ -2596,7 +2629,7 @@ function domain(e, s) {
         fx(dim, "orb", aim(o), C.white, 0.6, 0.6);
       }
     }
-    if (i === 29) {
+    if (i === 109) {
       s.burnoutUntil = now() + 160;
       announce(e, "§7Gojo: domain ended — §cburnout§7 (no techniques for 8s)");
     }
@@ -2695,6 +2728,7 @@ const GOJO = {
           .forEach((txt, i) => later(i * 12, () => { if (e.isValid) announce(e, txt); }));
         chargeOrb(e, t, 44, C.purple, 0.4, 3.2, POSE.PURPLE_SPLIT);  // Blue in one hand, Red in the other
         later(44, () => { if (e.isValid) setPose(e, POSE.PURPLE_JOIN); });  // ...the hands meet and send it
+        later(14, () => { if (e.isValid) purpleFx(e, t); });
         later(48, () => {
           if (!e.isValid) return;
           const tt = alive(t) ? t : e;
@@ -2716,6 +2750,7 @@ const GOJO = {
         later(32, () => { if (e.isValid) setPose(e, POSE.PURPLE_JOIN); });  // the hands swing together, then one sends it
         announce(e, "§5§lHollow Technique: Purple");
         sound(dim, "beacon.activate", e.location, 2, 0.5);
+        purpleFx(e, t);
         const bb = spawnVfx(dim, 1, e.location, { slot: 5, size: 0.7, life: 50 });
         const rb = spawnVfx(dim, 1, e.location, { slot: 4, size: 0.7, life: 50 });
         every(2, 17, (i) => {
@@ -7999,7 +8034,7 @@ system.runInterval(() => {
     // 10 s also catches strays left from before a reload
     if ((vfxAlive.size && onBeat(20)) || onBeat(200)) {
       let vs = [];
-      try { vs = [...dim.getEntities({ families: ["ab_vfx"] }), ...dim.getEntities({ families: ["ab_creature"] })]; } catch (e) { /* ignore */ }
+      try { vs = [...dim.getEntities({ families: ["ab_vfx"] }), ...dim.getEntities({ type: "ab:domain_void" }), ...dim.getEntities({ type: "ab:fx_purple" }), ...dim.getEntities({ families: ["ab_creature"] })]; } catch (e) { /* ignore */ }
       for (const v of vs) { const exp = vfxAlive.get(v.id); if (exp === undefined || exp < tick) { vfxAlive.delete(v.id); try { v.remove(); } catch (e) { /* ignore */ } } }
     }
     if (onBeat(10)) {
