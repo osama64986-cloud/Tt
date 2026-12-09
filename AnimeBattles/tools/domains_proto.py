@@ -97,7 +97,7 @@ def S(v):
     return [v] * 3
 
 
-SEAMLESS = ("sky", "seed", "floor", "trench", "wall", "barrier", "pool", "wood", "roof", "pillar", "stone", "skulls", "horn", "mouth", "mouth2")
+SEAMLESS = ("sky", "seed", "floor", "trench", "wall", "barrier", "pool", "wood", "roof", "pillar", "stone", "skulls", "horn", "mouth", "mouth2", "bone")
 
 
 def atlas(regions):
@@ -833,7 +833,7 @@ def domain_write(AB, name, ident, tex_fn, geo, anims, blend):
 # ------------------------------------------------------------------ Malevolent Shrine (open domain, no barrier)
 SH_REG = {"roof": (0, 0, 128, 64), "wood": (128, 0, 64, 64), "skulls": (192, 0, 64, 64), "pool": (0, 64, 128, 128),
           "slash": (128, 64, 128, 32), "slash2": (128, 96, 128, 32), "mouth": (128, 128, 64, 64), "glow": (192, 128, 64, 64),
-          "stone": (0, 192, 64, 64), "eye": (64, 192, 32, 32)}
+          "stone": (0, 192, 64, 64), "eye": (64, 192, 32, 32), "bone": (96, 192, 32, 32), "horn": (64, 224, 64, 32)}
 
 
 def p_sh_roof(w, h):
@@ -856,22 +856,42 @@ def p_sh_wood(w, h):
     return cv.done()
 
 
+def _px_skull(d, x, y, k, rnd):
+    """one pixel-art skull, k pixels across, top-left at (x, y)"""
+    B, S, D, I = (226, 214, 188), (168, 150, 122), (110, 92, 72), (18, 8, 8)
+    h = int(k * 1.1)
+    d.ellipse([x, y, x + k - 1, y + int(k * 0.8)], fill=B)                     # cranium
+    d.rectangle([x + k // 5, y + int(k * 0.55), x + k - 1 - k // 5, y + h - 1], fill=B)   # jaw
+    d.ellipse([x + k // 2, y + 1, x + k - 2, y + int(k * 0.75)], fill=S)        # shade on one side
+    d.ellipse([x + 1, y + 1, x + k // 2, y + int(k * 0.35)], fill=(240, 232, 212))  # highlight
+    ew = max(2, k // 4)
+    for ex in (x + k // 5, x + k - k // 5 - ew):                                    # eye sockets
+        d.rectangle([ex, y + int(k * 0.38), ex + ew - 1, y + int(k * 0.38) + ew], fill=I)
+    d.point((x + k // 2, y + int(k * 0.66)), fill=I)                               # nose
+    d.point((x + k // 2 - 1, y + int(k * 0.66)), fill=I)
+    for tx in range(x + k // 5 + 1, x + k - k // 5 - 1, 2):                         # teeth
+        d.point((tx, y + h - 2), fill=D)
+    d.line([x + k // 5, y + h - 1, x + k - 1 - k // 5, y + h - 1], fill=D)
+
+
 def p_sh_skulls(w, h):
-    cv = Canvas(w, h)
-    cv.over(cv.layer(hexc("#1c0f0c"), np.ones((cv.H, cv.W))))
-    rng = random.Random(93)
-    for k in range(26):
-        x, y, r = rng.uniform(0, 1), rng.uniform(0, 1), rng.uniform(0.07, 0.13)
-        for dx in (-1, 0, 1):
-            for dy in (-1, 0, 1):
-                d = np.hypot((cv.u - x - dx) / 1.0, (cv.v - y - dy) / 1.15) / r
-                cv.over(cv.layer(hexc("#d8cdb4"), smooth(1.0, 0.85, d) * 1.0))
-                cv.over(cv.layer(hexc("#7a6a58"), smooth(1.0, 0.6, d) * smooth(0.0, 0.6, cv.v - y - dy) * 0.5))
-                for ex in (-0.38, 0.38):
-                    de = np.hypot(cv.u - x - dx - ex * r, cv.v - y - dy + 0.05 * r) / (0.24 * r)
-                    cv.over(cv.layer(hexc("#120606"), smooth(1.0, 0.7, de)))
-    cv.px[..., 3] = 1.0
-    return cv.done()
+    from PIL import Image, ImageDraw
+    big = Image.new("RGBA", (w, h), (24, 10, 9, 255))
+    d = ImageDraw.Draw(big)
+    rnd = random.Random(93)
+    for _ in range(16):   # scattered bones underneath
+        x, y = rnd.randrange(w), rnd.randrange(h)
+        L = rnd.randint(6, 14)
+        dx, dy = rnd.choice([(1, 0), (0, 1), (1, 1), (1, -1)])
+        d.line([x, y, x + dx * L, y + dy * L], fill=(150, 132, 104), width=2)
+        d.rectangle([x - 1, y - 1, x + 1, y + 1], fill=(190, 176, 148))
+    for row in range(4):   # skulls packed in rough rows, each one whole inside the tile so the faces tile cleanly
+        for col in range(4):
+            k = rnd.randint(12, 15)
+            x = min(w - k, max(0, col * 16 + rnd.randint(-1, 2)))
+            y = min(h - int(k * 1.1), max(0, row * 16 + rnd.randint(-1, 1)))
+            _px_skull(d, x, y, k, rnd)
+    return big
 
 
 def p_sh_pool(w, h):
@@ -900,13 +920,51 @@ def p_sh_slash(seed):
 
 
 def p_sh_mouth(w, h):
-    cv = Canvas(w, h)
-    r, th = cv.polar()
-    cv.over(cv.layer(hexc("#0a0203"), smooth(1.0, 0.9, r)))
-    teeth = (np.abs(np.sin(cv.u * math.pi * 7)) > 0.4) * (np.abs(cv.v - 0.5) > 0.32) * smooth(1.0, 0.9, r)
-    cv.over(cv.layer(hexc("#e6dcc4"), teeth * 1.0))
-    cv.add(cv.layer(hexc("#ff2020"), np.exp(-((cv.v - 0.5) / 0.08) ** 2) * smooth(0.8, 0.2, r) * 0.8))
-    return cv.done()
+    """the shrine's maw: a dark throat, red gums, rows of long pointed fangs top and bottom and a tongue (pixel art)"""
+    from PIL import Image, ImageDraw
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse([2, 6, w - 3, h - 7], fill=(120, 8, 16, 255))          # gums
+    d.ellipse([7, 14, w - 8, h - 15], fill=(16, 2, 4, 255))          # the throat
+    d.ellipse([w // 2 - 9, h - 26, w // 2 + 9, h - 14], fill=(170, 30, 44, 255))   # tongue
+    d.line([w // 2, h - 25, w // 2, h - 16], fill=(110, 10, 22, 255))
+    n = 7
+    for k in range(n):   # fangs: the middle ones longest
+        cx = 9 + (w - 18) * (k + 0.5) / n
+        L = 9 + 6 * (1 - abs(k - (n - 1) / 2) / ((n - 1) / 2))
+        for top in (True, False):
+            y0 = 13 if top else h - 14
+            tip = y0 + L if top else y0 - L
+            d.polygon([(cx - 3, y0), (cx + 3, y0), (cx, tip)], fill=(236, 226, 200, 255))
+            d.line([(cx + 2, y0), (cx, tip)], fill=(170, 150, 120, 255))
+    d.ellipse([w // 2 - 14, h // 2 - 3, w // 2 + 14, h // 2 + 3], fill=(230, 20, 30, 140))  # the red glow deep inside
+    return im
+
+
+def p_sh_bone(w, h):
+    from PIL import Image, ImageDraw
+    im = Image.new("RGBA", (w, h), (214, 200, 170, 255))
+    d = ImageDraw.Draw(im)
+    rnd = random.Random(17)
+    for _ in range(18):
+        x, y = rnd.randrange(w), rnd.randrange(h)
+        d.line([x, y, x + rnd.randint(2, 6), y], fill=(176, 160, 128, 255))
+    d.rectangle([0, h - 6, w, h], fill=(160, 140, 110, 255))
+    return im
+
+
+def p_sh_horn(w, h):
+    """a horn's side: blood-black at the root fading to bone at the tip (u = root to tip), ridged"""
+    from PIL import Image, ImageDraw
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 255))
+    d = ImageDraw.Draw(im)
+    for x in range(w):
+        t = x / (w - 1)
+        col = tuple(int(a + (b - a) * t) for a, b in zip((40, 4, 8), (230, 216, 186)))
+        d.line([x, 0, x, h], fill=col + (255,))
+        if x % 6 == 0:
+            d.line([x, 0, x, h], fill=tuple(int(c * 0.7) for c in col) + (255,))
+    return im
 
 
 def p_sh_stone(w, h):
@@ -917,11 +975,20 @@ def p_sh_stone(w, h):
     return cv.done()
 
 
+def _rough_slash(seed):
+    """the same rough pixel-art crescent as Sukuna's Dismantle (tools/sukuna_fx.py), so the domain's cuts match his"""
+    def fn(w, h):
+        import sukuna_fx
+        return sukuna_fx.rough_crescent(seed).resize((w, h))
+    return fn
+
+
 def shrine_texture(path):
     R = SH_REG
     atlas({"roof": (R["roof"], p_sh_roof), "wood": (R["wood"], p_sh_wood), "skulls": (R["skulls"], p_sh_skulls),
-           "pool": (R["pool"], p_sh_pool), "slash": (R["slash"], p_sh_slash(1)), "slash2": (R["slash2"], p_sh_slash(2)),
+           "pool": (R["pool"], p_sh_pool), "slash": (R["slash"], _rough_slash(5)), "slash2": (R["slash2"], _rough_slash(8)),
            "mouth": (R["mouth"], p_sh_mouth), "stone": (R["stone"], p_sh_stone),
+           "bone": (R["bone"], p_sh_bone), "horn": (R["horn"], p_sh_horn),
            "glow": (R["glow"], p_ring(hexc("#ffd0d0"), hexc("#ff2a2a"), r0=0.8, width=0.05, inner_fade=(hexc("#a00010"), 0.3))),
            "eye": (R["eye"], p_star(hexc("#ffffff"), hexc("#ff3030"), rays=4, long=0.9, thin=0.06, halo=0.3)),
            }).save(path)
@@ -938,21 +1005,51 @@ def shrine_geometry():
     bones.append(bone("pool", [0, 0, 0], [quad([0, 0.05, 0], 30 * U, 30 * U, reg["pool"], rot=[90, 0, 0])]))
     sh = []
     # bone mound: stacked skull-covered boxes
+    # (cut in cells about 1.6 blocks across, so each face shows the skulls at their own size instead of stretched)
     for k, (w, hgt, y) in enumerate([(12, 1.6, 0.8), (9.5, 1.6, 2.4), (7, 1.4, 3.9)]):
-        sh.append(box([0, y * U, z], [w * U, hgt * U, w * 0.8 * U], reg["skulls"]))
+        d = w * 0.8
+        nx, nz = max(1, round(w / 1.6)), max(1, round(d / 1.6))
+        for i in range(nx):
+            for j in range(nz):
+                if 0 < i < nx - 1 and 0 < j < nz - 1 and k < 2:
+                    continue   # hidden inside the mound
+                cx, cz = -w / 2 + (i + 0.5) * w / nx, -d / 2 + (j + 0.5) * d / nz
+                sh.append(box([cx * U, y * U, z + cz * U], [w / nx * U, hgt * U, d / nz * U], reg["skulls"]))
     for x in (-2.6, 2.6):        # pillars
         for dz in (-2.0, 2.0):
             sh.append(box([x * U, 7.0 * U, z + dz * U], [0.9 * U, 6.4 * U, 0.9 * U], reg["wood"]))
     sh.append(box([0, 7.0 * U, z + 2.0 * U], [4.4 * U, 5.0 * U, 0.4 * U], reg["stone"]))      # back wall
-    sh.append(quad([0, 7.2 * U, z + 1.75 * U], 3.6 * U, 3.6 * U, reg["mouth"]))                    # the maw inside
+    sh.append(quad([0, 7.2 * U, z + 1.75 * U], 4.2 * U, 4.2 * U, reg["mouth"]))                    # the maw inside
     # wide, low, dark roofs (two tiers) with upturned eaves
     for y, w, d in ((10.4, 12.0, 8.0), (12.8, 8.0, 5.6)):
         sh.append(box([0, y * U, z], [w * U, 0.5 * U, d * U], reg["roof"]))
         sh.append(box([0, (y + 0.7) * U, z], [w * 0.7 * U, 1.0 * U, d * 0.7 * U], reg["roof"]))
         for sx in (-1, 1):
             sh.append(box([sx * (w / 2 + 0.3) * U, (y + 0.3) * U, z], [1.4 * U, 0.4 * U, d * U], reg["roof"],
-                          rot=[0, 0, sx * 22], pivot=[sx * (w / 2 - 0.3) * U, y * U, z]))
+                          rot=[0, 0, sx * 30], pivot=[sx * (w / 2 - 0.3) * U, y * U, z]))
     sh.append(box([0, 14.3 * U, z], [1.0 * U, 1.6 * U, 1.0 * U], reg["wood"]))
+    # two great horns curling up and out of the top roof, in segments that bend further each step
+    for sx in (-1, 1):
+        x, y, ang = sx * 2.0, 13.2, 35.0
+        for k, (L, t) in enumerate(((2.0, 1.2), (1.8, 1.0), (1.6, 0.8), (1.4, 0.6), (1.1, 0.4))):
+            r = math.radians(ang)
+            cx, cy = x + sx * math.sin(r) * L / 2, y + math.cos(r) * L / 2
+            sh.append(box([cx * U, cy * U, z], [t * U, (L + t) * U, t * U], reg["horn"], rot=[0, 0, -sx * ang], pivot=[cx * U, cy * U, z]))
+            x, y, ang = x + sx * math.sin(r) * L, y + math.cos(r) * L, ang - 14   # out, then curving back up
+    # bones and ribs jutting out of the skull mound
+    rb = random.Random(7)
+    for k in range(14):
+        a = 2 * math.pi * k / 14 + rb.uniform(-0.2, 0.2)
+        rad, y = rb.uniform(3.2, 5.6), rb.uniform(0.6, 3.2)
+        px, pz = math.cos(a) * rad, math.sin(a) * rad * 0.8
+        L = rb.uniform(1.6, 3.0)
+        sh.append(box([px * U, (y + L / 2) * U, z + pz * U], [0.3 * U, L * U, 0.3 * U], reg["bone"],
+                      rot=[rb.uniform(-35, 35), 0, rb.uniform(-35, 35)], pivot=[px * U, y * U, z + pz * U]))
+    # fangs hanging from the lower roof's edge, in front of the maw
+    for k in range(9):
+        fx_ = -4.0 + k
+        L = 1.0 if k % 2 else 1.6
+        sh.append(box([fx_ * U, (10.1 - L / 2) * U, z - 3.9 * U], [0.35 * U, L * U, 0.35 * U], reg["bone"]))
     bones.append(bone("shrine", [0, 0, z], sh))
     bones.append(bone("eyes", [0, 7.2 * U, z], [quad([sx * 0.8 * U, 8.0 * U, z + 1.6 * U], 1.2 * U, 1.2 * U, reg["eye"]) for sx in (-1, 1)]))
     bones.append(bone("halo", [0, 7.2 * U, z + 1.5 * U], [quad([0, 7.2 * U, z + 1.5 * U], 9 * U, 9 * U, reg["glow"])]))
@@ -967,7 +1064,7 @@ def shrine_geometry():
             cubes.append(quad(p, L, L / 4, reg["slash" if k % 2 else "slash2"],
                               rot=[rng.uniform(-30, 30), math.degrees(-a) + rng.uniform(-40, 40), rng.uniform(-70, 70)]))
         bones.append(bone(f"slash{g}", [0, 0, 0], cubes))
-    return geo_file("geometry.ab.domain_shrine", bones, 44, 20, 8)
+    return geo_file("geometry.ab.domain_shrine", bones, 44, 23, 8)
 
 
 SH_BLEND = ["slash*", "halo", "eyes", "pool"]
