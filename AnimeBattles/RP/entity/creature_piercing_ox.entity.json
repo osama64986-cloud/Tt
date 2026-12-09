@@ -18,6 +18,7 @@
     "idle": "animation.ab.piercing_ox.idle",
     "walk": "animation.ab.piercing_ox.walk",
     "atk1": "animation.ab.piercing_ox.atk1",
+    "glare": "animation.ab.piercing_ox.glare",
     "atk2": "animation.ab.piercing_ox.atk2",
     "stomp": "animation.ab.piercing_ox.stomp",
     "life": "controller.animation.ab.piercing_ox.life",

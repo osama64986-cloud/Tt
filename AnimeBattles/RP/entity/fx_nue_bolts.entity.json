@@ -1,0 +1,28 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:fx_nue_bolts",
+   "materials": {
+    "default": "entity_alphablend"
+   },
+   "textures": {
+    "default": "textures/entity/fx/fx_nue_bolts"
+   },
+   "geometry": {
+    "default": "geometry.ab.fx_nue_bolts"
+   },
+   "animations": {
+    "crackle": "animation.ab.fx_nue_bolts.crackle"
+   },
+   "scripts": {
+    "animate": [
+     "crackle"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.fx_nue_bolts"
+   ]
+  }
+ }
+}

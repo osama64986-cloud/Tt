@@ -19,6 +19,7 @@
     "walk": "animation.ab.nue.walk",
     "atk1": "animation.ab.nue.atk1",
     "atk2": "animation.ab.nue.atk2",
+    "soar": "animation.ab.nue.soar",
     "special": "animation.ab.nue.special",
     "life": "controller.animation.ab.nue.life",
     "pose": "controller.animation.ab.nue.pose"
