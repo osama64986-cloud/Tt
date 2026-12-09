@@ -1,0 +1,32 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:domain_shrine",
+   "materials": {
+    "default": "entity_alphatest",
+    "glow": "entity_alphablend"
+   },
+   "textures": {
+    "default": "textures/entity/vfx/domain_shrine"
+   },
+   "geometry": {
+    "default": "geometry.ab.domain_shrine"
+   },
+   "animations": {
+    "open": "animation.ab.domain_shrine.open",
+    "hold": "animation.ab.domain_shrine.hold",
+    "collapse": "animation.ab.domain_shrine.collapse",
+    "ctrl": "controller.animation.ab.domain_shrine"
+   },
+   "scripts": {
+    "animate": [
+     "ctrl"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.domain_shrine"
+   ]
+  }
+ }
+}

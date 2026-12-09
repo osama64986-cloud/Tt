@@ -41688,6 +41688,29 @@
      ]
     }
    }
+  },
+  "controller.animation.ab.domain_shrine": {
+   "initial_state": "open",
+   "states": {
+    "open": {
+     "animations": [
+      "open",
+      "hold"
+     ],
+     "transitions": [
+      {
+       "collapse": "query.property('ab:dphase') == 1"
+      }
+     ]
+    },
+    "collapse": {
+     "animations": [
+      "open",
+      "hold",
+      "collapse"
+     ]
+    }
+   }
   }
  }
 }
