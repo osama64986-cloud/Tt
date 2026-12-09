@@ -652,7 +652,7 @@ function mahoragaTurn(p) {
   p.turns = (p.turns ?? 0) + 1;
   p.bonus = 1 + 0.2 * Math.min(p.turns, 4);
   const h = health(v);
-  if (h) try { h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + h.effectiveMax * 0.1)); } catch (err) { /* ignore */ }
+  if (h && p.turns <= 6) try { h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + h.effectiveMax * 0.1)); } catch (err) { /* ignore */ }  // (the first six turns heal it)
   const at = V.up(v.location, 55 * MAHORAGA_SIZE / 16);
   ring(v.dimension, at, 3.5, C.gold, 28, 0.5); fx(v.dimension, "flash", at, C.gold, 3, 0.2);
   sound(v.dimension, "random.anvil_use", at, 1.2, 0.6);
@@ -736,10 +736,18 @@ function petHurt(ev, p, src, cause) {
     const tech = ss && now() - (ss.curAbAt ?? -99) < 40 ? ss.curAb : "body";
     const key = src.id + ":" + tech;
     const a = (p.adapt ??= {})[key] ?? { hits: 0, n: 0, at: -99 };
-    ev.damage *= [1, 0.5, 0.2, 0.06][Math.min(a.n, 3)];  // (a little stronger adaptation: it learns a technique in two hits)
+    // plain blows: the wheel turns after 3, then 2, then every 1 (100% > 75% > 50% > 30% > 15% > 6%);
+    // a technique: every 2 hits (100% > 50% > 20% > 6%)
+    const body = tech === "body";
+    const steps = body ? [1, 0.75, 0.5, 0.3, 0.15, 0.06] : [1, 0.5, 0.2, 0.06];
+    const need = body ? [3, 2, 1, 1, 1] : [2, 2, 2];
+    // someone stronger than its summoner is never shut out: the floor rises with his power (x1.5 -> 14%, x2 -> 24%, at most 50%)
+    const ratio = p.owner?.isValid ? powerOf(src) / Math.max(1, powerOf(p.owner)) : 1;
+    const floor = ratio > 1 ? Math.min(0.5, 0.06 * ratio * ratio) : 0;
+    ev.damage *= Math.max(steps[Math.min(a.n, steps.length - 1)], floor);
     if (now() - a.at > 8) {
       a.hits++; a.at = now();
-      if (a.hits >= 2 && a.n < 3) { a.hits = 0; a.n++; system.run(() => mahoragaTurn(p)); }
+      if (a.n < need.length && a.hits >= need[a.n]) { a.hits = 0; a.n++; system.run(() => mahoragaTurn(p)); }
     }
     p.adapt[key] = a;
   }
