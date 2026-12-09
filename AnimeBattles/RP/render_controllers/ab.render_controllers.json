@@ -3750,10 +3750,22 @@
      "*": "Material.default"
     },
     {
+     "stars*": "Material.glow"
+    },
+    {
      "ring*": "Material.glow"
     },
     {
+     "core": "Material.glow"
+    },
+    {
+     "beams": "Material.glow"
+    },
+    {
      "pulse": "Material.glow"
+    },
+    {
+     "cracks": "Material.glow"
     }
    ],
    "ignore_lighting": true
