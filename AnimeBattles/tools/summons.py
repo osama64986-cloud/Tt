@@ -396,8 +396,16 @@ def mahoraga():
     spokes and eight knobs; a black ring-chain necklace with tassels; black cloth at the waist and black wrist bands;
     the Sword of Extermination on its right forearm. Faces -z."""
     m = M.Model()
-    m.bones = _bones({"root": [0, 0, 0], "body": [0, 20, 0], "head": [0, 41, 0], "rightArm": [10.6, 37, 0], "leftArm": [-10.6, 37, 0],
-                      "rightWing": [0, 30, 0], "leftWing": [0, 30, 0], "tails": [0, 20, 6], "jaw": [0, 42, -2], "wheel": [0, 55, 0], "sword": [13.7, 23, 0]})
+    # Rigged for its own walk and boxing (tools/maho_anims.py): the hips carry the legs and the torso, the torso bends
+    # at the waist, the arms bend at the elbows (the forearm carries the sword) and the legs at the knees.
+    m.bones = S.bones_from({"root": [0, 0, 0], "hips": [0, 17.5, 0], "body": [0, 20, 0], "head": [0, 41, 0],
+                            "rightArm": [10.6, 37, 0], "leftArm": [-10.6, 37, 0], "rightFore": [10.6, 27, 0], "leftFore": [-10.6, 27, 0],
+                            "rightLeg": [3.1, 17, 0], "leftLeg": [-3.1, 17, 0], "rightShin": [3.1, 9.5, 0], "leftShin": [-3.1, 9.5, 0],
+                            "rightWing": [0, 30, 0], "leftWing": [0, 30, 0], "tails": [0, 20, 6], "jaw": [0, 42, -2], "wheel": [0, 55, 0],
+                            "sword": [13.7, 23, 0]},
+                           {"hips": "root", "body": "hips", "head": "body", "rightArm": "body", "leftArm": "body", "rightFore": "rightArm",
+                            "leftFore": "leftArm", "rightLeg": "hips", "leftLeg": "hips", "rightShin": "rightLeg", "leftShin": "leftLeg",
+                            "rightWing": "body", "leftWing": "body", "tails": "body", "jaw": "head", "wheel": "head", "sword": "rightFore"})
     SKC, MUS, RID = (232, 232, 236), (176, 176, 186), (150, 150, 162)
     BLKC = (30, 30, 34)
 
@@ -456,17 +464,20 @@ def mahoraga():
             for fx in (0.36, 0.5, 0.64):
                 line_v(px, w, h, fx, 0.84, 1.0, RID)
 
-    def cloth_paint(face, px, w, h, base):  # folds in the black cloth
+    def cloth_paint(face, px, w, h, base, y0=0.1):  # folds in the black cloth
         for fx in (0.25, 0.5, 0.75):
-            line_v(px, w, h, fx, 0.1, 1.0, (52, 52, 58))
+            line_v(px, w, h, fx, y0, 1.0, (52, 52, 58))
 
     SKIN_ = layered(SKC, [])
     # legs in loose black trousers, white feet
-    for s_ in (1, -1):
-        m.box("body", [s_ * 3.1 - 2.9, 2.0, -2.9], [5.8, 16.5, 5.8], layered(BLKC, [cloth_paint]))
-        m.box("body", [s_ * 3.1 - 2.7, 0.0, -3.9], [5.4, 2.0, 6.8], SKIN_)
-    m.box("body", [-6.6, 14.0, -3.6], [13.2, 6.0, 7.2], layered(BLKC, [cloth_paint]))              # the black cloth round its hips
-    m.box("body", [-6.8, 19.4, -3.8], [13.6, 1.8, 7.6], layered((54, 54, 60), []))                  # the black sash
+    # (each leg is a thigh and a shin, the folds running on unbroken across the knee; a hidden block fills the bent knee)
+    for s_, side in ((1, "right"), (-1, "left")):
+        m.box(f"{side}Leg", [s_ * 3.1 - 2.9, 9.5, -2.9], [5.8, 9.0, 5.8], layered(BLKC, [lambda *a: cloth_paint(*a, y0=1.65 / 9.0)]))
+        m.box(f"{side}Shin", [s_ * 3.1 - 2.9, 2.0, -2.9], [5.8, 7.5, 5.8], layered(BLKC, [lambda *a: cloth_paint(*a, y0=0.0)]))
+        m.box(f"{side}Shin", [s_ * 3.1 - 2.6, 6.9, -2.6], [5.2, 5.2, 5.2], solid(BLKC))                    # knee
+        m.box(f"{side}Shin", [s_ * 3.1 - 2.7, 0.0, -3.9], [5.4, 2.0, 6.8], SKIN_)
+    m.box("hips", [-6.6, 14.0, -3.6], [13.2, 6.0, 7.2], layered(BLKC, [cloth_paint]))              # the black cloth round its hips
+    m.box("hips", [-6.8, 19.4, -3.8], [13.6, 1.8, 7.6], layered((54, 54, 60), []))                  # the black sash
     # an athletic V-shaped torso
     m.box("body", [-5.2, 21.0, -3.0], [10.4, 4.6, 6.0], layered(SKC, [waist_paint]))               # narrow waist
     m.box("body", [-7.6, 25.4, -3.7], [15.2, 11.8, 7.4], layered(SKC, [chest_paint]))              # broad chest
@@ -510,13 +521,14 @@ def mahoraga():
         box_at(m, "wheel", [math.cos(a) * (R + 2.4), cy, math.sin(a) * (R + 2.4)], [2.2, 2.2, 2.2], GOLD2)                              # knob
     box_at(m, "wheel", [0, cy, 0], [2.0, 1.2, 2.0], GOLD2)
     # strong, lean arms: deltoid, upper arm, forearm, black wrist band, fist
-    for s_, bone in ((1, "rightArm"), (-1, "leftArm")):
+    for s_, bone, fore in ((1, "rightArm", "rightFore"), (-1, "leftArm", "leftFore")):
         cx = s_ * 10.6
         m.box(bone, [cx - 3.2, 33.0, -3.2], [6.4, 5.0, 6.4], SKIN_)                                # deltoid
         m.box(bone, [cx - 2.7, 27.0, -2.7], [5.4, 6.4, 5.4], layered(SKC, [arm_paint]))            # upper arm
-        m.box(bone, [cx - 2.5, 20.6, -2.5], [5.0, 6.6, 5.0], SKIN_)                                # forearm
-        m.box(bone, [cx - 2.8, 18.8, -2.8], [5.6, 2.0, 5.6], solid(BLKC))                          # black wrist band
-        m.box(bone, [cx - 2.4, 15.0, -2.4], [4.8, 3.8, 4.8], SKIN_)                                # fist
+        m.box(fore, [cx - 2.5, 20.6, -2.5], [5.0, 6.6, 5.0], SKIN_)                                # forearm
+        m.box(fore, [cx - 2.3, 24.7, -2.3], [4.6, 4.6, 4.6], SKIN_)                                # elbow (hidden until it bends)
+        m.box(fore, [cx - 2.8, 18.8, -2.8], [5.6, 2.0, 5.6], solid(BLKC))                          # black wrist band
+        m.box(fore, [cx - 2.4, 15.0, -2.4], [4.8, 3.8, 4.8], SKIN_)                                # fist
     # the Sword of Extermination grows OUT OF THE SKIN of the right forearm, just above the wrist: no hilt, nothing held.
     # A long, wide, single-edged blade (straight spine toward the arm, the edge outward, the point where the edge
     # sweeps up to the spine), extruded like an item sprite. Its root is painted as the arm's own pale flesh with the
