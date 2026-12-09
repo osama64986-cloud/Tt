@@ -202,3 +202,5 @@ entity.ab:wall_titan.name=Wall Titan
 entity.ab:domain_void.name=Unlimited Void
 entity.ab:fx_purple.name=Hollow Purple
 entity.ab:domain_shrine.name=Malevolent Shrine
+entity.ab:fx_cut.name=Dismantle
+entity.ab:fx_cleave.name=Cleave

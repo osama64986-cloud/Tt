@@ -23,7 +23,7 @@ const CR = { crow: "ab:crow", hound: "ab:ninja_hound", dogBlack: "ab:divine_dog_
 // The Ten Shadows' flat 2D effects (tools/shiki_fx.py): Max Elephant's water jet and the splash waves where it lands,
 // Nue's pink lightning, Round Deer's healing glow — entity types of their own, drawn at full size from the start.
 const FXE = { jet: "ab:fx_water_jet", wave: "ab:fx_water_wave", bolts: "ab:fx_nue_bolts", heal: "ab:fx_heal_glow" };
-const IGNORE_TYPES = new Set(["ab:vfx", "ab:domain_void", "ab:fx_purple", "ab:domain_shrine", ...Object.values(CR), ...Object.values(FXE), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
+const IGNORE_TYPES = new Set(["ab:vfx", "ab:domain_void", "ab:fx_purple", "ab:domain_shrine", "ab:fx_cut", "ab:fx_cleave", ...Object.values(CR), ...Object.values(FXE), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
   "minecraft:leash_knot", "minecraft:fishing_hook", "minecraft:falling_block", "minecraft:tnt", "minecraft:boat", "minecraft:minecart"]);
 // Divine Dog: Totality - a creature of its own once the pack has one (until then the black wolf stands in for it)
 
@@ -2149,7 +2149,7 @@ const SIG = {
       every(4, n, (i) => {
         if (!e.isValid) return false;
         setPose(e, o.poses ? o.poses[i % o.poses.length] : i % 2 ? 28 : (o.pose ?? 19));
-        flyingSlash(e, t, { color: o.color, dmg: o.dmg * powerOf(e) / 100, range: o.range ?? 28, roll: (o.roll ?? 0) + i * 40, carve: true, size: o.size ?? 1.8 });
+        flyingSlash(e, t, { color: o.color, dmg: o.dmg * powerOf(e) / 100, range: o.range ?? 28, roll: (o.roll ?? 0) + i * 40, carve: true, size: o.size ?? 1.8, cut: o.cut });
       });
       later(n * 4 + 8, () => { if (e.isValid) setPose(e, 0); });
     } }),
@@ -2840,11 +2840,27 @@ function slashVfx(dim, pos, dir, color, size, roll) {
   vset(v, "ab:len", ((((roll ?? Math.random() * 360) % 360) + 360) % 360) / 4.5);
   return v;
 }
+// Sukuna's cuts drawn flat, the anime's way (tools/sukuna_fx.py): ab:fx_cut is Dismantle's white crescent, ab:fx_cleave
+// the straight cuts of Cleave. Faced along `dir`; the blade's tilt and size are synced properties (set again a tick
+// later: a value set in the very tick an entity appears can be missed).
+function cutFx(dim, type, pos, dir, size, roll, life) {
+  let v;
+  try { v = dim.spawnEntity(type, pos); } catch (err) { return undefined; }
+  try { v.teleport(pos, { facingLocation: V.add(pos, dir) }); } catch (err) { /* ignore */ }
+  const r = Math.round(((((roll ?? Math.random() * 180) % 180) + 180) % 180) / 15) % 12;
+  const sz = Math.max(1, Math.min(20, Math.round(size * 3)));
+  const set = () => { vset(v, "ab:roll", r); vset(v, "ab:size", sz); };
+  set(); later(1, set);
+  vfxAlive.set(v.id, now() + life + 10);
+  later(life, () => killVfx(v));
+  return v;
+}
 // Flying Dismantle slash: a thin glowing blade that cuts everything it passes.
 function flyingSlash(src, t, o) {
   const dim = src.dimension;
   const { pos, dir } = handPos(src, t);
-  const v = slashVfx(dim, pos, dir, o.color, o.size ?? 1.2, o.roll);
+  const v = o.cut ? cutFx(dim, "ab:fx_cut", pos, dir, o.size ?? 1.2, o.roll, Math.ceil((o.range ?? 20) / 1.6) + 2)
+    : slashVfx(dim, pos, dir, o.color, o.size ?? 1.2, o.roll);
   let p = pos, d = 0;
   const hit = new Set();
   every(1, Math.ceil((o.range ?? 20) / 1.6), () => {
@@ -2858,12 +2874,13 @@ function flyingSlash(src, t, o) {
   later(Math.ceil((o.range ?? 20) / 1.6) + 2, () => killVfx(v));
 }
 // Cleave / slash marks appearing ON the target.
-function slashMarks(e, t, color, n, dmg) {
+function slashMarks(e, t, color, n, dmg, cleave) {
   every(2, n, (i) => {
     if (!alive(t)) return false;
     const c = aim(t);
-    const v = slashVfx(t.dimension, c, V.norm({ x: Math.random() - 0.5, y: Math.random() - 0.5, z: Math.random() - 0.5 }), color, 0.9 + Math.random() * 0.5, i * 47);
-    later(4, () => killVfx(v));
+    if (cleave) cutFx(t.dimension, "ab:fx_cleave", c, flatDir(e.location, t.location), 0.8 + Math.random() * 0.4, i * 47, 8);
+    else { const v = slashVfx(t.dimension, c, V.norm({ x: Math.random() - 0.5, y: Math.random() - 0.5, z: Math.random() - 0.5 }), color, 0.9 + Math.random() * 0.5, i * 47);
+      later(4, () => killVfx(v)); }
     deal(e, t, dmg);
     fx(t.dimension, "flash", c, color, 1.2, 0.15);
     fx(t.dimension, "streak", c, C.white, 1, 0.25, { count: 6, speed: 7 });
@@ -3001,7 +3018,7 @@ const YUJI_FINAL = {
     id: "dismantle", label: "Dismantle", cd: 120, cost: 120, min: 3, max: 24, weight: 4, technique: true,
     run(e, s, t) {
       busy(s, 14); setPose(e, POSE.FLICK_R); announce(e, "§c§lDismantle");
-      every(3, 3, (i) => { if (!alive(t) || !e.isValid) return false; face(e, aim(t)); flyingSlash(e, t, { color: C.white, dmg: 16 * powerOf(e) / 100, range: 22, roll: 20 + i * 70, carve: true }); });
+      every(3, 3, (i) => { if (!alive(t) || !e.isValid) return false; face(e, aim(t)); flyingSlash(e, t, { color: C.white, dmg: 16 * powerOf(e) / 100, range: 22, roll: 20 + i * 70, carve: true, cut: true }); });
       later(12, () => setPose(e, 0));
     },
   }, {
@@ -3009,7 +3026,7 @@ const YUJI_FINAL = {
     run(e, s, t) {
       busy(s, 16); setPose(e, POSE.FLICK_L); announce(e, "§c§lCleave");
       const h = health(t); const extra = h ? Math.min(8, h.effectiveMax * 0.01) : 0;  // Cleave adjusts to the target's toughness (capped)
-      slashMarks(e, t, C.white, 5, (6 * powerOf(e) / 100) + extra);
+      slashMarks(e, t, C.white, 5, (6 * powerOf(e) / 100) + extra, true);
       later(12, () => setPose(e, 0));
     },
   }, {
@@ -3088,8 +3105,7 @@ function worldSlash(e, s, t) {
     const c = aim(t);
     const dir = V.norm(V.sub(c, aim(e)));
     for (let k = -3; k <= 3; k++) {
-      const v = slashVfx(dim, V.add(c, V.mul(dir, k * 1.6)), dir, C.white, 3.2, 10);
-      later(10, () => killVfx(v));
+      cutFx(dim, "ab:fx_cut", V.add(c, V.mul(dir, k * 1.6)), dir, 3.2, 10, 14);
     }
     fx(dim, "flash", c, C.white, 6, 0.3);
     fx(dim, "streak", c, C.white, 3, 0.5, { count: 30, speed: 14 });
@@ -3110,9 +3126,9 @@ const SUKUNA = {
   thresholds: [0.7, 0.4], transformCd: 120,
   formSound: [null, "mob.wither.spawn", "mob.enderdragon.growl"],
   abilities: [
-    SIG.slash("web", "Dismantle: Web", { say: "§c§lDismantle: Web §7— the ground is cut in a net", color: C.red, count: 4, dmg: 14, size: 2.2, roll: 20, cd: 300, cost: 200, poses: [POSE.FLICK_R, POSE.FLICK_L] }),
+    SIG.slash("web", "Dismantle: Web", { say: "§c§lDismantle: Web §7— the ground is cut in a net", color: C.red, count: 4, dmg: 14, size: 2.2, roll: 20, cut: true, cd: 300, cost: 200, poses: [POSE.FLICK_R, POSE.FLICK_L] }),
     SIG.wave("maxelephant", "Max Elephant", { cond: G(1), say: "§9§lTen Shadows: Max Elephant! §7— a flood pours down", color: C.blue, radius: 6, dmg: 30, cd: 400, cost: 220 }),
-    SIG.slash("dismantlebarrage", "Dismantle Barrage", { say: "§c§lDismantle. §7— cut after cut after cut", color: C.red, count: 6, dmg: 7, size: 1.6, cd: 240, poses: [POSE.FLICK_R, POSE.FLICK_L] }),
+    SIG.slash("dismantlebarrage", "Dismantle Barrage", { say: "§c§lDismantle. §7— cut after cut after cut", color: C.red, count: 6, dmg: 7, size: 1.6, cut: true, cd: 240, poses: [POSE.FLICK_R, POSE.FLICK_L] }),
     { id: "mahoraga", label: "Ten Shadows: Mahoraga", cd: 1200, cost: 600, min: 0, max: 26, weight: 7,
       cond: (e) => G(1, 2)(e) && !petsOf(e, CR.mahoraga).length,
       run(e, s, t) {  // the strongest shikigami of the Ten Shadows fights beside him, and ADAPTS (summonMahoraga)
@@ -3137,12 +3153,12 @@ const SUKUNA = {
     id: "dismantle", label: "Dismantle", cd: 120, cost: 100, min: 3, max: 26, weight: 5, technique: true,
     run(e, s, t) {
       busy(s, 16); setPose(e, POSE.FLICK_R); announce(e, formOf(e) === 2 ? "§4§lDismantle §7(four arms)" : "§4§lDismantle");
-      every(2, 5 + formOf(e) * 3, (i) => { if (!alive(t) || !e.isValid) return false; face(e, aim(t)); flyingSlash(e, t, { color: C.white, dmg: 15 * powerOf(e) / 100, range: 24, roll: i * 37, carve: true }); });
+      every(2, 5 + formOf(e) * 3, (i) => { if (!alive(t) || !e.isValid) return false; face(e, aim(t)); flyingSlash(e, t, { color: C.white, dmg: 15 * powerOf(e) / 100, range: 24, roll: i * 37, carve: true, cut: true }); });
       later(12, () => setPose(e, 0));
     },
   }, {
     id: "cleave", label: "Cleave", cd: 180, cost: 140, min: 0, max: 4, weight: 4, technique: true,
-    run(e, s, t) { busy(s, 16); setPose(e, POSE.FLICK_L); announce(e, "§4§lCleave"); const h = health(t); slashMarks(e, t, C.red, 6, 6 * powerOf(e) / 100 + (h ? Math.min(9, h.effectiveMax * 0.012) : 0)); later(12, () => setPose(e, 0)); },
+    run(e, s, t) { busy(s, 16); setPose(e, POSE.FLICK_L); announce(e, "§4§lCleave"); const h = health(t); slashMarks(e, t, C.red, 6, 6 * powerOf(e) / 100 + (h ? Math.min(9, h.effectiveMax * 0.012) : 0), true); later(12, () => setPose(e, 0)); },
   }, {
     id: "fuga", label: "Fuga", cd: 600, cost: 380, min: 3, max: 40, weight: 6, technique: true,
     cond: () => true,
@@ -3206,8 +3222,8 @@ const SUKUNA = {
         if (i % 3 === 0) sphereFx(dim, center, R, C.blood, 10, 1.6, "orb_solid", 0.5);
         for (let k = 0; k < 2; k++) {
           const p = V.add(center, { x: (Math.random() - 0.5) * R * 1.6, y: Math.random() * 3 - 0.5, z: (Math.random() - 0.5) * R * 1.6 });
-          const v = slashVfx(dim, p, V.norm({ x: Math.random() - 0.5, y: (Math.random() - 0.5) * 0.4, z: Math.random() - 0.5 }), C.white, 1.4);
-          later(4, () => killVfx(v));
+          if (Math.random() < 0.6) cutFx(dim, "ab:fx_cut", p, V.norm({ x: Math.random() - 0.5, y: 0, z: Math.random() - 0.5 }), 1.4 + Math.random(), undefined, 8);
+          else cutFx(dim, "ab:fx_cleave", p, V.norm({ x: Math.random() - 0.5, y: 0, z: Math.random() - 0.5 }), 1.2 + Math.random() * 0.6, undefined, 8);
           if (Math.random() < 0.3) carve(dim, p, 1.2, 10);
         }
         if (i % 4 === 0) {

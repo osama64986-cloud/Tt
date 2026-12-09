@@ -732,6 +732,8 @@ def build_creatures(RP, BP, rc_all, an_all, ac_all):
         ac_all.update(ctrls)
     import shiki_fx  # the Ten Shadows' flat 2D effects (water, pink lightning, the healing glow): entities of their own
     shiki_fx.build(RP, BP, rc_all, an_all)
+    import sukuna_fx  # Sukuna's Dismantle and Cleave as flat painted cuts
+    sukuna_fx.build(RP, BP, rc_all, an_all)
 
 
 def _scale(cfg):

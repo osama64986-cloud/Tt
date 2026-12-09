@@ -1,0 +1,28 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:fx_cleave",
+   "materials": {
+    "default": "entity_alphablend"
+   },
+   "textures": {
+    "default": "textures/entity/fx/fx_cleave"
+   },
+   "geometry": {
+    "default": "geometry.ab.fx_cleave"
+   },
+   "animations": {
+    "cut": "animation.ab.fx_cleave.cut"
+   },
+   "scripts": {
+    "animate": [
+     "cut"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.fx_cleave"
+   ]
+  }
+ }
+}
