@@ -741,10 +741,9 @@ function petHurt(ev, p, src, cause) {
     const body = tech === "body";
     const steps = body ? [1, 0.75, 0.5, 0.3, 0.15, 0.06] : [1, 0.5, 0.2, 0.06];
     const need = body ? [3, 2, 1, 1, 1] : [2, 2, 2];
-    // someone stronger than its summoner is never shut out: the floor rises with his power (x1.5 -> 14%, x2 -> 24%, at most 50%)
+    // someone stronger than its summoner is never shut out (mahoFloor)
     const ratio = p.owner?.isValid ? powerOf(src) / Math.max(1, powerOf(p.owner)) : 1;
-    const floor = ratio > 1 ? Math.min(0.5, 0.06 * ratio * ratio) : 0;
-    ev.damage *= Math.max(steps[Math.min(a.n, steps.length - 1)], floor);
+    ev.damage *= Math.max(steps[Math.min(a.n, steps.length - 1)], mahoFloor(ratio));
     if (now() - a.at > 8) {
       a.hits++; a.at = now();
       if (a.n < need.length && a.hits >= need[a.n]) { a.hits = 0; a.n++; system.run(() => mahoragaTurn(p)); }
@@ -6348,8 +6347,12 @@ const NETERO = {
 // Mahoraga, the Eight-Handled Sword Divergent Sila Divine General, fighting on its own (the shikigami's own model).
 // It ADAPTS: hit it with the same technique again and again and its wheel turns, and that technique hurts it less
 // every time (see the hurt handler, MAHO_ADAPT).
-const MAHO_ADAPT = [1, 0.65, 0.4, 0.2, 0.08];  // damage taken from one technique after 0..4 turns of the wheel
-const MAHO_HITS = 3;                            // hits by the same technique that turn the wheel once
+// Against someone stronger, adaptation has a floor: 6% + 1.2 x how much stronger he is (x1.1 -> 18%, x1.2 -> 30%, at most 50%).
+const mahoFloor = (ratio) => (ratio > 1 ? Math.min(0.5, 0.06 + (ratio - 1) * 1.2) : 0);
+const MAHO_ADAPT = [1, 0.5, 0.2, 0.06];          // damage taken from one technique after 0..3 turns of the wheel
+const MAHO_TECH_HITS = [2, 2, 2];                // hits by that technique that turn the wheel each time
+const MAHO_BODY = [1, 0.75, 0.5, 0.3, 0.15, 0.06];  // plain blows: they take longer to learn at first, then faster
+const MAHO_BODY_HITS = [3, 2, 1, 1, 1];
 const MAHORAGA_GEN = {
   name: "Mahoraga", color: "§f", energy: 1300, regen: 26, energyName: "§6WHEEL",
   dodge: () => 0.08,
@@ -7939,15 +7942,17 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
       const tech = ss && now() - (ss.curAbAt ?? -99) < 40 ? ss.curAb : "body";
       const key = src.id + ":" + tech;
       const a = (s.genAdapt ??= {})[key] ?? { hits: 0, turns: 0, at: -99 };
-      ev.damage *= MAHO_ADAPT[Math.min(a.turns, MAHO_ADAPT.length - 1)];
+      const steps = tech === "body" ? MAHO_BODY : MAHO_ADAPT, need = tech === "body" ? MAHO_BODY_HITS : MAHO_TECH_HITS;
+      const ratio = powerOf(src) / Math.max(1, powerOf(v));  // someone stronger is never shut out (mahoFloor)
+      ev.damage *= Math.max(steps[Math.min(a.turns, steps.length - 1)], mahoFloor(ratio));
       if (now() - a.at > 8) {  // one blow of a flurry counts once
         a.hits++; a.at = now();
-        if (a.hits >= MAHO_HITS && a.turns < MAHO_ADAPT.length - 1) {
+        if (a.turns < need.length && a.hits >= need[a.turns]) {
           a.hits = 0; a.turns++;
           const label = tech === "body" ? "plain blows" : (abById(src.typeId, tech)?.label ?? tech);
           system.run(() => {
             if (!v.isValid) return;
-            mahoragaWheel(v); announce(v, `§6§l*clang* §7— the wheel turns: Mahoraga adapts to §f${label}§7 (${Math.round(100 - 100 * MAHO_ADAPT[a.turns])}% less)`);
+            mahoragaWheel(v); announce(v, `§6§l*clang* §7— the wheel turns: Mahoraga adapts to §f${label}§7 (${Math.round(100 - 100 * steps[a.turns])}% less)`);
             if (now() >= s.busyUntil) { setPose(v, 22); later(12, () => { if (v.isValid && state(v).pose === 22) setPose(v, 0); }); }  // its wheel clangs round
           });
         }
