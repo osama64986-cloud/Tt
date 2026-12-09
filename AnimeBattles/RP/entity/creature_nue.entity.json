@@ -15,13 +15,22 @@
    "animations": {
     "appear": "animation.ab.nue.appear",
     "vanish": "animation.ab.nue.vanish",
-    "flap": "animation.ab.nue.flap",
-    "life": "controller.animation.ab.nue.life"
+    "idle": "animation.ab.nue.idle",
+    "walk": "animation.ab.nue.walk",
+    "atk1": "animation.ab.nue.atk1",
+    "atk2": "animation.ab.nue.atk2",
+    "special": "animation.ab.nue.special",
+    "life": "controller.animation.ab.nue.life",
+    "pose": "controller.animation.ab.nue.pose"
    },
    "scripts": {
     "animate": [
-     "flap",
-     "life"
+     "idle",
+     "life",
+     {
+      "walk": "query.property('ab:move')"
+     },
+     "pose"
     ]
    },
    "render_controllers": [

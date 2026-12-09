@@ -13,10 +13,10 @@
     "default": "geometry.ab.mahoraga"
    },
    "animations": {
-    "base": "animation.ab.mahoraga.base",
     "appear": "animation.ab.mahoraga.appear",
     "vanish": "animation.ab.mahoraga.vanish",
     "idle": "animation.ab.mahoraga.idle",
+    "base": "animation.ab.mahoraga.base",
     "walk": "animation.ab.mahoraga.walk",
     "atk1": "animation.ab.mahoraga.atk1",
     "atk2": "animation.ab.mahoraga.atk2",
@@ -31,7 +31,7 @@
      "idle",
      "life",
      {
-      "walk": "query.modified_move_speed > 0.05"
+      "walk": "query.property('ab:move')"
      },
      "pose"
     ]

@@ -1,0 +1,41 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:divine_dog_totality",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/divine_dog_totality"
+   },
+   "geometry": {
+    "default": "geometry.ab.divine_dog_totality"
+   },
+   "animations": {
+    "appear": "animation.ab.divine_dog_totality.appear",
+    "vanish": "animation.ab.divine_dog_totality.vanish",
+    "idle": "animation.ab.divine_dog_totality.idle",
+    "walk": "animation.ab.divine_dog_totality.walk",
+    "atk1": "animation.ab.divine_dog_totality.atk1",
+    "atk2": "animation.ab.divine_dog_totality.atk2",
+    "special": "animation.ab.divine_dog_totality.special",
+    "life": "controller.animation.ab.divine_dog_totality.life",
+    "pose": "controller.animation.ab.divine_dog_totality.pose"
+   },
+   "scripts": {
+    "animate": [
+     "idle",
+     "life",
+     {
+      "walk": "query.property('ab:move')"
+     },
+     "pose"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.divine_dog_totality"
+   ]
+  }
+ }
+}

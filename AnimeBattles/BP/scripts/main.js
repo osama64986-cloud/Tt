@@ -14,7 +14,7 @@ const UNBREAKABLE = new Set([
   "minecraft:end_portal", "minecraft:portal", "minecraft:light_block", "minecraft:allow", "minecraft:deny", "minecraft:border_block",
 ]);
 // Creatures called up by a technique, each an entity type of its own (see "creatures" below): never a target.
-const CR = { crow: "ab:crow", hound: "ab:ninja_hound", dogBlack: "ab:divine_dog_black", dogWhite: "ab:divine_dog_white",
+const CR = { crow: "ab:crow", hound: "ab:ninja_hound", dogBlack: "ab:divine_dog_black", dogWhite: "ab:divine_dog_white", dogTotality: "ab:divine_dog_totality",
   tiger: "ab:flame_tiger", fireFist: "ab:fire_fist", ofaFist: "ab:ofa_fist", nenFist: "ab:nen_fist", yoyo: "ab:yoyo",
   mahoraga: "ab:mahoraga", infant: "ab:muzan_infant", dragon: "ab:kaido_dragon", guanyin: "ab:guanyin", foxDevil: "ab:fox_devil",
   nue: "ab:nue", serpent: "ab:great_serpent", toad: "ab:toad", elephant: "ab:max_elephant", rabbit: "ab:rabbit_escape", deer: "ab:round_deer",
@@ -23,7 +23,6 @@ const CR = { crow: "ab:crow", hound: "ab:ninja_hound", dogBlack: "ab:divine_dog_
 const IGNORE_TYPES = new Set(["ab:vfx", ...Object.values(CR), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
   "minecraft:leash_knot", "minecraft:fishing_hook", "minecraft:falling_block", "minecraft:tnt", "minecraft:boat", "minecraft:minecart"]);
 // Divine Dog: Totality - a creature of its own once the pack has one (until then the black wolf stands in for it)
-CR.dogTotality = "ab:divine_dog_totality"; IGNORE_TYPES.add(CR.dogTotality);
 
 // Settings are read from the world at most once per tick: fxLevel() alone is asked hundreds of times a second.
 const settingCache = new Map();

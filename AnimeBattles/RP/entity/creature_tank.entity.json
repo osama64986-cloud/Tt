@@ -7,29 +7,37 @@
     "default": "entity_alphatest"
    },
    "textures": {
-    "default": "textures/entity/creature/tank"
+    "default": "textures/entity/creature/tank",
+    "glow": "textures/entity/creature/tank_glow"
    },
    "geometry": {
-    "default": "geometry.ab.tank"
+    "default": "geometry.ab.tank",
+    "glow": "geometry.ab.tank_glow"
    },
    "animations": {
     "appear": "animation.ab.tank.appear",
     "vanish": "animation.ab.tank.vanish",
-    "trot": "animation.ab.tank.trot",
-    "leap": "animation.ab.tank.leap",
-    "bite": "animation.ab.tank.bite",
+    "idle": "animation.ab.tank.idle",
+    "walk": "animation.ab.tank.walk",
+    "atk1": "animation.ab.tank.atk1",
+    "atk2": "animation.ab.tank.atk2",
+    "special": "animation.ab.tank.special",
     "life": "controller.animation.ab.tank.life",
     "pose": "controller.animation.ab.tank.pose"
    },
    "scripts": {
     "animate": [
-     "trot",
+     "idle",
      "life",
+     {
+      "walk": "query.property('ab:move')"
+     },
      "pose"
     ]
    },
    "render_controllers": [
-    "controller.render.ab.tank"
+    "controller.render.ab.tank",
+    "controller.render.ab.tank_glow"
    ]
   }
  }

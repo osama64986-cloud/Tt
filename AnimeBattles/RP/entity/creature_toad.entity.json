@@ -13,18 +13,22 @@
     "default": "geometry.ab.toad"
    },
    "animations": {
-    "base": "animation.ab.toad.base",
     "appear": "animation.ab.toad.appear",
     "vanish": "animation.ab.toad.vanish",
-    "leap": "animation.ab.toad.leap",
-    "bite": "animation.ab.toad.bite",
+    "idle": "animation.ab.toad.idle",
+    "walk": "animation.ab.toad.walk",
+    "atk1": "animation.ab.toad.atk1",
+    "atk2": "animation.ab.toad.atk2",
     "life": "controller.animation.ab.toad.life",
     "pose": "controller.animation.ab.toad.pose"
    },
    "scripts": {
     "animate": [
-     "base",
+     "idle",
      "life",
+     {
+      "walk": "query.property('ab:move')"
+     },
      "pose"
     ]
    },

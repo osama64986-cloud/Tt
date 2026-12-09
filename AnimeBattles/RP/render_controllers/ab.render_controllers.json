@@ -3592,6 +3592,18 @@
     "Texture.default"
    ]
   },
+  "controller.render.ab.igris_glow": {
+   "geometry": "Geometry.glow",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.glow"
+   ],
+   "ignore_lighting": true
+  },
   "controller.render.ab.beru": {
    "geometry": "Geometry.default",
    "materials": [
@@ -3603,6 +3615,18 @@
     "Texture.default"
    ]
   },
+  "controller.render.ab.beru_glow": {
+   "geometry": "Geometry.glow",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.glow"
+   ],
+   "ignore_lighting": true
+  },
   "controller.render.ab.tank": {
    "geometry": "Geometry.default",
    "materials": [
@@ -3613,6 +3637,18 @@
    "textures": [
     "Texture.default"
    ]
+  },
+  "controller.render.ab.tank_glow": {
+   "geometry": "Geometry.glow",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.glow"
+   ],
+   "ignore_lighting": true
   },
   "controller.render.ab.shadow_soldier": {
    "geometry": "Geometry.default",
@@ -3626,6 +3662,17 @@
    ]
   },
   "controller.render.ab.wall_titan": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  },
+  "controller.render.ab.divine_dog_totality": {
    "geometry": "Geometry.default",
    "materials": [
     {

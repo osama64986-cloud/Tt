@@ -31,8 +31,8 @@
     ]
    },
    "minecraft:collision_box": {
-    "width": 1.46,
-    "height": 1.69
+    "width": 2.98,
+    "height": 2.78
    },
    "minecraft:physics": {
     "has_gravity": false,

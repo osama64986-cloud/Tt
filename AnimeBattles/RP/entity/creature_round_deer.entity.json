@@ -13,15 +13,24 @@
     "default": "geometry.ab.round_deer"
    },
    "animations": {
-    "base": "animation.ab.round_deer.base",
     "appear": "animation.ab.round_deer.appear",
     "vanish": "animation.ab.round_deer.vanish",
-    "life": "controller.animation.ab.round_deer.life"
+    "idle": "animation.ab.round_deer.idle",
+    "walk": "animation.ab.round_deer.walk",
+    "atk1": "animation.ab.round_deer.atk1",
+    "atk2": "animation.ab.round_deer.atk2",
+    "special": "animation.ab.round_deer.special",
+    "life": "controller.animation.ab.round_deer.life",
+    "pose": "controller.animation.ab.round_deer.pose"
    },
    "scripts": {
     "animate": [
-     "base",
-     "life"
+     "idle",
+     "life",
+     {
+      "walk": "query.property('ab:move')"
+     },
+     "pose"
     ]
    },
    "render_controllers": [

@@ -1,0 +1,111 @@
+{
+ "format_version": "1.21.60",
+ "minecraft:entity": {
+  "description": {
+   "identifier": "ab:divine_dog_totality",
+   "is_spawnable": false,
+   "is_summonable": true,
+   "properties": {
+    "ab:pose": {
+     "type": "int",
+     "range": [
+      0,
+      8
+     ],
+     "default": 0,
+     "client_sync": true
+    },
+    "ab:move": {
+     "type": "bool",
+     "default": false,
+     "client_sync": true
+    }
+   }
+  },
+  "components": {
+   "minecraft:type_family": {
+    "family": [
+     "ab_creature",
+     "ab_companion",
+     "inanimate"
+    ]
+   },
+   "minecraft:collision_box": {
+    "width": 3.2,
+    "height": 4.02
+   },
+   "minecraft:physics": {
+    "has_gravity": false,
+    "has_collision": false
+   },
+   "minecraft:pushable": {
+    "is_pushable": false,
+    "is_pushable_by_piston": false
+   },
+   "minecraft:damage_sensor": {
+    "triggers": [
+     {
+      "cause": "fall",
+      "deals_damage": "no"
+     },
+     {
+      "cause": "suffocation",
+      "deals_damage": "no"
+     },
+     {
+      "cause": "drowning",
+      "deals_damage": "no"
+     },
+     {
+      "cause": "fire",
+      "deals_damage": "no"
+     },
+     {
+      "cause": "fire_tick",
+      "deals_damage": "no"
+     },
+     {
+      "cause": "lava",
+      "deals_damage": "no"
+     },
+     {
+      "cause": "magma",
+      "deals_damage": "no"
+     },
+     {
+      "cause": "freezing",
+      "deals_damage": "no"
+     },
+     {
+      "cause": "fly_into_wall",
+      "deals_damage": "no"
+     },
+     {
+      "cause": "contact",
+      "deals_damage": "no"
+     }
+    ]
+   },
+   "minecraft:health": {
+    "value": 260,
+    "max": 260
+   },
+   "minecraft:knockback_resistance": {
+    "value": 1.0
+   },
+   "minecraft:fire_immune": true,
+   "minecraft:breathable": {
+    "total_supply": 15,
+    "suffocate_time": 0,
+    "breathes_water": true
+   }
+  },
+  "events": {
+   "minecraft:entity_spawned": {
+    "set_property": {
+     "ab:pose": 0
+    }
+   }
+  }
+ }
+}

@@ -15,13 +15,22 @@
    "animations": {
     "appear": "animation.ab.rabbit_escape.appear",
     "vanish": "animation.ab.rabbit_escape.vanish",
-    "trot": "animation.ab.rabbit_escape.trot",
-    "life": "controller.animation.ab.rabbit_escape.life"
+    "idle": "animation.ab.rabbit_escape.idle",
+    "walk": "animation.ab.rabbit_escape.walk",
+    "atk1": "animation.ab.rabbit_escape.atk1",
+    "atk2": "animation.ab.rabbit_escape.atk2",
+    "special": "animation.ab.rabbit_escape.special",
+    "life": "controller.animation.ab.rabbit_escape.life",
+    "pose": "controller.animation.ab.rabbit_escape.pose"
    },
    "scripts": {
     "animate": [
-     "trot",
-     "life"
+     "idle",
+     "life",
+     {
+      "walk": "query.property('ab:move')"
+     },
+     "pose"
     ]
    },
    "render_controllers": [

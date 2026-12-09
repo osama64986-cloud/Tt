@@ -15,16 +15,21 @@
    "animations": {
     "appear": "animation.ab.tiger_funeral.appear",
     "vanish": "animation.ab.tiger_funeral.vanish",
-    "trot": "animation.ab.tiger_funeral.trot",
-    "leap": "animation.ab.tiger_funeral.leap",
-    "bite": "animation.ab.tiger_funeral.bite",
+    "idle": "animation.ab.tiger_funeral.idle",
+    "walk": "animation.ab.tiger_funeral.walk",
+    "atk1": "animation.ab.tiger_funeral.atk1",
+    "atk2": "animation.ab.tiger_funeral.atk2",
+    "special": "animation.ab.tiger_funeral.special",
     "life": "controller.animation.ab.tiger_funeral.life",
     "pose": "controller.animation.ab.tiger_funeral.pose"
    },
    "scripts": {
     "animate": [
-     "trot",
+     "idle",
      "life",
+     {
+      "walk": "query.property('ab:move')"
+     },
      "pose"
     ]
    },

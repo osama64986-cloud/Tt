@@ -15,15 +15,20 @@
    "animations": {
     "appear": "animation.ab.divine_dog_black.appear",
     "vanish": "animation.ab.divine_dog_black.vanish",
-    "trot": "animation.ab.divine_dog_black.trot",
-    "bite": "animation.ab.divine_dog_black.bite",
+    "idle": "animation.ab.divine_dog_black.idle",
+    "walk": "animation.ab.divine_dog_black.walk",
+    "atk1": "animation.ab.divine_dog_black.atk1",
+    "atk2": "animation.ab.divine_dog_black.atk2",
     "life": "controller.animation.ab.divine_dog_black.life",
     "pose": "controller.animation.ab.divine_dog_black.pose"
    },
    "scripts": {
     "animate": [
-     "trot",
+     "idle",
      "life",
+     {
+      "walk": "query.property('ab:move')"
+     },
      "pose"
     ]
    },

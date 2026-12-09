@@ -13,17 +13,23 @@
     "default": "geometry.ab.max_elephant"
    },
    "animations": {
-    "base": "animation.ab.max_elephant.base",
     "appear": "animation.ab.max_elephant.appear",
     "vanish": "animation.ab.max_elephant.vanish",
-    "leap": "animation.ab.max_elephant.leap",
+    "idle": "animation.ab.max_elephant.idle",
+    "walk": "animation.ab.max_elephant.walk",
+    "atk1": "animation.ab.max_elephant.atk1",
+    "atk2": "animation.ab.max_elephant.atk2",
+    "special": "animation.ab.max_elephant.special",
     "life": "controller.animation.ab.max_elephant.life",
     "pose": "controller.animation.ab.max_elephant.pose"
    },
    "scripts": {
     "animate": [
-     "base",
+     "idle",
      "life",
+     {
+      "walk": "query.property('ab:move')"
+     },
      "pose"
     ]
    },
