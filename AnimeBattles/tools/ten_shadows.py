@@ -196,8 +196,67 @@ def spec_for(fn, size, label, anims, height, pool, poses=None, **kw):
 
 
 # ------------------------------------------------------------------ the Divine Dogs
+def _dots(kind):
+    """The shikigami seal on a Divine Dog's brow, as the anime paints it: red dots ringed in dark red, joined by thin
+    dark lines. Returns a painter (u, v) -> colour or None over the forehead, centred at (0.5, cy) and `s` wide.
+    'black'    Kuro: one dot over two, the three joined in a triangle.
+    'white'    Shiro: two dots over one, a bar between the two and a stem down to the third.
+    'totality' both seals one over the other (it inherited the white dog's power): six dots."""
+    if kind == "black":
+        dots = [(0, -0.95), (-0.95, 0.6), (0.95, 0.6)]
+        lines = [((0, -0.95), (-0.95, 0.6)), ((0, -0.95), (0.95, 0.6)), ((-0.95, 0.6), (0.95, 0.6))]
+    elif kind == "white":
+        dots = [(-0.95, -0.6), (0.95, -0.6), (0, 0.95)]
+        lines = [((-0.95, -0.6), (0.95, -0.6)), ((0, -0.6), (0, 0.95))]
+    else:
+        dots = [(0, -1.75), (-0.9, -0.75), (0.9, -0.75), (-0.9, 0.55), (0.9, 0.55), (0, 1.6)]
+        lines = [((0, -1.75), (0, -0.75)), ((-0.9, -0.75), (0.9, -0.75)), ((-0.9, 0.55), (0.9, 0.55)), ((0, 0.55), (0, 1.6))]
+
+    def seg(px, py, a, b):
+        ax, ay = a
+        bx_, by = b
+        dx, dy = bx_ - ax, by - ay
+        t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / max(1e-6, dx * dx + dy * dy)))
+        return math.hypot(px - ax - t * dx, py - ay - t * dy)
+
+    def paint(x, y):   # x, y in seal units (one unit ~ the gap between two dots)
+        for d in dots:
+            r = math.hypot(x - d[0], y - d[1])
+            if r < 0.42:
+                return SEAL if r < 0.3 else SEAL_RIM
+        for a, b in lines:
+            if seg(x, y, a, b) < 0.11:
+                return SEAL_RIM
+        return None
+    return paint
+
+
+SEAL, SEAL_RIM = (204, 44, 50), (70, 14, 20)    # the anime's seal: red dots, dark red rims and lines
+
+
+def spike(m, bone, base, d, L, w, paint, t=None):
+    """A tuft of fur: a tapering spike from `base` along `d` (two boxes, the tip half as wide)."""
+    n = S.norm(d)
+    t = t if t is not None else w * 0.7
+    S.obox(m, bone, [base[i] + n[i] * L * 0.3 for i in range(3)], [w, L * 0.62, t], paint, d)
+    S.obox(m, bone, [base[i] + n[i] * L * 0.72 for i in range(3)], [w * 0.5, L * 0.5, t * 0.7], paint, d)
+
+
+def shag(col, every=9, seed=0, n=3):
+    """The anime's fur: sparse, sharp, slanting strokes (a few pixels long) in rows."""
+    def f(face, px, w, h, base):
+        if face in ("up", "down"):
+            return
+        for y in range(1, h - 3, 4):
+            off = (y * 7 + seed) % every
+            for x in range(off, w, every):
+                for k in range(n):
+                    _put(px, w, h, x + (k // 2 if (y // 4) % 2 else -(k // 2)), y + k, col)
+    return f
+
+
 DOG_BONES = {"root": [0, 0, 0], "pool": [0, 0, 0], "body": [0, 14, 0], "neck": [0, 16, -7], "head": [0, 19, -10], "jaw": [0, 18.8, -15],
-             "earR": [2.2, 23.5, -12], "earL": [-2.2, 23.5, -12], "tail": [0, 16, 11.5],
+             "earR": [2.2, 23.5, -12], "earL": [-2.2, 23.5, -12], "tail": [0, 17.2, 10.6],
              "rightArm": [3.2, 14.5, -6], "rightFore": [3.2, 8, -6], "leftArm": [-3.2, 14.5, -6], "leftFore": [-3.2, 8, -6],
              "rightLeg": [3.2, 14.5, 9], "rightShin": [3.2, 7.5, 11.5], "leftLeg": [-3.2, 14.5, 9], "leftShin": [-3.2, 7.5, 11.5]}
 DOG_PARENTS = {"body": "root", "neck": "body", "head": "neck", "jaw": "head", "earR": "head", "earL": "head", "tail": "body",
@@ -205,103 +264,98 @@ DOG_PARENTS = {"body": "root", "neck": "body", "head": "neck", "jaw": "head", "e
                "rightLeg": "body", "rightShin": "rightLeg", "leftLeg": "body", "leftShin": "leftLeg"}
 
 
-def _dog(furc, mark, eye, light_side=False, big=1.0, feral=False, brow="magatama", ear_in=(150, 140, 150)):
-    """A Divine Dog: a lean, deep-chested wolf with a neck ruff, a long muzzle, tall pointed ears and a bushy tail, in
-    one plain colour like the anime (no invented body marks); its own mark on the forehead (`brow`: Shiro's
-    magatama, Kuro's ringed mark) in `mark`. Faces -z."""
+def _dog(furc, stroke, shade, eye, seal, nose=(22, 22, 26), ear_in=None):
+    """A Divine Dog as the anime draws it: a big, lean, shaggy wolf (tall pointed ears, a long muzzle, a rough ruff of
+    spiky fur round the neck, ragged 'trousers' on the hind legs and a big bushy tail curled up over the back), all in
+    one colour, with yellow-green eyes in dark rims and its red seal on the brow (`seal`: 'white' / 'black'). -z."""
     m = M.Model()
     m.bones = bones(DOG_BONES, DOG_PARENTS)
-    shade = M.dark(furc, 0.8) if sum(furc) > 300 else M.light(furc, 0.12)
-    stroke = M.dark(furc, 0.9) if sum(furc) > 300 else M.light(furc, 0.1)
-    pale = (238, 236, 232) if sum(furc) > 300 else (232, 232, 236)
-
-    furp = P(furc, fur(stroke))
-    plain = P(furc, fur(stroke))
-    belly = P(shade, fur(stroke))
+    furp = P(furc, shag(stroke))
+    plain = P(furc, shag(stroke, every=7, seed=3))
+    belly = P(shade, shag(stroke, every=6))
+    tuft = P(furc, shag(stroke, every=3))
     bx(m, "body", [0, 14.6, -4.6], [8.6, 9.8, 8.6], furp)                        # deep chest
-    bx(m, "body", [0, 15.4, 2.6], [7.0, 6.4, 8.0], plain)                         # waist (tucked up)
-    bx(m, "body", [0, 15.0, 8.6], [7.6, 7.4, 5.2], furp)                         # hips
+    bx(m, "body", [0, 15.6, 2.6], [6.8, 6.0, 8.0], plain)                         # waist (tucked up)
+    bx(m, "body", [0, 15.2, 8.6], [7.6, 7.2, 5.2], furp)                         # hips
     bx(m, "body", [0, 19.2, -5.4], [6.6, 1.2, 6.0], plain)                        # withers
     bx(m, "body", [0, 10.4, -4.2], [7.0, 2.0, 6.6], belly)                       # brisket
-    # neck and its ruff of rough fur
+    for z in (-1.0, 2.5, 6.0):                                                    # a ragged fringe under the belly
+        for sx in (1, -1):
+            spike(m, "body", [sx * 2.4, 12.8, z], [sx * 0.15, -1, 0.25], 3.0, 1.6, belly)
+    # neck and the shaggy ruff
     bx(m, "neck", [0, 18.0, -8.8], [6.6, 7.2, 6.0], plain, rot=[-28, 0, 0])
-    ruff = P(furc, fur(stroke, every=3))
     for sx in (1, -1):
-        bxp(m, "neck", [sx * 3.6, 17.0, -8.6], [1.6, 6.8, 5.0], ruff, [0, sx * 10, sx * -14], [sx * 3.0, 19, -8.6])
-    bx(m, "neck", [0, 14.4, -9.6], [5.4, 4.6, 3.2], ruff, rot=[20, 0, 0])        # chest tuft
+        bxp(m, "neck", [sx * 3.6, 17.0, -8.6], [1.6, 6.8, 5.0], tuft, [0, sx * 10, sx * -14], [sx * 3.0, 19, -8.6])
+        for k, (y, z) in enumerate(((19.5, -10.5), (17.0, -9.8), (14.8, -8.6), (19.0, -7.0))):
+            spike(m, "neck", [sx * 3.4, y, z], [sx * 0.8, -0.7, 0.35 + 0.1 * k], 4.2 - 0.3 * k, 2.0, tuft)
+    for x in (-1.8, 0, 1.8):                                                        # the chest tuft, hanging in points
+        spike(m, "neck", [x, 14.6, -10.6], [x * 0.08, -1, -0.25], 4.6 - abs(x) * 0.5, 2.2, tuft)
+    for z in (-6.8, -3.8):                                                          # rough fur over the withers
+        spike(m, "body", [0, 19.6, z], [0, 0.55, 1], 3.6, 2.4, tuft)
 
-    # head: skull, long muzzle, nose, eyes and the markings
     def skull_paint(face, u, v):
-        if feral and face == "north":   # Totality: a white mask over the brow and round the eyes
-            for ex in (0.17, 0.83):
-                dx, dy = (u - ex), (v - 0.36)
-                if abs(dx) < 0.1 and abs(dy + dx * (0.45 if ex < 0.5 else -0.45)) < 0.06:
-                    return INK if abs(dx) < 0.03 else eye
-                if abs(dx) < 0.17 and abs(dy) < 0.15:
-                    return INK
-            if v < 0.3 or (abs(u - 0.5) < 0.18 and v < 0.55):
-                return mark if not (abs(u - 0.5) < 0.05 and 0.06 < v < 0.24) else INK
-            return None
         if face == "north":
-            # eyes: almond, slanted, dark-rimmed, set either side above the muzzle
-            for ex in (0.17, 0.83):
-                dx, dy = (u - ex), (v - 0.36)
-                sl = dy + (dx if ex < 0.5 else -dx) * 0.45
-                if abs(dx) < 0.12 and abs(sl) < 0.06:
-                    return INK if abs(dx + (0.03 if ex < 0.5 else -0.03)) < 0.035 else eye
-                if abs(dx) < 0.14 and abs(sl) < 0.085:
-                    return INK                                    # the dark rim of the eye
-            x, y = u - 0.5, v - 0.15
-            if brow == "magatama":       # Shiro: a comma-shaped magatama on the forehead
-                if math.hypot(x, y) < 0.065:
-                    return mark
-                if 0 < y < 0.16 and abs(x + 0.06 * math.sin(y / 0.16 * math.pi * 0.5) * 1.2 - 0.02 + y * 0.15) < 0.035 * (1 - y / 0.18):
-                    return mark
-            else:                        # Kuro: a ringed mark with a dot
-                r = math.hypot(x, y * 1.1)
-                if abs(r - 0.075) < 0.022 or r < 0.025:
-                    return mark
+            for ex in (0.17, 0.83):        # almond eyes, slanted, in dark rims: yellow-green with a dark pupil
+                dx, dy = (u - ex), (v - 0.5)
+                sl = dy + (dx if ex < 0.5 else -dx) * 0.5
+                if abs(dx) < 0.13 and abs(sl) < 0.07:
+                    return INK if abs(dx + (0.02 if ex < 0.5 else -0.02)) < 0.03 else eye
+                if abs(dx) < 0.16 and abs(sl) < 0.1:
+                    return INK
+            if abs(u - 0.5) < 0.06 and 0.62 < v:
+                return M.dark(furc, 0.78) if sum(furc) > 300 else M.light(furc, 0.12)   # the furrow of the brow
+            c = _dots(seal)((u - 0.5) / 0.1, (v - 0.24) / 0.1)
+            if c:
+                return c
         if face in ("east", "west"):
             uu = u if face == "west" else 1 - u                   # 0 at the front
-            if uu < 0.16 and abs(v - 0.37) < 0.07:
-                return INK if uu < 0.06 or abs(v - 0.37) > 0.05 else eye
+            if uu < 0.16 and abs(v - 0.5) < 0.07:
+                return INK if uu < 0.06 or abs(v - 0.5) > 0.05 else eye
         return None
-    bx(m, "head", [0, 21.0, -13.0], [6.6, 6.0, 6.4], P(furc, decal(("north", "east", "west", "up"), skull_paint)), hires=3)
-    for sx in (1, -1):   # cheek fur flaring out under the ears
-        bxp(m, "head", [sx * 3.6, 19.6, -12.0], [1.4, 3.8, 4.4], ruff, [0, 0, sx * -16], [sx * 3.0, 21, -12])
+    bx(m, "head", [0, 21.0, -13.0], [6.6, 6.0, 6.4], P(furc, decal(("north", "east", "west"), skull_paint), shag(stroke, every=6)), hires=4)
+    for sx in (1, -1):   # cheek fur flaring out under the ears, in points
+        bxp(m, "head", [sx * 3.6, 19.6, -12.0], [1.4, 3.8, 4.4], tuft, [0, 0, sx * -16], [sx * 3.0, 21, -12])
+        spike(m, "head", [sx * 3.8, 19.2, -11.0], [sx * 0.9, -0.5, 0.5], 3.2, 1.8, tuft)
+        spike(m, "head", [sx * 3.6, 21.2, -10.6], [sx * 0.8, 0.1, 0.7], 2.8, 1.6, tuft)
 
     def muzzle_paint(face, u, v):
-        if face == "north" and v > 0.78:
-            return INK                                            # the mouth line
-        if face in ("east", "west"):
-            if v > 0.8:
-                return INK
-        if face == "up" and abs(u - 0.5) < 0.05:
+        if face in ("east", "west") and v > 0.82:
+            return INK                                            # the dark lips
+        if face == "north" and v > 0.86:
+            return INK
+        if face == "up" and abs(u - 0.5) < 0.06:
             return M.dark(furc, 0.85) if sum(furc) > 300 else M.light(furc, 0.15)
         return None
     bx(m, "head", [0, 19.5, -18.4], [3.8, 3.2, 5.0], P(furc, decal(("north", "east", "west", "up"), muzzle_paint)), hires=2)
-    bx(m, "head", [0, 20.5, -21.0], [2.0, 1.4, 0.8], P((24, 22, 26)))           # nose
+    bx(m, "head", [0, 20.5, -21.0], [2.2, 1.6, 1.0], P(nose))                    # the big black nose
     for sx in (1, -1):
-        bx(m, "head", [sx * 1.4, 18.0, -20.4], [0.5, 0.9, 0.5], P((248, 246, 238)))   # fangs
-    bx(m, "jaw", [0, 17.6, -18.0], [3.2, 1.2, 4.8], P(shade))
-    bx(m, "jaw", [0, 18.3, -17.8], [2.4, 0.25, 4.2], P((170, 60, 70)))         # inside of the mouth
+        bx(m, "head", [sx * 1.3, 17.9, -20.4], [0.5, 1.0, 0.5], P((248, 246, 238)))   # fangs
+    bx(m, "jaw", [0, 17.6, -18.0], [3.2, 1.2, 4.8], P(shade, decal(("east", "west", "north"), lambda f, u, v: INK if v < 0.3 else None)))
+    bx(m, "jaw", [0, 18.3, -17.8], [2.4, 0.25, 4.2], P((150, 40, 52)))         # inside of the mouth
+    for sx in (1, -1):
+        bx(m, "jaw", [sx * 1.1, 18.5, -20.0], [0.45, 0.8, 0.45], P((248, 246, 238)))
 
-    # tall pointed ears: base and tip, dark inside
+    # tall pointed ears, dark inside
+    inner = ear_in or M.dark(furc, 0.7)
+
     def ear_shape(xf, u):
         half = 0.5 * (1 - u) ** 0.85
         d = abs(xf - 0.5)
         if d > half:
             return None
-        return ear_in if (d < half * 0.5 and u < 0.7) else furc
+        if d > half - 0.07:
+            return INK if sum(furc) > 300 else M.light(furc, 0.1)     # the ear's outline
+        return inner if (d < half * 0.55 and u < 0.72) else furc
     for sx, ear in ((1, "earR"), (-1, "earL")):
-        WP.extruded(m, ear, [sx * 2.2, 23.0, -12.0], [sx * 0.18, 1, 0.12], [1, 0, 0], 6.2, 3.8, ear_shape, furc, t=0.9, step=1.0, res=3)
+        WP.extruded(m, ear, [sx * 2.2, 23.0, -12.0], [sx * 0.2, 1, 0.12], [1, 0, 0], 6.6, 4.0, ear_shape, furc, t=0.9, step=1.0, res=3)
 
-    # legs: upper leg, lower leg, paw with dark claws; the markings run down the front of the legs
-    legp = P(furc, fur(stroke))
-    paw = P(furc, decal(("north",), lambda f, u, v: INK if v > 0.55 and int(u * 4) != u * 4 and abs((u * 4) % 1 - 0) < 0.12 else None))
+    # legs: upper leg, lower leg, paw with dark claws
+    legp = P(furc, shag(stroke, every=6))
+    paw = P(furc, decal(("north",), lambda f, u, v: M.dark(furc, 0.7) if v > 0.55 and abs((u * 3) % 1 - 0.5) > 0.42 else None))
     for sx, arm, fore in ((1, "rightArm", "rightFore"), (-1, "leftArm", "leftFore")):
         x = sx * 3.2
         bx(m, arm, [x, 11.4, -6.0], [3.0, 7.4, 3.8], legp)
+        spike(m, arm, [x, 10.0, -4.6], [0, -0.6, 1], 2.6, 1.8, tuft)         # feathering behind the foreleg
         bx(m, fore, [x, 4.6, -6.1], [2.4, 7.0, 2.6], legp)
         bx(m, fore, [x, 0.8, -6.9], [3.0, 1.6, 3.8], paw)
         for k in (-1, 0, 1):
@@ -309,67 +363,175 @@ def _dog(furc, mark, eye, light_side=False, big=1.0, feral=False, brow="magatama
     for sx, leg, shin in ((1, "rightLeg", "rightShin"), (-1, "leftLeg", "leftShin")):
         x = sx * 3.2
         bx(m, leg, [x, 11.4, 9.6], [3.4, 7.6, 5.4], furp)                       # thigh
+        for k in range(3):                                                         # ragged 'trousers' of fur
+            spike(m, leg, [x + sx * 0.4, 13.0 - k * 2.2, 12.0], [sx * 0.2, -0.5, 1], 3.0, 2.0, tuft)
         bxp(m, shin, [x, 4.4, 12.2], [2.4, 7.0, 2.6], legp, [18, 0, 0], [x, 7.5, 11.5])   # hock, angled back
         bx(m, shin, [x, 0.8, 11.0], [3.0, 1.6, 3.8], paw)
         for k in (-1, 0, 1):
             bx(m, shin, [x + k * 0.9, 0.4, 8.9], [0.5, 0.6, 0.8], P((30, 28, 32)))
-    # a long bushy tail hanging in a gentle curve, its tip in the marking colour
-    tailp = P(furc, fur(stroke, every=4))
-    pts = [[0, 16.4, 11.2], [0, 15.2, 14.6], [0, 12.6, 17.2], [0, 9.6, 18.4], [0, 7.0, 18.6]]
+    # a big bushy tail, carried up and curled over the back, in rough points
+    tailp = P(furc, shag(stroke, every=4))
+    pts = [[0, 17.4, 10.8], [0, 19.6, 13.6], [0, 23.0, 15.0], [0, 26.0, 14.2], [0, 27.6, 11.6], [0, 27.4, 9.0]]
     for i, (a, b) in enumerate(zip(pts, pts[1:])):
         d = [b[j] - a[j] for j in range(3)]
         L = math.sqrt(sum(x * x for x in d))
-        w = 2.6 + 0.6 * math.sin(math.pi * (i + 0.5) / 4)
-        S.obox(m, "tail", [(a[j] + b[j]) / 2 for j in range(3)], [w, L + 1.0, w], tailp, d)
-    if feral:
-        _totality_extras(m, furc, mark, pale)
+        w = 2.8 + 1.6 * math.sin(math.pi * (i + 0.6) / 5)
+        c = [(a[j] + b[j]) / 2 for j in range(3)]
+        S.obox(m, "tail", c, [w, L + 1.2, w], tailp, d)
+        if i < 4:
+            for sx in (1, -1):
+                spike(m, "tail", c, [sx, 0.2 * (i - 2), 0.4], w * 0.5 + 1.6, 1.8, tailp)
+    spike(m, "tail", pts[-1], [0, -0.6, -1], 3.0, 2.2, tailp)
     pool_parts(m)
-    if big != 1.0:
-        for c in m.cubes:
-            c["frm"] = [v * big for v in c["frm"]]
-            c["size"] = [v * big for v in c["size"]]
-            if c.get("pivot"):
-                c["pivot"] = [v * big for v in c["pivot"]]
     return m
 
 
-def _totality_extras(m, furc, mark, pale):
-    """Divine Dog: Totality — a mane of white flame-like spikes over the head, neck and back, a white collar of fur
-    and long white claws."""
-    spike = P(pale, fur(M.dark(pale, 0.88), every=4))
-    for sx in (1, -1, 0):  # the white collar of fur round the neck
-        if sx:
-            bxp(m, "neck", [sx * 3.8, 17.4, -8.4], [2.2, 8.0, 6.4], spike, [0, sx * 8, sx * -18], [sx * 3.0, 20, -8.4])
-        else:
-            bx(m, "neck", [0, 21.6, -8.0], [7.6, 2.6, 6.6], spike, rot=[-28, 0, 0])
-    for i in range(8):   # spikes of the mane: from the crown down the neck and along the back
-        z = -12.5 + i * 2.7
-        y = 24.4 - i * 1.3 if i < 3 else 20.4 - (i - 3) * 0.5
-        bone = "head" if i == 0 else "neck" if i < 3 else "body"
-        L = 6.0 - i * 0.45
-        bx(m, bone, [0, y + L * 0.25, z + L * 0.2], [3.2 - i * 0.2, L, 2.0], spike, rot=[-58 + i * 3, 0, 0])
-        for sx in (1, -1):
-            bx(m, bone, [sx * 2.4, y - 0.6 + L * 0.2, z + 0.6], [1.6, L * 0.8, 1.8], spike, rot=[-52 + i * 3, 0, sx * -32])
-    for sx in (1, -1):    # long white claws
-        for k in (-1, 0, 1):
-            for bone_, z in (("rightFore" if sx > 0 else "leftFore", -9.6), ("rightShin" if sx > 0 else "leftShin", 8.6)):
-                bx(m, bone_, [sx * 3.2 + k * 0.9, 0.5, z], [0.5, 0.7, 2.0], P(pale))
-
-
 def divine_dog_white():
-    """Shiro: the white Divine Dog with black shikigami markings."""
-    return _dog((238, 238, 242), (26, 26, 32), (44, 44, 54), brow="magatama", ear_in=(178, 170, 182))
+    """Shiro: the white Divine Dog — white fur (blue-grey strokes and shadow), black nose and lips, yellow-green eyes,
+    its seal (two red dots over one) on the brow."""
+    return _dog((236, 240, 246), (196, 204, 222), (200, 206, 222), (198, 222, 84), "white", ear_in=(190, 196, 214))
 
 
 def divine_dog_black():
-    """Kuro: the black Divine Dog with white shikigami markings."""
-    return _dog((32, 32, 38), (236, 236, 240), (214, 214, 224), light_side=True, brow="ring", ear_in=(20, 20, 24))
+    """Kuro: the black Divine Dog — charcoal fur, yellow-green eyes, its seal (one red dot over two) on the brow."""
+    return _dog((58, 59, 64), (44, 45, 50), (44, 45, 50), (198, 222, 84), "black", ear_in=(30, 30, 34))
+
+
+TOT_BONES = {"root": [0, 0, 0], "pool": [0, 0, 0], "body": [0, 18, 0], "neck": [0, 22, -8], "head": [0, 25, -12], "jaw": [0, 23.4, -17],
+             "earR": [2.6, 29.4, -13], "earL": [-2.6, 29.4, -13], "tail": [0, 20.5, 9.5],
+             "rightArm": [4.4, 21, -7], "rightFore": [4.4, 11, -7.6], "leftArm": [-4.4, 21, -7], "leftFore": [-4.4, 11, -7.6],
+             "rightLeg": [3.8, 18, 8], "rightShin": [3.8, 9, 10.5], "leftLeg": [-3.8, 18, 8], "leftShin": [-3.8, 9, 10.5]}
 
 
 def divine_dog_totality():
-    """Divine Dog: Totality — the two dogs merged into one huge, feral black wolf with a white mane."""
-    return _dog((30, 30, 36), (236, 236, 240), (224, 224, 232), light_side=True, feral=True, ear_in=(20, 20, 24))
+    """Divine Dog: Totality (the anime's design): a huge, hunched, werewolf-like wolf — charcoal body under a vast
+    spiky mane, long forelegs that turn white from the elbow into big clawed hands, white hind feet, white cheek
+    ruffs and a white beard and bib, a long tongue lolling out, yellow eyes and both dogs' seals (six red dots) on the
+    brow; a huge bushy tail. -z."""
+    m = M.Model()
+    m.bones = bones(TOT_BONES, DOG_PARENTS)
+    FUR, FUR2, MANE, DEEP, WH, WH2 = (62, 63, 68), (44, 45, 50), (72, 73, 78), (30, 31, 36), (232, 240, 248), (164, 172, 186)
+    EYE, TONGUE, CLAW = (232, 206, 70), (176, 100, 104), (226, 232, 240)
+    furp = P(FUR, shag(FUR2))
+    manep = P(MANE, shag(FUR2, every=3))
+    whp = P(WH, shag(WH2, every=4))
+    deep = P(DEEP, shag(FUR2))
+    # body: a deep chest and high shoulders, sloping down to narrow hips
+    bx(m, "body", [0, 19.0, -4.0], [10.4, 11.0, 10.0], furp)
+    bx(m, "body", [0, 18.6, 3.2], [8.0, 7.6, 8.0], furp)
+    bx(m, "body", [0, 17.6, 8.4], [8.6, 7.6, 5.6], furp)
+    bx(m, "body", [0, 13.8, -2.0], [7.6, 1.6, 9.0], deep)
+    # the mane: a great shaggy mass over the neck and shoulders, ragged with long spikes along its crest and flanks
+    bx(m, "body", [0, 25.0, -6.0], [12.0, 8.0, 11.0], manep, rot=[-12, 0, 0])
+    bx(m, "body", [0, 23.0, 1.6], [9.6, 5.6, 8.0], manep, rot=[-6, 0, 0])
+    for i, (y, z, L) in enumerate(((29.6, -8.6, 7.0), (29.4, -4.8, 8.0), (28.2, -1.0, 7.4), (26.4, 2.6, 6.4), (24.8, 5.6, 5.0))):
+        spike(m, "body", [0, y - 1.5, z], [0, 0.55, 1], L, 4.6 - i * 0.4, manep)
+        for sx in (1, -1):
+            spike(m, "body", [sx * 4.0, y - 3.2, z + 0.4], [sx * 0.9, 0.35, 0.7], L * 0.75, 3.4, manep)
+            if i < 3:
+                spike(m, "body", [sx * 5.6, y - 7.6, z], [sx * 0.8, -0.5, 0.4], L * 0.65, 3.0, manep)
+    bx(m, "neck", [0, 23.0, -9.6], [8.6, 8.4, 7.4], furp, rot=[-24, 0, 0])
+    for sx in (1, -1):
+        spike(m, "neck", [sx * 3.8, 27.0, -9.0], [sx * 0.5, 1, 0.6], 6.4, 3.4, manep)
+    # the white beard and bib hanging from the chin and throat in long points
+    for x, L in ((-2.6, 6.0), (-0.9, 8.0), (0.9, 8.4), (2.6, 6.2)):
+        spike(m, "neck", [x, 20.8, -12.4], [x * 0.07, -1, -0.12], L, 2.4, whp)
+    bx(m, "neck", [0, 19.6, -11.4], [6.4, 4.0, 2.6], whp)
 
+    def skull_paint(face, u, v):
+        if face == "north":
+            for ex in (0.2, 0.8):
+                dx, dy = (u - ex), (v - 0.62)
+                sl = dy + (dx if ex < 0.5 else -dx) * 0.55
+                if abs(dx) < 0.12 and abs(sl) < 0.055:
+                    return INK if abs(dx) < 0.025 else EYE
+                if abs(dx) < 0.15 and abs(sl) < 0.085:
+                    return INK
+                if abs(dx) < 0.2 and 0.07 < sl < 0.16 and (dx > 0) == (ex < 0.5):
+                    return WH                                    # the white streak under each eye
+            if u < 0.06 or u > 0.94:
+                return WH if v > 0.5 else None
+            c = _dots("totality")((u - 0.5) / 0.085, (v - 0.3) / 0.085)
+            if c:
+                return c
+        if face in ("east", "west"):
+            uu = u if face == "west" else 1 - u
+            if uu < 0.14 and abs(v - 0.62) < 0.06:
+                return INK if uu < 0.05 else EYE
+            if v > 0.5:
+                return WH                                        # the white of the cheeks
+        return None
+    bx(m, "head", [0, 26.0, -14.2], [7.6, 6.8, 7.0], P(FUR, decal(("north", "east", "west"), skull_paint), shag(FUR2, every=7)), hires=5)
+    for sx in (1, -1):   # the white cheek ruffs sweeping out and back from under the eyes
+        for k, (y, d, L) in enumerate(((24.4, [sx, -0.3, 0.55], 5.6), (22.8, [sx * 0.8, -0.8, 0.5], 5.2), (26.0, [sx, 0.15, 0.7], 4.4))):
+            spike(m, "head", [sx * 3.6, y, -14.6 + k * 0.6], d, L, 2.6, whp)
+        bxp(m, "head", [sx * 4.1, 24.2, -13.8], [1.4, 3.8, 4.6], whp, [0, 0, sx * -14], [sx * 3.6, 25.4, -13.8])
+
+    def muzzle_paint(face, u, v):
+        if face in ("north", "east", "west") and v > 0.72:
+            return INK
+        if face == "up" and abs(u - 0.5) < 0.07:
+            return FUR2
+        if face in ("east", "west") and v > 0.42:
+            return WH                                            # white lips and chin
+        return None
+    bx(m, "head", [0, 24.4, -20.4], [4.6, 3.8, 6.4], P(FUR, decal(("north", "east", "west", "up"), muzzle_paint)), hires=2)
+    bx(m, "head", [0, 25.7, -23.7], [2.6, 1.8, 1.0], P((22, 22, 26)))           # nose
+    for sx in (1, -1):
+        bx(m, "head", [sx * 1.6, 22.5, -23.0], [0.6, 1.4, 0.6], P((248, 246, 238)))   # fangs
+    bx(m, "jaw", [0, 22.0, -20.0], [4.0, 1.4, 6.0], P(WH, decal(("north", "east", "west"), lambda f, u, v: INK if v < 0.25 else None)))
+    bx(m, "jaw", [0, 22.8, -19.8], [3.2, 0.25, 5.4], P((140, 36, 48)))
+    for sx in (1, -1):
+        bx(m, "jaw", [sx * 1.4, 23.1, -22.4], [0.5, 1.0, 0.5], P((248, 246, 238)))
+    # the long tongue lolling out of the left of the mouth
+    bx(m, "jaw", [-1.2, 22.9, -21.6], [1.6, 0.4, 3.6], P(TONGUE))
+    bxp(m, "jaw", [-2.4, 21.0, -23.0], [1.6, 3.6, 0.5], P(TONGUE, decal(("north", "south"), lambda f, u, v: M.dark(TONGUE, 0.75) if abs(u - 0.5) < 0.1 else None)),
+        [0, 0, 18], [-1.8, 22.8, -23.0])
+
+    def ear_shape(xf, u):
+        half = 0.5 * (1 - u) ** 0.8
+        d = abs(xf - 0.5)
+        if d > half:
+            return None
+        return DEEP if (d < half * 0.5 and u < 0.7) else FUR
+    for sx, ear in ((1, "earR"), (-1, "earL")):
+        WP.extruded(m, ear, [sx * 2.6, 29.0, -13.0], [sx * 0.35, 1, 0.3], [1, 0, 0], 6.4, 4.2, ear_shape, FUR, t=1.0, step=1.0, res=3)
+
+    # forelegs: dark upper arm, white from the elbow down into a big hand with long white claws
+    for sx, arm, fore in ((1, "rightArm", "rightFore"), (-1, "leftArm", "leftFore")):
+        x = sx * 4.4
+        bx(m, arm, [x, 16.2, -7.2], [4.0, 11.0, 4.6], furp)
+        spike(m, arm, [x + sx * 0.6, 12.6, -5.4], [sx * 0.4, -0.6, 1], 4.0, 2.6, manep)      # fur at the elbow
+        spike(m, arm, [x + sx * 1.6, 18.0, -7.0], [sx * 1, -0.3, 0.2], 4.4, 2.8, manep)
+        bx(m, fore, [x, 6.4, -7.8], [3.2, 10.0, 3.4], whp)
+        spike(m, fore, [x, 11.0, -6.4], [0, -0.2, 1], 3.0, 2.2, whp)                       # white fur at the elbow
+        bx(m, fore, [x, 1.0, -8.8], [4.4, 2.0, 5.2], P(WH, decal(("north", "up"), lambda f, u, v: WH2 if abs((u * 4) % 1 - 0.5) > 0.44 else None)))
+        for k in (-1.5, -0.5, 0.5, 1.5):        # four long claws, curving down
+            bxp(m, fore, [x + k * 1.0, 0.8, -12.6], [0.6, 0.8, 3.4], P(CLAW, decal(SIDES_ALL, lambda f, u, v: WH2 if v > 0.7 else None)), [14, 0, 0], [x + k, 1.0, -11.0])
+    for sx, leg, shin in ((1, "rightLeg", "rightShin"), (-1, "leftLeg", "leftShin")):
+        x = sx * 3.8
+        bx(m, leg, [x, 13.6, 9.0], [4.4, 10.4, 6.6], furp)                             # thigh
+        for k in range(3):
+            spike(m, leg, [x + sx * 0.5, 15.0 - k * 2.6, 12.4], [sx * 0.25, -0.4, 1], 4.0, 2.6, manep)
+        bxp(m, shin, [x, 5.0, 11.8], [3.0, 8.6, 3.2], whp, [16, 0, 0], [x, 9.0, 10.5])     # white below the hock
+        bx(m, shin, [x, 1.0, 9.6], [3.6, 2.0, 4.6], whp)
+        for k in (-1, 0, 1):
+            bxp(m, shin, [x + k * 1.0, 0.7, 6.8], [0.6, 0.8, 2.4], P(CLAW), [12, 0, 0], [x + k, 1.0, 7.6])
+    # the great bushy tail, swept back and up in a curve, ragged all along
+    tailp = P(MANE, shag(FUR2, every=3))
+    pts = [[0, 20.4, 10.4], [0, 23.0, 15.0], [0, 27.0, 18.6], [0, 31.0, 20.0], [0, 34.0, 19.0], [0, 35.6, 16.4]]
+    for i, (a, b) in enumerate(zip(pts, pts[1:])):
+        d = [b[j] - a[j] for j in range(3)]
+        L = math.sqrt(sum(x * x for x in d))
+        w = 3.4 + 2.6 * math.sin(math.pi * (i + 0.7) / 5)
+        c = [(a[j] + b[j]) / 2 for j in range(3)]
+        S.obox(m, "tail", c, [w, L + 1.6, w], tailp, d)
+        for sx in (1, -1):
+            spike(m, "tail", c, [sx, 0.1, 0.6], w * 0.5 + 2.6, 2.4, tailp)
+        spike(m, "tail", c, [0, -0.7, 0.7], w * 0.5 + 2.6, 2.4, tailp)
+    spike(m, "tail", pts[-1], [0, -0.3, -1], 4.0, 3.0, tailp)
+    pool_parts(m)
+    return m
 
 def dog_anims(k, howl=False):
     """Divine Dog animations; k: the creature's size, positions are model units * k."""
@@ -1461,14 +1623,14 @@ def creatures():
     out["tiger_funeral"] = spec_for(tiger_funeral, 1.8, "Tiger Funeral", tiger_a, height=26 * 1.8, pool=36,
                                     poses={1: "atk1", 2: "bite", 3: "atk2", 4: "special"})  # claw, bite, pounce, roar
     out["rabbit_escape"] = spec_for(rabbit, 1.0, "Rabbit Escape", rabbit_anims(1.0), height=14, pool=12)
-    for name, fn, size, label, howl in (("divine_dog_white", divine_dog_white, 1.25, "Divine Dog: White", False),
-                                        ("divine_dog_black", divine_dog_black, 1.25, "Divine Dog: Black", False),
-                                        ("divine_dog_totality", divine_dog_totality, 2.2, "Divine Dog: Totality", True)):
+    for name, fn, size, label, howl in (("divine_dog_white", divine_dog_white, 1.1, "Divine Dog: White", False),
+                                        ("divine_dog_black", divine_dog_black, 1.1, "Divine Dog: Black", False),
+                                        ("divine_dog_totality", divine_dog_totality, 1.5, "Divine Dog: Totality", True)):
         a = dict(dog_anims(size, howl), claw=extra_anims(size)["claw"])
         poses = {1: "atk1", 2: "claw", 3: "atk2"}                                         # bite, claw, pounce
         if howl:
             poses[4] = "special"                                                          # Totality's howl
-        out[name] = spec_for(fn, size, label, a, height=26 * size, pool=36, poses=poses)
+        out[name] = spec_for(fn, size, label, a, height=(38 if howl else 30) * size, pool=40 if howl else 32, poses=poses)
     return out
 
 
