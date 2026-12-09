@@ -282,32 +282,179 @@ def shadow_soldier():
     return _knight(M.Model(), horns=True, sword_len=15.0)
 
 
-def beru():
-    """Beru, the Ant King's shadow: a hunched insect warrior — a black-violet chitin body, an ant head with
-    glowing violet compound eyes and mandibles (on the jaw), long arms ending in three claws, two pairs of thin wings."""
-    m = M.Model()
-    m.bones = _bones({"root": [0, 0, 0], "body": [0, 16, 0], "head": [0, 30, -2], "jaw": [0, 29, -6], "rightArm": [6, 27, -1], "leftArm": [-6, 27, -1],
-                      "rightLeg": [2.4, 14, 0], "leftLeg": [-2.4, 14, 0], "rightWing": [2, 27, 3], "leftWing": [-2, 27, 3]})
-    CH, CH2, EYE, WING = S.swatch((30, 24, 44)), S.swatch((56, 44, 80)), S.swatch((200, 150, 255)), S.swatch((120, 100, 170), 150)
-    for s_, leg in ((1, "rightLeg"), (-1, "leftLeg")):  # digitigrade legs
-        S.tube(m, leg, [[s_ * 2.4, 14, 0], [s_ * 3.0, 8, -2.4], [s_ * 2.8, 3, 1.2], [s_ * 2.8, 0.4, -1.6]], [1.6, 1.3, 1.0, 0.8], [CH, CH2])
-    S.blob(m, "body", [0, 15.0, 1.4], [3.6, 3.0, 4.2], CH, slices=3)                         # abdomen
-    S.blob(m, "body", [0, 22.0, -0.4], [5.2, 5.0, 3.6], CH, slices=4)                        # thorax
-    for k in range(3):
-        S.box_at(m, "body", [0, 19.0 + k * 2.4, -3.6], [6.0 - k * 0.6, 0.6, 0.6], CH2)        # chitin bands
-    S.blob(m, "head", [0, 31.0, -3.0], [3.0, 2.8, 3.2], CH, slices=3)
+# ------------------------------------------------------------------ Beru, the Ant King's shadow
+BE_C, BE_C2, BE_E = (40, 32, 56), (22, 18, 32), (98, 82, 136)        # carapace, deep joints, chitin edge light
+BE_CL, BE_W, BE_WV = (172, 156, 210), (58, 42, 92), (120, 92, 190)    # claws, wing membrane, wing veins
+BE_EYE, BE_CORE = (186, 120, 255), (250, 240, 255)
+
+
+def _limb(k, bone, a, b, w, d, paint, spin=0.0):
+    """A straight limb segment from a to b (w across, d deep)."""
+    S.obox(k.m, bone, S.mul(S.add(a, b), 0.5), [w, S.length(S.sub(b, a)) + 0.6, d], paint, S.sub(b, a), spin)
+
+
+def _beru():
+    """Beru, the shadow of the Ant King: a hunched, wiry insect warrior (2.4 blocks) in black-violet chitin - an ant's
+    head with two burning violet compound eyes, antennae swept back and a pair of hooked mandibles that open and snap;
+    a narrow-waisted body of armoured plates; long arms ending in three long pale claws; digitigrade legs; two pairs
+    of long veined wings folded along its back; a segmented tail. Faces -z."""
+    piv = {"root": [0, 0, 0], "pool": [0, 0, 0], "body": [0, 21, 0], "head": [0, 33.4, -2.6], "rightMand": [1.4, 31.6, -6.4],
+           "leftMand": [-1.4, 31.6, -6.4], "rightArm": [6.6, 30.4, -0.6], "leftArm": [-6.6, 30.4, -0.6], "rightFore": [7.6, 23.2, -1.0],
+           "leftFore": [-7.6, 23.2, -1.0], "rightWing": [1.6, 30.0, 3.0], "leftWing": [-1.6, 30.0, 3.0], "rightLeg": [2.6, 19, 0],
+           "leftLeg": [-2.6, 19, 0], "rightShin": [2.8, 11.5, -2.2], "leftShin": [-2.8, 11.5, -2.2], "tail": [0, 17.5, 2.6], "tail2": [0, 11.6, 9.4]}
+    par = {"body": "root", "head": "body", "rightMand": "head", "leftMand": "head", "rightArm": "body", "leftArm": "body",
+           "rightFore": "rightArm", "leftFore": "leftArm", "rightWing": "body", "leftWing": "body", "rightLeg": "root", "leftLeg": "root",
+           "rightShin": "rightLeg", "leftShin": "leftLeg", "tail": "root", "tail2": "tail"}
+    k = Shade(piv, par, rest={"body": [16, 0, 0], "head": [-14, 0, 0]})
+    C = lambda *d: P(BE_C, *d)
+    D = lambda *d: P(BE_C2, *d)
+    edge = rim_top(BE_E, ("north", "east", "west"))
+    # ---- digitigrade legs: thigh forward-down, shin back-down, a long foot, two toe claws and a knee spike
+    for s_, leg, shin in ((1, "rightLeg", "rightShin"), (-1, "leftLeg", "leftShin")):
+        c = s_ * 2.8
+        _limb(k, leg, [c, 19.5, 0], [c, 11.5, -2.2], 3.8, 4.0, C(vline(0.5, BE_E, FRONT, 0.1, 0.8)))
+        k.at(leg, [c + s_ * 1.2, 17.0, -0.4], [1.6, 4.0, 3.6], D(edge))                                   # hip plate
+        _limb(k, shin, [c, 11.5, -2.2], [c, 4.2, 1.8], 2.8, 3.0, C(edge))
+        k.at(shin, [c, 11.8, -3.4], [1.4, 1.4, 1.4], P(BE_E), rot=[45, 0, 0])                             # knee spike
+        _limb(k, shin, [c, 4.2, 1.8], [c, 0.8, -0.6], 2.2, 2.2, D())
+        for dx in (-0.6, 0.6):
+            _limb(k, shin, [c + dx, 0.6, -0.4], [c + dx * 1.4, 0.3, -3.6], 0.8, 0.6, P(BE_CL))
+    # ---- body: pelvis, a pinched waist of rings, a broad armoured thorax, shoulder carapace
+    k.box("body", [-3.4, 16.6, -2.4], [6.8, 4.0, 5.0], C(hline(0.5, BE_C2), edge))
+    k.box("body", [-2.4, 20.4, -1.8], [4.8, 3.8, 3.6], D(hline(0.33, BE_E, SIDES4), hline(0.66, BE_E, SIDES4)))   # waist rings
+    k.box("body", [-5.2, 24.0, -3.2], [10.4, 8.0, 6.4], C(vee(BE_C2, 0.45, 0.8), vline(0.5, BE_C2, FRONT, 0.0, 0.6),
+                                                       hline(0.86, BE_C2, FRONT), edge, hline(0.4, BE_E, BACK)))
+    k.box("body", [-3.0, 31.6, -2.6], [6.0, 1.8, 4.6], D())                                            # neck
+    k.at("body", [0, 29.6, 3.0], [3.4, 6.0, 1.6], P(BE_C2, hline(0.5, BE_E, BACK)))                     # spine ridge
     for s_ in (1, -1):
-        S.blob(m, "head", [s_ * 2.0, 31.8, -5.4], [1.0, 1.4, 0.8], EYE, slices=2)              # compound eyes
-        S.curve_tube(m, "head", [[s_ * 1.0, 33.4, -4.0], [s_ * 2.4, 36.4, -5.0], [s_ * 4.0, 37.6, -3.0]], 0.3, 0.15, [CH2], n=2)   # antennae
-        S.curve_tube(m, "jaw", [[s_ * 1.6, 29.2, -5.6], [s_ * 1.4, 28.4, -8.0], [s_ * 0.3, 28.8, -9.0]], 0.6, 0.2, [CH2], n=2)     # mandibles
-        arm = "rightArm" if s_ > 0 else "leftArm"
-        S.tube(m, arm, [[s_ * 6, 27, -1], [s_ * 8, 20, -1.6], [s_ * 7.6, 13, -4.0]], [1.6, 1.3, 1.1], [CH, CH2])
-        for c in (-1, 0, 1):
-            S.blade(m, arm, [s_ * 7.6 + c * 0.6, 13.0, -4.0], [c * 0.3, -0.6, -1], 3.2, 0.7, 0.4, CH2)   # claws
-        wing = "rightWing" if s_ > 0 else "leftWing"
-        for k in range(2):
-            S.blade(m, wing, [s_ * 2, 27 - k * 2, 3.4], [s_ * 1.0, 0.6 - k * 0.8, 0.5], 12.0 - k * 2, 3.0, 0.2, WING, taper=False, width_dir=[0, 1, 0])
-    return m
+        k.at("body", [s_ * 2.6, 27.4, -3.4], [3.8, 4.4, 0.8], C(rim_bottom(BE_C2, FRONT)), rot=[0, -s_ * 10, 0])   # pectoral plates
+    # ---- head: an ant's head - broad skull, swept crest, snout plate, burning compound eyes, antennae
+    k.box("head", [-2.9, 32.0, -6.2], [5.8, 4.4, 5.6], C(edge, hline(0.7, BE_C2, FRONT, 0.25, 0.75)))
+    k.at("head", [0, 31.4, -6.8], [3.6, 2.2, 1.6], D(rim_top(BE_E, FRONT)))                           # snout plate
+    k.at("head", [0, 36.6, -3.0], [3.0, 1.2, 4.4], C(edge), rot=[-14, 0, 0])                         # crest
+    for s_ in (1, -1):
+        k.at("head", [s_ * 2.9, 34.2, -5.0], [0.9, 2.2, 2.8], D(), rot=[0, -s_ * 14, 0])            # eye sockets
+        k.glow("head", [s_ * 2.3, 34.3, -6.05], [1.9, 1.5, 0.5], BE_EYE, BE_CORE, rot=[0, s_ * 24, 0])
+        S.curve_tube(k.m, "head", [[s_ * 1.2, 36.2, -5.2], [s_ * 2.6, 38.8, -4.0], [s_ * 3.6, 40.0, -0.4], [s_ * 4.0, 39.0, 2.6]],
+                     0.45, 0.2, [P(BE_E)], n=2, knuckles=False)                                          # antennae
+        mand = "rightMand" if s_ > 0 else "leftMand"
+        _limb(k, mand, [s_ * 1.5, 31.5, -6.4], [s_ * 2.5, 31.0, -8.6], 1.4, 1.2, C(edge))
+        _limb(k, mand, [s_ * 2.5, 31.0, -8.6], [s_ * 1.4, 30.8, -10.4], 1.1, 1.0, P(BE_CL))
+        _limb(k, mand, [s_ * 1.4, 30.8, -10.4], [s_ * 0.4, 30.8, -10.6], 0.8, 0.8, P(BE_CL))
+    k.glow("head", [0, 30.9, -6.6], [2.2, 0.4, 0.4], (120, 70, 220))                                   # the glow in its maw
+    # ---- arms: carapace shoulder, long upper arm, a forearm with a blade ridge, a hand of three long claws
+    for s_, arm, fore in ((1, "rightArm", "rightFore"), (-1, "leftArm", "leftFore")):
+        k.at(arm, [s_ * 7.0, 30.6, -0.6], [5.2, 3.2, 5.6], C(edge, rim_bottom(BE_C2)), rot=[0, 0, -s_ * 18])   # shoulder shell
+        k.at(arm, [s_ * 8.6, 31.8, 0.8], [1.2, 2.6, 1.2], P(BE_E), rot=[-30, 0, -s_ * 30])                  # its spike
+        _limb(k, arm, [s_ * 6.8, 29.4, -0.6], [s_ * 7.6, 23.2, -1.0], 3.0, 3.0, D(vline(0.5, BE_C, FRONT)))
+        _limb(k, fore, [s_ * 7.6, 23.2, -1.0], [s_ * 8.0, 15.0, -2.2], 2.8, 3.0, C(edge))
+        _limb(k, fore, [s_ * 8.7, 22.0, -0.4], [s_ * 9.2, 15.6, -1.4], 0.8, 1.6, P(BE_E))                   # blade ridge
+        k.at(fore, [s_ * 8.0, 14.0, -2.4], [2.6, 2.4, 2.8], D())                                          # hand
+        for c in (-0.85, 0.0, 0.85):
+            S.blade(k.m, fore, [s_ * 8.0 + c, 13.2, -3.2], [c * 0.3, -0.8, -1], 6.6, 1.1, 0.7, P(BE_CL, rim_top(BE_CORE)), width_dir=[1, 0, 0])
+    # ---- wings: two pairs of long veined wings folded back along the spine
+    for s_, wing in ((1, "rightWing"), (-1, "leftWing")):
+        for i, (d, L, w) in enumerate((([s_ * 0.8, 0.75, 0.75], 12.0, 4.0), ([s_ * 0.95, 0.05, 0.7], 10.0, 3.4))):
+            base = [s_ * 1.6, 30.0 - i * 1.6, 3.4]
+            dn = S.norm(d)
+            mid = S.add(base, S.mul(dn, L / 2))
+            S.obox(k.m, wing, mid, [w, L, 0.3], P(BE_W, vline(0.35, BE_WV, SIDES4 + ("up", "down")), border(BE_WV, ("north", "south")),
+                                                   hline(0.55, BE_WV, ("north", "south"), 0.35, 1.0)),
+                   dn, 0, [0, 1, 0] if i == 0 else [0, 1, 0.4])
+            S.obox(k.m, wing, S.add(base, S.mul(dn, L + 1.0)), [w * 0.6, 2.4, 0.3], P(BE_W, border(BE_WV, ("north", "south"))), dn, 0,
+                   [0, 1, 0] if i == 0 else [0, 1, 0.4])
+    # ---- the tail: a segmented sting-tail curling back from the pelvis
+    pts = S.spline([[0, 17.5, 2.6], [0, 14.6, 6.4], [0, 11.6, 9.4]], 2)
+    pts2 = S.spline([[0, 11.6, 9.4], [0, 8.6, 11.6], [0, 6.4, 13.6], [0, 5.6, 15.6]], 2)
+    for bone, ps, r0 in (("tail", pts, 2.0), ("tail2", pts2, 1.5)):
+        for i in range(len(ps) - 1):
+            r = r0 * (1 - 0.3 * i / len(ps))
+            _limb(k, bone, ps[i], ps[i + 1], 2 * r, 2 * r, (C if i % 2 == 0 else D)(edge))
+    S.blade(k.m, "tail2", [0, 5.6, 15.6], [0, -0.2, 1], 2.6, 1.2, 0.8, P(BE_CL))                            # the sting
+    k.pool(13.0)
+    return k
+
+
+def beru():
+    return _beru().m
+
+
+def beru_glow():
+    return _beru().g
+
+
+def _beru_anims():
+    def idle(ph):
+        snap = max(0.0, math.sin(2 * math.pi * ph * 3)) ** 8   # the mandibles snap now and then
+        return {"body": {"rotation": [sinw(ph, 2), sinw(ph, 2, 1, 0.3), 0], "position": [0, sinw(ph, 0.35, 2), 0]},
+                "head": {"rotation": [sinw(ph, 4, 2, 0.1), sinw(ph, 14, 1, 0.4), sinw(ph, 4, 1)]},
+                "rightMand": {"rotation": [0, 14 * snap, 0]}, "leftMand": {"rotation": [0, -14 * snap, 0]},
+                "rightArm": {"rotation": [-18 + sinw(ph, 4), 0, 8]}, "rightFore": {"rotation": [-34 + sinw(ph, 4, 1, 0.2), 0, 0]},
+                "leftArm": {"rotation": [-14 - sinw(ph, 4), 0, -8]}, "leftFore": {"rotation": [-38 - sinw(ph, 4, 1, 0.2), 0, 0]},
+                "rightWing": {"rotation": [0, sinw(ph, 5, 4), 0]}, "leftWing": {"rotation": [0, -sinw(ph, 5, 4), 0]},
+                "tail": {"rotation": [sinw(ph, 4), sinw(ph, 8, 1, 0.2), 0]}, "tail2": {"rotation": [sinw(ph, 8, 1, 0.1), sinw(ph, 12, 1, 0.4), 0]},
+                "rightLeg": {"rotation": [-8, 0, 0]}, "leftLeg": {"rotation": [-8, 0, 0]},
+                "rightShin": {"rotation": [8, 0, 0]}, "leftShin": {"rotation": [8, 0, 0]}, "root": {"position": [0, -0.4, 0]}}
+
+    def walk(ph):
+        s, c = math.sin(2 * math.pi * ph), math.cos(2 * math.pi * ph)
+        return {"rightLeg": {"rotation": [-24 * s, 0, 0]}, "leftLeg": {"rotation": [24 * s, 0, 0]},
+                "rightShin": {"rotation": [26 * max(0.0, -c) ** 1.5, 0, 0]}, "leftShin": {"rotation": [26 * max(0.0, c) ** 1.5, 0, 0]},
+                "rightArm": {"rotation": [20 * s, 0, 0]}, "leftArm": {"rotation": [-20 * s, 0, 0]},
+                "body": {"rotation": [6, 6 * s, 0], "position": [0, 0.7 * math.cos(4 * math.pi * ph) - 0.3, 0]},
+                "head": {"rotation": [-4, -4 * s, 0]}, "tail": {"rotation": [6, -10 * s, 0]}, "tail2": {"rotation": [0, -14 * s, 0]},
+                "rightWing": {"rotation": [0, 0, 4 * s]}, "leftWing": {"rotation": [0, 0, 4 * s]}}
+    R = lambda *k: {"rotation": track(list(k))}
+    # claw swipes: the right claws rake across, then the left
+    atk1 = anim(0.8, {
+        "rightArm": R((0, [0, 0, 0]), (0.12, [-110, -30, 40], "out"), (0.24, [-60, 40, -20], "in"), (0.5, [-30, 10, 0]), (0.8, [0, 0, 0])),
+        "rightFore": R((0, [0, 0, 0]), (0.12, [-50, 0, 0]), (0.24, [0, 0, 0], "in"), (0.5, [-10, 0, 0]), (0.8, [0, 0, 0])),
+        "leftArm": R((0, [0, 0, 0]), (0.24, [-30, 0, -20]), (0.36, [-110, 30, -40], "out"), (0.48, [-60, -40, 20], "in"), (0.8, [0, 0, 0])),
+        "leftFore": R((0, [0, 0, 0]), (0.36, [-50, 0, 0]), (0.48, [0, 0, 0], "in"), (0.8, [0, 0, 0])),
+        "body": R((0, [0, 0, 0]), (0.12, [-4, 22, 0], "out"), (0.24, [10, -22, 0], "in"), (0.36, [-2, -20, 0]), (0.48, [10, 22, 0], "in"), (0.8, [0, 0, 0])),
+        "head": R((0, [0, 0, 0]), (0.24, [-6, 14, 0]), (0.48, [-6, -14, 0]), (0.8, [0, 0, 0])),
+        "rightMand": R((0, [0, 0, 0]), (0.2, [0, 22, 0]), (0.3, [0, -4, 0]), (0.8, [0, 0, 0])),
+        "leftMand": R((0, [0, 0, 0]), (0.2, [0, -22, 0]), (0.3, [0, 4, 0]), (0.8, [0, 0, 0])),
+        "root": {"position": track([(0, [0, 0, 0]), (0.24, [0, -0.8, -3.0], "out"), (0.55, [0, -0.8, -3.0]), (0.8, [0, 0, 0])])},
+        "rightLeg": R((0, [0, 0, 0]), (0.24, [-20, 0, 0]), (0.55, [-20, 0, 0]), (0.8, [0, 0, 0])),
+        "leftLeg": R((0, [0, 0, 0]), (0.24, [18, 0, 0]), (0.55, [18, 0, 0]), (0.8, [0, 0, 0])),
+    })
+    # heavy: a dive - it crouches, springs up on buzzing wings and drops claws-first onto the foe
+    atk2 = anim(1.2, {
+        "root": {"position": track([(0, [0, 0, 0]), (0.25, [0, -2.5, 1.0], "out"), (0.55, [0, 16.0, -8.0], "out"), (0.72, [0, 0, -16.0], "in"),
+                                    (0.95, [0, -1.5, -16.0]), (1.2, [0, 0, 0])])},
+        "body": R((0, [0, 0, 0]), (0.25, [18, 0, 0]), (0.55, [-14, 0, 0]), (0.72, [34, 0, 0], "in"), (0.95, [30, 0, 0]), (1.2, [0, 0, 0])),
+        "head": R((0, [0, 0, 0]), (0.55, [10, 0, 0]), (0.72, [-20, 0, 0]), (1.2, [0, 0, 0])),
+        "rightArm": R((0, [0, 0, 0]), (0.25, [10, 0, 20]), (0.55, [-170, 0, 18], "out"), (0.72, [-30, 0, 10], "in"), (0.95, [-26, 0, 10]), (1.2, [0, 0, 0])),
+        "leftArm": R((0, [0, 0, 0]), (0.25, [10, 0, -20]), (0.55, [-170, 0, -18], "out"), (0.72, [-30, 0, -10], "in"), (0.95, [-26, 0, -10]), (1.2, [0, 0, 0])),
+        "rightFore": R((0, [0, 0, 0]), (0.55, [-30, 0, 0]), (0.72, [0, 0, 0]), (1.2, [0, 0, 0])),
+        "leftFore": R((0, [0, 0, 0]), (0.55, [-30, 0, 0]), (0.72, [0, 0, 0]), (1.2, [0, 0, 0])),
+        "rightWing": R((0, [0, 0, 0]), (0.25, [0, 0, 0]), (0.32, [0, -40, 30]), (0.38, [0, -10, -10]), (0.44, [0, -40, 30]), (0.5, [0, -10, -10]),
+                       (0.56, [0, -40, 30]), (0.72, [0, -20, 10]), (1.2, [0, 0, 0])),
+        "leftWing": R((0, [0, 0, 0]), (0.25, [0, 0, 0]), (0.32, [0, 40, -30]), (0.38, [0, 10, 10]), (0.44, [0, 40, -30]), (0.5, [0, 10, 10]),
+                      (0.56, [0, 40, -30]), (0.72, [0, 20, -10]), (1.2, [0, 0, 0])),
+        "rightLeg": R((0, [0, 0, 0]), (0.25, [-30, 0, 0]), (0.55, [10, 0, 0]), (0.72, [-34, 0, 0]), (0.95, [-34, 0, 0]), (1.2, [0, 0, 0])),
+        "leftLeg": R((0, [0, 0, 0]), (0.25, [-30, 0, 0]), (0.55, [20, 0, 0]), (0.72, [24, 0, 0]), (0.95, [24, 0, 0]), (1.2, [0, 0, 0])),
+        "rightShin": R((0, [0, 0, 0]), (0.25, [40, 0, 0]), (0.55, [30, 0, 0]), (0.72, [40, 0, 0]), (1.2, [0, 0, 0])),
+        "leftShin": R((0, [0, 0, 0]), (0.25, [40, 0, 0]), (0.55, [30, 0, 0]), (0.72, [10, 0, 0]), (1.2, [0, 0, 0])),
+        "tail": R((0, [0, 0, 0]), (0.55, [-24, 0, 0]), (0.72, [20, 0, 0]), (1.2, [0, 0, 0])),
+        "rightMand": R((0, [0, 0, 0]), (0.55, [0, 24, 0]), (0.72, [0, -4, 0]), (1.2, [0, 0, 0])),
+        "leftMand": R((0, [0, 0, 0]), (0.55, [0, -24, 0]), (0.72, [0, 4, 0]), (1.2, [0, 0, 0])),
+    })
+
+    # special: frenzy - both claws tearing in turn, faster and faster, wings buzzing, mandibles snapping
+    def frenzy(ph):
+        s, c = math.sin(2 * math.pi * ph), math.cos(2 * math.pi * ph)
+        return {"rightArm": {"rotation": [-80 - 50 * s, 30 * c, 20]}, "leftArm": {"rotation": [-80 + 50 * s, 30 * c, -20]},
+                "rightFore": {"rotation": [-30 - 20 * c, 0, 0]}, "leftFore": {"rotation": [-30 + 20 * c, 0, 0]},
+                "body": {"rotation": [14, 16 * s, 3 * c], "position": [0, -0.6, 0]}, "head": {"rotation": [-10, -10 * s, 0]},
+                "rightMand": {"rotation": [0, 12 + 12 * math.sin(4 * math.pi * ph), 0]}, "leftMand": {"rotation": [0, -12 - 12 * math.sin(4 * math.pi * ph), 0]},
+                "rightWing": {"rotation": [0, -20 + 16 * math.sin(8 * math.pi * ph), 18 * math.sin(8 * math.pi * ph)]},
+                "leftWing": {"rotation": [0, 20 - 16 * math.sin(8 * math.pi * ph), -18 * math.sin(8 * math.pi * ph)]},
+                "rightLeg": {"rotation": [-22, 0, 6]}, "leftLeg": {"rotation": [16, 0, -6]}, "rightShin": {"rotation": [24, 0, 0]},
+                "tail": {"rotation": [-8, 14 * c, 0]}, "root": {"position": [0, -1.2, 0]}}
+    return {"idle": anim(None, _cyc(2.4, idle), True), "walk": anim(None, _cyc(0.8, walk), True), "atk1": atk1, "atk2": atk2,
+            "special": anim(None, _cyc(0.4, frenzy), True), "appear": rise(42, 1.0), "vanish": sink(42, 0.45)}
 
 
 def tank():
@@ -358,7 +505,7 @@ def wall_titan():
 
 CREATURES = {
     "igris": dict(fn=igris, glow_fn=igris_glow, size=1.0, loops=["idle"], anims=_igris_anims(), poses=SHADOW_POSES, walk="walk", label="Igris"),
-    "beru": dict(fn=beru, size=1.2, poses={4: "bite", 7: "barrage"}, appear=0.3, label="Beru"),
+    "beru": dict(fn=beru, glow_fn=beru_glow, size=1.0, loops=["idle"], anims=_beru_anims(), poses=SHADOW_POSES, walk="walk", label="Beru"),
     "tank": dict(fn=tank, size=1.6, loops=["trot"], poses={3: "leap", 4: "bite"}, appear=0.3, label="Tank"),
     "shadow_soldier": dict(fn=shadow_soldier, size=1.0, poses={1: "swing"}, appear=0.3, label="Shadow Soldier"),
     "wall_titan": dict(fn=wall_titan, size=2.4, appear=0.4, label="Wall Titan"),

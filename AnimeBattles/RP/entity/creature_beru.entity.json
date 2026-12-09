@@ -7,29 +7,37 @@
     "default": "entity_alphatest"
    },
    "textures": {
-    "default": "textures/entity/creature/beru"
+    "default": "textures/entity/creature/beru",
+    "glow": "textures/entity/creature/beru_glow"
    },
    "geometry": {
-    "default": "geometry.ab.beru"
+    "default": "geometry.ab.beru",
+    "glow": "geometry.ab.beru_glow"
    },
    "animations": {
-    "base": "animation.ab.beru.base",
     "appear": "animation.ab.beru.appear",
     "vanish": "animation.ab.beru.vanish",
-    "bite": "animation.ab.beru.bite",
-    "barrage": "animation.ab.beru.barrage",
+    "idle": "animation.ab.beru.idle",
+    "walk": "animation.ab.beru.walk",
+    "atk1": "animation.ab.beru.atk1",
+    "atk2": "animation.ab.beru.atk2",
+    "special": "animation.ab.beru.special",
     "life": "controller.animation.ab.beru.life",
     "pose": "controller.animation.ab.beru.pose"
    },
    "scripts": {
     "animate": [
-     "base",
+     "idle",
      "life",
+     {
+      "walk": "query.modified_move_speed > 0.05"
+     },
      "pose"
     ]
    },
    "render_controllers": [
-    "controller.render.ab.beru"
+    "controller.render.ab.beru",
+    "controller.render.ab.beru_glow"
    ]
   }
  }

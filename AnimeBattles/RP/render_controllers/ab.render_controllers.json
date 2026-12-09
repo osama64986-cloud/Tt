@@ -3615,6 +3615,18 @@
     "Texture.default"
    ]
   },
+  "controller.render.ab.beru_glow": {
+   "geometry": "Geometry.glow",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.glow"
+   ],
+   "ignore_lighting": true
+  },
   "controller.render.ab.tank": {
    "geometry": "Geometry.default",
    "materials": [
