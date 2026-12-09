@@ -192,7 +192,7 @@ def build_icons():
     icon.save(os.path.join(ROOT, "docs", "curseforge_logo.png"))
     if os.path.exists(custom):  # tight square crop round the logo so the title fills the small pack icon, crisp at 512
         w, h = icon.size
-        m = int(min(w, h) * 0.06)
+        m = 0  # the logo is already a tight circle: keep its gold ring whole
         icon_small_src = icon.crop((m, m, w - m, h - m))
         from PIL import ImageFilter
         small_icon = icon_small_src.resize((512, 512), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=1.2, percent=60, threshold=2))
