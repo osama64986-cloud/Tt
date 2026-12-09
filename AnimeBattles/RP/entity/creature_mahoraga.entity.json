@@ -16,7 +16,11 @@
     "base": "animation.ab.mahoraga.base",
     "appear": "animation.ab.mahoraga.appear",
     "vanish": "animation.ab.mahoraga.vanish",
-    "swing": "animation.ab.mahoraga.swing",
+    "idle": "animation.ab.mahoraga.idle",
+    "walk": "animation.ab.mahoraga.walk",
+    "atk1": "animation.ab.mahoraga.atk1",
+    "atk2": "animation.ab.mahoraga.atk2",
+    "special": "animation.ab.mahoraga.special",
     "barrage": "animation.ab.mahoraga.barrage",
     "life": "controller.animation.ab.mahoraga.life",
     "pose": "controller.animation.ab.mahoraga.pose"
@@ -24,7 +28,11 @@
    "scripts": {
     "animate": [
      "base",
+     "idle",
      "life",
+     {
+      "walk": "query.modified_move_speed > 0.05"
+     },
      "pose"
     ]
    },

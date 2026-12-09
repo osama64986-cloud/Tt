@@ -338,8 +338,10 @@ const PET = {
     { pose: 1, hit: 6, len: 12, dmg: 9, w: 3 }, { pose: 2, hit: 5, len: 11, dmg: 7, w: 2 },
     { pose: 3, hit: 9, len: 16, dmg: 16, w: 2, min: 3.5, max: 9, cd: 90, run: petPounce }] },
   [CR.mahoraga]: { life: 600, speed: 0.24, reach: 3.6, gap: 16, slots: 3, col: C.white, heavy: true, moves: [
-    { pose: 1, hit: 8, len: 16, dmg: 17, w: 3, run: petSword },
-    { pose: 2, hit: 3, len: 22, dmg: 4, w: 2, run: petBarrage }] },
+    { pose: 1, hits: [10, 19, 29], len: 39, dmg: 6, w: 4, run: petCombo },          // jab, cross, hook
+    { pose: 2, hits: [14, 29], len: 40, dmg: 9, w: 3, run: petCombo },              // hammer fist, uppercut
+    { pose: 7, hit: 3, len: 22, dmg: 4, w: 2, run: petBarrage },                    // a storm of punches
+    { pose: 3, hit: 26, len: 56, dmg: 17, w: 2, cd: 160, run: petSword }] },        // the Sword of Extermination, now and then
   // the technique-like ones: a few seconds each, driven by their own technique (no brain of their own)
   [CR.serpent]: { life: 60, scripted: true, slots: 0 },
   [CR.elephant]: { life: 80, scripted: true, slots: 0 },
@@ -618,6 +620,14 @@ function petCross(p, t, m) {  // Igris: a dash straight through the enemy, two c
     petHit(p, t, m.dmg, { big: true });
   });
 }
+function petCombo(p, t, m) {  // Mahoraga's boxing: each blow lands on its own beat of the animation, the last one heavier
+  m.hits.forEach((h, k) => later(h, () => {
+    if (!petOk(p) || !alive(t) || petDist(p.v, t) > p.def.reach + 1.6) return;
+    const last = k === m.hits.length - 1;
+    petFace(p, t.location);
+    petHit(p, t, last ? m.dmg * 1.6 : m.dmg, { big: last, launch: last ? 0.7 : 0 });
+  }));
+}
 function petBarrage(p, t, m) {  // Mahoraga's and Beru's storm of blows: five quick hits, the last one heavy
   every(3, 5, (k) => {
     if (!petOk(p) || !alive(t)) return false;
@@ -647,8 +657,7 @@ function mahoragaTurn(p) {
   sound(v.dimension, "random.anvil_use", at, 1.2, 0.6);
   if (now() >= p.busyUntil) {
     p.busyUntil = now() + 16; p.nextAt = Math.max(p.nextAt, now() + 18);
-    setMove(p, false); creaturePose(v, 3); p.posed = 3;
-    later(16, () => { if (petOk(p) && p.posed === 3) { p.posed = 0; vset(v, "ab:pose", 0); } });
+    setMove(p, false);
   }
   petTag(p);
 }
@@ -6818,6 +6827,67 @@ transform = function (e, s, to, label, color, extraSound) {  // eslint-disable-l
 };
 // ===== end v2.1 anims =====
 
+// ===== Mahoraga anims =====
+// Mahoraga has a rig and animations of its own (tools/maho_anims.py, controller.animation.ab.maho): the ab:pose numbers
+// below are ITS moves on its own body. It boxes by default; it draws the Sword of Extermination (MAHO_DRAW: the blade
+// slides out of its right forearm with a short glow) when the fight calls for steel, and sheathes it (MAHO_SHEATH)
+// to go back to its fists. The client keeps the blade out after any sword pose and in after any fist pose.
+Object.assign(POSE, { MAHO_DRAW: 170, MAHO_SHEATH: 171 });
+const COMBO_PICK = {};
+function mahoGlow(e, on, k = 1) {  // a short, faint glow along the right forearm as the blade slides out (or back in)
+  if (!e.isValid) return;
+  const f = e.getViewDirection(), dir = V.norm({ x: f.x, y: 0, z: f.z }), side = sideOf(dir);
+  const at = V.add(V.add(V.up(e.location, 1.55 * k), V.mul(side, 0.8 * k)), V.mul(dir, 0.45 * k));
+  fx(e.dimension, "flash", at, C.white, on ? 0.9 : 0.6, 0.18);
+  fx(e.dimension, "aura", at, on ? C.gold : C.white, 0.5, 0.4, { count: 6, speed: 0.6 });
+  sound(e.dimension, "random.anvil_land", at, 0.2, on ? 1.9 : 1.4);
+}
+const mahoGlowAt = (v, k) => mahoGlow(v, true, k);  // the summoned shikigami (k: its size)
+const mahoStance = (out) => (e) => { const s = state(e); s.mahoSword = out; later(out ? 5 : 2, () => mahoGlow(e, out)); };
+Object.assign(MOVES, {
+  m_jab: { pose: 5, t: 4, at: 2, dmg: 8, kb: 0.3, arc: "punch" },                          // left jab
+  m_cross: { pose: 6, t: 5, at: 2, dmg: 8, kb: 0.5, arc: "punch" },                        // right cross
+  m_hook: { pose: 8, t: 6, at: 3, dmg: 13, kb: 1.1, arc: "left" },                          // left hook
+  m_hook_r: { pose: 12, t: 6, at: 3, dmg: 13, kb: 1.4, arc: "right" },                      // right hook
+  m_body: { pose: 7, t: 6, at: 3, dmg: 13, kb: 0.8, arc: "punch" },                         // body blow
+  m_upper: { pose: 9, t: 6, at: 3, dmg: 15, kb: 0.4, lift: 0.9, strong: true, arc: "up" },  // uppercut
+  m_hammer: { pose: 10, t: 10, at: 6, dmg: 20, kb: 0.4, lift: -0.6, strong: true, arc: "down", ground: true },  // two-handed hammer
+  m_rush: { pose: 11, t: 16, dmg: 3.5, hits: 8, kb: 0.1, arc: "punch" },                    // barrage
+  m_draw: { pose: POSE.MAHO_DRAW, t: 9, stance: mahoStance(true) },
+  m_sheath: { pose: POSE.MAHO_SHEATH, t: 7, stance: mahoStance(false) },
+  m_hcleave: { pose: 45, t: 7, at: 3, dmg: 13, kb: 1.6, strong: true, arc: "right", sword: true },              // horizontal cleave
+  m_backhand: { pose: 28, t: 7, at: 3, dmg: 12, kb: 1.2, arc: "left", sword: true },                            // backhand cleave
+  m_overhead: { pose: 37, t: 9, at: 5, dmg: 20, kb: 0.4, lift: -0.5, strong: true, arc: "down", sword: true, ground: true },  // overhead cleave
+  m_thrust: { pose: 38, t: 6, at: 3, dmg: 11, kb: 0.9, arc: "punch", sword: true },                            // thrust
+});
+// the same damage per chain as its old jab / uppercut / rush chains; the sword chains cost the draw's extra time
+const MAHO_FISTS = [["m_jab", "m_cross", "m_hammer"], ["m_hook", "m_cross", "m_upper"], ["m_rush", "m_jab", "m_hammer"], ["m_jab", "m_body", "m_hook_r"]];
+const MAHO_SWORD = [["m_hcleave", "m_overhead"], ["m_thrust", "m_backhand", "m_hcleave"], ["m_backhand", "m_thrust", "m_overhead"]];
+COMBOS["ab:mahoraga_general"] = MAHO_FISTS;
+const anyOf = (l) => l[Math.floor(Math.random() * l.length)];
+// The sword when blows are not enough: against a swordsman, once the wheel has turned (it has adapted), at range,
+// or when it is badly hurt; otherwise mostly its fists.
+COMBO_PICK["ab:mahoraga_general"] = (e, s, t) => {
+  const adapted = Object.values(s.genAdapt ?? {}).some((a) => a.turns > 0);
+  const want = SWORDSMEN.has(t.typeId) || adapted || hpPct(e) < 0.4 || V.dist(e.location, t.location) > 4;
+  const sword = Math.random() < (want ? 0.7 : s.mahoSword ? 0.35 : 0.15);
+  if (sword) return s.mahoSword ? anyOf(MAHO_SWORD) : ["m_draw", ...anyOf(MAHO_SWORD)];
+  return s.mahoSword ? ["m_sheath", ...anyOf(MAHO_FISTS)] : anyOf(MAHO_FISTS);
+};
+// its techniques: the sword ones draw the blade first if it is sheathed, the barrage sheathes it
+for (const [i, ab] of MAHORAGA_GEN.abilities.entries()) {
+  const out = { extermination: true, swordwave: true, barrage: false }[ab.id];
+  if (out === undefined) continue;
+  const run = ab.run;
+  MAHORAGA_GEN.abilities[i] = { ...ab, run(e, s, t) {
+    if (!!s.mahoSword === out) return run.call(this, e, s, t);
+    const lead = out ? 9 : 6;
+    busy(s, lead + 2); face(e, aim(t)); setPose(e, out ? POSE.MAHO_DRAW : POSE.MAHO_SHEATH); mahoStance(out)(e);
+    later(lead, () => { if (e.isValid && alive(t)) run.call(this, e, s, t); });
+  } };
+}
+// ===== end Mahoraga anims =====
+
 // ===== v2.1 batch A =====
 // Gogeta, Jiren, Goku Black, Saitama. Power ladder kept: Whis >> Beerus >> Saitama > Black Frieza > SSB Gogeta >
 // UI Goku > Full Power Jiren > UE Vegeta ... Super Saiyan Rose Black ~ Super Saiyan Blue Goku / Vegeta.
@@ -7012,7 +7082,7 @@ const V21A_EGGS = ["ab:gogeta_spawn_egg", "ab:jiren_spawn_egg", "ab:goku_black_s
 
 function combo(e, s, t) {
   const list = COMBOS[e.typeId];
-  const seq = list[Math.floor(Math.random() * list.length)];
+  const seq = COMBO_PICK[e.typeId]?.(e, s, t, list) ?? list[Math.floor(Math.random() * list.length)];
   let delay = 0;
   seq.forEach((k, i) => {
     const mv = MOVES[k];
@@ -7126,6 +7196,10 @@ function comboStep(e, t, mv, last) {
     teleportNear(e, t, mv.tp === "behind", 1.3);
     return;
   }
+  if (mv.stance) {  // a change of stance, no blow (Mahoraga drawing or sheathing its sword)
+    face(e, aim(t)); setPose(e, mv.pose); mv.stance(e);
+    return;
+  }
   if (last) setExpr(e, 1, 12);  // battle cry on the finisher
   const d = V.dist(e.location, t.location);
   if (d > 2.3) {  // dash in (a fast step, not a teleport)
@@ -7139,7 +7213,7 @@ function comboStep(e, t, mv, last) {
   const color = HIT_COLOR[e.typeId] ?? C.white;
   const hits = mv.hits ?? 1;
   for (let h = 0; h < hits; h++) {
-    later(h * 2 + 1, () => {
+    later(h * 2 + (mv.at ?? 1), () => {  // mv.at: a heavier wind-up lands later (Mahoraga)
       if (!alive(t) || !e.isValid) return;
       if (mv.ki) {
         fx(e.dimension, "orb", aim(t), C.bigBang, 2.2, 0.3);
@@ -7862,7 +7936,11 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
         if (a.hits >= MAHO_HITS && a.turns < MAHO_ADAPT.length - 1) {
           a.hits = 0; a.turns++;
           const label = tech === "body" ? "plain blows" : (abById(src.typeId, tech)?.label ?? tech);
-          system.run(() => { if (v.isValid) { mahoragaWheel(v); announce(v, `§6§l*clang* §7— the wheel turns: Mahoraga adapts to §f${label}§7 (${Math.round(100 - 100 * MAHO_ADAPT[a.turns])}% less)`); } });
+          system.run(() => {
+            if (!v.isValid) return;
+            mahoragaWheel(v); announce(v, `§6§l*clang* §7— the wheel turns: Mahoraga adapts to §f${label}§7 (${Math.round(100 - 100 * MAHO_ADAPT[a.turns])}% less)`);
+            if (now() >= s.busyUntil) { setPose(v, 22); later(12, () => { if (v.isValid && state(v).pose === 22) setPose(v, 0); }); }  // its wheel clangs round
+          });
         }
       }
       s.genAdapt[key] = a;

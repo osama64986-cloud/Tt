@@ -965,6 +965,9 @@ def client_entity(name, cfg):
         d["scripts"]["animate"].append({key: cond})
     import anims_v21  # v2.1 fighters: their own poses, after the shared pose controller
     anims_v21.client(name, out["minecraft:client_entity"]["description"])
+    if name == "mahoraga_general":  # Mahoraga's own rig: its own walk, guard, blows, sword and pose controller
+        import maho_anims
+        maho_anims.client(out["minecraft:client_entity"]["description"])
     if name == "rimuru_slime":  # v2.1 batch B: the slime's own animations
         slime_client(out["minecraft:client_entity"]["description"])
     return out
@@ -1054,8 +1057,11 @@ def build_entities():
     an["animations"].update(constructs.construct_animations())
     import anims_v21  # v2.1 fighters: their own poses (ab:pose >= 100) and controller
     anims_v21.add_animations(an["animations"])
+    import maho_anims  # Mahoraga the fighter: its own rig and moves (the creature's are in constructs.CREATURES)
+    an["animations"].update(maho_anims.fighter_animations())
     ac = pose_controller()
     anims_v21.add_controller(ac)
+    ac["animation_controllers"].update(maho_anims.controller())
     ac["animation_controllers"].update(constructs.construct_controllers())
     rc = render_controllers()
     constructs.build_creatures(RP, BP, rc["render_controllers"], an["animations"], ac["animation_controllers"])
