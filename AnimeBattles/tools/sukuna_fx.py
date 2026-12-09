@@ -1,6 +1,6 @@
 """Sukuna's cuts as flat 2D paintings, the way the anime draws them (hand-painted pictures on flat planes):
 
-  ab:fx_cut     Dismantle: a thin, razor-sharp white crescent with a black ink outline and a dark-red glow, a faint red
+  ab:fx_cut     Dismantle: a rough, pixelated white crescent (jagged ink edge, brush gaps, splinters) with a black ink outline and a dark-red glow, a faint red
                 after-image trailing behind it. It flicks open to full width in a frame, then thins out to nothing.
   ab:fx_cleave  Cleave: two or three dead-straight hair-thin cuts crossing on the target, white with a black edge and a
                 red flash, opening in a frame and closing again.
@@ -11,8 +11,9 @@ Built from constructs.build_creatures, next to the Ten Shadows' effects (tools/s
 import json
 import math
 import os
+import random
 
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 from shiki_fx import LT, Atlas, Canvas, Geo, clampf
 
@@ -33,54 +34,82 @@ def _glow(pic, col, radius, strength):
     return halo
 
 
-def crescent(w, h, col_out=INK, col_body=WHITE, col_core=CORE, thick=0.17, glow=GLOW):
-    """A thin crescent blade across the picture, tips at its left and right edges, bulging upward."""
-    c = Canvas(w, h)
-    cx, by = w / 2, h * 0.88
-    R = w * 0.62
-
-    def arc(t_scale, lift):  # the inner edge (lift 0) and the outer edge, thickest in the middle
-        pts = []
-        for k in range(41):
-            a = math.radians(-62 + 124 * k / 40)
-            x = cx + math.sin(a) * R
-            env = max(0.0, 1 - (abs(a) / math.radians(62)) ** 1.6)
-            y = by - (math.cos(a) - math.cos(math.radians(62))) / (1 - math.cos(math.radians(62))) * h * 0.60
-            pts.append((x, y - env * lift * t_scale))
-        return pts
-
-    def blade(t, col):
-        top = arc(1.0, h * t)
-        bot = arc(0.0, 0)
-        c.poly(top + bot[::-1], col)
-
-    blade(thick * 1.0 + 0.05, col_out)   # the ink outline
-    blade(thick * 0.85, col_body)        # the white body
-    blade(thick * 0.30, col_core)        # the bright core
-    pic = c.image(blur=0.35)
-    return _glow(pic, glow, 3.5, 1.6) if glow else pic
+# ------------------------------------------------------------------ the rough, pixelated look (the user's pick)
+# Painted big with a jagged, broken ink edge, brush gaps and splinters flying off, then shrunk with no smoothing so it
+# reads as chunky pixels like the rest of Minecraft.
+PIX = 6   # one texture pixel = PIX painted pixels
 
 
-def ghost(w, h):
-    """The after-image: the same blade, red and see-through."""
-    pic = crescent(w, h, col_out=(90, 4, 10), col_body=BLOOD, col_core=(255, 120, 120), thick=0.15, glow=None)
-    a = pic.getchannel("A").point(lambda v: int(v * 0.55))
-    pic.putalpha(a)
-    return pic
+def _arc_y(a, H):
+    m = math.cos(math.radians(62))
+    return (math.cos(a) - m) / (1 - m) * H * 0.6
 
 
-def line_cut(w, h):
-    """One straight hair-thin cut, sharp at both ends, white with a black edge and a red glow."""
-    c = Canvas(w, h)
-    m = h / 2
-    def lens(half, col):
-        pts = [(2 + (w - 4) * k / 30, m - half * math.sin(math.pi * k / 30) ** 0.7) for k in range(31)]
-        pts += [(2 + (w - 4) * k / 30, m + half * math.sin(math.pi * k / 30) ** 0.7) for k in range(30, -1, -1)]
-        c.poly(pts, col)
-    lens(h * 0.24, INK)
-    lens(h * 0.16, WHITE)
-    lens(h * 0.06, CORE)
-    return _glow(c.image(blur=0.3), GLOW, 3.0, 1.8)
+def rough_crescent(seed, ink=(15, 5, 8), body=(255, 255, 255), core=(255, 236, 230), glow=(210, 20, 30),
+                   chips=((255, 255, 255), (200, 20, 30)), alpha=1.0, W=768, H=192):
+    rnd = random.Random(seed)
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    cx, by, R = W / 2, H * 0.9, W * 0.62
+
+    def edge(lift, jag):
+        out = []
+        for k in range(61):
+            a = math.radians(-62 + 124 * k / 60)
+            env = max(0.0, 1 - (abs(a) / math.radians(62)) ** 1.3)
+            out.append((cx + math.sin(a) * R + rnd.uniform(-3, 3), by - _arc_y(a, H) - env * lift + rnd.uniform(-jag, jag) * env))
+        return out
+
+    inner = edge(0, 0)
+    for col, lift, jag in ((ink, H * 0.20, 9), (body, H * 0.13, 6), (core, H * 0.05, 3)):
+        d.polygon(edge(lift, jag) + inner[::-1], fill=col + (255,))
+    for _ in range(4):   # brush breaks through the blade
+        a = math.radians(-62 + 124 * rnd.randint(8, 52) / 60)
+        x, y = cx + math.sin(a) * R, by - _arc_y(a, H)
+        d.polygon([(x - 4, y + 6), (x + 10, y - H * 0.25), (x + 16, y - H * 0.25), (x + 2, y + 6)], fill=(0, 0, 0, 0))
+    for _ in range(14):  # splinters
+        a = math.radians(-62 + 124 * rnd.randint(4, 56) / 60)
+        x, y = cx + math.sin(a) * R, by - _arc_y(a, H) - rnd.uniform(0, H * 0.2)
+        L = rnd.uniform(15, 45)
+        ang = a + rnd.uniform(-0.5, 0.5) - math.pi / 2
+        d.line([(x, y), (x + math.cos(ang) * L * 0.3 + rnd.uniform(-20, 20), y - L * 0.6)],
+               fill=(chips[0] if rnd.random() < 0.6 else chips[1]) + (255,), width=rnd.choice([2, 3, 4]))
+    return _pixelate(img, glow, alpha)
+
+
+def rough_line(seed, W=768, H=72):
+    rnd = random.Random(seed)
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    m = H / 2
+
+    def lens(half, jag, col):
+        top = [(8 + (W - 16) * k / 40, m - half * math.sin(math.pi * k / 40) ** 0.7 + rnd.uniform(-jag, jag)) for k in range(41)]
+        bot = [(8 + (W - 16) * k / 40, m + half * math.sin(math.pi * k / 40) ** 0.7 + rnd.uniform(-jag, jag) * 0.4) for k in range(40, -1, -1)]
+        d.polygon(top + bot, fill=col + (255,))
+    lens(H * 0.26, 5, (15, 5, 8))
+    lens(H * 0.16, 3, (255, 255, 255))
+    lens(H * 0.06, 1, (255, 236, 230))
+    for _ in range(3):
+        x = rnd.uniform(W * 0.2, W * 0.8)
+        d.polygon([(x, 0), (x + 8, 0), (x + 2, H), (x - 6, H)], fill=(0, 0, 0, 0))
+    for _ in range(8):
+        x = rnd.uniform(W * 0.1, W * 0.9)
+        d.line([(x, m), (x + rnd.uniform(-30, 30), m + rnd.choice([-1, 1]) * rnd.uniform(14, 30))],
+               fill=(255, 255, 255, 255) if rnd.random() < 0.6 else (200, 20, 30, 255), width=3)
+    return _pixelate(img, (210, 20, 30), 1.0)
+
+
+def _pixelate(img, glow, alpha):
+    W, H = img.size
+    a = img.getchannel("A")
+    halo = Image.new("RGBA", (W, H), glow + (0,))
+    halo.putalpha(a.filter(ImageFilter.GaussianBlur(5)).point(lambda v: min(255, int(v * 1.2))))
+    halo.alpha_composite(img)
+    out = halo.resize((W // PIX, H // PIX), Image.NEAREST)
+    if alpha < 1:
+        out.putalpha(out.getchannel("A").point(lambda v: int(v * alpha)))
+    return out
 
 
 ROLL = "query.property('ab:roll') * 15.0"
@@ -88,9 +117,10 @@ SIZE = "query.property('ab:size') * 0.25"
 
 
 def fx_cut():
-    at = Atlas(256, 128)
-    blade = at.add(crescent(256, 64))
-    after = at.add(ghost(256, 64))
+    at = Atlas(128, 64)
+    blade = at.add(rough_crescent(5))
+    after = at.add(rough_crescent(8, ink=(90, 4, 10), body=(200, 16, 28), core=(255, 120, 120), glow=(120, 0, 10),
+                                  chips=((200, 16, 28), (120, 0, 10)), alpha=0.55))
     g = Geo("fx_cut", at)
     g.bone("root", parent=None)
     g.bone("tilt")
@@ -112,8 +142,8 @@ def fx_cut():
 
 
 def fx_cleave():
-    at = Atlas(256, 32)
-    ln = at.add(line_cut(256, 24))
+    at = Atlas(128, 16)
+    ln = at.add(rough_line(3))
     g = Geo("fx_cleave", at)
     g.bone("root", parent=None)
     g.bone("tilt")
