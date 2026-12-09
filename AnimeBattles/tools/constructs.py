@@ -662,6 +662,8 @@ def creature_files(name):
         "here": {"animations": ["appear"], "transitions": [{"gone": f"query.property('ab:pose') == {VANISH}"}]},
         "gone": {"animations": ["vanish"], "transitions": [{"here": f"query.property('ab:pose') != {VANISH}"}]}}}}
     animate = [k for k in ("base", *spec.get("loops", [])) if k in keys] + ["life"]
+    if "idle" in animate and spec.get("walk") in keys:  # a creature's own idle loop rests while it walks
+        animate[animate.index("idle")] = {"idle": "!query.property('ab:move')"}
     if spec.get("walk") in keys:  # its own walk cycle, played while it moves (spec["walk_cond"] overrides the test)
         animate.append({spec["walk"]: spec.get("walk_cond", "query.property('ab:move')")})
     amap = dict(keys)
