@@ -6458,8 +6458,8 @@ const GOKU_BLACK = {
 const SAITAMA = {
   name: "Saitama", color: "§e", energy: 2400, regen: 44, energyName: "§eHERO",
   dodge: (e) => (formOf(e) === 1 ? 0.3 : 0.2),
-  // between Black Frieza and Beerus; he only gets serious when it is worth it (half health, or someone stronger)
-  forms: [{ label: "Caped Baldy", power: 1900 }, { label: "Serious", power: 2250, aura: C.white }],
+  // below Gojo (100/115) and every Dragon Ball fighter (Goku base 170); he only gets serious at half health or vs someone stronger
+  forms: [{ label: "Caped Baldy", power: 86 }, { label: "Serious", power: 100, aura: C.white }],
   thresholds: [0.5], transformCd: 200, formSound: [null, "random.anvil_land"],
   abilities: [
     SIG.strike("normalpunch", "Normal Punch", { say: "§e§lNormal Punch.", color: C.white, blast: true, hits: 1, dmg: 42, launch: 2.4, cd: 150, cost: 60, poses: [POSE.ST_PUNCH], weight: 7 }),
