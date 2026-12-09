@@ -307,6 +307,7 @@ const PET_TAG = { [RED]: "ab_red_pet", [BLUE]: "ab_blue_pet" };
 const PETS = new Map();  // creature id -> companion
 let PET_N = 0;
 const PET_STEP = 2;      // ticks between two moves of the companions' loop
+const PET_RISE = 14;     // ticks Jinwoo's shadows take to climb out of the ground (their appear: tools/summons_v21b.py APPEAR)
 // how many companions (slots) one summoner keeps out at once
 const PET_CAP = { "ab:megumi": 3, "ab:sukuna": 3, "ab:jinwoo": 6 };
 // A companion's kind. life: ticks; speed: blocks a tick; reach: blocks to its strikes; gap: ticks between moves;
@@ -346,16 +347,16 @@ const PET = {
   [CR.elephant]: { life: 80, scripted: true, slots: 0 },
   [CR.rabbit]: { life: 70, scripted: true, slots: 0 },
   // Jinwoo's shadows
-  [CR.shadowSoldier]: { life: 460, speed: 0.3, reach: 2.2, gap: 16, slots: 1, jw: true, moves: [
+  [CR.shadowSoldier]: { life: 900, speed: 0.3, reach: 2.2, gap: 16, slots: 1, jw: true, moves: [
     { pose: 1, hit: 6, len: 12, dmg: 4, w: 3 }, { pose: 2, hit: 5, len: 11, dmg: 4, w: 2 },
     { pose: 3, hit: 7, len: 14, dmg: 7, w: 2, min: 3, max: 7, cd: 80, run: petPounce }] },
-  [CR.tank]: { life: 560, speed: 0.24, reach: 2.8, gap: 18, slots: 1, jw: true, heavy: true, moves: [
+  [CR.tank]: { life: 1500, speed: 0.24, reach: 2.8, gap: 18, slots: 1, jw: true, heavy: true, moves: [
     { pose: 1, hit: 7, len: 14, dmg: 8, w: 3 }, { pose: 2, hit: 6, len: 12, dmg: 8, w: 2 },
     { pose: 3, hit: 10, len: 20, dmg: 12, w: 2, cd: 120, run: petSlam }] },
-  [CR.igris]: { life: 640, speed: 0.32, reach: 2.8, gap: 14, slots: 1, jw: true, moves: [
+  [CR.igris]: { life: 1800, speed: 0.32, reach: 2.8, gap: 14, slots: 1, jw: true, moves: [
     { pose: 1, hit: 5, len: 11, dmg: 8, w: 3, run: petCut }, { pose: 2, hit: 5, len: 11, dmg: 8, w: 2, run: petCut },
     { pose: 3, hit: 6, len: 16, dmg: 15, w: 2, max: 8, cd: 100, run: petCross }] },
-  [CR.beru]: { life: 560, speed: 0.38, reach: 2.4, gap: 12, slots: 1, jw: true, moves: [
+  [CR.beru]: { life: 1800, speed: 0.38, reach: 2.4, gap: 12, slots: 1, jw: true, moves: [
     { pose: 1, hit: 5, len: 10, dmg: 7, w: 3 }, { pose: 2, hit: 5, len: 11, dmg: 7, w: 2 },
     { pose: 3, hit: 3, len: 20, dmg: 3, w: 2, cd: 100, run: petBarrage }] },
 };
@@ -390,8 +391,9 @@ function summonPet(owner, type, at, look, o = {}) {
   }
   const team = teamOf(owner);
   if (team) { try { v.addTag(PET_TAG[team]); } catch (err) { /* ignore */ } }
-  const p = { v, id: v.id, type, def, owner, ownerId: owner.id, team, born: now(), until: now() + life, nextAt: now() + (o.wait ?? 6),
-    busyUntil: now() + (o.wait ?? 6), moveCd: {}, bonus: 1, moving: false, seenFoe: now(), side: (PET_N++ % 2) ? 1 : -1 };
+  const wait = o.wait ?? (def.jw ? PET_RISE : 6);  // nothing until it has risen
+  const p = { v, id: v.id, type, def, owner, ownerId: owner.id, team, born: now(), until: now() + life, nextAt: now() + wait,
+    busyUntil: now() + wait, moveCd: {}, bonus: 1, moving: false, seenFoe: now(), side: (PET_N++ % 2) ? 1 : -1 };
   PETS.set(v.id, p);
   petTag(p);
   return p;
@@ -650,7 +652,7 @@ function mahoragaTurn(p) {
   p.turns = (p.turns ?? 0) + 1;
   p.bonus = 1 + 0.2 * Math.min(p.turns, 4);
   const h = health(v);
-  if (h) try { h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + h.effectiveMax * 0.08)); } catch (err) { /* ignore */ }
+  if (h) try { h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + h.effectiveMax * 0.1)); } catch (err) { /* ignore */ }
   const at = V.up(v.location, 55 * MAHORAGA_SIZE / 16);
   ring(v.dimension, at, 3.5, C.gold, 28, 0.5); fx(v.dimension, "flash", at, C.gold, 3, 0.2);
   sound(v.dimension, "random.anvil_use", at, 1.2, 0.6);
@@ -734,10 +736,10 @@ function petHurt(ev, p, src, cause) {
     const tech = ss && now() - (ss.curAbAt ?? -99) < 40 ? ss.curAb : "body";
     const key = src.id + ":" + tech;
     const a = (p.adapt ??= {})[key] ?? { hits: 0, n: 0, at: -99 };
-    ev.damage *= [1, 0.55, 0.25, 0.08][Math.min(a.n, 3)];
+    ev.damage *= [1, 0.5, 0.2, 0.06][Math.min(a.n, 3)];  // (a little stronger adaptation: it learns a technique in two hits)
     if (now() - a.at > 8) {
       a.hits++; a.at = now();
-      if (a.hits >= 3 && a.n < 3) { a.hits = 0; a.n++; system.run(() => mahoragaTurn(p)); }
+      if (a.hits >= 2 && a.n < 3) { a.hits = 0; a.n++; system.run(() => mahoragaTurn(p)); }
     }
     p.adapt[key] = a;
   }
@@ -6358,7 +6360,7 @@ const NETERO = {
 // Mahoraga, the Eight-Handled Sword Divergent Sila Divine General, fighting on its own (the shikigami's own model).
 // It ADAPTS: hit it with the same technique again and again and its wheel turns, and that technique hurts it less
 // every time (see the hurt handler, MAHO_ADAPT).
-const MAHO_ADAPT = [1, 0.7, 0.45, 0.25, 0.1];  // damage taken from one technique after 0..4 turns of the wheel
+const MAHO_ADAPT = [1, 0.65, 0.4, 0.2, 0.08];  // damage taken from one technique after 0..4 turns of the wheel
 const MAHO_HITS = 3;                            // hits by the same technique that turn the wheel once
 const MAHORAGA_GEN = {
   name: "Mahoraga", color: "§f", energy: 1300, regen: 26, energyName: "§6WHEEL",
@@ -9917,7 +9919,7 @@ const JINWOO = {
           const at = V.add(V.add(e.location, V.mul(dir, -1.5)), V.mul(side, off));
           later(2 + k * 2, () => {
             if (!e.isValid || !alive(t)) return;
-            petOpen(ariseShadow(e, CR.shadowSoldier, at, t.location), t, 3, 6);
+            petOpen(ariseShadow(e, CR.shadowSoldier, at, t.location), t, 3, PET_RISE);
           });
         }
         if (tank) later(8, () => {  // Tank lumbers in with them
@@ -9932,7 +9934,7 @@ const JINWOO = {
         busy(s, 14); setPose(e, POSE.JW_ARISE); announce(e, "§4§lIgris. §7— the Bloodred Commander");
         if (!alive(t)) return;
         const at = V.add(t.location, V.mul(flatDir(t.location, e.location), 4.5));
-        petOpen(ariseShadow(e, CR.igris, at, t.location), t, 3, 6);
+        petOpen(ariseShadow(e, CR.igris, at, t.location), t, 3, PET_RISE);
         later(12, () => { if (e.isValid) setPose(e, 0); });
       } },
     { id: "beru", label: "Beru", cd: 480, cost: 180, min: 0, max: 26, weight: 6, cond: (e) => G(1)(e) && petRoom(e, 1, CR.beru),
@@ -9940,7 +9942,7 @@ const JINWOO = {
         busy(s, 12); setPose(e, POSE.JW_ARISE); announce(e, "§5§lBeru! §7— 'My king!'");
         if (!alive(t)) return;
         const at = V.add(t.location, V.mul(flatDir(t.location, e.location), 1.8));
-        petOpen(ariseShadow(e, CR.beru, at, t.location), t, 3, 4);
+        petOpen(ariseShadow(e, CR.beru, at, t.location), t, 3, PET_RISE);
         later(12, () => { if (e.isValid) setPose(e, 0); });
       } },
     SIG.wave("monarchdomain", "Monarch's Domain", { say: "§5§lThe Monarch's Domain", color: V21.shadow, radius: 6, dmg: 22, cd: 360, cost: 160, cond: G(1), pose: POSE.JW_DOMAIN }),
