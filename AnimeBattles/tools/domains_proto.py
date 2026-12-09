@@ -759,7 +759,7 @@ def void_geometry():
         cr.append(facing_quad(psi, la, r * 1.03, 10 * U, reg["crack"]))     # and from outside
     cr.append(quad([0, cy - 2, 0], 8 * U, 8 * U, reg["crack"], rot=[90, 0, 0]))
     bones.append(bone("cracks", [0, 0, 0], cr))
-    return geo_file("geometry.ab.domain_void", bones, 2 * R + 8, R + 6, R / 2), info
+    return geo_file("geometry.ab.domain_void", bones, 2 * R + 10, R + 6, R / 2), info
 
 
 V_BLEND = ["stars*", "ring*", "core", "beams", "pulse", "cracks"]

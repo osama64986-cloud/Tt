@@ -23,7 +23,7 @@ const CR = { crow: "ab:crow", hound: "ab:ninja_hound", dogBlack: "ab:divine_dog_
 // The Ten Shadows' flat 2D effects (tools/shiki_fx.py): Max Elephant's water jet and the splash waves where it lands,
 // Nue's pink lightning, Round Deer's healing glow — entity types of their own, drawn at full size from the start.
 const FXE = { jet: "ab:fx_water_jet", wave: "ab:fx_water_wave", bolts: "ab:fx_nue_bolts", heal: "ab:fx_heal_glow" };
-const IGNORE_TYPES = new Set(["ab:vfx", "ab:domain_void", "ab:fx_purple", ...Object.values(CR), ...Object.values(FXE), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
+const IGNORE_TYPES = new Set(["ab:vfx", "ab:domain_void", "ab:fx_purple", "ab:domain_shrine", ...Object.values(CR), ...Object.values(FXE), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
   "minecraft:leash_knot", "minecraft:fishing_hook", "minecraft:falling_block", "minecraft:tnt", "minecraft:boat", "minecraft:minecart"]);
 // Divine Dog: Totality - a creature of its own once the pack has one (until then the black wolf stands in for it)
 
@@ -1646,16 +1646,17 @@ function purpleFx(e, t) {
   later(96, () => killVfx(v));
   return v;
 }
-function domainFx(e, type, ticks) {
+function domainFx(e, type, ticks, key = e.id, yaw) {
   const dim = e.dimension;
-  breakDome(e.id, false);
+  breakDome(key, false);
   let v;
   try { v = dim.spawnEntity(type, { x: e.location.x, y: Math.floor(e.location.y + 0.01), z: e.location.z }); } catch (err) { return undefined; }
+  if (yaw !== undefined) try { v.setRotation({ x: 0, y: yaw }); } catch (err) { /* ignore */ }
   vfxAlive.set(v.id, now() + ticks + 60);
-  DOMES.set(e.id, { dim, placed: [], open: true, fx: v });
+  DOMES.set(key, { dim, placed: [], open: true, fx: v });
   sound(dim, "ab.domain", e.location, 3, 1);
   later(30, () => { sound(dim, "block.end_portal.spawn", e.location, 1, 0.8); screenFade(dim, e.location, 26, 0.05, 0.3, 0.5, [0, 0, 0]); shake(dim, e.location, 0.5, 0.5); });
-  later(ticks, () => breakDome(e.id, true));
+  later(ticks, () => breakDome(key, true));
   return v;
 }
 function breakDome(id, shatter) {
@@ -3194,25 +3195,26 @@ const SUKUNA = {
       sound(dim, "mob.warden.sonic_boom", center, 2, 0.4);
       fx(dim, "shock", e.location, C.blood, R * 2.4, 1.4);
       shake(dim, center, 0.5, 1);
-      raise(`shrine${e.id}`, dim, shrineCells(e), 8, 126);
+      // the shrine is one effect entity now (tools/domains_proto.py), set behind Sukuna facing where he looks
+      if (!domainFx(e, "ab:domain_shrine", 440, `shrine${e.id}`, e.getRotation().y)) raise(`shrine${e.id}`, dim, shrineCells(e), 8, 126);
       sound(dim, "ab.domain", center, 3, 0.8);
       cinematic(e, 44, 9);
       screenFade(dim, center, 40, 0.05, 0.2, 0.5, [90, 0, 0]);
       domainOpened(e);
-      every(3, 40, (i) => {
+      every(4, 110, (i) => {
         if (!e.isValid || (state(e).domainBroken ?? 0) > now()) return false;
-        sphereFx(dim, center, R, C.blood, 16, 1.6, "orb_solid", 0.5);
+        if (i % 3 === 0) sphereFx(dim, center, R, C.blood, 10, 1.6, "orb_solid", 0.5);
         for (let k = 0; k < 2; k++) {
           const p = V.add(center, { x: (Math.random() - 0.5) * R * 1.6, y: Math.random() * 3 - 0.5, z: (Math.random() - 0.5) * R * 1.6 });
           const v = slashVfx(dim, p, V.norm({ x: Math.random() - 0.5, y: (Math.random() - 0.5) * 0.4, z: Math.random() - 0.5 }), C.white, 1.4);
           later(4, () => killVfx(v));
           if (Math.random() < 0.3) carve(dim, p, 1.2, 10);
         }
-        if (i % 2 === 0) {
+        if (i % 4 === 0) {
           let list = []; try { list = dim.getEntities({ location: center, maxDistance: R }); } catch (err) { /* ignore */ }
           for (const o of list) if (canHit(e, teamOf(e), o)) { deal(e, o, 5 * powerOf(e) / 100, true); fx(dim, "flash", aim(o), C.white, 1, 0.12); }
         }
-        if (i === 39) s.burnoutUntil = now() + 140;
+        if (i === 109) s.burnoutUntil = now() + 140;
       });
       later(20, () => setPose(e, 0));
     },
@@ -8034,7 +8036,7 @@ system.runInterval(() => {
     // 10 s also catches strays left from before a reload
     if ((vfxAlive.size && onBeat(20)) || onBeat(200)) {
       let vs = [];
-      try { vs = [...dim.getEntities({ families: ["ab_vfx"] }), ...dim.getEntities({ type: "ab:domain_void" }), ...dim.getEntities({ type: "ab:fx_purple" }), ...dim.getEntities({ families: ["ab_creature"] })]; } catch (e) { /* ignore */ }
+      try { vs = [...dim.getEntities({ families: ["ab_vfx"] }), ...dim.getEntities({ type: "ab:domain_void" }), ...dim.getEntities({ type: "ab:fx_purple" }), ...dim.getEntities({ type: "ab:domain_shrine" }), ...dim.getEntities({ families: ["ab_creature"] })]; } catch (e) { /* ignore */ }
       for (const v of vs) { const exp = vfxAlive.get(v.id); if (exp === undefined || exp < tick) { vfxAlive.delete(v.id); try { v.remove(); } catch (e) { /* ignore */ } } }
     }
     if (onBeat(10)) {
