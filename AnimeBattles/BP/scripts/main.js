@@ -345,14 +345,14 @@ const PET = {
   [CR.elephant]: { life: 80, scripted: true, slots: 0 },
   [CR.rabbit]: { life: 70, scripted: true, slots: 0 },
   // Jinwoo's shadows
-  [CR.shadowSoldier]: { life: 460, speed: 0.3, reach: 2.2, gap: 14, slots: 1, jw: true, moves: [
-    { pose: 1, hit: 6, len: 12, dmg: 5, w: 3 }, { pose: 2, hit: 5, len: 11, dmg: 5, w: 2 },
-    { pose: 3, hit: 7, len: 14, dmg: 9, w: 2, min: 3, max: 7, cd: 80, run: petPounce }] },
+  [CR.shadowSoldier]: { life: 460, speed: 0.3, reach: 2.2, gap: 16, slots: 1, jw: true, moves: [
+    { pose: 1, hit: 6, len: 12, dmg: 4, w: 3 }, { pose: 2, hit: 5, len: 11, dmg: 4, w: 2 },
+    { pose: 3, hit: 7, len: 14, dmg: 7, w: 2, min: 3, max: 7, cd: 80, run: petPounce }] },
   [CR.tank]: { life: 560, speed: 0.24, reach: 2.8, gap: 18, slots: 1, jw: true, heavy: true, moves: [
     { pose: 1, hit: 7, len: 14, dmg: 8, w: 3 }, { pose: 2, hit: 6, len: 12, dmg: 8, w: 2 },
     { pose: 3, hit: 10, len: 20, dmg: 12, w: 2, cd: 120, run: petSlam }] },
-  [CR.igris]: { life: 640, speed: 0.32, reach: 2.8, gap: 12, slots: 1, jw: true, moves: [
-    { pose: 1, hit: 5, len: 11, dmg: 9, w: 3, run: petCut }, { pose: 2, hit: 5, len: 11, dmg: 9, w: 2, run: petCut },
+  [CR.igris]: { life: 640, speed: 0.32, reach: 2.8, gap: 14, slots: 1, jw: true, moves: [
+    { pose: 1, hit: 5, len: 11, dmg: 8, w: 3, run: petCut }, { pose: 2, hit: 5, len: 11, dmg: 8, w: 2, run: petCut },
     { pose: 3, hit: 6, len: 16, dmg: 15, w: 2, max: 8, cd: 100, run: petCross }] },
   [CR.beru]: { life: 560, speed: 0.38, reach: 2.4, gap: 12, slots: 1, jw: true, moves: [
     { pose: 1, hit: 5, len: 10, dmg: 7, w: 3 }, { pose: 2, hit: 5, len: 11, dmg: 7, w: 2 },
@@ -361,6 +361,11 @@ const PET = {
 PET[CR.dogWhite] = PET[CR.dogBlack];
 const petColor = (p) => (p.def.jw ? V21.shadow : p.def.col ?? C.black);
 const isPet = (o) => !!o && PETS.has(o.id);
+// how far a companion is from `t` for its moves: along the ground (a crater or a step up does not keep it out of reach)
+function petDist(v, t) {
+  const a = v.location, b = t.location;
+  return Math.hypot(a.x - b.x, a.z - b.z) + Math.max(0, Math.abs(a.y - b.y) - 2.5);
+}
 function petsOf(owner, type) {
   const out = [];
   for (const p of PETS.values()) if (p.ownerId === owner.id && (!type || p.type === type) && !p.gone) out.push(p);
@@ -503,7 +508,7 @@ function petHit(p, t, dmg, o = {}) {
 }
 function petStrike(p, t, dmg) {  // a plain bite / claw / slash: lands if the enemy is still within reach
   if (!petOk(p) || !alive(t)) return;
-  if (V.dist(p.v.location, t.location) > p.def.reach + 1.6) return;
+  if (petDist(p.v, t) > p.def.reach + 1.6) return;
   petHit(p, t, dmg);
 }
 // --- moves of their own
@@ -595,7 +600,7 @@ function petSlam(p, t, m) {  // Tank: up on its hind legs, then down on the grou
 }
 function petCut(p, t, m) {  // Igris: a sword cut with a red trail
   later(m.hit, () => {
-    if (!petOk(p) || !alive(t) || V.dist(p.v.location, t.location) > p.def.reach + 1.6) return;
+    if (!petOk(p) || !alive(t) || petDist(p.v, t) > p.def.reach + 1.6) return;
     const c = aim(t);
     const sv = slashVfx(t.dimension, c, V.norm(V.sub(c, V.up(p.v.location, 2))), C.red, 1.6, Math.random() * 180);
     later(4, () => killVfx(sv));
@@ -617,14 +622,14 @@ function petBarrage(p, t, m) {  // Mahoraga's and Beru's storm of blows: five qu
   every(3, 5, (k) => {
     if (!petOk(p) || !alive(t)) return false;
     if (k === 0) return;
-    if (V.dist(p.v.location, t.location) > p.def.reach + 1.6) return false;
+    if (petDist(p.v, t) > p.def.reach + 1.6) return false;
     petHit(p, t, k === 4 ? m.dmg * 2.5 : m.dmg, { big: k === 4, launch: k === 4 && p.def.heavy ? 1.0 : 0 });
   });
 }
 function petSword(p, t, m) {  // Mahoraga: the Sword of Extermination, raised and brought down with a silver trail
   later(m.hit - 2, () => { if (petOk(p) && alive(t)) mahoragaTrail(p.v, t); });
   later(m.hit, () => {
-    if (!petOk(p) || !alive(t) || V.dist(p.v.location, t.location) > p.def.reach + 2) return;
+    if (!petOk(p) || !alive(t) || petDist(p.v, t) > p.def.reach + 2) return;
     petHit(p, t, m.dmg, { big: true, sure: (p.turns ?? 0) >= 2, launch: 0.9 });  // adapted twice: nothing stops the blade
     shake(t.dimension, t.location, 0.4, 0.3);
   });
@@ -688,7 +693,7 @@ function petThink(p, tick) {
   if (t) p.seenFoe = tick;
   else if (tick - p.seenFoe > 100 && !hasFoeNear(o, p.team)) { petGone(p); return; }  // the fight is over
   if (t && !(p.def.guard && dOwner > 12)) {
-    const d = V.dist(v.location, t.location);
+    const d = petDist(v, t);
     if (tick >= p.nextAt) {
       const m = petChoose(p, t, d);
       if (m) { petAct(p, t, m); return; }
@@ -5346,7 +5351,7 @@ function petOpen(v, t, pose, wait = 3) {
   if (!m) return;
   p.busyUntil = now() + wait + m.len;
   later(wait, () => {
-    if (petOk(p) && alive(t) && V.dist(p.v.location, t.location) <= (m.max ?? p.def.reach) + 3) petAct(p, t, m);
+    if (petOk(p) && alive(t) && petDist(p.v, t) <= (m.max ?? p.def.reach) + 3) petAct(p, t, m);
     else if (petOk(p)) p.busyUntil = now();  // too far for it: it runs in instead
   });
 }
@@ -5478,9 +5483,9 @@ const MEGUMI_SHIKI = {
       later(16, () => { if (e.isValid) setPose(e, 0); });
     } },
   totality: { id: "totality", label: "Ten Shadows: Divine Dog Totality", cd: 600, cost: 160, min: 0, max: 30, weight: 6,
-    cond: (e) => formOf(e) === 1 && !petsOf(e, CR.dogTotality).length &&
-      petSlotsUsed(e) - petsOf(e, CR.dogBlack).length - petsOf(e, CR.dogWhite).length + 2 <= PET_CAP["ab:megumi"],
-    run(e, s, t) {  // the two wolves become one: the Divine Dogs merge into Totality, bigger and far fiercer
+    cond: (e) => formOf(e) === 1 && !petsOf(e, CR.dogTotality).length && petRoom(e, 2) && (state(e).cd.dogs ?? 0) > now() &&
+      !petsOf(e, CR.dogBlack).length && !petsOf(e, CR.dogWhite).length,  // once a Divine Dog has fallen
+    run(e, s, t) {  // what was left of the Divine Dogs: their power passed on, one wolf, bigger and far fiercer
       busy(s, 14); setPose(e, 21); announce(e, "§8§lDivine Dog: Totality! §7— the two wolves become one");
       for (const p of [...petsOf(e, CR.dogBlack), ...petsOf(e, CR.dogWhite)]) petGone(p);
       const dir = flatDir(e.location, t.location);
