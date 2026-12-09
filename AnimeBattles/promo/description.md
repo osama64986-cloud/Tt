@@ -52,9 +52,9 @@ Fighters read big attacks, keep their distance, follow up combos, dodge, block, 
 ---
 
 ## How to install
-1. Download **AnimeMultiverseClash.mcaddon**.
+1. Download **AnimeMultiverseClashV2.mcaddon**.
 2. Open it. Minecraft imports both packs automatically.
-3. Create or edit a world and activate **both** packs: **Anime Multiverse Clash BP** (behavior pack) and **Anime Multiverse Clash RP** (resource pack).
+3. Create or edit a world and activate **both** packs: **Anime Multiverse Clash V2** (behavior pack) and **Anime Multiverse Clash V2 Resources** (resource pack).
 4. Enter the world. The add-on uses the stable Script API (`@minecraft/server` 2.9.0), so **you don't need Beta APIs or any experimental toggle**.
 
 **Updating from an older version:** if Minecraft says the pack is already installed, delete the old packs (Settings → Storage), then import the new file.

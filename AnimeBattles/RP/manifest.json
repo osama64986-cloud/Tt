@@ -1,10 +1,10 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Anime Multiverse Clash RP",
+    "name": "Anime Multiverse Clash V2 Resources",
     "description": "Models, textures, animations and effects for Anime Multiverse Clash.",
     "uuid": "8660b29f-ee5b-4672-898d-8cc1353f5e83",
-    "version": [2, 2, 0],
+    "version": [2, 2, 1],
     "min_engine_version": [
       1,
       26,
@@ -15,13 +15,13 @@
     {
       "type": "resources",
       "uuid": "dbe31763-a9a4-422d-a667-fadd2686160f",
-      "version": [2, 2, 0]
+      "version": [2, 2, 1]
     }
   ],
   "dependencies": [
     {
       "uuid": "da8fb047-b286-4180-94cf-afa1715ad272",
-      "version": [2, 2, 0]
+      "version": [2, 2, 1]
     }
   ]
 }
