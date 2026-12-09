@@ -650,7 +650,7 @@ function mahoragaTurn(p) {
   p.turns = (p.turns ?? 0) + 1;
   p.bonus = 1 + 0.2 * Math.min(p.turns, 4);
   const h = health(v);
-  if (h) try { h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + h.effectiveMax * 0.08)); } catch (err) { /* ignore */ }
+  if (h) try { h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + h.effectiveMax * 0.1)); } catch (err) { /* ignore */ }
   const at = V.up(v.location, 55 * MAHORAGA_SIZE / 16);
   ring(v.dimension, at, 3.5, C.gold, 28, 0.5); fx(v.dimension, "flash", at, C.gold, 3, 0.2);
   sound(v.dimension, "random.anvil_use", at, 1.2, 0.6);
@@ -734,10 +734,10 @@ function petHurt(ev, p, src, cause) {
     const tech = ss && now() - (ss.curAbAt ?? -99) < 40 ? ss.curAb : "body";
     const key = src.id + ":" + tech;
     const a = (p.adapt ??= {})[key] ?? { hits: 0, n: 0, at: -99 };
-    ev.damage *= [1, 0.55, 0.25, 0.08][Math.min(a.n, 3)];
+    ev.damage *= [1, 0.5, 0.2, 0.06][Math.min(a.n, 3)];  // (a little stronger adaptation: it learns a technique in two hits)
     if (now() - a.at > 8) {
       a.hits++; a.at = now();
-      if (a.hits >= 3 && a.n < 3) { a.hits = 0; a.n++; system.run(() => mahoragaTurn(p)); }
+      if (a.hits >= 2 && a.n < 3) { a.hits = 0; a.n++; system.run(() => mahoragaTurn(p)); }
     }
     p.adapt[key] = a;
   }
@@ -6338,7 +6338,7 @@ const NETERO = {
 // Mahoraga, the Eight-Handled Sword Divergent Sila Divine General, fighting on its own (the shikigami's own model).
 // It ADAPTS: hit it with the same technique again and again and its wheel turns, and that technique hurts it less
 // every time (see the hurt handler, MAHO_ADAPT).
-const MAHO_ADAPT = [1, 0.7, 0.45, 0.25, 0.1];  // damage taken from one technique after 0..4 turns of the wheel
+const MAHO_ADAPT = [1, 0.65, 0.4, 0.2, 0.08];  // damage taken from one technique after 0..4 turns of the wheel
 const MAHO_HITS = 3;                            // hits by the same technique that turn the wheel once
 const MAHORAGA_GEN = {
   name: "Mahoraga", color: "§f", energy: 1300, regen: 26, energyName: "§6WHEEL",

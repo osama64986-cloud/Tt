@@ -514,7 +514,7 @@ VANISH = 8   # ab:pose of a creature shrinking away before it is removed
 # (spec["walk"]) plays from it by default, and ab:pose plays its moves: 1 atk1, 2 atk2, 3 special.
 COMPANIONS = {
     "divine_dog_black": 110, "divine_dog_white": 110, "divine_dog_totality": 260, "nue": 90, "toad": 110,
-    "round_deer": 150, "piercing_ox": 170, "tiger_funeral": 150, "mahoraga": 800,
+    "round_deer": 150, "piercing_ox": 170, "tiger_funeral": 150, "mahoraga": 1000,
     "great_serpent": 160, "max_elephant": 240, "rabbit_escape": 12,  # the technique-like ones: a few seconds each
     "igris": 300, "beru": 280, "tank": 340, "shadow_soldier": 80,
 }
