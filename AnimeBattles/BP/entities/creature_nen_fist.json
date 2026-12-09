@@ -14,6 +14,11 @@
      ],
      "default": 0,
      "client_sync": true
+    },
+    "ab:move": {
+     "type": "bool",
+     "default": false,
+     "client_sync": true
     }
    }
   },
