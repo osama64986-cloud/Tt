@@ -7,29 +7,37 @@
     "default": "entity_alphatest"
    },
    "textures": {
-    "default": "textures/entity/creature/igris"
+    "default": "textures/entity/creature/igris",
+    "glow": "textures/entity/creature/igris_glow"
    },
    "geometry": {
-    "default": "geometry.ab.igris"
+    "default": "geometry.ab.igris",
+    "glow": "geometry.ab.igris_glow"
    },
    "animations": {
-    "base": "animation.ab.igris.base",
     "appear": "animation.ab.igris.appear",
     "vanish": "animation.ab.igris.vanish",
-    "swing": "animation.ab.igris.swing",
-    "barrage": "animation.ab.igris.barrage",
+    "idle": "animation.ab.igris.idle",
+    "walk": "animation.ab.igris.walk",
+    "atk1": "animation.ab.igris.atk1",
+    "atk2": "animation.ab.igris.atk2",
+    "special": "animation.ab.igris.special",
     "life": "controller.animation.ab.igris.life",
     "pose": "controller.animation.ab.igris.pose"
    },
    "scripts": {
     "animate": [
-     "base",
+     "idle",
      "life",
+     {
+      "walk": "query.modified_move_speed > 0.05"
+     },
      "pose"
     ]
    },
    "render_controllers": [
-    "controller.render.ab.igris"
+    "controller.render.ab.igris",
+    "controller.render.ab.igris_glow"
    ]
   }
  }

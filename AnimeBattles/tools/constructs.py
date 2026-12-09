@@ -514,6 +514,21 @@ def creature_geometry(name):
     return {"format_version": "1.12.0", "minecraft:geometry": [g]}, img
 
 
+def creature_glow(name):
+    """The parts of a creature that glow (spec["glow_fn"]: eyes, runes, trims), or None: a second geometry with the
+    same bones, so the same animations move it, drawn by a second render controller that ignores the light."""
+    spec = CREATURES[name]
+    if not spec.get("glow_fn"):
+        return None
+    geo, img = export_model(f"creature_{name}_glow", spec["glow_fn"])
+    cg = geo["minecraft:geometry"][0]
+    g = {"description": dict(cg["description"], identifier=f"geometry.ab.{name}_glow"), "bones": transformed_bones(cg, spec["size"], [0, 0, 0])}
+    g["description"].update(creature_geometry(name)[0]["minecraft:geometry"][0]["description"])
+    g["description"].update(identifier=f"geometry.ab.{name}_glow", texture_width=cg["description"]["texture_width"],
+                            texture_height=cg["description"]["texture_height"])
+    return {"format_version": "1.12.0", "minecraft:geometry": [g]}, img
+
+
 def creature_box(g):
     xs, ys, zs = [], [], []
     for b in g["bones"]:
@@ -535,7 +550,7 @@ def creature_animations(name):
             "jaw": {"rotation": [f"6 + {_sin(60, 3)}", 0, 0]}, "wheel": {"rotation": [0, f"{LT} * 30.0", 0]}}
     bones = {b["name"] for b in creature_geometry(name)[0]["minecraft:geometry"][0]["bones"]}
     loops = spec.get("loops", [])
-    if not set(loops) & {"flap", "trot", "palms"}:
+    if not set(loops) & {"flap", "trot", "palms", "idle"}:  # (a creature with its own idle loop has no base)
         A["base"] = {"loop": True, "bones": {b: v for b, v in base.items() if b in bones}}
     s0, t1 = spec.get("start", 0.1), spec.get("appear", 0.45)
     A["appear"] = {"loop": "hold_on_last_frame", "animation_length": t1, "bones": {"root": {"scale": {"0.0": [s0] * 3, str(t1): [1, 1, 1]}}}}
@@ -653,6 +668,13 @@ def creature_files(name):
         "scripts": {"animate": animate},
         "render_controllers": [f"controller.render.ab.{name}"],
     }}}
+    if spec.get("pre"):  # client-side variables (e.g. which weapon a shadow soldier carries)
+        client["minecraft:client_entity"]["description"]["scripts"]["pre_animation"] = list(spec["pre"])
+    if creature_glow(name):  # its glowing parts: same bones, unlit
+        d = client["minecraft:client_entity"]["description"]
+        d["textures"]["glow"] = f"textures/entity/creature/{name}_glow"
+        d["geometry"]["glow"] = f"geometry.ab.{name}_glow"
+        d["render_controllers"].append(f"controller.render.ab.{name}_glow")
     rc = {"geometry": "Geometry.default", "materials": [{"*": "Material.default"}], "textures": ["Texture.default"]}
     if spec.get("glow"):
         rc["ignore_lighting"] = True
@@ -673,6 +695,13 @@ def build_creatures(RP, BP, rc_all, an_all, ac_all):
         with open(os.path.join(RP, "entity", f"creature_{name}.entity.json"), "w") as f:
             json.dump(client, f, indent=1)
         rc_all[f"controller.render.ab.{name}"] = rc
+        glow = creature_glow(name)
+        if glow:
+            with open(os.path.join(RP, "models", "entity", f"creature_{name}_glow.geo.json"), "w") as f:
+                json.dump(glow[0], f, indent=1)
+            glow[1].save(os.path.join(tdir, f"{name}_glow.png"))
+            rc_all[f"controller.render.ab.{name}_glow"] = {"geometry": "Geometry.glow", "materials": [{"*": "Material.default"}],
+                                                           "textures": ["Texture.glow"], "ignore_lighting": True}
         an_all.update(anims)
         ac_all.update(ctrls)
 

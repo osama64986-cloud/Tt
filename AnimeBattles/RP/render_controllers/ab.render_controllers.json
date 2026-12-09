@@ -3592,6 +3592,18 @@
     "Texture.default"
    ]
   },
+  "controller.render.ab.igris_glow": {
+   "geometry": "Geometry.glow",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.glow"
+   ],
+   "ignore_lighting": true
+  },
   "controller.render.ab.beru": {
    "geometry": "Geometry.default",
    "materials": [
