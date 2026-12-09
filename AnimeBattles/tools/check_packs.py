@@ -106,7 +106,7 @@ for p in glob.glob(f"{BP}/entities/*.json"):
             elif isinstance(x, list):
                 for y in x: walk(y)
         walk(body)
-    if "minecraft:entity_spawned" not in d.get("events", {}) and d["description"]["identifier"] != "ab:vfx":
+    if "minecraft:entity_spawned" not in d.get("events", {}) and d["description"]["identifier"] not in ("ab:vfx", "ab:domain_void"):
         P("WARN", "bp", f"{d['description']['identifier']}: no entity_spawned event")
 
 # ---------------------------------------------------------------- client entities

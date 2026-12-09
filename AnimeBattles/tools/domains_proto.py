@@ -67,8 +67,8 @@ def texture(path):
     x0, y0, w, h = SEED     # the swelling darkness: black with a violet edge
     for y in range(h):
         for x in range(w):
-            edge = x in (0, w - 1) or y in (0, h - 1)
-            px[x0 + x, y0 + y] = (70, 30, 120, 255) if edge else (3, 2, 8, 255)
+            v = 1 - math.hypot(x - 3.5, y - 3.5) / 5
+            px[x0 + x, y0 + y] = (int(8 + 30 * v), int(3 + 8 * v), int(18 + 50 * v), 255)
     im.save(path)
 
 
@@ -164,7 +164,7 @@ def geometry():
     bones.append({"name": "pulse", "parent": "root", "pivot": [0, 1.4, 0], "cubes": ring})
     # the seed of darkness that swells out of the hand sign (not under the dome's growth)
     seed = []
-    for k, rot in enumerate([[0, 0, 0], [0, 45, 0], [45, 0, 0], [0, 0, 45], [45, 45, 0]]):
+    for k, rot in enumerate([[0, 0, 0], [0, 45, 0], [45, 0, 0], [0, 0, 45], [0, 22.5, 0], [0, 67.5, 0], [22.5, 0, 0], [0, 0, 22.5]]):
         seed.append(_cube([0, 22, 0], [24, 24, 24], SEED, rot=rot, pivot=[0, 22, 0]))
     bones.append({"name": "seed", "pivot": [0, 22, 0], "cubes": seed})
     return {"format_version": "1.12.0", "minecraft:geometry": [{
@@ -182,9 +182,9 @@ def animations():
     rings = [f"ring{k}" for k in range(3)]
     stars = [f"stars{s}" for s in range(3)]
     o = {
-        "seed": {"scale": _k([(0, [0.05] * 3), (0.25, [1.2] * 3), (0.7, [5.0] * 3), (1.2, [9.5] * 3), (1.45, [10.5] * 3), (1.7, [0.0] * 3), (2.2, [0.0] * 3)]),
+        "seed": {"scale": _k([(0, [0.05] * 3), (0.25, [0.9] * 3), (0.6, [3.2] * 3), (0.95, [5.6] * 3), (1.15, [5.0] * 3), (1.35, [0.0] * 3), (2.2, [0.0] * 3)]),
                  "rotation": _k([(0, [0, 0, 0]), (1.7, [0, 260, 0])])},
-        "dome": {"scale": _k([(0, [0.0] * 3), (0.55, [0.02] * 3), (1.15, [0.85] * 3), (1.35, [1.04] * 3), (1.5, [1.0] * 3)])},
+        "dome": {"scale": _k([(0, [0.0] * 3), (0.7, [0.02] * 3), (1.25, [0.85] * 3), (1.42, [1.04] * 3), (1.55, [1.0] * 3)])},
         "floor": {"scale": _k([(0, [0.0, 1, 0.0]), (0.7, [0.05, 1, 0.05]), (1.4, [1.0, 1, 1.0])])},
         "core": {"scale": _k([(0, [0.0] * 3), (1.55, [0.0] * 3), (1.75, [2.6] * 3), (2.0, [1.0] * 3)])},
         "halo": {"scale": _k([(0, [0.0] * 3), (1.65, [0.0] * 3), (2.0, [1.0] * 3)])},
