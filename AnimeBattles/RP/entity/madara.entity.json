@@ -234,9 +234,9 @@
     "pre_animation": [
      "variable.cs = (query.property('ab:form') == 1) ? query.property('ab:sus') : 0;",
      "variable.cv = variable.cs > 0 ? 1.0 : 0.0;",
-     "variable.ck = 4.6;",
-     "variable.sus_s = (variable.cs <= 3 ? 0.3587 : (variable.cs <= 4 ? 0.5217 : 1));",
-     "variable.sus_y = (variable.cs <= 3 ? -39.6 : (variable.cs <= 4 ? -72.8 : -156.32));",
+     "variable.ck = 2.8;",
+     "variable.sus_s = (variable.cs <= 3 ? 0.5893 : (variable.cs <= 4 ? 0.8571 : 1));",
+     "variable.sus_y = (variable.cs <= 3 ? -39.6 : (variable.cs <= 4 ? -72.8 : -88));",
      "variable.sus_arm = (variable.cs <= 3 ? -50 : (variable.cs <= 4 ? -34 : -8));"
     ]
    },

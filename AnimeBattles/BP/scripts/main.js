@@ -811,7 +811,7 @@ function showConstruct(e, ticks, acts = [], col = C.white) {
 // stage) instead of its owner. Broken, it shatters; its owner fights on foot and SUS_REFORM ticks later it starts
 // again from the ribcage. From stage 4 on its owner floats in its chest, SUS_LIFT blocks over the ground.
 const SUS_CAP = { "ab:itachi": [0, 0, 5], "ab:kakashi": [0, 0, 5], "ab:madara": [0, 6, 0], "ab:sasuke": [0, 0, 4], "ab:sasuke_adult": [0, 6], "ab:sasuke_war": [5, 6, 6] };
-const SUS_LIFT = { "ab:itachi": [0, 0, 0, 0, 1.55, 8.95], "ab:kakashi": [0, 0, 0, 0, 1.55, 9.42], "ab:madara": [0, 0, 0, 0, 1.55, 10.37, 10.37], "ab:sasuke": [0, 0, 0, 0, 1.55], "ab:sasuke_adult": [0, 0, 0, 0, 1.5, 9.85, 9.85], "ab:sasuke_war": [0, 0, 0, 0, 1.55, 9.9, 9.9] };
+const SUS_LIFT = { "ab:itachi": [0, 0, 0, 0, 1.55, 5.62], "ab:kakashi": [0, 0, 0, 0, 1.55, 5.74], "ab:madara": [0, 0, 0, 0, 1.55, 6.1, 6.1], "ab:sasuke": [0, 0, 0, 0, 1.55], "ab:sasuke_adult": [0, 0, 0, 0, 1.5, 5.94, 5.94], "ab:sasuke_war": [0, 0, 0, 0, 1.55, 5.98, 5.98] };
 const SUS_PERFECT = 6;
 const SUS_START = 0.9;       // share of his health below which an owner's Susanoo starts to appear
 const SUS_HP = [0, 30, 55, 85, 120, 160, 210];   // the Susanoo's health at each stage (total blows it takes before it breaks)
