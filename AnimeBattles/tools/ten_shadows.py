@@ -602,7 +602,7 @@ def nue_anims(k):
 
 # ------------------------------------------------------------------ Toad
 TOAD_BONES = {"root": [0, 0, 0], "pool": [0, 0, 0], "body": [0, 6, 2], "head": [0, 10, -3.5], "jaw": [0, 8.6, -3.5],
-              "tongue": [0, 8.9, -9.2], "rightArm": [5.4, 7, -4.5], "leftArm": [-5.4, 7, -4.5],
+              "tongue": [0, 8.9, -5.4], "rightArm": [5.4, 7, -4.5], "leftArm": [-5.4, 7, -4.5],
               "rightLeg": [6, 8, 5], "rightFoot": [7.4, 3.8, 1.6], "leftLeg": [-6, 8, 5], "leftFoot": [-7.4, 3.8, 1.6]}
 TOAD_PARENTS = {"body": "root", "head": "body", "jaw": "head", "tongue": "jaw", "rightArm": "body", "leftArm": "body",
                 "rightLeg": "body", "rightFoot": "rightLeg", "leftLeg": "body", "leftFoot": "leftLeg"}
@@ -649,8 +649,8 @@ def toad():
     bx(m, "jaw", [0, 7.6, -6.4], [11.8, 2.2, 6.8], P(BEL))
     bx(m, "jaw", [0, 8.8, -6.2], [10.6, 0.25, 6.0], P((176, 70, 86)))           # inside of the mouth
     # the tongue, coiled in the mouth: it shoots out by stretching its bone
-    bx(m, "tongue", [0, 8.95, -7.6], [2.6, 0.5, 4.0], P(PINK))
-    bx(m, "tongue", [0, 9.0, -9.9], [3.0, 0.75, 1.4], P(M.light(PINK, 0.2)))
+    bx(m, "tongue", [0, 8.95, -7.2], [2.6, 0.5, 3.6], P(PINK))
+    bx(m, "tongue", [0, 9.0, -9.3], [3.0, 0.75, 0.8], P(M.light(PINK, 0.2)))
 
     def eye_paint(face, u, v):
         if face in ("north", "east", "west", "up"):
@@ -699,7 +699,7 @@ def toad_anims(k):
     A["atk1"] = clip(0.8, {
         "jaw": {"rotation": [(0, [0, 0, 0]), (0.12, [26, 0, 0]), (0.55, [26, 0, 0]), (0.7, [0, 0, 0]), (0.8, [0, 0, 0])]},
         "head": {"rotation": [(0, [0, 0, 0]), (0.12, [-10, 0, 0]), (0.55, [-6, 0, 0]), (0.8, [0, 0, 0])]},
-        "tongue": {"scale": [(0, [1, 1, 1]), (0.12, [1, 1, 1]), (0.25, [1.2, 1.2, 9]), (0.45, [1.2, 1.2, 8.5]), (0.62, [1, 1, 1]), (0.8, [1, 1, 1])],
+        "tongue": {"scale": [(0, [1, 1, 1]), (0.12, [1, 1, 1]), (0.25, [1.2, 1.2, 6.5]), (0.45, [1.2, 1.2, 6]), (0.62, [1, 1, 1]), (0.8, [1, 1, 1])],
                    "rotation": [(0, [0, 0, 0]), (0.12, [-26, 0, 0]), (0.25, [-24, 0, 0]), (0.45, [-14, 0, 0]), (0.62, [0, 0, 0])]},
         "body": {"rotation": [(0, [0, 0, 0]), (0.12, [-4, 0, 0]), (0.3, [3, 0, 0]), (0.8, [0, 0, 0])]}})
     # atk2: the body slam — a huge leap up and forward and a crushing, squashing landing
@@ -717,10 +717,132 @@ def toad_anims(k):
     return A
 
 
+# ------------------------------------------------------------------ Great Serpent
+SERPENT_J = [[0, -3, 8], [0, 5, 8.6], [0, 12.5, 7.2], [0, 19.5, 4.4], [0, 26, 1.6], [0, 31.5, 0.2], [0, 36.5, -0.8], [0, 40.5, -1.6]]
+SERPENT_W = [10.0, 9.6, 9.2, 8.6, 8.0, 7.6, 7.2]
+
+
+def _serpent_bones():
+    piv = {"root": [0, 0, 0], "pool": [0, 0, 0], "coils": [0, 0, 8]}
+    par = {"coils": "root"}
+    for i in range(len(SERPENT_J) - 1):
+        piv[f"seg{i}"] = SERPENT_J[i]
+        par[f"seg{i}"] = "root" if i == 0 else f"seg{i - 1}"
+    piv["head"] = SERPENT_J[-1]
+    par["head"] = f"seg{len(SERPENT_J) - 2}"
+    piv["jaw"] = [0, 40.0, -4.0]
+    par["jaw"] = "head"
+    return piv, par
+
+
+def great_serpent():
+    """The Great Serpent: a giant white snake with black marks rising out of the ground in a slow S, its body in
+    segments, coils lying on the ground behind; a broad flat head with a pale jaw, gold slit eyes, a black mask over
+    the brow, two swept-back horns and long fangs. Faces -z."""
+    m = M.Model()
+    piv, par = _serpent_bones()
+    m.bones = bones(piv, par)
+    WH, BLK_, BEL, HORN, EYE = (234, 232, 224), (26, 26, 32), (214, 204, 176), (40, 38, 46), (246, 200, 60)
+
+    def scales(seed):
+        def f(face, u, v):
+            if face == "north":       # belly plates facing forward
+                return INK if (v * 5) % 1 < 0.08 else BEL
+            if face in ("east", "west", "south", "up"):
+                # bold black marks: a jagged band round each segment and a diamond between bands
+                vv = (v + seed * 0.37) % 1
+                band = 0.18 + 0.06 * math.sin(u * 12 + seed)
+                if abs(vv - 0.5) < band * 0.5:
+                    return BLK_
+                if abs(u - 0.5) + abs(((vv + 0.5) % 1) - 0.5) * 1.2 < 0.14:
+                    return BLK_
+                if face in ("east", "west") and ((v * 6 + u * 2) % 1) < 0.05:
+                    return (200, 198, 194)
+            return None
+        return f
+    for i in range(len(SERPENT_J) - 1):
+        a, b = SERPENT_J[i], SERPENT_J[i + 1]
+        d = [b[j] - a[j] for j in range(3)]
+        L = math.sqrt(sum(x * x for x in d))
+        w = SERPENT_W[i]
+        c = [(a[j] + b[j]) / 2 for j in range(3)]
+        S.obox(m, f"seg{i}", c, [w, L + 1.2, w], P(WH, decal(SIDES_ALL, scales(i))), d)
+        m.cubes[-1]["hires"] = 2
+    # coils lying on the ground behind it, sinking into the shadow
+    for k in range(7):
+        a = math.pi * (0.15 + 1.5 * k / 6)
+        cx, cz = math.cos(a) * 8.5, 9 + math.sin(a) * 6.5
+        a2 = a + math.pi * 1.5 / 6
+        dx, dz = math.cos(a2) * 8.5 - cx, 9 + math.sin(a2) * 6.5 - cz
+        S.obox(m, "coils", [cx + dx / 2, 2.6 - k * 0.25, cz + dz / 2], [6.0 - k * 0.3, math.hypot(dx, dz) + 1.2, 5.2 - k * 0.3],
+               P(WH, decal(SIDES_ALL, scales(k + 3))), [dx, 0, dz])
+    # the head
+    hy, hz = 42.4, -6.4
+
+    def skull(face, u, v):
+        if face == "up":     # the black mask over the brow, swept back to the horns
+            if v > 0.25 and abs(u - 0.5) < 0.12 + 0.3 * v:
+                return BLK_ if not (abs(u - 0.5) < 0.04 and v > 0.4) else WH
+        if face in ("east", "west"):
+            uu = u if face == "west" else 1 - u
+            if abs(v - 0.45) < 0.16 and abs(uu - 0.36) < 0.1:
+                return INK if abs(uu - 0.36) < 0.025 else EYE        # gold slit eye
+            if abs(v - 0.3) < 0.07 and 0.2 < uu < 0.8:
+                return BLK_                                          # the dark brow line back from the eye
+            if v > 0.86:
+                return INK
+        if face == "north" and v > 0.82:
+            return INK
+        return None
+    bx(m, "head", [0, hy, hz], [9.4, 5.4, 10.6], P(WH, decal(("up", "east", "west", "north"), skull)), hires=3)
+    bx(m, "head", [0, hy - 0.4, hz - 7.0], [7.0, 4.2, 4.2], P(WH, decal(("north", "up"), lambda f, u, v: INK if (f == "north" and (v > 0.85 or (abs(u - 0.5) > 0.15 and abs(u - 0.5) < 0.24 and v < 0.35))) else None)), hires=2)
+    for sx in (1, -1):
+        for k in range(4):   # swept-back horns curving up at the tips, in four tapering pieces
+            bx(m, "head", [sx * (3.2 + k * 0.8), hy + 3.2 + k * 0.9 + max(0, k - 2) * 1.6, hz + 3.6 + k * 3.0], [2.8 - k * 0.5, 2.6 - k * 0.45, 4.2],
+               P(HORN, decal(SIDES_ALL, lambda f, u, v: M.light(HORN, 0.25) if (v * 3) % 1 < 0.15 else None)), rot=[-14 - k * 16, sx * -14, 0])
+        bx(m, "head", [sx * 2.4, hy - 3.6, hz - 7.8], [0.7, 2.6, 0.7], P((250, 250, 244)))   # long fangs
+        bx(m, "head", [sx * 4.8, hy + 0.6, hz + 1.0], [1.0, 3.6, 7.0], P(WH, decal(SIDES_ALL, scales(9))))  # jowls
+    bx(m, "jaw", [0, 39.0, -10.6], [7.6, 1.8, 13.0], P(BEL))
+    bx(m, "jaw", [0, 40.0, -10.6], [6.6, 0.25, 12.0], P((150, 40, 60)))        # inside of the mouth
+    for sx in (1, -1):
+        bx(m, "jaw", [sx * 2.0, 40.6, -15.4], [0.6, 1.6, 0.6], P((250, 250, 244)))
+    pool_parts(m)
+    return m
+
+
+def serpent_anims(k):
+    p = lambda v: round(v * k, 3)  # noqa: E731
+    n = len(SERPENT_J) - 1
+    A = {}
+    A["idle"] = clip(None, dict({f"seg{i}": {"rotation": [wave(3.0, 1.5, i * 40), wave(4.0, 2.0, i * 50), wave(3.0, 2.5, i * 45)]} for i in range(n)},
+                                head={"rotation": [wave(3.0, 3.0, 300), wave(5.0, 10.0), 0]},
+                                jaw={"rotation": [wave(2.0, 3.0, 0, 3), 0, 0]},
+                                coils={"rotation": [0, wave(6.0, 3.0), 0]}), loop=True)
+    G = 1.2   # slithering: a wave running up the body, each segment a step behind the one below
+    A["walk"] = clip(G, dict({f"seg{i}": {"rotation": [wave(G, 2.0, i * 60), wave(G, 6.0, i * 60), wave(G, 9.0 - i * 0.6, i * 60)]} for i in range(n)},
+                             head={"rotation": [8, wave(G, -14.0, n * 60), 0]},
+                             coils={"rotation": [0, wave(G, 8.0), 0], "position": [wave(G, p(1.0), 90), 0, 0]}), loop=True)
+    # atk1: the strike — it draws back into an S, then lunges, jaws wide, and snaps shut
+    back = {0: -4, 1: -8, 2: -12, 3: 10, 4: 18, 5: 16, 6: 8}
+    fwd = {0: 6, 1: 10, 2: 14, 3: 14, 4: 10, 5: 6, 6: 4}
+    A["atk1"] = clip(0.8, dict({f"seg{i}": {"rotation": [(0, [0, 0, 0]), (0.25, [back[i], 0, 0]), (0.45, [fwd[i], 0, 0]), (0.8, [0, 0, 0])]} for i in range(n)},
+                               head={"rotation": [(0, [0, 0, 0]), (0.25, [-20, 0, 0]), (0.45, [16, 0, 0]), (0.8, [0, 0, 0])]},
+                               jaw={"rotation": [(0, [3, 0, 0]), (0.25, [50, 0, 0]), (0.42, [48, 0, 0]), (0.5, [0, 0, 0]), (0.8, [3, 0, 0])]}))
+    # atk2: the coil-crush — the body swings round in a spiral, wraps in, squeezes, the head biting down from above
+    A["atk2"] = clip(1.4, dict({f"seg{i}": {"rotation": [(0, [0, 0, 0]), (0.35, [-6, 30, 14 - i * 2]), (0.8, [10, 42, 18 - i * 2]), (1.05, [12, 46, 20 - i * 2]), (1.4, [0, 0, 0])],
+                                            "scale": [(0, [1, 1, 1]), (0.8, [1, 1, 1]), (0.95, [0.88, 1.04, 0.88]), (1.1, [1, 1, 1])]} for i in range(n)},
+                               head={"rotation": [(0, [0, 0, 0]), (0.35, [-20, -40, 0]), (0.8, [30, -60, 0]), (1.05, [34, -60, 0]), (1.4, [0, 0, 0])]},
+                               jaw={"rotation": [(0, [3, 0, 0]), (0.5, [45, 0, 0]), (0.85, [0, 0, 0]), (1.4, [3, 0, 0])]},
+                               coils={"rotation": [(0, [0, 0, 0]), (0.8, [0, -30, 0]), (1.4, [0, 0, 0])]}))
+    return A
+
+
 # ------------------------------------------------------------------ the creature specs
 def creatures():
     out = {}
     out["nue"] = spec_for(nue, 1.4, "Nue", nue_anims(1.4), height=30 * 1.4, pool=40)
+    out["toad"] = spec_for(toad, 1.8, "Toad", toad_anims(1.8), height=18 * 1.8, pool=26)
+    out["great_serpent"] = spec_for(great_serpent, 2.0, "Great Serpent", serpent_anims(2.0), height=50 * 2.0, pool=30)
     for name, fn, size, label, howl in (("divine_dog_white", divine_dog_white, 1.0, "Divine Dog: White", False),
                                         ("divine_dog_black", divine_dog_black, 1.0, "Divine Dog: Black", False),
                                         ("divine_dog_totality", divine_dog_totality, 2.0, "Divine Dog: Totality", True)):
