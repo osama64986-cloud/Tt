@@ -190,7 +190,7 @@ def bake(frames, length, loop=False, k=1.0, molang=None, head=True, sword=None):
     sword: [(time, scale, ease)] for the sword bone's length (the blade sliding out of / into the forearm)."""
     assert frames[0][0] == 0.0 and abs(frames[-1][0] - length) < 1e-9, (frames[0][0], frames[-1][0], length)
     n = int(round(length * FPS))
-    times = sorted({round(i / FPS, 4) for i in range(n + 1)} | {round(f[0], 4) for f in frames})
+    times = sorted({round(i / FPS, 4) for i in range(n + 1) if i / FPS < length - 1e-6} | {round(f[0], 4) for f in frames})
     LL = length if loop else None
     rseq = {b: [(t, p["rot"][b], e) for t, p, e in frames] for b in BONES if b != "head"}
     oseq = [(t, (p["step"], p["side"], p["air"]), e) for t, p, e in frames]
@@ -272,19 +272,19 @@ def m_cross(g=GUARD):
 
 def m_hook(g=GUARD):
     """Left hook: the lead elbow lifts out to the side, the forearm bent level, and the whole trunk swings it round."""
-    load = P(g, root=(0, 42, 0), body=(10, 14, 4), leftArm=(-58, 0, -52), leftFore=(-84, 0, 0))
-    hit = P(g, root=(0, -4, 0), hips=(0, -6, 0), body=(12, -14, -4), leftArm=(-84, -26, -58), leftFore=(-80, 0, 0),
+    load = P(g, root=(0, 40, 0), body=(10, 14, 4), leftArm=(-70, 30, -90), leftFore=(-85, 0, 0))
+    hit = P(g, root=(0, -4, 0), hips=(0, -6, 0), body=(12, -14, -4), leftArm=(-85, -25, -90), leftFore=(-80, 0, 0),
             rightArm=(-30, -24, 6), rightFore=(-112, 0, 0), leftLeg=(-14, 0, -4), step=1.0)
-    over = P(hit, root=(0, -12, 0), body=(13, -18, -5), leftArm=(-84, -34, -56))
+    over = P(hit, root=(0, -12, 0), body=(13, -18, -5), leftArm=(-85, -34, -90))
     return [(0.0, load, "lin"), (0.15, hit, "in"), (0.23, over, "out"), (0.55, P(g, step=0.0), "io")], 0.55
 
 
 def m_hook_r(g=GUARD):
     """Right hook: the power hand round from behind - a wide, crushing swing of the trunk."""
-    load = P(g, root=(0, 36, 0), body=(9, 16, 0), rightArm=(-48, 0, 50), rightFore=(-82, 0, 0))
-    hit = P(g, root=(2, -16, 0), hips=(0, -8, 0), body=(13, -16, 3), rightArm=(-84, 26, 56), rightFore=(-82, 0, 0),
+    load = P(g, root=(0, 36, 0), body=(9, 16, 0), rightArm=(-70, -30, 90), rightFore=(-85, 0, 0))
+    hit = P(g, root=(2, -16, 0), hips=(0, -8, 0), body=(13, -16, 3), rightArm=(-85, 25, 90), rightFore=(-80, 0, 0),
             leftArm=(-36, 24, -6), leftFore=(-100, 0, 0), rightLeg=(18, 0, 4), step=1.2)
-    over = P(hit, root=(2, -24, 0), body=(14, -20, 4), rightArm=(-84, 34, 54))
+    over = P(hit, root=(2, -24, 0), body=(14, -20, 4), rightArm=(-85, 34, 90))
     return [(0.0, load, "lin"), (0.15, hit, "in"), (0.24, over, "out"), (0.58, P(g, step=0.0), "io")], 0.58
 
 
@@ -293,10 +293,10 @@ def m_upper(g=GUARD):
     driven up under the chin and the whole body lifted off its heels."""
     dip = P(g, root=(0, 30, 0), body=(20, 12, 0), rightArm=(16, -6, 12), rightFore=(-78, 0, 0),
             leftLeg=(-26, 0, -4), leftShin=(34, 0, 0), rightLeg=(18, 0, 5), rightShin=(30, 0, 0))
-    hit = P(g, root=(-4, -4, 0), body=(-6, -10, 0), rightArm=(-130, -26, 4), rightFore=(-62, 0, 0),
+    hit = P(g, root=(-4, -4, 0), body=(-6, -10, 0), rightArm=(-75, -25, 5), rightFore=(-85, 0, 0),
             leftArm=(-30, 22, -10), leftFore=(-96, 0, 0), leftLeg=(-14, 0, -4), leftShin=(4, 0, 0),
             rightLeg=(10, 0, 5), rightShin=(4, 0, 0), air=1.2, step=1.0, scale={"rightFore": SMEAR})
-    over = P(hit, root=(-6, -8, 0), body=(-9, -12, 0), rightArm=(-140, -26, 4), air=1.4, scale={})
+    over = P(hit, root=(-6, -8, 0), body=(-9, -12, 0), rightArm=(-84, -26, 5), rightFore=(-80, 0, 0), air=1.4, scale={})
     return [(0.0, dip, "lin"), (0.15, hit, "in"), (0.24, over, "out"), (0.62, P(g, step=0.0), "io")], 0.62
 
 
@@ -339,9 +339,9 @@ def m_barrage(g=GUARD):
 def m_draw(g=GUARD):
     """The Sword of Extermination drawn: the right forearm raised before its chest, fist clenched, and the blade
     slides out of the arm (the script flashes a short glow on it); then the arm settles into the sword guard."""
-    lift = P(g, root=(0, 12, 0), body=(2, 4, 0), rightArm=(-48, -30, 10), rightFore=(-74, 0, 0), leftArm=(-24, 14, -8),
+    lift = P(g, root=(0, 12, 0), body=(2, 4, 0), rightArm=(-48, -14, 22), rightFore=(-74, 0, 0), leftArm=(-24, 14, -8),
              leftFore=(-70, 0, 0))
-    flex = P(lift, body=(-2, 2, 0), rightArm=(-54, -32, 12), rightFore=(-78, 0, 0), leftArm=(-20, 10, -12), leftFore=(-40, 0, 0))
+    flex = P(lift, body=(-2, 2, 0), rightArm=(-54, -16, 24), rightFore=(-78, 0, 0), leftArm=(-20, 10, -12), leftFore=(-40, 0, 0))
     return [(0.0, P(g), "lin"), (0.16, lift, "out"), (0.45, flex, "io"), (0.6, flex, "lin"), (0.85, GUARD_SW, "io")], 0.85
 
 
