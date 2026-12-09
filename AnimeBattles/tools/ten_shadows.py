@@ -10,7 +10,7 @@ instead of lumpy many-cube blobs. Shapes and colours follow the anime:
   Great Serpent a giant white serpent with black bands, rising out of the ground; a horned head.
   Max Elephant  a massive elephant with marks on its forehead, knees and back; water floods from its trunk.
   Rabbit Escape small white rabbits.
-  Round Deer    a white deer with a round, halo-like wheel of antlers; it heals.
+  Round Deer    a towering white deer with four eyes, wide fine-pronged antlers and a necklace of orbs; it heals.
   Piercing Ox   a charging black bull with long forward horns.
   Tiger Funeral a white tiger with black stripes.
 
@@ -1283,66 +1283,90 @@ def elephant_anims(k):
 
 # ------------------------------------------------------------------ Round Deer
 def round_deer():
-    """Round Deer: a plump white deer on slender legs with gentle dark eyes, a pale-gold mask and marks, and behind its
-    head a great round wheel of antler like a halo, with tines all round the rim. Faces -z."""
+    """Round Deer as the manga draws it (it has not been coloured in the anime yet: white as on the page, the
+    screen-toned lower legs a soft grey): a towering, heavy-bodied white deer on long thick legs, a long face with FOUR
+    eyes (two pairs, ringed pupils), small ears standing up at the top of its head above wide, fine-pronged antlers
+    spreading out to the sides, a necklace of white orbs round its throat (it turns as it heals) and its seal (the
+    Jewel of Resuscitation: a ring with a curved line through it) on the left of its neck. Faces -z."""
     m = M.Model()
-    m.bones = quad_rig(3.4, -6.5, 6.5, 16, 8, neck=[0, 21, -7], head=[0, 28, -10], jaw=[0, 27.2, -13], tail=[0, 21, 9],
-                       extra={"halo": ([0, 34, -8.5], "head"), "earR": ([2.6, 31, -10.5], "head"), "earL": ([-2.6, 31, -10.5], "head")})
-    W_, W2, GOLD, ANT, HOOF = (240, 240, 242), (218, 218, 224), (30, 30, 36), (244, 244, 246), (40, 40, 46)
+    m.bones = quad_rig(4.8, -8.0, 8.0, 25, 12, neck=[0, 30, -9], head=[0, 40, -11], jaw=[0, 37.4, -15], tail=[0, 30, 11],
+                       extra={"halo": ([0, 35.6, -12.0], "neck"), "earR": ([1.6, 45.2, -11.0], "head"), "earL": ([-1.6, 45.2, -11.0], "head")})
+    W_, W2, GREY, ANT, HOOF, ORB = (240, 240, 236), (212, 212, 208), (172, 172, 176), (236, 232, 222), (60, 60, 64), (246, 246, 244)
+    lines = lambda f, u, v: W2 if ((u * 9 + v * 2) % 1 < 0.04 and v > 0.3) else None  # noqa: E731
+    # the great body: deep, round-shouldered
+    bx(m, "body", [0, 30.0, 0.0], [12.6, 13.6, 22.0], P(W_, decal(("east", "west"), lines)), hires=2)
+    bx(m, "body", [0, 37.4, -1.0], [10.6, 1.6, 18.0], P(W_))
+    bx(m, "body", [0, 22.6, 0.0], [10.6, 1.6, 18.0], P(W2))
+    bx(m, "body", [0, 30.0, -11.6], [10.6, 11.0, 1.6], P(W_))
+    bx(m, "body", [0, 30.0, 11.6], [10.6, 11.0, 1.6], P(W_))
 
-    def flank(face, u, v):
-        if face in ("east", "west"):
-            uu = u if face == "west" else 1 - u
-            d = math.hypot((uu - 0.62) * 1.8, v - 0.45)
-            if abs(d - 0.22) < 0.025 or d < 0.04:
-                return GOLD                                          # a ring mark on each flank
-            if v > 0.78:
-                return W2
-        if face == "up" and abs(u - 0.5) < 0.025 and 0.1 < v < 0.9:
-            return GOLD
+    def seal(face, u, v):   # the Jewel of Resuscitation on the left of the neck
+        if face == "west":
+            x, y = u - 0.5, v - 0.55
+            r = math.hypot(x, y * 0.8)
+            if abs(r - 0.2) < 0.035:
+                return INK
+            if r < 0.2 and abs(y - 0.3 * math.sin(x * 9)) < 0.03:
+                return INK
         return None
-    bx(m, "body", [0, 19.0, 0.0], [10.4, 10.6, 17.6], P(W_, decal(("east", "west", "up"), flank)), hires=2)
-    bx(m, "body", [0, 13.6, 0.0], [8.6, 1.4, 13.0], P(W2))
-    bx(m, "body", [0, 24.4, -4.6], [8.0, 1.0, 7.0], P(W_))
-    bxp(m, "neck", [0, 24.6, -8.6], [5.0, 9.4, 5.2], P(W_, decal(("north",), lambda f, u, v: W2 if v > 0.4 and abs(u - 0.5) < 0.3 else None)), [-22, 0, 0], [0, 21, -7])
+    bxp(m, "neck", [0, 35.0, -10.4], [6.4, 12.0, 6.4], P(W_, decal(("west",), seal)), [-18, 0, 0], [0, 30, -9], hires=3)
 
     def face_p(face, u, v):
+        if face == "north":   # four eyes, two pairs, each a ring round a ring round a dot
+            for ex, ey in ((0.2, 0.2), (0.8, 0.2), (0.27, 0.43), (0.73, 0.43)):
+                d = math.hypot((u - ex) * 1.1, v - ey)
+                if d < 0.11:
+                    if d < 0.03 or abs(d - 0.065) < 0.016 or d > 0.093:
+                        return INK
+                    return (250, 250, 246)
         if face in ("east", "west"):
-            uu = u if face == "west" else 1 - u
-            d = math.hypot(uu - 0.35, (v - 0.42) * 1.2)
-            if d < 0.13:
-                return (255, 255, 255) if math.hypot(uu - 0.3, v - 0.36) < 0.035 else (30, 24, 26)   # big gentle eye
-            if 0.13 <= d < 0.17 and v < 0.5:
-                return GOLD
-        if face == "north":
-            if abs(u - 0.5) + abs(v - 0.22) < 0.12:
-                return GOLD                                          # a small dark diamond on the brow
+            if v > 0.9:
+                return INK
         return None
-    bx(m, "head", [0, 29.8, -11.6], [5.6, 5.2, 6.4], P(W_, decal(("north", "east", "west"), face_p)), hires=3)
-    bx(m, "head", [0, 28.6, -15.8], [3.6, 3.2, 3.2], P(W_, decal(("north", "up"), lambda f, u, v: GOLD if f == "up" and abs(u - 0.5) < 0.12 else None)), hires=2)
-    bx(m, "head", [0, 29.6, -17.5], [2.0, 1.2, 0.5], P((40, 34, 36)))
-    bx(m, "jaw", [0, 26.9, -15.4], [3.0, 1.0, 3.2], P(W2))
-    for sx, ear in ((1, "earR"), (-1, "earL")):
-        bxp(m, ear, [sx * 4.2, 31.6, -10.6], [3.6, 1.8, 0.8], P(W_, decal(("north",), lambda f, u, v: (236, 180, 176) if 0.2 < u < 0.8 and 0.25 < v < 0.75 else None)),
-            [0, 0, sx * 20], [sx * 2.6, 31, -10.5])
-        bxp(m, "head", [sx * 1.4, 33.8, -9.4], [1.0, 4.4, 1.0], P(ANT), [0, 0, sx * -18], [sx * 1.2, 32, -9.4])   # antler stems
-    # the halo of antler: a ring of sixteen segments with tines pointing outward
-    R, cy, cz = 9.0, 34.0, -8.5
-    for i in range(16):
-        a = (i + 0.5) * math.pi / 8
-        bx(m, "halo", [math.cos(a) * R, cy + math.sin(a) * R, cz], [3.8, 1.6, 1.6], P(ANT), rot=[0, 0, math.degrees(a) + 90])
-    for i in range(8):
-        a = i * math.pi / 4 + math.pi / 8
-        if math.sin(a) < -0.6:
-            continue
-        bx(m, "halo", [math.cos(a) * (R + 1.8), cy + math.sin(a) * (R + 1.8), cz], [1.0, 2.8, 1.0], P(ANT), rot=[0, 0, math.degrees(a) - 90])
-        bx(m, "halo", [math.cos(a) * (R + 3.4), cy + math.sin(a) * (R + 3.4), cz], [1.6, 1.6, 1.6], P(ANT))
+    bx(m, "head", [0, 42.0, -12.4], [6.4, 6.8, 6.4], P(W_, decal(("north", "east", "west"), face_p)), hires=5)
+
+    def muzzle_p(face, u, v):
+        if face == "north" and abs(abs(u - 0.5) - 0.18) < 0.06 and 0.2 < v < 0.45:
+            return INK                                            # nostrils
+        if face in ("north", "east", "west") and v > 0.86:
+            return INK
+        if face == "up" and abs(u - 0.5) < 0.04:
+            return W2
+        return None
+    bx(m, "head", [0, 40.2, -18.6], [4.4, 4.2, 7.0], P(W_, decal(("north", "east", "west", "up"), muzzle_p)), hires=3)
+    bx(m, "jaw", [0, 37.6, -17.8], [3.6, 1.2, 5.6], P(W2))
+    for sx, ear in ((1, "earR"), (-1, "earL")):   # small ears standing up at the top of the head
+        bxp(m, ear, [sx * 1.7, 47.0, -11.0], [1.6, 3.8, 0.8], P(W_, decal(("north",), lambda f, u, v: W2 if 0.3 < u < 0.7 and v > 0.2 else None)),
+            [0, 0, sx * -10], [sx * 1.6, 45.2, -11.0])
+        bx(m, ear, [sx * 2.0, 49.2, -11.0], [0.8, 1.0, 0.6], P(W_))
+        # the antlers: a long beam out to the side and up, with fine tines all along it, forked at the tips
+        base = [sx * 3.2, 44.0, -11.6]
+        beam = [base]
+        for i in range(1, 6):
+            beam.append([sx * (3.2 + i * 2.6), 44.0 + i * 1.3 + (i * i) * 0.12, -11.6 - i * 0.3])
+        for a, b in zip(beam, beam[1:]):
+            d = [b[j] - a[j] for j in range(3)]
+            S.obox(m, "head", [(a[j] + b[j]) / 2 for j in range(3)], [1.3, math.sqrt(sum(x * x for x in d)) + 0.6, 1.3], P(ANT), d)
+        for i, L in ((1, 3.4), (2, 4.6), (3, 5.2), (4, 4.6), (5, 3.8)):
+            p0 = beam[i]
+            S.obox(m, "head", [p0[0] + sx * 0.3, p0[1] + L / 2, p0[2]], [0.9, L, 0.9], P(ANT), [sx * 0.15, 1, -0.1])
+            S.obox(m, "head", [p0[0] + sx * 0.9, p0[1] + L + 0.6, p0[2]], [0.7, 1.8, 0.7], P(ANT), [sx * 0.8, 1, 0])
+            S.obox(m, "head", [p0[0] - sx * 0.3, p0[1] + L + 0.6, p0[2]], [0.7, 1.6, 0.7], P(ANT), [-sx * 0.6, 1, 0])
+        S.obox(m, "head", [beam[-1][0] + sx * 1.2, beam[-1][1] + 0.6, beam[-1][2]], [0.9, 2.6, 0.9], P(ANT), [sx, 0.4, 0])
+    # the necklace of orbs round the throat
+    orb = P(ORB, decal(SIDES_ALL, lambda f, u, v: (200, 200, 204) if (u < 0.12 or u > 0.88 or v < 0.12 or v > 0.88) else None))
+    for i in range(10):
+        a = i * math.pi / 5 + math.pi / 10
+        bx(m, "halo", [math.sin(a) * 5.2, 35.6, -12.0 - math.cos(a) * 5.2], [2.2, 2.2, 2.2], orb, hires=2)
+    for i in range(10):
+        a = i * math.pi / 5
+        bx(m, "halo", [math.sin(a) * 5.2, 35.6, -12.0 - math.cos(a) * 5.2], [0.8, 0.5, 0.8], P((170, 170, 176)))
     hoof = P(HOOF)
-    quad_legs(m, 3.4, -6.5, 6.5, 16, 8, 3.2, 1.8, P(W_), P(W_, decal(("north",), lambda f, u, v: GOLD if abs(v - 0.15) < 0.06 else None)), hoof, [2.2, 1.6, 2.6], hind_up_w=3.8)
-    bx(m, "tail", [0, 20.0, 9.6], [2.4, 3.2, 1.6], P(W_), rot=[20, 0, 0])
+    tone = decal(("north", "south", "east", "west"), lambda f, u, v: M.dark(GREY, 0.88) if (int(u * 8) + int(v * 10)) % 2 == 0 else None)
+    quad_legs(m, 4.8, -8.0, 8.0, 25, 12, 5.0, 3.8, P(W_), P(GREY, tone), hoof, [4.0, 2.2, 4.4], hind_up_w=5.8)
+    bx(m, "tail", [0, 29.0, 12.2], [2.6, 4.0, 1.8], P(W_), rot=[20, 0, 0])
     pool_parts(m)
     return m
-
 
 def deer_anims(k):
     p = lambda v: round(v * k, 3)  # noqa: E731
@@ -1350,13 +1374,13 @@ def deer_anims(k):
     A["idle"] = clip(None, {
         "neck": {"rotation": [wave(3.2, 3), 0, 0]}, "head": {"rotation": [wave(3.2, 3, 60), wave(5.0, 10), 0]},
         "earR": {"rotation": [0, 0, wave(1.9, 8)]}, "earL": {"rotation": [0, 0, wave(2.3, -8)]},
-        "halo": {"rotation": [0, 0, f"{LT} * 12.0"]},
+        "halo": {"rotation": [0, f"{LT} * 12.0", 0]},
         "body": {"position": [0, wave(3.2, p(0.2)), 0]}, "tail": {"rotation": [wave(1.2, 10), 0, 0]}}, loop=True)
     W = 0.6
     walk = gait(W, k, fa=26, ha=24, fold=40, bob=0.6, head=3.0, tail=(10, 8))
-    walk["halo"] = {"rotation": [0, 0, f"{LT} * 30.0"]}
+    walk["halo"] = {"rotation": [0, f"{LT} * 30.0", 0]}
     A["walk"] = clip(W, walk, loop=True)
-    A["atk1"] = clip(0.8, {   # a headbutt with the antler wheel
+    A["atk1"] = clip(0.8, {   # a butt with its spreading antlers
         "neck": {"rotation": K((0, 0, 0, 0), (0.3, -24, 0, 0), (0.5, 30, 0, 0), (0.8, 0, 0, 0))},
         "head": {"rotation": K((0, 0, 0, 0), (0.3, -10, 0, 0), (0.5, 26, 0, 0), (0.8, 0, 0, 0))},
         "body": {"position": K((0, 0, 0, 0), (0.3, 0, 0, p(2)), (0.5, 0, 0, p(-4)), (0.8, 0, 0, 0))},
@@ -1373,7 +1397,7 @@ def deer_anims(k):
         "neck": {"rotation": K((0, 0, 0, 0), (0.4, 20, 0, 0), (0.7, 10, 0, 0), (1.0, 0, 0, 0))}})
     # special: healing — head raised, the halo turning fast and swelling with light
     A["special"] = clip(1.8, {
-        "halo": {"rotation": K((0, 0, 0, 0), (1.8, 0, 0, 540)),
+        "halo": {"rotation": K((0, 0, 0, 0), (1.8, 0, 540, 0)),
                  "scale": K((0, 1, 1, 1), (0.4, 1.25, 1.25, 1.25), (0.7, 1.12, 1.12, 1.12), (1.0, 1.25, 1.25, 1.25), (1.3, 1.12, 1.12, 1.12), (1.8, 1, 1, 1))},
         "neck": {"rotation": K((0, 0, 0, 0), (0.4, -18, 0, 0), (1.4, -18, 0, 0), (1.8, 0, 0, 0))},
         "head": {"rotation": K((0, 0, 0, 0), (0.4, -16, 0, 0), (1.4, -16, 0, 0), (1.8, 0, 0, 0))},
@@ -1384,55 +1408,78 @@ def deer_anims(k):
 
 # ------------------------------------------------------------------ Piercing Ox
 def piercing_ox():
-    """Piercing Ox: a heavy black bull, a great hump over its shoulders, long ivory horns sweeping out and forward,
-    red eyes, the white shikigami mark on its brow and down its spine, a gold nose ring. Faces -z."""
+    """Piercing Ox as the manga draws it (black ink; the anime has not coloured it yet): a huge, robust, boulder-like
+    black ox with a great hump, its head carried low; short white horns curving out and up, a white plate across the
+    brow bearing its seal (the Cloth of the Bees: a ring with an X and ticks round it, like a clock face), white
+    staring eyes, a white muzzle bared in a grin of big square teeth, and a long thin tail with a tuft. Faces -z."""
     m = M.Model()
-    m.bones = quad_rig(4.4, -7.5, 8.0, 15, 7, neck=[0, 20, -9], head=[0, 21, -12], jaw=[0, 16.5, -15], tail=[0, 22, 12])
-    BK, BK2, MARK, HORN, RED, RING = (34, 34, 40), (52, 52, 60), (236, 236, 240), (240, 238, 230), (232, 232, 238), None
-
-    def hide(face, u, v):
-        if face == "up" and abs(u - 0.5) < 0.04:
-            return MARK
-        if face in ("east", "west"):
-            uu = u if face == "west" else 1 - u
-            if abs(v - (0.3 + 0.35 * uu)) < 0.03 and uu < 0.45:
-                return MARK                                          # a slash over the shoulder
-            if (uu * 14 + v * 3) % 1 < 0.06 and v > 0.3:
-                return BK2
-        return None
-    bx(m, "body", [0, 19.0, -3.4], [12.6, 13.4, 13.2], P(BK, decal(("up", "east", "west"), hide)), hires=2)    # chest and shoulders
-    bx(m, "body", [0, 18.8, 7.0], [10.6, 10.6, 9.2], P(BK, decal(("up", "east", "west"), hide)))              # hindquarters
-    bx(m, "body", [0, 26.6, -4.8], [9.4, 2.6, 9.0], P(BK, decal(("up",), hide)))                              # the hump
-    bx(m, "body", [0, 13.0, -6.0], [6.6, 2.0, 5.0], P(BK2))                                                    # dewlap
-    bx(m, "neck", [0, 21.0, -10.6], [8.4, 8.8, 4.6], P(BK))
+    m.bones = quad_rig(5.4, -8.0, 9.0, 16, 7, neck=[0, 23, -10], head=[0, 23, -14], jaw=[0, 15.6, -18], tail=[0, 26, 14])
+    BK, BK2, BK3, WH, WH2, HORN = (36, 36, 42), (26, 26, 30), (58, 58, 66), (238, 238, 234), (190, 190, 186), (236, 230, 210)
+    hide = P(BK, shag(BK3, every=8, n=3))
+    bx(m, "body", [0, 22.0, -4.0], [15.4, 16.4, 14.0], hide, hires=1)              # the great chest and shoulders
+    bx(m, "body", [0, 31.4, -5.0], [12.6, 3.4, 11.0], hide)                         # the hump
+    bx(m, "body", [0, 21.4, 7.4], [13.4, 13.6, 10.8], hide)                         # the hindquarters
+    bx(m, "body", [0, 28.6, 7.0], [10.6, 1.6, 8.6], hide)
+    bx(m, "body", [0, 13.2, -1.0], [11.0, 1.6, 18.0], P(BK2))                       # the belly
+    bx(m, "neck", [0, 22.4, -11.8], [11.6, 11.6, 4.0], hide)
 
     def face_p(face, u, v):
         if face == "north":
-            if abs(u - 0.5) + abs(v - 0.3) * 0.8 < 0.14 and v < 0.55:
-                return MARK                                         # the white diamond on the brow
-            for ex in (0.12, 0.88):
-                if abs(u - ex) < 0.08 and abs(v - 0.42) < 0.06:
-                    return RED
+            for ex in (0.2, 0.8):   # white, staring eyes
+                d = math.hypot((u - ex) * 1.1, (v - 0.6) * 1.3)
+                if d < 0.14:
+                    return WH if d < 0.1 else INK
+        return None
+    bx(m, "head", [0, 20.2, -17.0], [10.6, 10.0, 7.6], P(BK, decal(("north",), face_p), shag(BK3, every=8)), hires=3)
+
+    def seal(face, u, v):   # the brow plate: the Cloth of the Bees, a ring with an X in it and ticks round it
+        if face != "north":
+            return INK if face in ("east", "west") and (v < 0.12 or v > 0.88) else None
+        if u < 0.04 or u > 0.96 or v < 0.08 or v > 0.92:
+            return INK
+        x, y = (u - 0.5) * 2.6, v - 0.5
+        r = math.hypot(x, y)
+        if abs(r - 0.36) < 0.035:
+            return INK
+        if r < 0.33 and (abs(x - y) < 0.04 or abs(x + y) < 0.04):
+            return INK
+        a = math.atan2(y, x) * 6 / math.pi
+        if 0.36 < r < 0.44 and abs(a - round(a)) < 0.12:
+            return INK
+        return None
+    bx(m, "head", [0, 24.0, -20.9], [9.6, 3.6, 0.6], P(WH, decal(("north", "east", "west"), seal)), hires=5)
+
+    def muzzle_p(face, u, v):   # a white muzzle, the lips drawn back from a row of big square teeth
+        if face == "north":
+            if 0.4 < v < 0.9:
+                if abs(v - 0.65) < 0.03 or (u * 6) % 1 < 0.08:
+                    return (120, 118, 110)
+                return (250, 250, 244)
+            if v >= 0.9 or 0.34 < v <= 0.4:
+                return INK
+            if abs(abs(u - 0.5) - 0.22) < 0.06 and v < 0.25:
+                return INK                                        # nostrils
         if face in ("east", "west"):
             uu = u if face == "west" else 1 - u
-            if uu < 0.2 and abs(v - 0.42) < 0.07:
-                return RED if uu > 0.06 else INK
+            if uu < 0.3 and 0.4 < v < 0.9:
+                return (250, 250, 244) if (uu * 4) % 1 > 0.1 else (120, 118, 110)
         return None
-    bx(m, "head", [0, 20.6, -15.0], [7.6, 8.2, 6.4], P(BK, decal(("north", "east", "west"), face_p)), hires=3)
-    bx(m, "head", [0, 17.2, -18.8], [6.4, 4.2, 2.6], P(BK2, decal(("north",), lambda f, u, v: INK if abs(v - 0.4) < 0.12 and abs(abs(u - 0.5) - 0.22) < 0.07 else None)), hires=2)
-    bx(m, "jaw", [0, 15.0, -17.0], [5.4, 1.6, 4.4], P(BK2))
-    for sx in (1, -1):    # horns: out from the skull, then sweeping forward to sharp tips
-        bx(m, "head", [sx * 5.2, 23.4, -14.6], [4.2, 2.4, 2.6], P(HORN))
-        bxp(m, "head", [sx * 7.4, 24.0, -17.6], [2.0, 2.0, 5.2], P(HORN), [-10, sx * 22, 0], [sx * 7.0, 23.6, -15.0])
-        bxp(m, "head", [sx * 7.6, 25.0, -21.6], [1.3, 1.3, 4.0], P(M.light(HORN, 0.3)), [-24, sx * -6, 0], [sx * 7.8, 24.4, -19.6])
-        bxp(m, "head", [sx * 4.6, 21.0, -13.2], [2.4, 1.2, 1.6], P(BK), [0, 0, sx * 30], [sx * 4.0, 21, -13.2])   # ears
+    bx(m, "head", [0, 15.8, -19.6], [8.8, 5.6, 4.6], P(WH, decal(("north", "east", "west"), muzzle_p)), hires=4)
+    bx(m, "jaw", [0, 12.6, -19.0], [7.6, 1.6, 4.0], P(WH2))
+    for sx in (1, -1):    # horns: short, curving out from the skull and up
+        bx(m, "head", [sx * 6.4, 24.6, -16.2], [3.4, 2.6, 2.8], P(HORN))
+        bxp(m, "head", [sx * 8.4, 26.6, -16.4], [2.2, 3.8, 2.2], P(HORN), [0, 0, sx * -24], [sx * 7.8, 24.8, -16.4])
+        bxp(m, "head", [sx * 8.6, 29.6, -17.2], [1.4, 2.8, 1.4], P(M.light(HORN, 0.3)), [-26, 0, sx * 10], [sx * 8.8, 28.2, -16.6])
+        bxp(m, "head", [sx * 6.0, 21.6, -14.2], [2.6, 1.2, 1.8], P(BK), [0, 0, sx * 28], [sx * 5.4, 21.6, -14.2])   # ears
     hoof = P((22, 22, 26), decal(("north",), lambda f, u, v: (60, 60, 66) if abs(u - 0.5) < 0.06 else None))
-    quad_legs(m, 4.4, -7.5, 8.0, 15, 7, 4.2, 3.0, P(BK), P(BK, decal(("north",), lambda f, u, v: MARK if abs(v - 0.2) < 0.05 else None)), hoof, [3.6, 1.8, 3.8], hind_up_w=4.8)
-    bx(m, "tail", [0, 18.0, 12.8], [0.8, 9.0, 0.8], P(BK2))
-    bx(m, "tail", [0, 12.6, 12.8], [1.8, 2.6, 1.8], P(MARK))
+    quad_legs(m, 5.4, -8.0, 9.0, 16, 7, 5.4, 4.2, hide, hide, hoof, [4.8, 2.0, 5.0], hind_up_w=6.0)
+    # the long thin tail with its tuft
+    bxp(m, "tail", [0, 22.0, 15.4], [0.8, 9.0, 0.8], P(BK2), [12, 0, 0], [0, 26, 14.6])
+    bxp(m, "tail", [0, 16.4, 16.2], [1.0, 4.0, 0.9], P(BK2), [4, 0, 0], [0, 18, 16.2])
+    for sx in (-1, 0, 1):
+        spike(m, "tail", [sx * 0.3, 14.6, 16.2], [sx * 0.3, -1, 0.1], 3.2, 1.4, P(BK3))
     pool_parts(m)
     return m
-
 
 def ox_anims(k):
     p = lambda v: round(v * k, 3)  # noqa: E731
@@ -1595,27 +1642,36 @@ def rabbit():
     m = M.Model()
     m.bones = bones(RABBIT_BONES, RABBIT_PARENTS)
     W_, W2, PINK = (246, 246, 250), (224, 224, 234), (240, 160, 180)
-    bx(m, "body", [0, 4.4, 0.8], [5.0, 4.8, 6.6], P(W_, fur(W2, every=5)), hires=2)
+    bx(m, "body", [0, 4.6, 0.8], [5.6, 5.4, 6.8], P(W_, fur(W2, every=5)), hires=2)
+    bx(m, "body", [0, 7.4, 1.4], [4.6, 0.8, 5.0], P(W_))
     bx(m, "body", [0, 3.8, -1.8], [4.2, 3.8, 2.0], P(W_))                       # chest
 
-    def face_p(face, u, v):
+    RED_EYE = (210, 40, 46)
+
+    def face_p(face, u, v):   # the anime's rabbits: small red eyes, a tiny grumpy 'ㅅ' of a mouth, no pink nose
         if face == "north":
-            if abs(u - 0.5) < 0.1 and 0.6 < v < 0.72:
-                return PINK
-            if abs(u - 0.5) < 0.03 and 0.72 <= v < 0.86:
-                return (200, 140, 150)
-            for ex in (0.2, 0.8):
-                if math.hypot(u - ex, v - 0.42) < 0.12:
-                    return (255, 255, 255) if math.hypot(u - ex + 0.04, v - 0.37) < 0.04 else (30, 24, 30)
+            x = u - 0.5
+            if abs(abs(x) - (v - 0.6) * 0.5) < 0.035 and 0.6 < v < 0.72:
+                return (70, 76, 96)
+            if abs(x) < 0.025 and 0.68 < v < 0.8:
+                return (70, 76, 96)
+            if abs(v - 0.82 + abs(x) * 0.4) < 0.025 and abs(x) < 0.12:
+                return (70, 76, 96)
+            for ex in (0.18, 0.82):
+                d = math.hypot(u - ex, v - 0.42)
+                if d < 0.085:
+                    return RED_EYE if d < 0.06 else (60, 24, 30)
         if face in ("east", "west"):
             uu = u if face == "west" else 1 - u
-            if math.hypot(uu - 0.25, v - 0.42) < 0.14:
-                return (255, 255, 255) if math.hypot(uu - 0.2, v - 0.36) < 0.05 else (30, 24, 30)
+            d = math.hypot(uu - 0.24, v - 0.42)
+            if d < 0.1:
+                return RED_EYE if d < 0.07 else (60, 24, 30)
         return None
     bx(m, "head", [0, 7.4, -3.0], [4.2, 3.8, 3.8], P(W_, decal(("north", "east", "west"), face_p)), hires=4)
     for sx, ear in ((1, "earR"), (-1, "earL")):
-        bxp(m, ear, [sx * 1.0, 11.4, -2.6], [1.6, 5.0, 0.8], P(W_, decal(("north",), lambda f, u, v: PINK if 0.25 < u < 0.75 and 0.15 < v < 0.9 else None)),
-            [-8, 0, sx * -10], [sx * 1.0, 9.0, -2.6], hires=3)
+        bxp(m, ear, [sx * 1.0, 12.4, -2.6], [1.8, 7.0, 0.8], P(W_, decal(("north",), lambda f, u, v: (238, 196, 206) if 0.3 < u < 0.7 and 0.12 < v < 0.92 else None)),
+            [-6, 0, sx * -8], [sx * 1.0, 9.0, -2.6], hires=3)
+        bxp(m, ear, [sx * 1.0, 16.4, -2.6], [1.0, 1.4, 0.7], P(W_), [-6, 0, sx * -8], [sx * 1.0, 9.0, -2.6])   # the pointed tip
         arm, leg = ("rightArm", "rightLeg") if sx > 0 else ("leftArm", "leftLeg")
         bx(m, arm, [sx * 1.4, 1.6, -2.4], [1.2, 3.2, 1.2], P(W_))
         bx(m, leg, [sx * 1.9, 2.8, 2.2], [1.8, 3.4, 3.6], P(W_))
@@ -1700,7 +1756,7 @@ def extra_anims(k):
                    "rotation": K((0, 0, 0, 0), (0.1, -26, 0, 0), (0.25, -22, 0, 0), (0.4, -22, 0, -10), (0.75, -6, 0, 0), (0.85, 0, 0, 0))},
         "body": {"rotation": K((0, 0, 0, 0), (0.25, 4, 0, 0), (0.5, -8, 0, 0), (0.9, 0, 0, 0))}})
     E["heal"] = clip(0.7, {     # Round Deer: a small heal - a nod while the halo flares and turns
-        "halo": {"rotation": K((0, 0, 0, 0), (0.7, 0, 0, 120)),
+        "halo": {"rotation": K((0, 0, 0, 0), (0.7, 0, 120, 0)),
                  "scale": K((0, 1, 1, 1), (0.25, 1.18, 1.18, 1.18), (0.7, 1, 1, 1))},
         "neck": {"rotation": K((0, 0, 0, 0), (0.25, -10, 0, 0), (0.7, 0, 0, 0))},
         "head": {"rotation": K((0, 0, 0, 0), (0.25, -8, 0, 0), (0.45, 6, 0, 0), (0.7, 0, 0, 0))}})
@@ -1719,16 +1775,16 @@ def creatures():
                                     poses={1: "atk1", 2: "atk1", 3: "atk2"})              # bite, bite, the grab (coil)
     out["max_elephant"] = spec_for(max_elephant, 2.2, "Max Elephant", elephant_anims(2.2), height=46 * 2.2, pool=46,
                                    poses={1: "special", 2: "special", 3: "atk2", 4: "atk1"})   # flood, flood, the drop
-    deer_a = dict(deer_anims(1.5), heal=extra_anims(1.5)["heal"])
-    out["round_deer"] = spec_for(round_deer, 1.5, "Round Deer", deer_a, height=42 * 1.5, pool=30,
+    deer_a = dict(deer_anims(1.6), heal=extra_anims(1.6)["heal"])
+    out["round_deer"] = spec_for(round_deer, 1.6, "Round Deer", deer_a, height=50 * 1.6, pool=36,
                                  poses={1: "heal", 2: "atk1", 3: "special", 4: "atk2"})  # small heal, headbutt, big heal
-    ox_a = dict(ox_anims(1.6), stomp=extra_anims(1.6)["stomp"])
-    out["piercing_ox"] = spec_for(piercing_ox, 1.6, "Piercing Ox", ox_a, height=30 * 1.6, pool=34,
+    ox_a = dict(ox_anims(1.7), stomp=extra_anims(1.7)["stomp"])
+    out["piercing_ox"] = spec_for(piercing_ox, 1.7, "Piercing Ox", ox_a, height=34 * 1.7, pool=40,
                                   poses={1: "atk1", 2: "stomp", 3: "atk2"})               # horns, stomp, the charge
     tiger_a = dict(tiger_anims(1.8), bite=extra_anims(1.8)["bite"])
     out["tiger_funeral"] = spec_for(tiger_funeral, 1.8, "Tiger Funeral", tiger_a, height=26 * 1.8, pool=36,
                                     poses={1: "atk1", 2: "bite", 3: "atk2", 4: "special"})  # claw, bite, pounce, roar
-    out["rabbit_escape"] = spec_for(rabbit, 1.0, "Rabbit Escape", rabbit_anims(1.0), height=14, pool=12)
+    out["rabbit_escape"] = spec_for(rabbit, 0.85, "Rabbit Escape", rabbit_anims(0.85), height=12, pool=10)
     for name, fn, size, label, howl in (("divine_dog_white", divine_dog_white, 1.1, "Divine Dog: White", False),
                                         ("divine_dog_black", divine_dog_black, 1.1, "Divine Dog: Black", False),
                                         ("divine_dog_totality", divine_dog_totality, 1.5, "Divine Dog: Totality", True)):
