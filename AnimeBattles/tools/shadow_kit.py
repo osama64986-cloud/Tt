@@ -7,7 +7,7 @@ import models as M
 import sculpt as S
 from models import layered, _put, dark, light, mix
 
-VIO, VIO_L, VIO_D = (150, 90, 255), (214, 190, 255), (70, 36, 130)
+VIO, VIO_L, VIO_D = (124, 98, 255), (200, 192, 255), (60, 44, 130)
 POOL, POOL2 = (14, 9, 22), (34, 20, 58)
 
 

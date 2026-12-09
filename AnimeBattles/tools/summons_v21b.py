@@ -12,6 +12,7 @@ from shadow_kit import (Shade, P, hline, vline, rim_bottom, rim_top, border, vee
 
 SH, SH2, SH3 = (26, 22, 36), (44, 38, 60), (62, 54, 84)       # shadow black, armour, highlights
 VIO, VIO_L = (150, 90, 255), (220, 196, 255)
+SH_EYE, SH_CORE = (124, 98, 255), (232, 228, 255)    # the shadow army's blue-violet eye glow, white-hot core
 
 
 def _plate(col, rim=VIO, seams=True):
@@ -74,9 +75,10 @@ def _knight(m, plume=None, cape=None, sword_len=20.0, horns=False):
 
 
 # ------------------------------------------------------------------ Igris, the Blood-Red Commander
-IG_A, IG_B, IG_E = (50, 38, 56), (30, 24, 36), (96, 82, 116)        # plate, dark plate / gaps, steel edge light
+IG_A, IG_B, IG_E = (58, 14, 22), (28, 8, 14), (112, 34, 44)        # blood-red plate, dark plate / gaps, edge light
+IG_T = (16, 10, 14)                                                  # blackened trims
 IG_R, IG_R2, IG_RL = (172, 26, 40), (112, 14, 26), (226, 70, 76)     # crimson: plume, cape, trims
-IG_EYE, IG_CORE = (176, 120, 255), (246, 236, 255)
+IG_EYE, IG_CORE = SH_EYE, SH_CORE
 IG_STEEL, IG_STEEL2 = (122, 116, 140), (196, 192, 214)
 
 
@@ -96,7 +98,7 @@ def _igris():
     k = Shade(piv, par, rest={"sword": [32, 0, 0]})
     A = lambda *d: P(IG_A, *d)
     B = lambda *d: P(IG_B, *d)
-    red_rim = rim_bottom(IG_R)
+    red_rim = rim_bottom(IG_T)
     # ---- legs: cuisse with a crimson-rimmed tasset over it, pointed knee cop, greave with a ridge, pointed sabaton
     for s_, leg, shin in ((1, "rightLeg", "rightShin"), (-1, "leftLeg", "leftShin")):
         c = s_ * 2.7
@@ -108,11 +110,11 @@ def _igris():
         k.box(shin, [c - 2.3, 0.0, -3.6], [4.6, 2.5, 6.0], B(rim_top(IG_A)))                               # sabaton
         k.at(shin, [c, 0.9, -4.0], [3.0, 1.8, 2.4], B(), rot=[0, 45, 0])                                   # pointed toe
     # ---- torso: belt, abdomen lames, a sculpted breastplate with a keel, gorget
-    k.box("body", [-4.9, 19.4, -2.9], [9.8, 2.2, 5.8], P(IG_R2, hline(0.5, IG_R)))                       # crimson belt
+    k.box("body", [-4.9, 19.4, -2.9], [9.8, 2.2, 5.8], P(IG_T, hline(0.5, IG_B)))                         # black belt
     k.at("body", [0, 20.5, -3.0], [2.2, 1.6, 0.6], P(IG_STEEL))                                          # buckle
     k.box("body", [-4.6, 21.5, -2.8], [9.2, 3.2, 5.6], B(hline(0.5, IG_A, SIDES4)))                      # abdomen lames
     k.box("body", [-6.0, 24.5, -3.6], [12.0, 9.0, 7.0], A(vee(IG_B, 0.55, 0.85), vline(0.5, IG_E, FRONT, 0.0, 0.55),
-                                                          rim_bottom(IG_R, FRONT + BACK), hline(0.3, IG_B, BACK)))
+                                                          rim_bottom(IG_T, FRONT + BACK), hline(0.3, IG_B, BACK)))
     k.at("body", [0, 30.2, -3.8], [1.0, 5.4, 0.6], P(IG_E))                                              # keel
     k.box("body", [-3.4, 33.3, -2.8], [6.8, 1.8, 5.6], B())                                              # gorget
     k.box("body", [-4.2, 32.4, -1.6], [8.4, 2.6, 4.4], A(rim_top(IG_E)))                                  # high collar
@@ -128,7 +130,7 @@ def _igris():
         k.box(fore, [cx - 2.1, 23.6, -2.1], [4.2, 2.6, 4.2], A())                                        # couter
         k.at(fore, [cx, 24.9, 2.3], [1.4, 1.4, 1.4], A(), rot=[45, 0, 0])                                # its spike
         k.box(fore, [cx - 1.8, 19.8, -1.8], [3.6, 4.0, 3.6], A(vline(0.5, IG_E, FRONT)))                # vambrace
-        k.box(fore, [cx - 2.3, 18.6, -2.3], [4.6, 2.0, 4.6], B(rim_top(IG_R)))                          # flared cuff
+        k.box(fore, [cx - 2.3, 18.6, -2.3], [4.6, 2.0, 4.6], B(rim_top(IG_T)))                          # flared cuff
         k.box(fore, [cx - 1.8, 15.6, -2.0], [3.6, 3.2, 4.0], B(hline(0.3, IG_A, ("north", "east", "west")))) # fist
     # ---- the head: a closed great helm, keel down the visor, a slit with two violet eyes, neck guard, crest
     k.box("head", [-3.3, 34.8, -3.5], [6.6, 7.0, 7.0], A(hline(0.45, (12, 8, 16), FRONT, 0.08, 0.92, 2),
@@ -137,7 +139,7 @@ def _igris():
     k.at("head", [0, 38.0, -3.7], [0.9, 6.4, 0.6], P(IG_E))                                              # keel
     k.box("head", [-3.5, 39.0, -3.8], [7.0, 1.2, 1.0], B(rim_top(IG_E, FRONT)))                           # brow band
     for s_ in (1, -1):
-        k.at("head", [s_ * 3.3, 36.6, -2.2], [1.0, 4.2, 3.6], A(rim_bottom(IG_R, ("east", "west", "north"))), rot=[0, -s_ * 12, 0])  # cheek guards
+        k.at("head", [s_ * 3.3, 36.6, -2.2], [1.0, 4.2, 3.6], A(rim_bottom(IG_T, ("east", "west", "north"))), rot=[0, -s_ * 12, 0])  # cheek guards
         k.at("head", [s_ * 3.45, 40.4, 0.2], [0.6, 1.6, 4.4], B())                                      # temple ridges
     k.box("head", [-3.6, 33.8, 0.4], [7.2, 2.4, 3.6], B(red_rim))                                         # neck guard
     k.at("head", [0, 42.0, 0.0], [1.2, 1.2, 6.6], B())                                                    # crest
@@ -285,7 +287,7 @@ def shadow_soldier():
 # ------------------------------------------------------------------ Beru, the Ant King's shadow
 BE_C, BE_C2, BE_E = (40, 32, 56), (22, 18, 32), (98, 82, 136)        # carapace, deep joints, chitin edge light
 BE_CL, BE_W, BE_WV = (172, 156, 210), (58, 42, 92), (120, 92, 190)    # claws, wing membrane, wing veins
-BE_EYE, BE_CORE = (186, 120, 255), (250, 240, 255)
+BE_EYE, BE_CORE = SH_EYE, SH_CORE
 
 
 def _limb(k, bone, a, b, w, d, paint, spin=0.0):
@@ -457,24 +459,124 @@ def _beru_anims():
             "special": anim(None, _cyc(0.4, frenzy), True), "appear": rise(42, 1.0), "vanish": sink(42, 0.45)}
 
 
-def tank():
-    """Tank, the shadow of the ice bear chieftain: a hulking black bear with violet eyes and white-violet frost
-    claws, a craggy hump of shadow on its back."""
-    m = M.Model()
-    m.bones = _bones(dict(QUAD, head=[0, 14, -7], jaw=[0, 12.4, -9.5]))
-    F, F2, EYE, CL = S.swatch((30, 26, 40)), S.swatch((48, 42, 66)), S.swatch((210, 170, 255)), S.swatch((220, 210, 250))
-    _quad(m, F, F2, leg_r=1.7, foot=F2, w=4.6, h=4.2, l=7.0, leg_x=2.8)
-    S.blob(m, "body", [0, 14.0, -2.0], [4.0, 3.0, 3.6], F, slices=3)                        # the hump
-    S.blob(m, "head", [0, 13.6, -8.6], [2.8, 2.6, 2.8], F, slices=3)
-    S.blob(m, "jaw", [0, 12.0, -11.4], [1.6, 1.0, 1.8], F2, slices=2, axis="z")
+# ------------------------------------------------------------------ Tank, the ice bear's shadow
+TK_F, TK_F2, TK_S = (30, 28, 42), (16, 14, 24), (74, 68, 108)        # black fur, deep shade, blue-violet sheen
+TK_M, TK_CL = (44, 40, 60), (196, 188, 230)                           # muzzle, claws and fangs
+TK_EYE, TK_CORE = SH_EYE, SH_CORE
+
+
+def _tank():
+    """Tank, the shadow of the Ice Bear chieftain: a colossal black bear (2.6 blocks at the hump, 4 long) - a towering
+    shoulder hump, thick forelegs on broad paws with pale claws, a heavy head with a short muzzle, small round ears and
+    two violet eyes burning under a heavy brow, a jaw of white fangs that gapes when it roars. Its fur is painted in
+    streaks with a cold blue-violet sheen. Faces -z."""
+    piv = {"root": [0, 0, 0], "pool": [0, 0, 0], "body": [0, 20, 10], "head": [0, 27, -17], "jaw": [0, 23.0, -23.5],
+           "rightArm": [6.4, 22, -11], "leftArm": [-6.4, 22, -11], "rightLeg": [6.2, 20, 10], "leftLeg": [-6.2, 20, 10]}
+    par = {"body": "root", "head": "body", "jaw": "head", "rightArm": "body", "leftArm": "body", "rightLeg": "root", "leftLeg": "root"}
+    k = Shade(piv, par)
+    fur = lambda base=TK_F, *d: P(base, streaks(TK_F2, 7, SIDES4, 0.45, 1.0, 3), streaks(TK_S, 7, SIDES4, 0.0, 0.22, 0), *d)
+    top = rim_top(TK_S, SIDES4, 1)
+    # ---- the body: shoulder mass with a hump, barrel, heavy hindquarters, a stub of a tail
+    k.box("body", [-8.0, 13.0, -17.0], [16.0, 17.5, 13.0], fur(TK_F, top))
+    k.box("body", [-6.5, 28.5, -15.0], [13.0, 5.0, 10.0], fur(TK_F, top))                              # the hump
+    k.box("body", [-7.0, 12.5, -5.0], [14.0, 14.5, 10.0], fur(TK_F, top))
+    k.box("body", [-7.5, 11.5, 4.0], [15.0, 15.0, 11.5], fur(TK_F, top))
+    k.at("body", [0, 23.0, 16.0], [3.0, 3.0, 2.0], fur(TK_F2))                                       # tail
+    k.box("body", [-6.0, 11.0, -14.0], [12.0, 2.5, 24.0], P(TK_F2))                                    # belly shadow
+    for s_ in (1, -1):  # ruffs of fur at the shoulders
+        k.at("body", [s_ * 7.6, 24.0, -11.0], [2.0, 9.0, 9.0], fur(TK_F, top), rot=[0, 0, s_ * 8])
+    # ---- forelegs: thick, a ruff at the elbow, broad paws with four pale claws
+    for s_, arm in ((1, "rightArm"), (-1, "leftArm")):
+        cx = s_ * 6.6
+        k.box(arm, [cx - 3.4, 8.0, -14.6], [6.8, 14.5, 7.2], fur(TK_F, top))
+        k.box(arm, [cx - 3.0, 2.0, -14.2], [6.0, 6.5, 6.4], fur(TK_F2))
+        k.box(arm, [cx - 3.4, 0.0, -16.6], [6.8, 2.6, 8.6], P(TK_F2, rim_top(TK_F)))                   # paw
+        for i in range(4):
+            x = cx - 2.4 + i * 1.6
+            S.blade(k.m, arm, [x, 1.2, -16.4], [0, -0.35, -1], 2.4, 0.8, 0.7, P(TK_CL))
+    # ---- hind legs: heavy thighs, paws
+    for s_, leg in ((1, "rightLeg"), (-1, "leftLeg")):
+        cx = s_ * 6.4
+        k.box(leg, [cx - 3.6, 7.5, 5.0], [7.2, 14.0, 9.6], fur(TK_F, top))
+        k.box(leg, [cx - 3.0, 2.0, 8.0], [6.0, 6.0, 6.0], fur(TK_F2))
+        k.box(leg, [cx - 3.2, 0.0, 5.8], [6.4, 2.6, 8.4], P(TK_F2, rim_top(TK_F)))
+        for i in range(3):
+            S.blade(k.m, leg, [cx - 1.8 + i * 1.8, 1.2, 5.9], [0, -0.35, -1], 1.8, 0.8, 0.7, P(TK_CL))
+    # ---- head: broad skull, heavy brow, short muzzle, black nose, round ears, burning eyes
+    k.box("head", [-5.0, 22.0, -27.0], [10.0, 9.0, 10.0], fur(TK_F, top))
+    k.box("head", [-5.4, 28.2, -27.4], [10.8, 1.6, 2.2], P(TK_F2, rim_top(TK_S)))                      # brow
+    k.box("head", [-3.2, 22.4, -31.4], [6.4, 5.0, 4.6], P(TK_M, rim_top(TK_S), hline(0.75, TK_F2, FRONT, 0.3, 0.7)))  # muzzle
+    k.box("head", [-1.5, 25.6, -32.0], [3.0, 1.8, 1.0], P((8, 6, 12)))                                  # nose
     for s_ in (1, -1):
-        S.box_at(m, "head", [s_ * 1.4, 14.6, -11.2], [0.8, 0.5, 0.3], EYE)
-        S.blob(m, "head", [s_ * 2.2, 16.2, -7.8], [0.8, 0.8, 0.5], F2, slices=2)              # ears
-        S.blade(m, "jaw", [s_ * 0.7, 12.6, -12.8], [0, -1, 0], 1.0, 0.4, 0.3, CL)
-    for arm, sx in (("rightArm", 1), ("leftArm", -1)):
-        for c in (-1, 0, 1):
-            S.blade(m, arm, [sx * 2.8 + c * 0.7, 0.8, -5.2], [0, -0.2, -1], 1.6, 0.5, 0.4, CL)
-    return m
+        k.box("head", [s_ * 4.3 - 1.4, 30.4, -21.6], [2.8, 2.8, 1.8], fur(TK_F, top))                   # ears
+        k.box("head", [s_ * 4.3 - 0.8, 30.8, -21.9], [1.6, 1.6, 0.4], P(TK_F2))
+        k.box("head", [s_ * 5.0 - 0.6, 22.4, -24.0], [1.2, 6.0, 6.0], fur(TK_F))                        # cheek ruff
+        k.glow("head", [s_ * 2.7, 27.4, -27.15], [2.4, 1.1, 0.4], TK_EYE, TK_CORE)
+    # ---- the jaw: lower jaw with fangs, a violet glow in the throat
+    k.box("jaw", [-2.8, 20.2, -30.6], [5.6, 2.2, 7.0], P(TK_M))
+    for s_ in (1, -1):
+        S.blade(k.m, "jaw", [s_ * 2.0, 22.2, -30.0], [0, 1, 0], 1.6, 0.8, 0.6, P(TK_CL))
+        S.blade(k.m, "head", [s_ * 2.0, 22.6, -30.8], [0, -1, 0], 1.8, 0.8, 0.6, P(TK_CL))
+    k.glow("jaw", [0, 22.4, -26.0], [3.6, 0.3, 4.0], (110, 70, 210))
+    k.pool(22.0)
+    return k
+
+
+def tank():
+    return _tank().m
+
+
+def tank_glow():
+    return _tank().g
+
+
+def _tank_anims():
+    def idle(ph):
+        return {"body": {"rotation": [sinw(ph, 1.0), 0, sinw(ph, 0.8, 1, 0.25)], "position": [0, sinw(ph, 0.4, 2), 0]},
+                "head": {"rotation": [sinw(ph, 3, 1, 0.1), sinw(ph, 10, 1, 0.35), sinw(ph, 3, 1)]},
+                "jaw": {"rotation": [3 + sinw(ph, 3, 2), 0, 0]}}
+
+    def walk(ph):
+        s = math.sin(2 * math.pi * ph)
+        return {"rightArm": {"rotation": [-24 * s, 0, 0]}, "leftLeg": {"rotation": [-20 * s, 0, 0]},
+                "leftArm": {"rotation": [24 * s, 0, 0]}, "rightLeg": {"rotation": [20 * s, 0, 0]},
+                "body": {"rotation": [0, 3 * s, 2 * s], "position": [0, 0.8 * math.cos(4 * math.pi * ph) - 0.4, 0]},
+                "head": {"rotation": [3 * math.cos(4 * math.pi * ph), -4 * s, 0]}}
+    R = lambda *k: {"rotation": track(list(k))}
+    # a paw swipe: it rises on its haunches a little and rakes the right paw across
+    atk1 = anim(0.9, {
+        "body": R((0, [0, 0, 0]), (0.25, [-14, 10, 0], "out"), (0.42, [6, -14, 0], "in"), (0.6, [4, -10, 0]), (0.9, [0, 0, 0])),
+        "rightArm": R((0, [0, 0, 0]), (0.25, [-80, -10, 24], "out"), (0.42, [-10, 30, -10], "in"), (0.6, [-6, 24, -6]), (0.9, [0, 0, 0])),
+        "leftArm": R((0, [0, 0, 0]), (0.25, [-16, 0, 0]), (0.42, [4, 0, 0]), (0.9, [0, 0, 0])),
+        "head": R((0, [0, 0, 0]), (0.25, [10, -12, 0]), (0.42, [-6, 16, 0]), (0.9, [0, 0, 0])),
+        "jaw": R((0, [0, 0, 0]), (0.3, [26, 0, 0]), (0.5, [8, 0, 0]), (0.9, [0, 0, 0])),
+        "root": {"position": track([(0, [0, 0, 0]), (0.42, [0, 0, -3.0], "out"), (0.6, [0, 0, -3.0]), (0.9, [0, 0, 0])])},
+    })
+    # heavy: a body slam - it rears up on its hind legs, towering, and crashes down with its whole weight
+    atk2 = anim(1.3, {
+        "body": R((0, [0, 0, 0]), (0.45, [-46, 0, 0], "out"), (0.6, [-48, 0, 0]), (0.78, [10, 0, 0], "in"), (0.95, [6, 0, 0]), (1.3, [0, 0, 0])),
+        "root": {"position": track([(0, [0, 0, 0]), (0.45, [0, 1.5, 2.0], "out"), (0.6, [0, 2.0, 2.0]), (0.78, [0, -2.0, -8.0], "in"),
+                                    (0.95, [0, -1.5, -8.0]), (1.3, [0, 0, 0])])},
+        "rightArm": R((0, [0, 0, 0]), (0.45, [-10, 0, 20], "out"), (0.6, [-20, 0, 24]), (0.78, [-30, 0, 6], "in"), (0.95, [-24, 0, 6]), (1.3, [0, 0, 0])),
+        "leftArm": R((0, [0, 0, 0]), (0.45, [-10, 0, -20], "out"), (0.6, [-20, 0, -24]), (0.78, [-30, 0, -6], "in"), (0.95, [-24, 0, -6]), (1.3, [0, 0, 0])),
+        "rightLeg": R((0, [0, 0, 0]), (0.45, [-20, 0, 0]), (0.78, [6, 0, 0]), (1.3, [0, 0, 0])),
+        "leftLeg": R((0, [0, 0, 0]), (0.45, [-20, 0, 0]), (0.78, [6, 0, 0]), (1.3, [0, 0, 0])),
+        "head": R((0, [0, 0, 0]), (0.45, [30, 0, 0]), (0.6, [30, 0, 0]), (0.78, [-14, 0, 0], "in"), (1.3, [0, 0, 0])),
+        "jaw": R((0, [0, 0, 0]), (0.45, [34, 0, 0]), (0.78, [10, 0, 0]), (1.3, [0, 0, 0])),
+    })
+    # special: the roar - it plants its paws, throws its head up and bellows, the head shaking
+    def roar(ph):
+        return {}
+    roar_b = {
+        "body": R((0, [0, 0, 0]), (0.3, [-12, 0, 0], "out"), (1.2, [-10, 0, 0]), (1.5, [0, 0, 0])),
+        "head": {"rotation": track([(0, [0, 0, 0]), (0.3, [-30, 0, 0], "out"), (0.45, [-26, 6, 4]), (0.6, [-28, -6, -4]), (0.75, [-26, 6, 4]),
+                                    (0.9, [-28, -6, -4]), (1.05, [-26, 5, 3]), (1.2, [-26, 0, 0]), (1.5, [0, 0, 0])])},
+        "jaw": R((0, [0, 0, 0]), (0.3, [42, 0, 0], "out"), (1.2, [40, 0, 0]), (1.5, [0, 0, 0])),
+        "rightArm": R((0, [0, 0, 0]), (0.3, [-8, 0, 8]), (1.2, [-8, 0, 8]), (1.5, [0, 0, 0])),
+        "leftArm": R((0, [0, 0, 0]), (0.3, [-8, 0, -8]), (1.2, [-8, 0, -8]), (1.5, [0, 0, 0])),
+    }
+    return {"idle": anim(None, _cyc(3.2, idle), True), "walk": anim(None, _cyc(1.2, walk), True), "atk1": atk1, "atk2": atk2,
+            "special": anim(1.5, roar_b), "appear": rise(36, 1.0), "vanish": sink(36, 0.45)}
 
 
 def wall_titan():
@@ -506,7 +608,7 @@ def wall_titan():
 CREATURES = {
     "igris": dict(fn=igris, glow_fn=igris_glow, size=1.0, loops=["idle"], anims=_igris_anims(), poses=SHADOW_POSES, walk="walk", label="Igris"),
     "beru": dict(fn=beru, glow_fn=beru_glow, size=1.0, loops=["idle"], anims=_beru_anims(), poses=SHADOW_POSES, walk="walk", label="Beru"),
-    "tank": dict(fn=tank, size=1.6, loops=["trot"], poses={3: "leap", 4: "bite"}, appear=0.3, label="Tank"),
+    "tank": dict(fn=tank, glow_fn=tank_glow, size=1.2, loops=["idle"], anims=_tank_anims(), poses=SHADOW_POSES, walk="walk", label="Tank"),
     "shadow_soldier": dict(fn=shadow_soldier, size=1.0, poses={1: "swing"}, appear=0.3, label="Shadow Soldier"),
     "wall_titan": dict(fn=wall_titan, size=2.4, appear=0.4, label="Wall Titan"),
 }

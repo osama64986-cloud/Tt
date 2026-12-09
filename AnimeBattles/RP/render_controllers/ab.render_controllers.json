@@ -3638,6 +3638,18 @@
     "Texture.default"
    ]
   },
+  "controller.render.ab.tank_glow": {
+   "geometry": "Geometry.glow",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.glow"
+   ],
+   "ignore_lighting": true
+  },
   "controller.render.ab.shadow_soldier": {
    "geometry": "Geometry.default",
    "materials": [
