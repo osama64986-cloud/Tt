@@ -27,7 +27,9 @@
    },
    "scripts": {
     "animate": [
-     "idle",
+     {
+      "idle": "!query.property('ab:move')"
+     },
      "life",
      {
       "walk": "query.property('ab:move')"

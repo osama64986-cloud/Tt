@@ -20,12 +20,15 @@
     "atk1": "animation.ab.tiger_funeral.atk1",
     "atk2": "animation.ab.tiger_funeral.atk2",
     "special": "animation.ab.tiger_funeral.special",
+    "bite": "animation.ab.tiger_funeral.bite",
     "life": "controller.animation.ab.tiger_funeral.life",
     "pose": "controller.animation.ab.tiger_funeral.pose"
    },
    "scripts": {
     "animate": [
-     "idle",
+     {
+      "idle": "!query.property('ab:move')"
+     },
      "life",
      {
       "walk": "query.property('ab:move')"

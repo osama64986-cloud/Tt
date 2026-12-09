@@ -3661,6 +3661,18 @@
     "Texture.default"
    ]
   },
+  "controller.render.ab.shadow_soldier_glow": {
+   "geometry": "Geometry.glow",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.glow"
+   ],
+   "ignore_lighting": true
+  },
   "controller.render.ab.wall_titan": {
    "geometry": "Geometry.default",
    "materials": [

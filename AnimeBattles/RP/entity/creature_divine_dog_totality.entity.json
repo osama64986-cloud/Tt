@@ -20,12 +20,15 @@
     "atk1": "animation.ab.divine_dog_totality.atk1",
     "atk2": "animation.ab.divine_dog_totality.atk2",
     "special": "animation.ab.divine_dog_totality.special",
+    "claw": "animation.ab.divine_dog_totality.claw",
     "life": "controller.animation.ab.divine_dog_totality.life",
     "pose": "controller.animation.ab.divine_dog_totality.pose"
    },
    "scripts": {
     "animate": [
-     "idle",
+     {
+      "idle": "!query.property('ab:move')"
+     },
      "life",
      {
       "walk": "query.property('ab:move')"

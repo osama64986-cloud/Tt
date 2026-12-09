@@ -7,28 +7,46 @@
     "default": "entity_alphatest"
    },
    "textures": {
-    "default": "textures/entity/creature/shadow_soldier"
+    "default": "textures/entity/creature/shadow_soldier",
+    "glow": "textures/entity/creature/shadow_soldier_glow"
    },
    "geometry": {
-    "default": "geometry.ab.shadow_soldier"
+    "default": "geometry.ab.shadow_soldier",
+    "glow": "geometry.ab.shadow_soldier_glow"
    },
    "animations": {
-    "base": "animation.ab.shadow_soldier.base",
     "appear": "animation.ab.shadow_soldier.appear",
     "vanish": "animation.ab.shadow_soldier.vanish",
-    "swing": "animation.ab.shadow_soldier.swing",
+    "idle": "animation.ab.shadow_soldier.idle",
+    "walk": "animation.ab.shadow_soldier.walk",
+    "atk1": "animation.ab.shadow_soldier.atk1",
+    "atk2": "animation.ab.shadow_soldier.atk2",
+    "special": "animation.ab.shadow_soldier.special",
+    "smoke": "animation.ab.shadow_soldier.smoke",
+    "arms": "animation.ab.shadow_soldier.arms",
     "life": "controller.animation.ab.shadow_soldier.life",
     "pose": "controller.animation.ab.shadow_soldier.pose"
    },
    "scripts": {
     "animate": [
-     "base",
+     {
+      "idle": "!query.property('ab:move')"
+     },
+     "smoke",
+     "arms",
      "life",
+     {
+      "walk": "query.property('ab:move')"
+     },
      "pose"
+    ],
+    "pre_animation": [
+     "variable.wpn = variable.wpn ?? math.random_integer(0, 2);"
     ]
    },
    "render_controllers": [
-    "controller.render.ab.shadow_soldier"
+    "controller.render.ab.shadow_soldier",
+    "controller.render.ab.shadow_soldier_glow"
    ]
   }
  }

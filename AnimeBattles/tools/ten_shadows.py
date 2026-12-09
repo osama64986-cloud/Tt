@@ -179,15 +179,20 @@ def shadow_sink(height, pool, t=0.4):
                  "scale": [(0.0, [1, 1, 1]), (t, [0.85, 0.85, 0.85])]}})
 
 
-def spec_for(fn, size, label, anims, height, pool, special=True, **kw):
-    """The CREATURES entry of a shikigami: its model, size, animations and the pose / walk hooks."""
+def spec_for(fn, size, label, anims, height, pool, poses=None, **kw):
+    """The CREATURES entry of a shikigami: its model, size, animations and the pose / walk hooks. The script moves the
+    companions and sets ab:move while one walks (the walk cycle plays from it, the idle only while it stands) and
+    ab:pose for its moves (`poses`: pose value -> animation name)."""
     a = dict(anims)
     a["appear"] = shadow_rise(height, pool)
     a["vanish"] = shadow_sink(height, pool)
-    poses = {1: "atk1", 2: "atk2"}
-    if special and "special" in a:
-        poses[3] = "special"
-    return dict(fn=fn, size=size, label=label, anims=a, loops=["idle"], poses=poses, walk="walk", **kw)
+    if poses is None:
+        poses = {1: "atk1", 2: "atk2"}
+        if "special" in a:
+            poses[3] = "special"
+    assert all(v in a for v in poses.values()), f"{label}: a pose without its animation"
+    return dict(fn=fn, size=size, label=label, anims=a, loops=["idle"], loop_cond={"idle": "!query.property('ab:move')"},
+                poses=poses, walk="walk", **kw)
 
 
 # ------------------------------------------------------------------ the Divine Dogs
@@ -818,9 +823,9 @@ def serpent_anims(k):
                                head={"rotation": [(0, [0, 0, 0]), (0.25, [-20, 0, 0]), (0.45, [16, 0, 0]), (0.8, [0, 0, 0])]},
                                jaw={"rotation": [(0, [3, 0, 0]), (0.25, [50, 0, 0]), (0.42, [48, 0, 0]), (0.5, [0, 0, 0]), (0.8, [3, 0, 0])]}))
     # atk2: the coil-crush — the body swings round in a spiral, wraps in, squeezes, the head biting down from above
-    A["atk2"] = clip(1.4, dict({f"seg{i}": {"rotation": [(0, [0, 0, 0]), (0.35, [-6, 30, 14 - i * 2]), (0.8, [10, 42, 18 - i * 2]), (1.05, [12, 46, 20 - i * 2]), (1.4, [0, 0, 0])],
+    A["atk2"] = clip(1.4, dict({f"seg{i}": {"rotation": [(0, [0, 0, 0]), (0.35, [-8, 6, 10]), (0.8, [8, 10, 25]), (1.05, [10, 12, 28]), (1.4, [0, 0, 0])],
                                             "scale": [(0, [1, 1, 1]), (0.8, [1, 1, 1]), (0.95, [0.88, 1.04, 0.88]), (1.1, [1, 1, 1])]} for i in range(n)},
-                               head={"rotation": [(0, [0, 0, 0]), (0.35, [-20, -40, 0]), (0.8, [30, -60, 0]), (1.05, [34, -60, 0]), (1.4, [0, 0, 0])]},
+                               head={"rotation": [(0, [0, 0, 0]), (0.35, [-20, -10, 0]), (0.8, [40, -20, -30]), (1.05, [44, -20, -30]), (1.4, [0, 0, 0])]},
                                jaw={"rotation": [(0, [3, 0, 0]), (0.5, [45, 0, 0]), (0.85, [0, 0, 0]), (1.4, [3, 0, 0])]},
                                coils={"rotation": [(0, [0, 0, 0]), (0.8, [0, -30, 0]), (1.4, [0, 0, 0])]}))
     return A
@@ -930,12 +935,12 @@ def max_elephant():
 
         def ear_paint(face, u, v, sx=sx):
             if face in ("east", "west"):
-                if 0.1 < u < 0.9 and 0.08 < v < 0.9:
-                    inner = (face == "west") == (sx < 0)
-                    if inner:
-                        return GR2 if (0.18 < u < 0.82 and 0.15 < v < 0.82) else GR
-                    if abs(v - 0.5 - 0.15 * math.sin(u * 6)) < 0.03:
-                        return MARK                                 # the mark on the outside of each ear
+                if u < 0.06 or u > 0.94 or v > 0.94:
+                    return GR2                                      # the darker, worn rim of the ear
+                if abs(v - 0.5 - 0.15 * math.sin(u * 6)) < 0.03 and 0.15 < u < 0.85:
+                    return MARK                                     # the mark across each ear
+                if (u * 9 + v * 2) % 1 < 0.06 and v > 0.6:
+                    return GR2                                      # wrinkles
             return None
         bxp(m, ear, [sx * 8.6, 26.0, -14.6], [1.2, 15.0, 12.0], P(GR, decal(("east", "west"), ear_paint)), [0, sx * 20, sx * 8], [sx * 6.2, 32, -16.5], hires=2)
 
@@ -1388,20 +1393,82 @@ def rabbit_anims(k):
 
 
 # ------------------------------------------------------------------ the creature specs
+def extra_anims(k):
+    """The quick moves the companions' brains call for besides the big ones (main.js PET: pose 2 of the dogs, the
+    tiger, the ox and the toad, the Round Deer's small heal, the Toad's tongue grab)."""
+    p = lambda v: round(v * k, 3)  # noqa: E731
+    E = {}
+    E["claw"] = clip(0.55, {    # dogs: a raking swipe of a forepaw with a snap of the jaws
+        "rightArm": {"rotation": K((0, 0, 0, 0), (0.18, -80, 0, 14), (0.32, -10, 0, -16), (0.55, 0, 0, 0))},
+        "rightFore": {"rotation": K((0, 0, 0, 0), (0.18, -20, 0, 0), (0.32, 24, 0, 0), (0.55, 0, 0, 0))},
+        "body": {"rotation": K((0, 0, 0, 0), (0.18, -10, 0, 4), (0.32, 4, 0, -3), (0.55, 0, 0, 0)),
+                 "position": K((0, 0, 0, 0), (0.18, 0, p(0.6), p(0.6)), (0.32, 0, 0, p(-2)), (0.55, 0, 0, 0))},
+        "jaw": {"rotation": K((0, 4, 0, 0), (0.18, 30, 0, 0), (0.34, 4, 0, 0), (0.55, 4, 0, 0))},
+        "neck": {"rotation": K((0, 0, 0, 0), (0.18, -8, 0, 0), (0.32, 8, 0, 0), (0.55, 0, 0, 0))}})
+    E["bite"] = clip(0.55, {    # tiger: a lunging bite
+        "neck": {"rotation": K((0, 0, 0, 0), (0.18, -16, 0, 0), (0.32, 14, 0, 0), (0.55, 0, 0, 0))},
+        "head": {"rotation": K((0, 0, 0, 0), (0.18, -10, 0, 0), (0.32, 10, 0, 0), (0.55, 0, 0, 0))},
+        "jaw": {"rotation": K((0, 2, 0, 0), (0.18, 40, 0, 0), (0.3, 38, 0, 0), (0.36, 0, 0, 0), (0.55, 2, 0, 0))},
+        "body": {"position": K((0, 0, 0, 0), (0.18, 0, 0, p(1)), (0.32, 0, p(-0.4), p(-3)), (0.55, 0, 0, 0))},
+        "rightArm": {"rotation": K((0, 0, 0, 0), (0.32, -26, 0, 0), (0.55, 0, 0, 0))}, "leftArm": {"rotation": K((0, 0, 0, 0), (0.32, -20, 0, 0), (0.55, 0, 0, 0))}})
+    E["stomp"] = clip(0.7, {    # ox: it rears its forequarters and stamps both forehooves down
+        "body": {"rotation": K((0, 0, 0, 0), (0.3, -16, 0, 0), (0.42, 3, 0, 0), (0.7, 0, 0, 0)),
+                 "position": K((0, 0, 0, 0), (0.3, 0, p(1.2), 0), (0.42, 0, p(-0.6), 0), (0.7, 0, 0, 0))},
+        "rightArm": {"rotation": K((0, 0, 0, 0), (0.3, -40, 0, 0), (0.42, 4, 0, 0), (0.7, 0, 0, 0))},
+        "leftArm": {"rotation": K((0, 0, 0, 0), (0.3, -40, 0, 0), (0.42, 4, 0, 0), (0.7, 0, 0, 0))},
+        "rightFore": {"rotation": K((0, 0, 0, 0), (0.3, 50, 0, 0), (0.42, 0, 0, 0))}, "leftFore": {"rotation": K((0, 0, 0, 0), (0.3, 50, 0, 0), (0.42, 0, 0, 0))},
+        "rightLeg": {"rotation": K((0, 0, 0, 0), (0.3, 14, 0, 0), (0.42, 0, 0, 0))}, "leftLeg": {"rotation": K((0, 0, 0, 0), (0.3, 14, 0, 0), (0.42, 0, 0, 0))},
+        "head": {"rotation": K((0, 0, 0, 0), (0.3, -10, 0, 0), (0.42, 14, 0, 0), (0.7, 0, 0, 0))}})
+    E["slap"] = clip(0.55, {    # toad: a lurch forward and a slap of its forefeet
+        "body": {"rotation": K((0, 0, 0, 0), (0.18, -14, 0, 0), (0.32, 8, 0, 0), (0.55, 0, 0, 0)),
+                 "position": K((0, 0, 0, 0), (0.18, 0, p(1.5), p(0.5)), (0.32, 0, 0, p(-2.5)), (0.55, 0, 0, 0))},
+        "rightArm": {"rotation": K((0, 0, 0, 0), (0.18, -70, 0, 0), (0.32, 6, 0, 0), (0.55, 0, 0, 0))},
+        "leftArm": {"rotation": K((0, 0, 0, 0), (0.18, -70, 0, 0), (0.32, 6, 0, 0), (0.55, 0, 0, 0))},
+        "jaw": {"rotation": K((0, 0, 0, 0), (0.18, 16, 0, 0), (0.32, 0, 0, 0))}})
+    E["grab"] = clip(0.9, {     # toad: the tongue shoots out, wraps the enemy and hauls it in
+        "jaw": {"rotation": K((0, 0, 0, 0), (0.1, 28, 0, 0), (0.7, 26, 0, 0), (0.85, 0, 0, 0))},
+        "head": {"rotation": K((0, 0, 0, 0), (0.1, -10, 0, 0), (0.7, -6, 0, 0), (0.9, 0, 0, 0))},
+        "tongue": {"scale": K((0, 1, 1, 1), (0.1, 1, 1, 1), (0.25, 1.3, 1.3, 6.5), (0.4, 1.4, 1.4, 6.0), (0.75, 1.2, 1.2, 1.4), (0.85, 1, 1, 1)),
+                   "rotation": K((0, 0, 0, 0), (0.1, -26, 0, 0), (0.25, -22, 0, 0), (0.4, -22, 0, -10), (0.75, -6, 0, 0), (0.85, 0, 0, 0))},
+        "body": {"rotation": K((0, 0, 0, 0), (0.25, 4, 0, 0), (0.5, -8, 0, 0), (0.9, 0, 0, 0))}})
+    E["heal"] = clip(0.7, {     # Round Deer: a small heal - a nod while the halo flares and turns
+        "halo": {"rotation": K((0, 0, 0, 0), (0.7, 0, 0, 120)),
+                 "scale": K((0, 1, 1, 1), (0.25, 1.18, 1.18, 1.18), (0.7, 1, 1, 1))},
+        "neck": {"rotation": K((0, 0, 0, 0), (0.25, -10, 0, 0), (0.7, 0, 0, 0))},
+        "head": {"rotation": K((0, 0, 0, 0), (0.25, -8, 0, 0), (0.45, 6, 0, 0), (0.7, 0, 0, 0))}})
+    return E
+
+
 def creatures():
+    """Pose numbers follow the companions' brains in main.js (PET moves and the techniques), per shikigami."""
     out = {}
-    out["nue"] = spec_for(nue, 1.4, "Nue", nue_anims(1.4), height=30 * 1.4, pool=40)
-    out["toad"] = spec_for(toad, 1.8, "Toad", toad_anims(1.8), height=18 * 1.8, pool=26)
-    out["great_serpent"] = spec_for(great_serpent, 2.0, "Great Serpent", serpent_anims(2.0), height=50 * 2.0, pool=30)
-    out["max_elephant"] = spec_for(max_elephant, 1.9, "Max Elephant", elephant_anims(1.9), height=46 * 1.9, pool=40)
-    out["round_deer"] = spec_for(round_deer, 1.5, "Round Deer", deer_anims(1.5), height=42 * 1.5, pool=30)
-    out["piercing_ox"] = spec_for(piercing_ox, 1.6, "Piercing Ox", ox_anims(1.6), height=30 * 1.6, pool=34)
-    out["tiger_funeral"] = spec_for(tiger_funeral, 1.8, "Tiger Funeral", tiger_anims(1.8), height=26 * 1.8, pool=36)
+    out["nue"] = spec_for(nue, 1.4, "Nue", nue_anims(1.4), height=30 * 1.4, pool=0.01,   # it flies: no pool in the air
+                          poses={1: "atk1", 2: "special", 3: "atk2"})                     # talons, lightning bolt, dive
+    toad_a = dict(toad_anims(1.8), **{k: v for k, v in extra_anims(1.8).items() if k in ("slap", "grab")})
+    out["toad"] = spec_for(toad, 1.8, "Toad", toad_a, height=18 * 1.8, pool=26,
+                           poses={1: "atk1", 2: "slap", 3: "grab", 4: "atk2"})            # tongue, slap, tongue grab, slam
+    out["great_serpent"] = spec_for(great_serpent, 2.0, "Great Serpent", serpent_anims(2.0), height=50 * 2.0, pool=30,
+                                    poses={1: "atk1", 2: "atk1", 3: "atk2"})              # bite, bite, the grab (coil)
+    out["max_elephant"] = spec_for(max_elephant, 1.9, "Max Elephant", elephant_anims(1.9), height=46 * 1.9, pool=40,
+                                   poses={1: "special", 2: "special", 3: "atk2", 4: "atk1"})   # flood, flood, the drop
+    deer_a = dict(deer_anims(1.5), heal=extra_anims(1.5)["heal"])
+    out["round_deer"] = spec_for(round_deer, 1.5, "Round Deer", deer_a, height=42 * 1.5, pool=30,
+                                 poses={1: "heal", 2: "atk1", 3: "special", 4: "atk2"})  # small heal, headbutt, big heal
+    ox_a = dict(ox_anims(1.6), stomp=extra_anims(1.6)["stomp"])
+    out["piercing_ox"] = spec_for(piercing_ox, 1.6, "Piercing Ox", ox_a, height=30 * 1.6, pool=34,
+                                  poses={1: "atk1", 2: "stomp", 3: "atk2"})               # horns, stomp, the charge
+    tiger_a = dict(tiger_anims(1.8), bite=extra_anims(1.8)["bite"])
+    out["tiger_funeral"] = spec_for(tiger_funeral, 1.8, "Tiger Funeral", tiger_a, height=26 * 1.8, pool=36,
+                                    poses={1: "atk1", 2: "bite", 3: "atk2", 4: "special"})  # claw, bite, pounce, roar
     out["rabbit_escape"] = spec_for(rabbit, 1.0, "Rabbit Escape", rabbit_anims(1.0), height=14, pool=12)
     for name, fn, size, label, howl in (("divine_dog_white", divine_dog_white, 1.25, "Divine Dog: White", False),
                                         ("divine_dog_black", divine_dog_black, 1.25, "Divine Dog: Black", False),
                                         ("divine_dog_totality", divine_dog_totality, 2.2, "Divine Dog: Totality", True)):
-        out[name] = spec_for(fn, size, label, dog_anims(size, howl), height=26 * size, pool=36)
+        a = dict(dog_anims(size, howl), claw=extra_anims(size)["claw"])
+        poses = {1: "atk1", 2: "claw", 3: "atk2"}                                         # bite, claw, pounce
+        if howl:
+            poses[4] = "special"                                                          # Totality's howl
+        out[name] = spec_for(fn, size, label, a, height=26 * size, pool=36, poses=poses)
     return out
 
 

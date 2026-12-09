@@ -20,12 +20,15 @@
     "atk1": "animation.ab.round_deer.atk1",
     "atk2": "animation.ab.round_deer.atk2",
     "special": "animation.ab.round_deer.special",
+    "heal": "animation.ab.round_deer.heal",
     "life": "controller.animation.ab.round_deer.life",
     "pose": "controller.animation.ab.round_deer.pose"
    },
    "scripts": {
     "animate": [
-     "idle",
+     {
+      "idle": "!query.property('ab:move')"
+     },
      "life",
      {
       "walk": "query.property('ab:move')"

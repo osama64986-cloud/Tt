@@ -19,12 +19,15 @@
     "walk": "animation.ab.divine_dog_white.walk",
     "atk1": "animation.ab.divine_dog_white.atk1",
     "atk2": "animation.ab.divine_dog_white.atk2",
+    "claw": "animation.ab.divine_dog_white.claw",
     "life": "controller.animation.ab.divine_dog_white.life",
     "pose": "controller.animation.ab.divine_dog_white.pose"
    },
    "scripts": {
     "animate": [
-     "idle",
+     {
+      "idle": "!query.property('ab:move')"
+     },
      "life",
      {
       "walk": "query.property('ab:move')"

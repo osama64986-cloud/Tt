@@ -19,12 +19,15 @@
     "walk": "animation.ab.piercing_ox.walk",
     "atk1": "animation.ab.piercing_ox.atk1",
     "atk2": "animation.ab.piercing_ox.atk2",
+    "stomp": "animation.ab.piercing_ox.stomp",
     "life": "controller.animation.ab.piercing_ox.life",
     "pose": "controller.animation.ab.piercing_ox.pose"
    },
    "scripts": {
     "animate": [
-     "idle",
+     {
+      "idle": "!query.property('ab:move')"
+     },
      "life",
      {
       "walk": "query.property('ab:move')"
