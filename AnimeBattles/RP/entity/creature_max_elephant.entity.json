@@ -20,6 +20,7 @@
     "atk1": "animation.ab.max_elephant.atk1",
     "atk2": "animation.ab.max_elephant.atk2",
     "special": "animation.ab.max_elephant.special",
+    "fall": "animation.ab.max_elephant.fall",
     "life": "controller.animation.ab.max_elephant.life",
     "pose": "controller.animation.ab.max_elephant.pose"
    },

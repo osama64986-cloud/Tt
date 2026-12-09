@@ -18,7 +18,7 @@
     "idle": "animation.ab.great_serpent.idle",
     "walk": "animation.ab.great_serpent.walk",
     "atk1": "animation.ab.great_serpent.atk1",
-    "atk2": "animation.ab.great_serpent.atk2",
+    "grab": "animation.ab.great_serpent.grab",
     "life": "controller.animation.ab.great_serpent.life",
     "pose": "controller.animation.ab.great_serpent.pose"
    },

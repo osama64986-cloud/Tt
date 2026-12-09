@@ -179,12 +179,12 @@ def shadow_sink(height, pool, t=0.4):
                  "scale": [(0.0, [1, 1, 1]), (t, [0.85, 0.85, 0.85])]}})
 
 
-def spec_for(fn, size, label, anims, height, pool, poses=None, **kw):
+def spec_for(fn, size, label, anims, height, pool, poses=None, rise_t=0.9, **kw):
     """The CREATURES entry of a shikigami: its model, size, animations and the pose / walk hooks. The script moves the
     companions and sets ab:move while one walks (the walk cycle plays from it, the idle only while it stands) and
     ab:pose for its moves (`poses`: pose value -> animation name)."""
     a = dict(anims)
-    a["appear"] = shadow_rise(height, pool)
+    a["appear"] = shadow_rise(height, pool, rise_t)
     a["vanish"] = shadow_sink(height, pool)
     if poses is None:
         poses = {1: "atk1", 2: "atk2"}
@@ -569,17 +569,28 @@ def nue_anims(k):
         "leftWing": {"rotation": [(0, [0, 0, 0]), (0.2, [0, 30, -46]), (0.42, [0, -10, 20]), (0.75, [0, 0, 0])]},
         "rightWingTip": {"rotation": [(0, [0, 0, 0]), (0.2, [0, 0, 20]), (0.42, [0, 0, -30]), (0.75, [0, 0, 0])]},
         "leftWingTip": {"rotation": [(0, [0, 0, 0]), (0.2, [0, 0, -20]), (0.42, [0, 0, 30]), (0.75, [0, 0, 0])]}})
-    A["atk2"] = clip(1.0, {   # the electric dive: wings swept back tight, it plunges head first, then flares
-        "body": {"rotation": [(0, [0, 0, 0]), (0.25, [-20, 0, 0]), (0.5, [55, 0, 0]), (0.75, [55, 0, 0]), (1.0, [0, 0, 0])],
-                 "position": [(0, [0, 0, 0]), (0.25, [0, p(4), p(2)]), (0.75, [0, p(-6), p(-10)]), (1.0, [0, 0, p(-4)])]},
-        "head": {"rotation": [(0, [0, 0, 0]), (0.5, [-30, 0, 0]), (0.75, [-30, 0, 0]), (1.0, [0, 0, 0])]},
-        "rightWing": {"rotation": [(0, [0, 0, 0]), (0.25, [0, 0, 50]), (0.5, [0, 60, 10]), (0.75, [0, 62, 6]), (0.9, [0, -10, 40]), (1.0, [0, 0, 0])]},
-        "leftWing": {"rotation": [(0, [0, 0, 0]), (0.25, [0, 0, -50]), (0.5, [0, -60, -10]), (0.75, [0, -62, -6]), (0.9, [0, 10, -40]), (1.0, [0, 0, 0])]},
-        "rightWingTip": {"rotation": [(0, [0, 0, 0]), (0.5, [0, 40, 0]), (0.75, [0, 40, 0]), (1.0, [0, 0, 0])]},
-        "leftWingTip": {"rotation": [(0, [0, 0, 0]), (0.5, [0, -40, 0]), (0.75, [0, -40, 0]), (1.0, [0, 0, 0])]},
-        "rightLeg": {"rotation": [(0, [0, 0, 0]), (0.5, [60, 0, 0]), (0.85, [-50, 0, 0]), (1.0, [0, 0, 0])]},
-        "leftLeg": {"rotation": [(0, [0, 0, 0]), (0.5, [60, 0, 0]), (0.85, [-50, 0, 0]), (1.0, [0, 0, 0])]},
-        "tail": {"rotation": [(0, [0, 0, 0]), (0.5, [-25, 0, 0]), (1.0, [0, 0, 0])]}})
+    # atk2: the dive (the script flies it down onto the enemy): wings swept back tight, head first, then at the
+    # bottom it throws its wings wide and its talons forward into the enemy, and pulls up
+    A["atk2"] = clip(0.9, {
+        "body": {"rotation": K((0, 0, 0, 0), (0.1, 58, 0, 0), (0.3, 62, 0, 0), (0.4, -24, 0, 0), (0.6, -10, 0, 0), (0.9, 0, 0, 0)),
+                 "position": K((0, 0, 0, 0), (0.3, 0, 0, 0), (0.4, 0, p(1.5), 0), (0.9, 0, 0, 0))},
+        "head": {"rotation": K((0, 0, 0, 0), (0.1, -38, 0, 0), (0.3, -38, 0, 0), (0.4, 14, 0, 0), (0.9, 0, 0, 0))},
+        "rightWing": {"rotation": K((0, 0, 0, 0), (0.1, 0, 64, 8), (0.3, 0, 66, 4), (0.4, 0, -22, 44), (0.6, 0, -10, 20), (0.9, 0, 0, 0))},
+        "leftWing": {"rotation": K((0, 0, 0, 0), (0.1, 0, -64, -8), (0.3, 0, -66, -4), (0.4, 0, 22, -44), (0.6, 0, 10, -20), (0.9, 0, 0, 0))},
+        "rightWingTip": {"rotation": K((0, 0, 0, 0), (0.1, 0, 44, 0), (0.3, 0, 44, 0), (0.4, 0, -10, 24), (0.9, 0, 0, 0))},
+        "leftWingTip": {"rotation": K((0, 0, 0, 0), (0.1, 0, -44, 0), (0.3, 0, -44, 0), (0.4, 0, 10, -24), (0.9, 0, 0, 0))},
+        "rightLeg": {"rotation": K((0, 0, 0, 0), (0.1, 70, 0, 0), (0.3, 70, 0, 0), (0.38, -85, 0, 0), (0.6, -40, 0, 0), (0.9, 0, 0, 0))},
+        "leftLeg": {"rotation": K((0, 0, 0, 0), (0.1, 70, 0, 0), (0.3, 70, 0, 0), (0.38, -85, 0, 0), (0.6, -40, 0, 0), (0.9, 0, 0, 0))},
+        "tail": {"rotation": K((0, 0, 0, 0), (0.1, -30, 0, 0), (0.3, -30, 0, 0), (0.45, 20, 0, 0), (0.9, 0, 0, 0))}})
+    # soar: the climb before the dive — huge, fast wingbeats, body pitched up, talons tucked (held while it climbs)
+    S_ = 0.42
+    A["soar"] = clip(None, {
+        "rightWing": {"rotation": [0, wave(S_, 12, 0, 6), wave(S_, 52, 0, 10)]}, "leftWing": {"rotation": [0, wave(S_, -12, 0, -6), wave(S_, -52, 0, -10)]},
+        "rightWingTip": {"rotation": [0, 0, wave(S_, 34, -70)]}, "leftWingTip": {"rotation": [0, 0, wave(S_, -34, -70)]},
+        "body": {"rotation": [f"-22 + {wave(S_, 4)}", 0, 0], "position": [0, wave(S_, p(-1.2)), 0]},
+        "head": {"rotation": [16, 0, 0]},
+        "rightLeg": {"rotation": [55, 0, 0]}, "leftLeg": {"rotation": [55, 0, 0]},
+        "tail": {"rotation": [wave(S_, 10), 0, 0]}}, loop=True)
     # special: lightning — wings thrown wide and held, shuddering with the current, head thrown up
     jit = [(round(0.3 + i * 0.05, 2), [0, 0, (-1) ** i * 5]) for i in range(14)]
     A["special"] = clip(1.3, {
@@ -822,12 +833,17 @@ def serpent_anims(k):
     A["atk1"] = clip(0.8, dict({f"seg{i}": {"rotation": [(0, [0, 0, 0]), (0.25, [back[i], 0, 0]), (0.45, [fwd[i], 0, 0]), (0.8, [0, 0, 0])]} for i in range(n)},
                                head={"rotation": [(0, [0, 0, 0]), (0.25, [-20, 0, 0]), (0.45, [16, 0, 0]), (0.8, [0, 0, 0])]},
                                jaw={"rotation": [(0, [3, 0, 0]), (0.25, [50, 0, 0]), (0.42, [48, 0, 0]), (0.5, [0, 0, 0]), (0.8, [3, 0, 0])]}))
-    # atk2: the coil-crush — the body swings round in a spiral, wraps in, squeezes, the head biting down from above
-    A["atk2"] = clip(1.4, dict({f"seg{i}": {"rotation": [(0, [0, 0, 0]), (0.35, [-8, 6, 10]), (0.8, [8, 10, 25]), (1.05, [10, 12, 28]), (1.4, [0, 0, 0])],
-                                            "scale": [(0, [1, 1, 1]), (0.8, [1, 1, 1]), (0.95, [0.88, 1.04, 0.88]), (1.1, [1, 1, 1])]} for i in range(n)},
-                               head={"rotation": [(0, [0, 0, 0]), (0.35, [-20, -10, 0]), (0.8, [40, -20, -30]), (1.05, [44, -20, -30]), (1.4, [0, 0, 0])]},
-                               jaw={"rotation": [(0, [3, 0, 0]), (0.5, [45, 0, 0]), (0.85, [0, 0, 0]), (1.4, [3, 0, 0])]},
-                               coils={"rotation": [(0, [0, 0, 0]), (0.8, [0, -30, 0]), (1.4, [0, 0, 0])]}))
+    # grab: it bursts up under the enemy with its jaws gaping at the sky, snaps them shut on it, rears up tall holding
+    # it and thrashing, draws back and whips its head forward to hurl it away (main.js serpentGrab: the same beats)
+    hold_sway = lambda i: [(0, [0, 0, 0]), (0.3, [-4, 0, 0]), (0.45, [-2, 0, 0]), (1.25, [-3, 0, 0]), (1.45, [-9 - i, 0, 0]),  # noqa: E731
+                           (1.58, [10 + i, 0, 0]), (1.75, [8, 0, 0]), (2.1, [0, 0, 0])]
+    A["grab"] = clip(2.1, dict({f"seg{i}": {"rotation": hold_sway(i)} for i in range(n)},
+                               head={"rotation": [(0, [-55, 0, 0]), (0.3, [-55, 0, 0]), (0.4, [-8, 0, 0])] +
+                                     [(round(0.5 + j * 0.1, 2), [-10, (-1) ** j * 12, (-1) ** j * 6]) for j in range(8)] +
+                                     [(1.45, [-34, 0, 0]), (1.58, [36, 0, 0]), (1.75, [20, 0, 0]), (2.1, [0, 0, 0])]},
+                               jaw={"rotation": [(0, [58, 0, 0]), (0.3, [58, 0, 0]), (0.38, [4, 0, 0]), (1.5, [4, 0, 0]), (1.56, [50, 0, 0]),
+                                                 (1.8, [30, 0, 0]), (2.1, [3, 0, 0])]},
+                               coils={"rotation": [(0, [0, 0, 0]), (0.5, [0, -12, 0]), (1.5, [0, 12, 0]), (2.1, [0, 0, 0])]}))
     return A
 
 
@@ -1000,16 +1016,32 @@ def elephant_anims(k):
         "trunk3": {"rotation": K((0, 0, 0, 0), (0.5, -40, 0, 0), (1.3, 0, 0, 0))},
         "earR": {"rotation": K((0, 0, 0, 0), (0.5, 0, 50, 0), (1.0, 0, 10, 0), (1.3, 0, 0, 0))},
         "earL": {"rotation": K((0, 0, 0, 0), (0.5, 0, -50, 0), (1.0, 0, -10, 0), (1.3, 0, 0, 0))}})
-    # special: the flood — trunk raised and thrust forward, pumping as the water pours, ears spread wide
-    pump = [(round(0.4 + i * 0.1, 2), [-80 + (6 if i % 2 else -6), 0, 0]) for i in range(9)]
-    A["special"] = clip(1.6, {
-        "jaw": {"rotation": [(0, [0, 0, 0]), (0.35, [-80, 0, 0])] + pump + [(1.6, [0, 0, 0])]},
-        "trunk2": {"rotation": K((0, 0, 0, 0), (0.35, -20, 0, 0), (1.3, -20, 0, 0), (1.6, 0, 0, 0))},
-        "trunk3": {"rotation": K((0, 0, 0, 0), (0.35, 10, 0, 0), (1.3, 10, 0, 0), (1.6, 0, 0, 0))},
-        "head": {"rotation": K((0, 0, 0, 0), (0.35, -14, 0, 0), (1.3, -14, 0, 0), (1.6, 0, 0, 0))},
-        "earR": {"rotation": K((0, 0, 0, 0), (0.35, 0, 55, 0), (1.3, 0, 55, 0), (1.6, 0, 0, 0))},
-        "earL": {"rotation": K((0, 0, 0, 0), (0.35, 0, -55, 0), (1.3, 0, -55, 0), (1.6, 0, 0, 0))},
-        "body": {"rotation": K((0, 0, 0, 0), (0.35, -5, 0, 0), (1.3, -5, 0, 0), (1.6, 0, 0, 0))}})
+    # special: the flood — it trumpets with its trunk raised high, then levels the trunk at the enemy and the water
+    # pours out of it (the jet is an effect entity at the tip: main.js ELE_TIP), the trunk pumping, ears spread wide
+    pump = [(round(0.5 + i * 0.1, 2), [-54 + (4 if i % 2 else -4), 0, 0]) for i in range(13)]
+    A["special"] = clip(2.1, {
+        "jaw": {"rotation": [(0, [0, 0, 0]), (0.25, [-112, 0, 0]), (0.36, [-110, 0, 0]), (0.46, [-54, 0, 0])] + pump + [(2.1, [0, 0, 0])]},
+        "trunk2": {"rotation": K((0, 0, 0, 0), (0.25, -30, 0, 0), (0.46, -10, 0, 0), (1.75, -10, 0, 0), (2.1, 0, 0, 0))},
+        "trunk3": {"rotation": K((0, 0, 0, 0), (0.25, -30, 0, 0), (0.46, -6, 0, 0), (1.75, -6, 0, 0), (2.1, 0, 0, 0))},
+        "head": {"rotation": K((0, 0, 0, 0), (0.25, -18, 0, 0), (0.46, -6, 0, 0), (1.75, -6, 0, 0), (2.1, 0, 0, 0))},
+        "neck": {"rotation": K((0, 0, 0, 0), (0.25, -6, 0, 0), (0.46, 0, 0, 0), (2.1, 0, 0, 0))},
+        "earR": {"rotation": K((0, 0, 0, 0), (0.3, 0, 60, 0), (1.75, 0, 55, 0), (2.1, 0, 0, 0))},
+        "earL": {"rotation": K((0, 0, 0, 0), (0.3, 0, -60, 0), (1.75, 0, -55, 0), (2.1, 0, 0, 0))},
+        "body": {"rotation": K((0, 0, 0, 0), (0.25, -6, 0, 0), (0.46, 2, 0, 0), (1.75, 2, 0, 0), (2.1, 0, 0, 0)),
+                 "position": K((0, 0, 0, 0), (0.46, 0, 0, p(1.0)), (1.75, 0, 0, p(1.4)), (2.1, 0, 0, 0))}})
+    # fall: dropped out of the sky onto the enemy — legs braced out, ears up, trunk flung up, a crash and a squash
+    A["fall"] = clip(0.8, {
+        "body": {"rotation": K((0, 0, 0, 0), (0.15, 8, 0, 0), (0.5, 8, 0, 0), (0.6, 0, 0, 0)),
+                 "scale": K((0, 1, 1, 1), (0.5, 1, 1, 1), (0.56, 1.08, 0.88, 1.08), (0.7, 1, 1, 1))},
+        "rightArm": {"rotation": K((0, 0, 0, 0), (0.15, -16, 0, 10), (0.5, -16, 0, 10), (0.6, 0, 0, 0))},
+        "leftArm": {"rotation": K((0, 0, 0, 0), (0.15, -16, 0, -10), (0.5, -16, 0, -10), (0.6, 0, 0, 0))},
+        "rightLeg": {"rotation": K((0, 0, 0, 0), (0.15, 16, 0, 10), (0.5, 16, 0, 10), (0.6, 0, 0, 0))},
+        "leftLeg": {"rotation": K((0, 0, 0, 0), (0.15, 16, 0, -10), (0.5, 16, 0, -10), (0.6, 0, 0, 0))},
+        "jaw": {"rotation": K((0, 0, 0, 0), (0.15, -100, 0, 0), (0.5, -100, 0, 0), (0.6, -20, 0, 0), (0.8, 0, 0, 0))},
+        "trunk2": {"rotation": K((0, 0, 0, 0), (0.15, -30, 0, 0), (0.5, -30, 0, 0), (0.8, 0, 0, 0))},
+        "earR": {"rotation": K((0, 0, 0, 0), (0.15, 0, 50, -30), (0.5, 0, 50, -30), (0.6, 0, 0, 0))},
+        "earL": {"rotation": K((0, 0, 0, 0), (0.15, 0, -50, 30), (0.5, 0, -50, 30), (0.6, 0, 0, 0))},
+        "tail": {"rotation": K((0, 0, 0, 0), (0.15, -60, 0, 0), (0.5, -60, 0, 0), (0.8, 0, 0, 0))}})
     return A
 
 
@@ -1182,6 +1214,18 @@ def ox_anims(k):
         "head": {"rotation": K((0, 0, 0, 0), (0.25, 20, -10, -8), (0.45, -28, 18, 10), (0.8, 0, 0, 0))},
         "body": {"position": K((0, 0, 0, 0), (0.25, 0, p(-0.6), p(1)), (0.45, 0, p(0.4), p(-4)), (0.8, 0, 0, 0)),
                  "rotation": K((0, 0, 0, 0), (0.25, 5, 0, 0), (0.45, -6, 0, 0), (0.8, 0, 0, 0))}})
+    # glare: it stops dead and stares the enemy down — head lowered, horns levelled at it, a forehoof scraping the
+    # ground again and again, tail lashing, snorting (held until the charge)
+    Sc = 0.5
+    A["glare"] = clip(None, {
+        "neck": {"rotation": [f"20 + {wave(1.0, 2)}", 0, 0]},
+        "head": {"rotation": [f"18 + math.max(0, math.sin({LT} * 720.0 - 60)) * 4", 0, 0]},
+        "body": {"rotation": [5, 0, 0], "position": [0, p(-0.5), p(1.0)]},
+        "rightArm": {"rotation": [f"-6 + math.sin({LT} * {round(360 / Sc, 1)}) * 26", 0, 0]},
+        "rightFore": {"rotation": [f"math.max(0, math.sin({LT} * {round(360 / Sc, 1)} + 90)) * 40", 0, 0]},
+        "leftArm": {"rotation": [-8, 0, 0]}, "rightLeg": {"rotation": [10, 0, 0]}, "leftLeg": {"rotation": [10, 0, 0]},
+        "rightShin": {"rotation": [-6, 0, 0]}, "leftShin": {"rotation": [-6, 0, 0]},
+        "tail": {"rotation": [-20, wave(0.6, 26), 0]}}, loop=True)
     # atk2: the charge — head down, horns levelled, a hard gallop (legs in a fast pair-wise beat)
     G = 0.3
     gal = lambda amp, ph: f"math.sin(({LT} * {round(360 / G, 1)}) + {ph}) * {amp}"  # noqa: E731
@@ -1443,20 +1487,20 @@ def creatures():
     """Pose numbers follow the companions' brains in main.js (PET moves and the techniques), per shikigami."""
     out = {}
     out["nue"] = spec_for(nue, 1.4, "Nue", nue_anims(1.4), height=30 * 1.4, pool=0.01,   # it flies: no pool in the air
-                          poses={1: "atk1", 2: "special", 3: "atk2"})                     # talons, lightning bolt, dive
+                          poses={1: "atk1", 2: "special", 3: "atk2", 4: "soar"})          # talons, lightning, dive, the climb
     toad_a = dict(toad_anims(1.8), **{k: v for k, v in extra_anims(1.8).items() if k in ("slap", "grab")})
     out["toad"] = spec_for(toad, 1.8, "Toad", toad_a, height=18 * 1.8, pool=26,
                            poses={1: "atk1", 2: "slap", 3: "grab", 4: "atk2"})            # tongue, slap, tongue grab, slam
-    out["great_serpent"] = spec_for(great_serpent, 2.0, "Great Serpent", serpent_anims(2.0), height=50 * 2.0, pool=30,
-                                    poses={1: "atk1", 2: "atk1", 3: "atk2"})              # bite, bite, the grab (coil)
+    out["great_serpent"] = spec_for(great_serpent, 2.0, "Great Serpent", serpent_anims(2.0), height=50 * 2.0, pool=30, rise_t=0.45,
+                                    poses={1: "atk1", 3: "grab"})                         # bite, the grab and throw
     out["max_elephant"] = spec_for(max_elephant, 1.9, "Max Elephant", elephant_anims(1.9), height=46 * 1.9, pool=40,
-                                   poses={1: "special", 2: "special", 3: "atk2", 4: "atk1"})   # flood, flood, the drop
+                                   poses={1: "special", 3: "atk2", 4: "atk1", 5: "fall"})   # flood, stomp, gore, the drop
     deer_a = dict(deer_anims(1.5), heal=extra_anims(1.5)["heal"])
     out["round_deer"] = spec_for(round_deer, 1.5, "Round Deer", deer_a, height=42 * 1.5, pool=30,
                                  poses={1: "heal", 2: "atk1", 3: "special", 4: "atk2"})  # small heal, headbutt, big heal
     ox_a = dict(ox_anims(1.6), stomp=extra_anims(1.6)["stomp"])
     out["piercing_ox"] = spec_for(piercing_ox, 1.6, "Piercing Ox", ox_a, height=30 * 1.6, pool=34,
-                                  poses={1: "atk1", 2: "stomp", 3: "atk2"})               # horns, stomp, the charge
+                                  poses={1: "atk1", 2: "stomp", 3: "atk2", 4: "glare"})   # horns, stomp, charge, the stare
     tiger_a = dict(tiger_anims(1.8), bite=extra_anims(1.8)["bite"])
     out["tiger_funeral"] = spec_for(tiger_funeral, 1.8, "Tiger Funeral", tiger_a, height=26 * 1.8, pool=36,
                                     poses={1: "atk1", 2: "bite", 3: "atk2", 4: "special"})  # claw, bite, pounce, roar
