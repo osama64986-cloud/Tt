@@ -3739,6 +3739,24 @@
     "Array.c[query.property('ab:color')]"
    ],
    "ignore_lighting": true
+  },
+  "controller.render.ab.domain_void": {
+   "geometry": "Geometry.default",
+   "textures": [
+    "Texture.default"
+   ],
+   "materials": [
+    {
+     "*": "Material.default"
+    },
+    {
+     "ring*": "Material.glow"
+    },
+    {
+     "pulse": "Material.glow"
+    }
+   ],
+   "ignore_lighting": true
   }
  }
 }

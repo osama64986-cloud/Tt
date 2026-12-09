@@ -1358,6 +1358,8 @@ if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     HEADS.update(build_characters())
     build_vfx()
+    import domains_proto  # PROTOTYPE: the Unlimited Void as a 3D effect entity (branch domains-proto only)
+    domains_proto.write(os.path.dirname(BP))
     build_icons()
     build_egg_icons()
     validate_json()
