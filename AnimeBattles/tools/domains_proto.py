@@ -30,6 +30,7 @@ TEX = 64
 # texture regions (x, y, w, h)
 SKY, STAR, STREAM, CORE, PULSE, SEED, FLOOR, RIM = (0, 0, 16, 16), (16, 0, 4, 4), (20, 0, 4, 4), (24, 0, 4, 4), \
     (28, 0, 4, 4), (32, 0, 8, 8), (0, 16, 16, 16), (40, 0, 4, 4)
+NEBULA, BAND = (44, 0, 4, 4), (48, 0, 4, 4)
 
 
 def texture(path):
@@ -61,6 +62,8 @@ def texture(path):
     fill(CORE, (255, 255, 255, 255))
     fill(PULSE, (150, 214, 255, 150))
     fill(RIM, (196, 160, 255, 255))
+    fill(NEBULA, (70, 50, 150, 70))
+    fill(BAND, (60, 90, 170, 60))
     x0, y0, w, h = SEED     # the swelling darkness: black with a violet edge
     for y in range(h):
         for x in range(w):
@@ -90,14 +93,14 @@ def geometry():
         cubes = []
         for a, b in zip(LATS, LATS[1:]):
             mid = math.radians((a + b) / 2)
-            wid = 2 * math.pi * r * math.cos(mid) / N_MER * 1.08
-            hgt = r * math.radians(b - a) * 1.06
+            wid = 2 * math.pi * r * math.cos(mid) / N_MER * 1.16
+            hgt = r * math.radians(b - a) * 1.12
             ctr = [0.0, r * math.sin(mid), r * math.cos(mid)]
-            cubes.append(_cube(ctr, [wid, hgt, 3.0], SKY, rot=[-math.degrees(mid), 0, 0]))
+            cubes.append(_cube(ctr, [wid, hgt, 3.0], SKY, rot=[math.degrees(mid), 0, 0]))
         bones.append({"name": f"m{i}", "parent": "dome", "pivot": [0, 0, 0], "rotation": [0, round(i * step, 2), 0], "cubes": cubes})
     top = math.radians(LATS[-1])
     bones.append({"name": "cap", "parent": "dome", "pivot": [0, r, 0],
-                  "cubes": [_cube([0, r * math.sin(top) + 1.5, 0], [2 * r * math.cos(top) * 1.1, 3.0, 2 * r * math.cos(top) * 1.1], SKY)]})
+                  "cubes": [_cube([0, r * math.sin(top) - 1.0, 0], [2 * r * math.cos(top) * 1.9, 3.0, 2 * r * math.cos(top) * 1.9], SKY)]})
     # the floor: a disc of strips, the dark mirror
     strips, n = [], 12
     for k in range(n):
@@ -129,10 +132,23 @@ def geometry():
         bones.append({"name": f"ring{k}", "parent": f"tilt{k}", "pivot": [0, r * hgt, 0],
                       "cubes": [dict(c, origin=[c["origin"][0], c["origin"][1] + r * hgt, c["origin"][2]],
                                      pivot=[c["pivot"][0], c["pivot"][1] + r * hgt, c["pivot"][2]]) for c in cubes]})
+    # a galaxy band: a tilted belt of pale blue light across the whole sky (additive glow)
+    random.seed(23)
+    band = []
+    for j in range(64):
+        th = 2 * math.pi * j / 64 + random.uniform(-0.03, 0.03)
+        for layer in range(2):
+            rr = r * (0.9 - 0.03 * layer)
+            off = random.uniform(-1, 1) * r * 0.06
+            p = [rr * math.cos(th), off, rr * math.sin(th)]
+            band.append(_cube(p, [1.5, random.uniform(8, 20), random.uniform(14, 26)], NEBULA if layer else BAND,
+                              rot=[0, round(-math.degrees(th), 1), 0], pivot=p))
+    bones.append({"name": "gtilt", "parent": "root", "pivot": [0, 0, 0], "rotation": [28, 0, 12]})
+    bones.append({"name": "ringgalaxy", "parent": "gtilt", "pivot": [0, 0, 0], "cubes": band})
     # the core: a white point of light high overhead, with a halo
     cy = r * 0.66
     bones.append({"name": "core", "parent": "root", "pivot": [0, cy, 0], "cubes": [
-        _cube([0, cy, 0], [10, 10, 10], CORE, rot=[45, 0, 45]), _cube([0, cy, 0], [7, 7, 7], CORE, rot=[0, 45, 0])]})
+        _cube([0, cy, 0], [18, 18, 18], CORE, rot=[45, 0, 45]), _cube([0, cy, 0], [13, 13, 13], CORE, rot=[0, 45, 0])]})
     halo = []
     for j in range(24):
         th = 2 * math.pi * j / 24
@@ -180,12 +196,14 @@ def animations():
     for k, b in enumerate(rings):
         t0 = 1.5 + 0.12 * k
         o[b] = {"scale": _k([(0, [0.0] * 3), (t0, [0.0] * 3), (t0 + 0.3, [1.0] * 3)])}
+    o["ringgalaxy"] = {"scale": _k([(0, [0.0] * 3), (1.35, [0.0] * 3), (1.8, [1.0] * 3)])}
     A["open"] = {"loop": "hold_on_last_frame", "animation_length": 2.2, "bones": o}
     LT = "query.life_time"
     h = {f"stars{s}": {"rotation": [0, f"{LT} * {[2.5, -1.6, 4.0][s]}", 0],
                        "scale": [f"1.0 + math.sin({LT} * {[160, 210, 130][s]}.0) * 0.18"] * 3} for s in range(3)}
     for k in range(3):
         h[f"ring{k}"] = {"rotation": [0, f"{LT} * {[70, -95, 120][k]}.0", 0]}
+    h["ringgalaxy"] = {"rotation": [0, f"{LT} * 6.0", 0]}
     h["core"] = {"rotation": [0, f"{LT} * 40.0", 0], "scale": [f"1.0 + math.sin({LT} * 240.0) * 0.12"] * 3}
     h["halo"] = {"rotation": [0, f"-{LT} * 25.0", 0]}
     pt = f"math.mod({LT}, 2.0)"
@@ -207,6 +225,7 @@ def animations():
     for k in range(3):
         c[f"stars{k}"] = {"scale": _k([(0, [1] * 3), (0.1 + 0.08 * k, [1.4] * 3), (0.35 + 0.08 * k, [0] * 3)])}
         c[f"ring{k}"] = {"scale": _k([(0, [1] * 3), (0.3, [0] * 3)])}
+    c["ringgalaxy"] = {"scale": _k([(0, [1] * 3), (0.2, [1.1] * 3), (0.45, [0] * 3)])}
     c["core"] = {"scale": _k([(0, [1] * 3), (0.12, [3.4] * 3), (0.4, [0] * 3)])}
     c["halo"] = {"scale": _k([(0, [1] * 3), (0.2, [3.0] * 3), (0.4, [0] * 3)])}
     c["pulse"] = {"scale": _k([(0, [1] * 3), (0.1, [0] * 3)])}
