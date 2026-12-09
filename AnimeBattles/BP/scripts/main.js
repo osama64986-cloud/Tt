@@ -6345,7 +6345,7 @@ const MAHO_HITS = 3;                            // hits by the same technique th
 const MAHORAGA_GEN = {
   name: "Mahoraga", color: "§f", energy: 1300, regen: 26, energyName: "§6WHEEL",
   dodge: () => 0.08,
-  forms: [{ label: "Divine General", power: 125, aura: C.gold }],
+  forms: [{ label: "Divine General", power: 92, aura: C.gold }],
   thresholds: [], formSound: [null],
   abilities: [
     SIG.strike("extermination", "Sword of Extermination", { say: "§f§l(the Sword of Extermination comes down)", color: C.white, blade: true, hits: 2, dmg: 16, finisher: 28, cd: 150, cost: 70, weight: 7, poses: [POSE.CLEAVE, POSE.BIG_SLASH] }),
