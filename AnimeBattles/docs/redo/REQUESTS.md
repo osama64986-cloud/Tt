@@ -46,7 +46,7 @@ Reference images in this folder (previews made for the user, who approved them):
     - blood techniques (Piercing Blood beam, Supernova, Blood Meteorite) as pixel-art blood; all deal damage.
 12. **Name**: "Anime Multiverse Clash V2" (packs + .mcaddon file name).
 13. **Pack icon**: the AMC logo the user sent (docs/mod_icon.png).
-14. The user is about to send one more file to add before the rebuild starts.
+14. Osama (Black Thunder, the user's own character): saved in OSAMA_PLAN.md, set aside for later.
 
 ## Rules that stay
 - Exact anime colours; vanilla sounds only; stronger fighter usually wins, IQ matters only at close power;
