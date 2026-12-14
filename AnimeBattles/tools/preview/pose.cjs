@@ -6,7 +6,8 @@ const path = require("path");
 const { chromium } = require("playwright");
 const [RP, SPEC, OUT] = process.argv.slice(2);
 const specs = JSON.parse(fs.readFileSync(SPEC, "utf8"));
-const animFile = JSON.parse(fs.readFileSync(path.join(RP, "animations/ab.animation.json"), "utf8")).animations;
+const animFile = Object.assign({}, ...fs.readdirSync(path.join(RP, "animations")).filter((f) => f.endsWith(".json"))
+  .map((f) => JSON.parse(fs.readFileSync(path.join(RP, "animations", f), "utf8")).animations));  // every animation file
 const M = { sin: (d) => Math.sin(d * Math.PI / 180), cos: (d) => Math.cos(d * Math.PI / 180), abs: Math.abs, min: Math.min, max: Math.max,
   clamp: (v, a, b) => Math.min(b, Math.max(a, v)), lerp: (a, b, t) => a + (b - a) * t, pow: Math.pow, sqrt: Math.sqrt, floor: Math.floor, mod: (a, b) => a % b, pi: Math.PI };
 const molang = (x, env) => {
@@ -33,7 +34,7 @@ const models = specs.map((s) => {
   const pose = {};
   for (const [name, t] of s.anims ?? []) {
     const a = animFile["animation." + name]; if (!a) throw new Error("no animation " + name);
-    const env = { V: { ck: s.ck ?? 1, cv: 1, attack_time: 0 }, Q: { life_time: s.life ?? t, anim_time: t, modified_move_speed: 0 } };
+    const env = { V: { ck: s.ck ?? 1, cv: 1, attack_time: 0, ...(s.vars ?? {}) }, Q: { life_time: s.life ?? t, anim_time: t, modified_move_speed: 0 } };
     for (const [bone, chs] of Object.entries(a.bones ?? {})) {
       const p = pose[bone] ??= { rotation: [0, 0, 0], position: [0, 0, 0], scale: [1, 1, 1] };
       if (chs.rotation) channel(chs.rotation, t, env, a).forEach((v, i) => { p.rotation[i] += v; });
@@ -41,7 +42,12 @@ const models = specs.map((s) => {
       if (chs.scale) channel(chs.scale, t, env, a).forEach((v, i) => { p.scale[i] *= v; });
     }
   }
-  return { ...s, geo, pose, tex: "data:image/png;base64," + fs.readFileSync(path.join(RP, "textures/entity", s.tex + ".png")).toString("base64") };
+  const out = { ...s, geo, pose, tex: "data:image/png;base64," + fs.readFileSync(path.join(RP, "textures/entity", s.tex + ".png")).toString("base64") };
+  if (s.glow) {  // a second, unlit model with the same bones (the creatures' glowing eyes and trims), posed the same
+    out.glowGeo = JSON.parse(fs.readFileSync(path.join(RP, "models/entity", s.glow[0] + ".geo.json")))["minecraft:geometry"][0];
+    out.glowTex = "data:image/png;base64," + fs.readFileSync(path.join(RP, "textures/entity", s.glow[1] + ".png")).toString("base64");
+  }
+  return out;
 });
 const three = fs.readFileSync(path.join(__dirname, "node_modules/three/build/three.module.js"), "utf8");
 const W = Number(process.env.W ?? 360), H = Number(process.env.H ?? 420), ROWS = Number(process.env.ROWS ?? 3);
@@ -61,16 +67,22 @@ const cubeRects = (c) => { if (Array.isArray(c.uv)) return faceRects(c.uv[0], c.
 const D2 = Math.PI / 180;
 const loader = new TextureLoader();
 let pending = models.length;
-models.forEach((m, i) => loader.load(m.tex, (tex) => {
+const loadTex = (src) => new Promise((ok) => (src ? loader.load(src, ok) : ok(null)));
+models.forEach((m, i) => Promise.all([loadTex(m.tex), loadTex(m.glowTex)]).then(([tex, gtex]) => {
+  const root = new Group();
+  buildModel(m, m.geo, tex, root, false);
+  if (gtex) buildModel(m, m.glowGeo, gtex, root, true);
+  draw(m, i, root);
+}));
+function buildModel(m, geo, tex, root, unlit) {
   tex.magFilter = NearestFilter; tex.minFilter = NearestFilter; tex.colorSpace = SRGBColorSpace;
-  const TW = m.geo.description.texture_width, TH = m.geo.description.texture_height;
-  const solid = new MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: DoubleSide });
+  const TW = geo.description.texture_width, TH = geo.description.texture_height;
+  const solid = new (unlit ? MeshBasicMaterial : MeshLambertMaterial)({ map: tex, alphaTest: 0.5, side: DoubleSide });
   const blend = new (m.unlit ? MeshBasicMaterial : MeshLambertMaterial)({ map: tex, transparent: true, alphaTest: 0.02, depthWrite: false, side: DoubleSide });
   const matFor = (name) => (m.blendAll || (m.blend ?? []).some((p) => name.startsWith(p))) ? blend : solid;
-  const root = new Group();
   const G = {}, piv = {};
-  for (const b of m.geo.bones) { piv[b.name] = [-b.pivot[0], b.pivot[1], b.pivot[2]]; }
-  for (const b of m.geo.bones) {
+  for (const b of geo.bones) { piv[b.name] = [-b.pivot[0], b.pivot[1], b.pivot[2]]; }
+  for (const b of geo.bones) {
     if ((m.hide ?? []).some((p) => b.name.startsWith(p))) continue;
     const g = new Group(); g.rotation.order = "ZYX"; G[b.name] = g;
     const p = m.pose[b.name] ?? { rotation: [0, 0, 0], position: [0, 0, 0], scale: [1, 1, 1] };
@@ -104,9 +116,12 @@ models.forEach((m, i) => loader.load(m.tex, (tex) => {
     g.position.set(bp[0] - pp[0] - p.position[0], bp[1] - pp[1] + p.position[1], bp[2] - pp[2] + p.position[2]);
     (parent ? G[parent] : root).add(g);
   }
+}
+function draw(m, i, root) {
   root.updateMatrixWorld(true);
   const box = new Box3().setFromObject(root); const size = box.getSize(new Vector3()); const ctr = box.getCenter(new Vector3());
-  const reach = Math.max(size.x, size.y, size.z, 34);
+  const reach = m.reach ?? Math.max(size.x, size.y, size.z, 34);  // spec.reach / spec.cy: a fixed frame (to see it rise)
+  if (m.cy !== undefined) ctr.y = m.cy;
   const views = [[0, 0.0], [1, Math.PI / 2], [2, Math.PI * 0.8]].slice(0, ROWS);
   for (const [row, angle] of views) {
     const scene = new Scene(); scene.background = new Color([0x9cc3e6, 0x8fb7da, 0x7fa8cc][row]);
@@ -120,7 +135,7 @@ models.forEach((m, i) => loader.load(m.tex, (tex) => {
     renderer.setViewport(i * W, y, W, H); renderer.setScissor(i * W, y, W, H); renderer.render(scene, cam);
   }
   if (--pending === 0) document.title = "done";
-}));
+}
 </script></body></html>`;
 const file = path.join(__dirname, "pose.html");
 fs.writeFileSync(file, html);
