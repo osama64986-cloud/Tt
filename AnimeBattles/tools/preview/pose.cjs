@@ -6,7 +6,7 @@ const path = require("path");
 const { chromium } = require("playwright");
 const [RP, SPEC, OUT] = process.argv.slice(2);
 const specs = JSON.parse(fs.readFileSync(SPEC, "utf8"));
-const animFile = JSON.parse(fs.readFileSync(path.join(RP, "animations/ab.animation.json"), "utf8")).animations;
+const animFile = Object.assign({}, ...fs.readdirSync(path.join(RP, "animations")).filter((f) => f.endsWith(".json")).sort().map((f) => JSON.parse(fs.readFileSync(path.join(RP, "animations", f), "utf8")).animations));  // every animation file (Mahoraga's are in their own)
 const M = { sin: (d) => Math.sin(d * Math.PI / 180), cos: (d) => Math.cos(d * Math.PI / 180), abs: Math.abs, min: Math.min, max: Math.max,
   clamp: (v, a, b) => Math.min(b, Math.max(a, v)), lerp: (a, b, t) => a + (b - a) * t, pow: Math.pow, sqrt: Math.sqrt, floor: Math.floor, mod: (a, b) => a % b, pi: Math.PI };
 const molang = (x, env) => {
@@ -33,7 +33,7 @@ const models = specs.map((s) => {
   const pose = {};
   for (const [name, t] of s.anims ?? []) {
     const a = animFile["animation." + name]; if (!a) throw new Error("no animation " + name);
-    const env = { V: { ck: s.ck ?? 1, cv: 1, attack_time: 0 }, Q: { life_time: s.life ?? t, anim_time: t, modified_move_speed: 0 } };
+    const env = { V: { ck: s.ck ?? 1, cv: 1, attack_time: 0, ...(s.vars ?? {}) }, Q: { life_time: s.life ?? t, anim_time: t, modified_move_speed: 0, modified_distance_moved: 0, delta_time: 0.05, is_on_ground: 1, property: (n) => (s.props ?? {})[n] ?? 0, ...(s.q ?? {}) } };  // spec vars / q / props: variables, queries and properties
     for (const [bone, chs] of Object.entries(a.bones ?? {})) {
       const p = pose[bone] ??= { rotation: [0, 0, 0], position: [0, 0, 0], scale: [1, 1, 1] };
       if (chs.rotation) channel(chs.rotation, t, env, a).forEach((v, i) => { p.rotation[i] += v; });

@@ -63,7 +63,7 @@ SUSANOO_FORMS = {  # fighter -> {form name: highest stage in that form}
     "madara": {"susanoo": 6}, "itachi": {"susanoo": 5}, "kakashi": {"dms": 5},
 }
 SUS_LINE = {"sasuke": "sasuke", "sasuke_war": "sasuke", "sasuke_adult": "sasuke", "madara": "madara", "itachi": "itachi", "kakashi": "kakashi"}
-SUS_FULL = {"sasuke": 4.4, "madara": 4.6, "itachi": 4.0, "kakashi": 4.2}   # world size of the complete body (blocks per 16 units)
+SUS_FULL = {"sasuke": 2.75, "madara": 2.8, "itachi": 2.6, "kakashi": 2.65}   # world size of the complete body (blocks per 16 units): smaller, its owner floats ~6 blocks up (approved docs/redo/sus_small.png)
 SUS_SKELETON = 1.65      # world size of the skeleton (stages 1-3): its waist on the ground, the ribs round the owner
 SUS_HALF = 2.4           # world size of the half Susanoo (stage 4), its waist plates just over the ground
 SUS_GROUND = {1: 24.0, 2: 24.0, 3: 24.0, 4: 22.0, 5: 0.0, 6: 0.0}   # model y that stands on the ground in each stage
@@ -514,7 +514,7 @@ VANISH = 8   # ab:pose of a creature shrinking away before it is removed
 # (spec["walk"]) plays from it by default, and ab:pose plays its moves: 1 atk1, 2 atk2, 3 special.
 COMPANIONS = {
     "divine_dog_black": 110, "divine_dog_white": 110, "divine_dog_totality": 260, "nue": 90, "toad": 110,
-    "round_deer": 150, "piercing_ox": 170, "tiger_funeral": 150, "mahoraga": 800,
+    "round_deer": 150, "piercing_ox": 170, "tiger_funeral": 150, "mahoraga": 1000,
     "great_serpent": 160, "max_elephant": 240, "rabbit_escape": 12,  # the technique-like ones: a few seconds each
     "igris": 300, "beru": 280, "tank": 340, "shadow_soldier": 80,
 }

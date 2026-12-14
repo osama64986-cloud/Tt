@@ -23,7 +23,7 @@
     "maho_flinch": "animation.ab.maho_flinch",
     "maho_air": "animation.ab.maho_air",
     "maho_sword": "animation.ab.maho_sword",
-    "maho_wheel": "animation.ab.maho_wheel",
+    "maho_wheel_spin": "animation.ab.maho_wheel_spin",
     "maho_jab": "animation.ab.maho_jab",
     "maho_cross": "animation.ab.maho_cross",
     "maho_hook": "animation.ab.maho_hook",
@@ -38,6 +38,7 @@
     "maho_backhand": "animation.ab.maho_backhand",
     "maho_overhead": "animation.ab.maho_overhead",
     "maho_thrust": "animation.ab.maho_thrust",
+    "maho_wheel": "animation.ab.maho_wheel",
     "maho_block": "animation.ab.maho_block",
     "maho_hurt": "animation.ab.maho_hurt",
     "maho_knocked": "animation.ab.maho_knocked",
@@ -63,7 +64,7 @@
      "look",
      "maho_loco",
      "maho_sword",
-     "maho_wheel",
+     "maho_wheel_spin",
      {
       "maho_attack": "variable.attack_time > 0.0 && query.property('ab:pose') == 0"
      },

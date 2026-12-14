@@ -1065,10 +1065,19 @@ def build_entities():
     ac["animation_controllers"].update(constructs.construct_controllers())
     rc = render_controllers()
     constructs.build_creatures(RP, BP, rc["render_controllers"], an["animations"], ac["animation_controllers"])
+    # Mahoraga (the fighter and the shikigami) in files of their own, so one bad animation there cannot stop the rest
+    an["animations"].pop("animation.ab.mahoraga.swing", None)  # (left over from 2.0: no entity plays it)
+    maho = lambda k: k.startswith(("animation.ab.maho_", "animation.ab.mahoraga.", "controller.animation.ab.maho"))
+    m_an = {k: an["animations"].pop(k) for k in sorted(an["animations"]) if maho(k)}
+    m_ac = {k: ac["animation_controllers"].pop(k) for k in sorted(ac["animation_controllers"]) if maho(k)}
     json.dump(an, open(an_path, "w"), indent=1)
+    with open(os.path.join(RP, "animations", "mahoraga.animation.json"), "w") as f:
+        json.dump({"format_version": an["format_version"], "animations": m_an}, f, indent=1)
     os.makedirs(os.path.join(RP, "animation_controllers"), exist_ok=True)
     with open(os.path.join(RP, "animation_controllers", "ab.animation_controllers.json"), "w") as f:
         json.dump(ac, f, separators=(",", ":"))
+    with open(os.path.join(RP, "animation_controllers", "mahoraga.animation_controllers.json"), "w") as f:
+        json.dump({"format_version": ac["format_version"], "animation_controllers": m_ac}, f, indent=1)
     for name, cfg in FIGHTERS.items():
         with open(os.path.join(BP, "entities", f"{name}.json"), "w") as f:
             json.dump(behavior_entity(name, cfg), f, indent=1)

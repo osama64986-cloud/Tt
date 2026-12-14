@@ -741,6 +741,11 @@ function petHurt(ev, p, src, cause) {
     }
     p.adapt[key] = a;
   }
+  if (p.type === CR.mahoraga && now() >= p.busyUntil && ev.damage >= 4) {  // a hard blow rocks it (ab:pose 4: its hit reaction)
+    p.busyUntil = now() + 10; p.nextAt = Math.max(p.nextAt, now() + 10);
+    system.run(() => { if (petOk(p)) { setMove(p, false); creaturePose(p.v, 4); } });
+    later(12, () => { if (petOk(p) && now() >= p.busyUntil) creaturePose(p.v, 0); });
+  }
   const h = health(p.v);
   if (h && ev.damage >= h.currentValue) { ev.cancel = true; system.run(() => petGone(p, true)); return; }
   system.run(() => { if (petOk(p)) petTag(p); });
@@ -811,7 +816,7 @@ function showConstruct(e, ticks, acts = [], col = C.white) {
 // stage) instead of its owner. Broken, it shatters; its owner fights on foot and SUS_REFORM ticks later it starts
 // again from the ribcage. From stage 4 on its owner floats in its chest, SUS_LIFT blocks over the ground.
 const SUS_CAP = { "ab:itachi": [0, 0, 5], "ab:kakashi": [0, 0, 5], "ab:madara": [0, 6, 0], "ab:sasuke": [0, 0, 4], "ab:sasuke_adult": [0, 6], "ab:sasuke_war": [5, 6, 6] };
-const SUS_LIFT = { "ab:itachi": [0, 0, 0, 0, 1.55, 8.95], "ab:kakashi": [0, 0, 0, 0, 1.55, 9.42], "ab:madara": [0, 0, 0, 0, 1.55, 10.37, 10.37], "ab:sasuke": [0, 0, 0, 0, 1.55], "ab:sasuke_adult": [0, 0, 0, 0, 1.5, 9.85, 9.85], "ab:sasuke_war": [0, 0, 0, 0, 1.55, 9.9, 9.9] };
+const SUS_LIFT = { "ab:itachi": [0, 0, 0, 0, 1.55, 5.62], "ab:kakashi": [0, 0, 0, 0, 1.55, 5.74], "ab:madara": [0, 0, 0, 0, 1.55, 6.1, 6.1], "ab:sasuke": [0, 0, 0, 0, 1.55], "ab:sasuke_adult": [0, 0, 0, 0, 1.5, 5.94, 5.94], "ab:sasuke_war": [0, 0, 0, 0, 1.55, 5.98, 5.98] };
 const SUS_PERFECT = 6;
 const SUS_START = 0.9;       // share of his health below which an owner's Susanoo starts to appear
 const SUS_HP = [0, 30, 55, 85, 120, 160, 210];   // the Susanoo's health at each stage (total blows it takes before it breaks)
@@ -6343,7 +6348,7 @@ const MAHO_HITS = 3;                            // hits by the same technique th
 const MAHORAGA_GEN = {
   name: "Mahoraga", color: "§f", energy: 1300, regen: 26, energyName: "§6WHEEL",
   dodge: () => 0.08,
-  forms: [{ label: "Divine General", power: 125, aura: C.gold }],
+  forms: [{ label: "Divine General", power: 92, aura: C.gold }],  // below Gojo, Sukuna and Final Yuji: they beat it
   thresholds: [], formSound: [null],
   abilities: [
     SIG.strike("extermination", "Sword of Extermination", { say: "§f§l(the Sword of Extermination comes down)", color: C.white, blade: true, hits: 2, dmg: 16, finisher: 28, cd: 150, cost: 70, weight: 7, poses: [POSE.CLEAVE, POSE.BIG_SLASH] }),
