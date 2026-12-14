@@ -23,7 +23,7 @@ const CR = { crow: "ab:crow", hound: "ab:ninja_hound", dogBlack: "ab:divine_dog_
 // The Ten Shadows' flat 2D effects (tools/shiki_fx.py): Max Elephant's water jet and the splash waves where it lands,
 // Nue's pink lightning, Round Deer's healing glow — entity types of their own, drawn at full size from the start.
 const FXE = { jet: "ab:fx_water_jet", wave: "ab:fx_water_wave", bolts: "ab:fx_nue_bolts", heal: "ab:fx_heal_glow" };
-const IGNORE_TYPES = new Set(["ab:vfx", "ab:domain_void", "ab:fx_purple", "ab:domain_shrine", "ab:fx_cut", "ab:fx_cleave", "ab:fx_blue", "ab:fx_red", "ab:fx_blood_orb", "ab:fx_blood_beam", ...Object.values(CR), ...Object.values(FXE), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
+const IGNORE_TYPES = new Set(["ab:vfx", "ab:domain_void", "ab:fx_purple", "ab:domain_shrine", "ab:fx_cut", "ab:fx_cleave", "ab:fx_cut_y", "ab:fx_cleave_y", "ab:fx_blue", "ab:fx_red", "ab:fx_blood_orb", "ab:fx_blood_beam", ...Object.values(CR), ...Object.values(FXE), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
   "minecraft:leash_knot", "minecraft:fishing_hook", "minecraft:falling_block", "minecraft:tnt", "minecraft:boat", "minecraft:minecart"]);
 // Divine Dog: Totality - a creature of its own once the pack has one (until then the black wolf stands in for it)
 
@@ -2863,6 +2863,8 @@ function slashVfx(dim, pos, dir, color, size, roll) {
 // Sukuna's cuts drawn flat, the anime's way (tools/sukuna_fx.py): ab:fx_cut is Dismantle's white crescent, ab:fx_cleave
 // the straight cuts of Cleave. Faced along `dir`; the blade's tilt and size are synced properties (set again a tick
 // later: a value set in the very tick an entity appears can be missed).
+// Final Yuji's cuts are thinner, clean black-and-white ink with no red glow (the _y types); Sukuna keeps his own
+function cutType(e, kind) { return `ab:fx_${kind}${e && e.typeId === "ab:yuji_final" ? "_y" : ""}`; }
 function cutFx(dim, type, pos, dir, size, roll, life) {
   let v;
   try { v = dim.spawnEntity(type, pos); } catch (err) { return undefined; }
@@ -2879,7 +2881,7 @@ function cutFx(dim, type, pos, dir, size, roll, life) {
 function flyingSlash(src, t, o) {
   const dim = src.dimension;
   const { pos, dir } = handPos(src, t);
-  const v = o.cut ? cutFx(dim, "ab:fx_cut", pos, dir, o.size ?? 1.2, o.roll, Math.ceil((o.range ?? 20) / 1.6) + 2)
+  const v = o.cut ? cutFx(dim, cutType(src, "cut"), pos, dir, o.size ?? 1.2, o.roll, Math.ceil((o.range ?? 20) / 1.6) + 2)
     : slashVfx(dim, pos, dir, o.color, o.size ?? 1.2, o.roll);
   let p = pos, d = 0;
   const hit = new Set();
@@ -2898,7 +2900,7 @@ function slashMarks(e, t, color, n, dmg, cleave) {
   every(2, n, (i) => {
     if (!alive(t)) return false;
     const c = aim(t);
-    if (cleave) cutFx(t.dimension, "ab:fx_cleave", c, flatDir(e.location, t.location), 0.8 + Math.random() * 0.4, i * 47, 8);
+    if (cleave) cutFx(t.dimension, cutType(e, "cleave"), c, flatDir(e.location, t.location), 0.8 + Math.random() * 0.4, i * 47, 8);
     else { const v = slashVfx(t.dimension, c, V.norm({ x: Math.random() - 0.5, y: Math.random() - 0.5, z: Math.random() - 0.5 }), color, 0.9 + Math.random() * 0.5, i * 47);
       later(4, () => killVfx(v)); }
     deal(e, t, dmg);

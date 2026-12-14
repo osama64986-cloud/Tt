@@ -8,7 +8,7 @@ const load = (ch, form) => ({
   geo: JSON.parse(fs.readFileSync(path.join(RP, "models/entity", `${ch}_${form}.geo.json`)))["minecraft:geometry"][0],
   tex: "data:image/png;base64," + fs.readFileSync(path.join(RP, "textures/entity", ch, `${form}.png`)).toString("base64"),
 });
-const anims = JSON.parse(fs.readFileSync(path.join(RP, "animations/ab.animation.json"))).animations;
+const anims = Object.assign({}, ...fs.readdirSync(path.join(RP, "animations")).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(fs.readFileSync(path.join(RP, "animations", f), "utf8")).animations))  // ab_NN.animation.json parts;
 const pose = (name) => {
   if (!name) return {};
   const out = {};

@@ -208,3 +208,5 @@ entity.ab:fx_blue.name=Lapse Blue
 entity.ab:fx_red.name=Reversal Red
 entity.ab:fx_blood_orb.name=Blood Orb
 entity.ab:fx_blood_beam.name=Piercing Blood
+entity.ab:fx_cut_y.name=Dismantle
+entity.ab:fx_cleave_y.name=Cleave

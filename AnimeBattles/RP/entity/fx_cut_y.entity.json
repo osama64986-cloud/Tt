@@ -1,0 +1,28 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:fx_cut_y",
+   "materials": {
+    "default": "entity_alphablend"
+   },
+   "textures": {
+    "default": "textures/entity/fx/fx_cut_y"
+   },
+   "geometry": {
+    "default": "geometry.ab.fx_cut_y"
+   },
+   "animations": {
+    "cut": "animation.ab.fx_cut_y.cut"
+   },
+   "scripts": {
+    "animate": [
+     "cut"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.fx_cut_y"
+   ]
+  }
+ }
+}

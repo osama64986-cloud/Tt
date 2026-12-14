@@ -5,7 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
 const [RP, OUT, FPS = "24", ONLY] = process.argv.slice(2);
-const anims = JSON.parse(fs.readFileSync(path.join(RP, "animations/ab.animation.json"), "utf8")).animations;
+const anims = Object.assign({}, ...fs.readdirSync(path.join(RP, "animations")).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(fs.readFileSync(path.join(RP, "animations", f), "utf8")).animations))  // ab_NN.animation.json parts;
 const b64 = (p) => "data:image/png;base64," + fs.readFileSync(p).toString("base64");
 const geo = (id) => JSON.parse(fs.readFileSync(path.join(RP, "models/entity", id + ".geo.json")))["minecraft:geometry"][0];
 const staticPose = (name, t = 0.6) => {  // a fighter's pose: numeric keyframes of one animation at time t

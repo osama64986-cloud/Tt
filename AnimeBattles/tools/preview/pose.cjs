@@ -6,7 +6,7 @@ const path = require("path");
 const { chromium } = require("playwright");
 const [RP, SPEC, OUT] = process.argv.slice(2);
 const specs = JSON.parse(fs.readFileSync(SPEC, "utf8"));
-const animFile = JSON.parse(fs.readFileSync(path.join(RP, "animations/ab.animation.json"), "utf8")).animations;
+const animFile = Object.assign({}, ...fs.readdirSync(path.join(RP, "animations")).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(fs.readFileSync(path.join(RP, "animations", f), "utf8")).animations))  // ab_NN.animation.json parts;
 const M = { sin: (d) => Math.sin(d * Math.PI / 180), cos: (d) => Math.cos(d * Math.PI / 180), abs: Math.abs, min: Math.min, max: Math.max,
   clamp: (v, a, b) => Math.min(b, Math.max(a, v)), lerp: (a, b, t) => a + (b - a) * t, pow: Math.pow, sqrt: Math.sqrt, floor: Math.floor, mod: (a, b) => a % b, pi: Math.PI };
 const molang = (x, env) => {

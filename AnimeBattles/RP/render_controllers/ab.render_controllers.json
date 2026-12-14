@@ -3767,6 +3767,30 @@
    ],
    "ignore_lighting": true
   },
+  "controller.render.ab.fx_cut_y": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.fx_cleave_y": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ],
+   "ignore_lighting": true
+  },
   "controller.render.ab.vfx": {
    "arrays": {
     "textures": {

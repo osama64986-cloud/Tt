@@ -202,6 +202,52 @@ def build_icons():
     small_icon.save(os.path.join(BP, "pack_icon.png"))
 
 
+# ---------------------------------------------------------------- animation files
+# Bedrock (seen on iPhone) does not load an animation file larger than about 2 MB: from 2.1.4 on the single
+# ab.animation.json was 3.1-3.3 MB and NO animation of the pack played (every character stood frozen). The
+# generators below still work on one ab.animation.json while building; split_animations() then ships it as
+# several small files (each well under 1 MB) and join_animations() puts them back together for the next build.
+ANIM_DIR = os.path.join(RP, "animations")
+ANIM_MASTER = os.path.join(ANIM_DIR, "ab.animation.json")
+ANIM_PART_MAX = 700_000  # bytes per shipped animation file
+
+
+def _anim_parts():
+    return sorted(f for f in os.listdir(ANIM_DIR) if f.startswith("ab_") and f.endswith(".animation.json"))
+
+
+def join_animations():
+    """Rebuild the one working ab.animation.json from the shipped parts (unless a build left it in place)."""
+    if os.path.exists(ANIM_MASTER):
+        return
+    out = {"format_version": "1.10.0", "animations": {}}
+    for f in _anim_parts():
+        out["animations"].update(json.load(open(os.path.join(ANIM_DIR, f)))["animations"])
+    json.dump(out, open(ANIM_MASTER, "w"), indent=1)
+
+
+def split_animations():
+    """Ship the animations as ab_NN.animation.json files of at most ANIM_PART_MAX bytes each."""
+    an = json.load(open(ANIM_MASTER))
+    parts, cur, size = [], {}, 0
+    for k, v in an["animations"].items():
+        n = len(json.dumps({k: v}, separators=(",", ":")))
+        if cur and size + n > ANIM_PART_MAX:
+            parts.append(cur)
+            cur, size = {}, 0
+        cur[k] = v
+        size += n
+    if cur:
+        parts.append(cur)
+    for f in _anim_parts():
+        os.remove(os.path.join(ANIM_DIR, f))
+    for i, part in enumerate(parts):
+        with open(os.path.join(ANIM_DIR, f"ab_{i:02d}.animation.json"), "w") as f:
+            json.dump({"format_version": an.get("format_version", "1.10.0"), "animations": part}, f, separators=(",", ":"))
+    os.remove(ANIM_MASTER)
+    return len(parts)
+
+
 def build_zip():
     os.makedirs(DIST, exist_ok=True)
     out = os.path.join(DIST, "AnimeMultiverseClashV2.mcaddon")
@@ -1354,6 +1400,7 @@ def build_egg_icons():
 
 
 if __name__ == "__main__":
+    join_animations()
     build_entities()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     HEADS.update(build_characters())
@@ -1365,5 +1412,6 @@ if __name__ == "__main__":
     orb_fx.write(os.path.dirname(BP))
     build_icons()
     build_egg_icons()
+    split_animations()
     validate_json()
     print("built", build_zip())
