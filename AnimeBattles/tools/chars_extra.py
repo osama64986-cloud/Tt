@@ -3556,3 +3556,14 @@ def build(char, form):  # noqa: F811
     if char in chars_v21b.FORMS:
         return chars_v21b.build(char, form)
     return _build_prev_v21b(char, form)
+# Original character "Hoodie" (look only): its own module, chained like chars_new22
+import chars_oc  # noqa: E402
+
+FORMS.update(chars_oc.FORMS)
+_build_prev_oc = build
+
+
+def build(char, form):  # noqa: F811
+    if char in chars_oc.FORMS:
+        return chars_oc.build(char, form)
+    return _build_prev_oc(char, form)

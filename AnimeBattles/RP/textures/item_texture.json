@@ -262,6 +262,9 @@
   },
   "ab_egg_eren": {
    "textures": "textures/items/egg_eren"
+  },
+  "ab_egg_oc_hoodie": {
+   "textures": "textures/items/egg_oc_hoodie"
   }
  }
 }

@@ -388,6 +388,10 @@ FIGHTERS.update({
              "egg": ("#4a6a40", "#b08858"), "form_scale": [1.0, 2.1, 2.7]},  # Attack Titan exactly Kaido's height (same skeleton, same scale); Founding Titan ~1.3x Kaido
 })
 # ===== end v2.1 batch B =====
+# Original character "Hoodie" (look only for now)
+FIGHTERS.update({
+    "oc_hoodie": {"hp": 1000, "forms": [(20, 0.44)], "tex": ["base"], "geo": ["base"], "egg": ("#16161c", "#2a5cff")},
+})
 
 TEAM_FILTER = {
     "any_of": [
