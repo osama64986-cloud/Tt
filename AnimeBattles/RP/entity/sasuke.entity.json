@@ -238,8 +238,8 @@
     "pre_animation": [
      "variable.cs = (query.property('ab:form') == 2) ? query.property('ab:sus') : 0;",
      "variable.cv = variable.cs > 0 ? 1.0 : 0.0;",
-     "variable.ck = 4.4;",
-     "variable.sus_s = (variable.cs <= 3 ? 0.375 : 0.5455);",
+     "variable.ck = 2.75;",
+     "variable.sus_s = (variable.cs <= 3 ? 0.6 : 0.8727);",
      "variable.sus_y = (variable.cs <= 3 ? -39.6 : -72.8);",
      "variable.sus_arm = (variable.cs <= 3 ? -50 : -34);"
     ]

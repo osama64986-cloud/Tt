@@ -453,18 +453,20 @@ FIST_POSES = sorted({n for k in ("jab", "cross", "hook", "hook_r", "upper", "bod
 CTRL = "controller.animation.ab.maho"
 WALK_F = 26.0   # stride phase, degrees per unit of query.modified_distance_moved (the fighter's long legs)
 WALK_F_CREATURE = 13.0
+WALK_CREATURE_DEG = 400.0   # the creature's stride phase, degrees a second (its pet speed: 0.24 blocks a tick)
 
 
 def _any(nums):
     return " || ".join(f"{P_} == {n}" for n in nums)
 
 
-def _walk(F, w, r, k=1.0, arms=True):
+def _walk(F, w, r, k=1.0, arms=True, ph=None):
     """The walk / run cycle as Molang, driven by the distance moved (no foot sliding): heavy straight-kneed
     stance legs, the swing leg folding at the knee, the hips rolling over the stance leg and turning with the
     stride, the shoulders counter-turning, a long arm swing; at a run it leans in and the knees fold high.
-    w: walk weight, r: run weight (Molang)."""
-    ph = f"(query.modified_distance_moved * {F})"
+    w: walk weight, r: run weight (Molang). ph: the stride phase in degrees (default: from the distance moved; the
+    creature is moved by teleport, which moves no distance, so it gives a phase from query.anim_time)."""
+    ph = ph or f"(query.modified_distance_moved * {F})"
     s, c = f"math.sin({ph})", f"math.cos({ph})"
     A = f"(24.0 + {r} * 12.0)"
     a = f"({A} * {s} * {w})"
@@ -579,7 +581,9 @@ def fighter_animations():
     # the sword: its length follows variable.maho_sw (pre_animation); the wheel: variable.maho_wheel (degrees)
     A["maho_sword"] = {"loop": True, "bones": {"sword": {"scale": [
         "0.25 + 0.75 * math.min(1.0, variable.maho_sw)", "math.max(0.02, variable.maho_sw)", "0.25 + 0.75 * math.min(1.0, variable.maho_sw)"]}}}
-    A["maho_wheel"] = {"loop": True, "bones": {"wheel": {"rotation": [
+    # (its own name: "maho_wheel" is the wheel-turn POSE below. In 2.1.4 the pose overwrote this loop, and the client
+    # played that held, override_previous_animation pose on every frame - the Divine General stood frozen in it.)
+    A["maho_wheel_spin"] = {"loop": True, "bones": {"wheel": {"rotation": [
         f"math.sin({LT} * 60.0) * 0.6", "variable.maho_wheel", f"math.cos({LT} * 60.0) * 0.6"]}}}
     for name, (make, _, loop) in MOVES.items():
         frames, L = make()
@@ -631,7 +635,7 @@ def client(desc):
     an["maho_pose"] = CTRL
     desc["animations"] = an
     desc["scripts"] = {"pre_animation": pre_animation(), "animate": [
-        "look", "maho_loco", "maho_sword", "maho_wheel",
+        "look", "maho_loco", "maho_sword", "maho_wheel_spin",
         {"maho_attack": f"variable.attack_time > 0.0 && {P_} == 0"},
         {"maho_flinch": f"query.property('ab:expr') == 2 && {P_} == 0"},
         {"maho_air": f"!query.is_on_ground && {P_} == 0"},
@@ -653,14 +657,23 @@ def creature_spec():
     idle = {}
     for (b, ch), v in _static(st).items():
         idle[(b, ch)] = [_num(x * k) if ch == "position" else _num(x) for x in v]
-    breath = {("body", "rotation"): [f"math.sin({LT} * 90.0) * 1.5", f"math.sin({LT} * 37.0) * 2.0", 0],
-              ("head", "rotation"): [f"-math.sin({LT} * 90.0) * 1.2", f"math.sin({LT} * 23.0) * 6.0", 0],
-              ("rightArm", "rotation"): [f"-math.sin({LT} * 90.0) * 2.0", 0, f"math.cos({LT} * 60.0) * 1.5"],
-              ("leftArm", "rotation"): [f"-math.sin({LT} * 90.0) * 2.0", 0, f"-math.cos({LT} * 60.0) * 1.5"],
+    # breathing big enough to read at its size: the chest heaves, the shoulders roll, the weight shifts from foot to
+    # foot, the fists flex and the head turns slowly to look round
+    breath = {("body", "rotation"): [f"math.sin({LT} * 90.0) * 3.0", f"math.sin({LT} * 37.0) * 4.0", f"math.sin({LT} * 45.0) * 1.5"],
+              ("hips", "rotation"): [0, 0, f"-math.sin({LT} * 45.0) * 1.5"],
+              ("head", "rotation"): [f"-math.sin({LT} * 90.0) * 2.5", f"math.sin({LT} * 23.0) * 14.0", 0],
+              ("rightArm", "rotation"): [f"-math.sin({LT} * 90.0) * 4.0", 0, f"math.cos({LT} * 60.0) * 3.0"],
+              ("leftArm", "rotation"): [f"-math.sin({LT} * 90.0) * 4.0", 0, f"-math.cos({LT} * 60.0) * 3.0"],
+              ("rightFore", "rotation"): [f"-math.abs(math.sin({LT} * 45.0)) * 8.0", 0, 0],
+              ("leftFore", "rotation"): [f"-math.abs(math.cos({LT} * 45.0)) * 8.0", 0, 0],
+              ("root", "position"): [0, f"math.sin({LT} * 90.0) * {_num(0.25 * k)}", 0],
               ("wheel", "rotation"): [0, f"{LT} * 12.0", 0]}
     A["idle"] = {"loop": True, "bones": _bones_of(_sum(idle, breath))}
     A["base"] = {"loop": True, "bones": {}}   # (replaces the shared bob: the idle above is its breathing)
-    A["walk"] = {"loop": True, "bones": _walk(WALK_F_CREATURE, "1.0", "0.0", k=k)}
+    # The shikigami is flown by the script (teleported a step at a time), which moves no distance for the game, so
+    # query.modified_distance_moved stays still and a walk driven by it froze (2.1.4). Its stride runs on the
+    # animation's own clock instead (like the other companions): ~1.1 strides a second at its pace, leaning in.
+    A["walk"] = {"loop": True, "bones": _walk(WALK_F_CREATURE, "1.0", "0.35", k=k, ph=f"(query.anim_time * {WALK_CREATURE_DEG})")}
     g = P(GUARD, root=(0, 14, 0))
 
     def chain(*parts):
@@ -698,7 +711,9 @@ def creature_spec():
     A["special"] = strike(*sp, k=k, sword=sword)
     bf, bl = m_barrage(g)
     A["barrage"] = looped(bf, bl, k=k)
-    return {"anims": A, "poses": {1: "atk1", 2: "atk2", 3: "special", 7: "barrage"}, "walk": "walk", "loops": ["idle"]}
+    # hit: the head and chest snap back, a step back, then it leans straight back in (ab:pose 4, main.js petHurt)
+    A["hurt"] = strike(*out_to(into(m_hurt(g), st, 0.05), st, 0.2), k=k)
+    return {"anims": A, "poses": {1: "atk1", 2: "atk2", 3: "special", 4: "hurt", 7: "barrage"}, "walk": "walk", "loops": ["idle"]}
 
 
 def creature_appear(t1):
