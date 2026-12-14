@@ -1,0 +1,183 @@
+{
+ "format_version": "1.10.0",
+ "animations": {
+  "animation.ab.fx2d_beam.flow": {
+   "loop": true,
+   "bones": {
+    "root": {
+     "rotation": [
+      "query.property('ab:pitch')",
+      0,
+      0
+     ]
+    },
+    "shaft": {
+     "scale": [
+      "query.property('ab:size') * (1.0 + math.sin(query.life_time * 2200.0) * 0.08)",
+      "query.property('ab:size') * (1.0 + math.sin(query.life_time * 2200.0) * 0.08)",
+      "math.max(query.property('ab:len'), 0.01)"
+     ],
+     "rotation": [
+      0,
+      0,
+      "query.life_time * 200.0"
+     ]
+    },
+    "muzzle": {
+     "scale": [
+      "query.property('ab:size') * (1.5 + math.sin(query.life_time * 1800.0) * 0.15)",
+      "query.property('ab:size') * (1.5 + math.sin(query.life_time * 1800.0) * 0.15)",
+      "query.property('ab:size') * (1.5 + math.sin(query.life_time * 1800.0) * 0.15)"
+     ],
+     "rotation": [
+      0,
+      "query.life_time * 400.0",
+      0
+     ]
+    },
+    "head": {
+     "position": [
+      0,
+      0,
+      "-query.property('ab:len') * 16.0"
+     ],
+     "scale": [
+      "query.property('ab:size') * (1.25 + math.sin(query.life_time * 1500.0) * 0.1)",
+      "query.property('ab:size') * (1.25 + math.sin(query.life_time * 1500.0) * 0.1)",
+      "query.property('ab:size') * (1.25 + math.sin(query.life_time * 1500.0) * 0.1)"
+     ],
+     "rotation": [
+      "query.life_time * 300.0",
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "animation.ab.fx2d_orb.spin": {
+   "loop": true,
+   "bones": {
+    "root": {
+     "scale": [
+      "query.property('ab:size')",
+      "query.property('ab:size')",
+      "query.property('ab:size')"
+     ]
+    },
+    "spin": {
+     "rotation": [
+      "math.sin(query.life_time * 200.0) * 20.0",
+      "query.life_time * 240.0",
+      0
+     ],
+     "scale": [
+      "1.0 + math.sin(query.life_time * 1400.0) * 0.05",
+      "1.0 + math.sin(query.life_time * 1400.0) * 0.05",
+      "1.0 + math.sin(query.life_time * 1400.0) * 0.05"
+     ]
+    }
+   }
+  },
+  "animation.ab.fx2d_slash.cut": {
+   "loop": true,
+   "bones": {
+    "root": {
+     "rotation": [
+      "query.property('ab:pitch')",
+      0,
+      "query.property('ab:roll')"
+     ],
+     "scale": [
+      "query.property('ab:size')",
+      "query.property('ab:size')",
+      "query.property('ab:size')"
+     ]
+    },
+    "blade": {
+     "scale": [
+      "0.35 + 0.7 * math.clamp(query.life_time / 0.06, 0.0, 1.0)",
+      1,
+      1
+     ]
+    },
+    "after": {
+     "scale": [
+      "math.clamp((query.life_time - 0.03) / 0.08, 0.0, 1.0)",
+      1,
+      1
+     ]
+    }
+   }
+  },
+  "animation.ab.fx2d_burst.pop": {
+   "loop": "hold_on_last_frame",
+   "animation_length": 0.45,
+   "bones": {
+    "root": {
+     "scale": [
+      "query.property('ab:size') * (0.35 + 0.85 * math.clamp(query.life_time / 0.07, 0.0, 1.0)) * math.clamp((0.45 - query.life_time) / 0.22, 0.0, 1.0)",
+      "query.property('ab:size') * (0.35 + 0.85 * math.clamp(query.life_time / 0.07, 0.0, 1.0)) * math.clamp((0.45 - query.life_time) / 0.22, 0.0, 1.0)",
+      "query.property('ab:size') * (0.35 + 0.85 * math.clamp(query.life_time / 0.07, 0.0, 1.0)) * math.clamp((0.45 - query.life_time) / 0.22, 0.0, 1.0)"
+     ]
+    },
+    "pop": {
+     "rotation": [
+      0,
+      "query.life_time * 160.0",
+      "query.life_time * 90.0"
+     ]
+    }
+   }
+  },
+  "animation.ab.fx2d_wave.spread": {
+   "loop": "hold_on_last_frame",
+   "animation_length": 0.6,
+   "bones": {
+    "ring_a": {
+     "scale": [
+      "query.property('ab:size') * 1.0 * (0.12 + 0.88 * math.clamp((query.life_time - 0) / 0.32, 0.0, 1.0))",
+      1,
+      "query.property('ab:size') * 1.0 * (0.12 + 0.88 * math.clamp((query.life_time - 0) / 0.32, 0.0, 1.0))"
+     ],
+     "rotation": [
+      0,
+      "query.life_time * 60.0",
+      0
+     ]
+    },
+    "ring_b": {
+     "scale": [
+      "query.property('ab:size') * 0.7 * (0.12 + 0.88 * math.clamp((query.life_time - 0.08) / 0.32, 0.0, 1.0))",
+      1,
+      "query.property('ab:size') * 0.7 * (0.12 + 0.88 * math.clamp((query.life_time - 0.08) / 0.32, 0.0, 1.0))"
+     ],
+     "rotation": [
+      0,
+      "-query.life_time * 90.0",
+      0
+     ]
+    }
+   }
+  },
+  "animation.ab.fx2d_mark.stay": {
+   "loop": "hold_on_last_frame",
+   "animation_length": 5.0,
+   "bones": {
+    "root": {
+     "rotation": [
+      0,
+      "query.property('ab:roll')",
+      0
+     ]
+    },
+    "decal": {
+     "scale": [
+      "query.property('ab:size') * (0.55 + 0.45 * math.clamp(query.life_time / 0.1, 0.0, 1.0)) * math.clamp((5.0 - query.life_time) / 0.8, 0.0, 1.0)",
+      1,
+      "query.property('ab:size') * (0.55 + 0.45 * math.clamp(query.life_time / 0.1, 0.0, 1.0)) * math.clamp((5.0 - query.life_time) / 0.8, 0.0, 1.0)"
+     ]
+    }
+   }
+  }
+ }
+}

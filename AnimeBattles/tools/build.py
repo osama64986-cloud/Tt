@@ -1367,6 +1367,8 @@ if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     HEADS.update(build_characters())
     build_vfx()
+    import fx2d  # the 2D painted ability effects: entities, animations and render controllers in files of their own
+    fx2d.build(RP, BP)
     build_icons()
     build_egg_icons()
     validate_json()

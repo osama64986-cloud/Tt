@@ -1,0 +1,539 @@
+"""2D painted ability effects: every energy beam, ball, flying slash, impact, shockwave and ground mark is a flat
+painted picture on a few planes (alpha-blended textured quads), the way the anime draws them. Few entity types, many
+looks: each type picks its painting from a texture array in its render controller with the synced int ab:skin.
+
+  ab:fx2d_beam   a beam: a painted ribbon (white core, colour body, dark outline) on four planes crossed round the
+                 shaft, stretched by ab:len (blocks), with a spiky flare at the hands and a round head at the front.
+  ab:fx2d_orb    a ball: a painted disc (outline, body, white-hot heart, swirl strokes) on five crossed planes, turning.
+  ab:fx2d_slash  a flying slash: a crescent blade (flat on the cut and upright facing along it) and a faded after-image;
+                 Sukuna's rough pixel cut and Final Yuji's thin clean cut are skins of their own (approved looks).
+  ab:fx2d_burst  an impact: a comic star burst with speed lines that pops open and shrinks away (about 0.45 s).
+  ab:fx2d_wave   a shockwave: a painted ring flat on the ground that spreads out (about 0.5 s).
+  ab:fx2d_mark   a ground mark: cracks, a crater, a scorch, a straight cut, a blood splat; it stays about 5 s and shrinks.
+
+Every type has the same synced properties (BP): ab:skin (int), ab:size, ab:len, ab:pitch, ab:roll (floats). The
+script (main.js spawnVfx / fx2d*) places them, faces them (yaw by rotation, pitch by ab:pitch), and removes them.
+Animations, render controllers: files of their own (RP/animations/fx2d.animation.json,
+RP/render_controllers/fx2d.render_controllers.json). Models face -z like the rest.
+
+Run on its own for a contact sheet of every painting: python3 tools/fx2d.py <out.png>"""
+import json
+import math
+import os
+import random
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+from shiki_fx import Atlas, Geo, clampf
+
+LT = "query.life_time"
+P = lambda n: f"query.property('ab:{n}')"   # noqa: E731
+
+# ------------------------------------------------------------------ palette: (outline, body, core)
+# Skins 0..16 are the script's colour slots (main.js SLOT), so a technique keeps its colour; 17+ are named looks.
+SKINS = [
+    ("kame", (16, 70, 200), (89, 191, 255), (235, 250, 255)),        # 0 Kamehameha / SSB blue
+    ("galick", (80, 16, 150), (191, 77, 255), (250, 225, 255)),      # 1 Galick Gun / Ego purple
+    ("flash", (190, 130, 0), (255, 242, 102), (255, 255, 235)),      # 2 Final Flash yellow
+    ("bigbang", (50, 120, 210), (153, 217, 255), (255, 255, 255)),   # 3 Big Bang pale blue
+    ("red", (130, 0, 12), (255, 31, 31), (255, 215, 205)),           # 4 Gojo's Red, Cero, Kaioken
+    ("blue", (8, 30, 150), (38, 115, 255), (191, 224, 255)),         # 5 Gojo's Blue, cursed energy
+    ("purple", (60, 0, 120), (179, 51, 255), (240, 216, 255)),       # 6 Hollow Purple
+    ("hakai", (30, 0, 50), (115, 13, 153), (225, 150, 255)),         # 7 Hakai / dark purple
+    ("rasen", (30, 110, 225), (120, 200, 255), (255, 255, 255)),     # 8 Rasengan (swirl)
+    ("gold", (175, 115, 0), (255, 217, 51), (255, 250, 215)),        # 9 ki yellow / gold
+    ("white", (120, 130, 165), (217, 224, 255), (255, 255, 255)),    # 10 silver / white
+    ("fire", (165, 30, 0), (255, 115, 20), (255, 236, 140)),         # 11 fire
+    ("blood", (90, 0, 8), (191, 5, 20), (255, 154, 154)),            # 12 blood (pixel)
+    ("dark", (200, 0, 26), (20, 4, 10), (80, 8, 22)),                # 13 black + red rim (haki, Getsuga Bankai)
+    ("nika", (200, 185, 150), (255, 247, 217), (255, 255, 255)),     # 14 Nika white
+    ("death", (160, 25, 140), (230, 77, 217), (255, 235, 250)),      # 15 Death Beam pink
+    ("zoro", (20, 110, 40), (140, 242, 140), (235, 255, 235)),       # 16 Zoro green
+    ("bolt", (40, 110, 230), (166, 224, 255), (255, 255, 255)),      # 17 lightning (Chidori, Kirin)
+    ("water", (31, 95, 168), (89, 184, 255), (255, 255, 255)),       # 18 Water Breathing
+    ("wind", (40, 140, 80), (153, 255, 179), (255, 255, 255)),       # 19 Wind Breathing
+    ("thunder", (200, 140, 0), (255, 220, 40), (255, 255, 230)),     # 20 Thunder Breathing
+    ("sun", (190, 40, 0), (255, 128, 31), (255, 240, 170)),          # 21 Sun / Flame Breathing
+    ("sukuna", (15, 5, 8), (255, 255, 255), (255, 236, 230)),        # 22 Sukuna's cut (approved pixel look)
+    ("yuji", (8, 8, 8), (255, 255, 255), (255, 255, 255)),           # 23 Final Yuji's cut (approved clean look)
+    ("ofa", (20, 140, 50), (115, 255, 140), (240, 255, 240)),        # 24 One For All green lightning
+    ("pink", (180, 40, 120), (255, 158, 209), (255, 240, 250)),      # 25 petals / Mitsuri / Hisoka
+]
+SKIN_IDS = {name: i for i, (name, *_) in enumerate(SKINS)}
+MARKS = ["crack", "crater", "scorch", "gash", "splat"]
+SS = 4
+
+
+def _canvas(w, h):
+    img = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
+    return img, ImageDraw.Draw(img)
+
+
+def _down(img, w, h, pixel=False):
+    return img.resize((w, h), Image.NEAREST if pixel else Image.LANCZOS)
+
+
+def _halo(img, col, radius, strength=1.0):
+    a = img.getchannel("A").filter(ImageFilter.GaussianBlur(radius)).point(lambda v: min(255, int(v * strength)))
+    h = Image.new("RGBA", img.size, col + (0,))
+    h.putalpha(a)
+    h.alpha_composite(img)
+    return h
+
+
+def _radial(n, fn):
+    u, v = np.meshgrid((np.arange(n) + 0.5) / n - 0.5, (np.arange(n) + 0.5) / n - 0.5)
+    r = np.hypot(u, v) * 2
+    ang = np.arctan2(v, u)
+    out = fn(r, ang)
+    return Image.fromarray(np.clip(np.stack(out, -1), 0, 255).astype(np.uint8), "RGBA")
+
+
+def _mix(a, b, t):
+    t = np.clip(t, 0, 1)
+    return [a[i] + (b[i] - a[i]) * t for i in range(3)]
+
+
+# ------------------------------------------------------------------ paintings
+def orb_pic(skin, n=64):
+    name, rim, body, core = SKINS[skin]
+    rnd = random.Random(skin * 7 + 1)
+
+    def f(r, ang):
+        # cel bands: halo (soft) / outline ring / body / bright core (offset up-left), hard edges between them
+        hl = np.hypot(np.cos(ang) * r + 0.18, np.sin(ang) * r + 0.18)
+        col = _mix(body, core, (0.55 - hl) / 0.2)
+        col = [np.where(r > 0.74, rim[i], col[i]) for i in range(3)]
+        col = [np.where(r > 0.84, body[i], col[i]) for i in range(3)]
+        a = np.where(r <= 0.84, 255, np.clip((1.0 - r) / 0.16, 0, 1) * 150)
+        return col + [a]
+    img = _radial(n * SS, f)
+    d = ImageDraw.Draw(img)
+    c, R = n * SS / 2, n * SS / 2 * 0.72
+    # swirl strokes (Rasengan, Blue, Purple) or rays (Red, fire) painted over the body
+    swirl = name in ("rasen", "blue", "purple", "kame", "galick", "bigbang", "hakai", "white", "wind", "water", "death")
+    for k in range(4 if swirl else 0):
+        a0 = k * math.pi / 2 + rnd.uniform(-0.2, 0.2)
+        pts = [(c + math.cos(a0 + t * 2.4) * R * (0.15 + 0.8 * t), c + math.sin(a0 + t * 2.4) * R * (0.15 + 0.8 * t)) for t in np.linspace(0, 1, 18)]
+        d.line(pts, fill=core + (235,), width=int(SS * 1.6), joint="curve")
+    if not swirl and name not in ("blood",):
+        for k in range(10):
+            a0 = k * math.pi / 5 + rnd.uniform(-0.15, 0.15)
+            p0 = (c + math.cos(a0) * R * 0.9, c + math.sin(a0) * R * 0.9)
+            p1 = (c + math.cos(a0) * R * 1.32, c + math.sin(a0) * R * 1.32)
+            side = (math.cos(a0 + math.pi / 2) * SS * 2.2, math.sin(a0 + math.pi / 2) * SS * 2.2)
+            d.polygon([(p0[0] + side[0], p0[1] + side[1]), p1, (p0[0] - side[0], p0[1] - side[1])], fill=body + (230,))
+    if name in ("bolt", "ofa", "purple", "blue"):   # thin white crackles over the ball (the approved Purple look)
+        for k in range(3):
+            a0 = rnd.uniform(0, 6.28)
+            pts, rr = [], R * 0.3
+            for j in range(6):
+                rr += R * 0.16
+                pts.append((c + math.cos(a0 + rnd.uniform(-0.4, 0.4)) * rr, c + math.sin(a0 + rnd.uniform(-0.4, 0.4)) * rr))
+            d.line(pts, fill=(255, 255, 255, 255), width=int(SS * 0.9))
+    if name == "blood":   # the approved pixel blood: a hard highlight and drips
+        d.rectangle([c - R * 0.45, c - R * 0.5, c - R * 0.2, c - R * 0.3], fill=(255, 154, 154, 255))
+        for k in range(5):
+            x = c + rnd.uniform(-0.6, 0.6) * R
+            d.line([(x, c + R * 0.6), (x, c + R * (0.85 + rnd.uniform(0, 0.35)))], fill=rim + (255,), width=int(SS * 2.2))
+    return _down(img, n, n, pixel=name in ("blood",))
+
+
+def star_pic(skin, n=64):
+    name, rim, body, core = SKINS[skin]
+    rnd = random.Random(skin * 13 + 5)
+    img, d = _canvas(n, n)
+    c = n * SS / 2
+
+    def star(rin, rout, spikes, col, jit):
+        pts = []
+        for k in range(spikes * 2):
+            a = k * math.pi / spikes + rnd.uniform(-jit, jit)
+            r = (rout * rnd.uniform(0.75, 1.0)) if k % 2 == 0 else rin
+            pts.append((c + math.cos(a) * r, c + math.sin(a) * r))
+        d.polygon(pts, fill=col + (255,))
+    R = c * 0.96
+    star(R * 0.42, R, 12, rim, 0.06)
+    star(R * 0.36, R * 0.86, 12, body, 0.05)
+    star(R * 0.2, R * 0.55, 8, core, 0.08)
+    d.ellipse([c - R * 0.22, c - R * 0.22, c + R * 0.22, c + R * 0.22], fill=(255, 255, 255, 255))
+    for k in range(10):   # speed lines flying out
+        a = rnd.uniform(0, 6.28)
+        r0 = R * rnd.uniform(0.55, 0.7)
+        d.line([(c + math.cos(a) * r0, c + math.sin(a) * r0), (c + math.cos(a) * R * 0.98, c + math.sin(a) * R * 0.98)],
+               fill=(255, 255, 255, 230), width=int(SS * 1.2))
+    img = _halo(img, body, SS * 2, 0.8)
+    return _down(img, n, n)
+
+
+def ring_pic(skin, n=64):
+    name, rim, body, core = SKINS[skin]
+    rnd = random.Random(skin * 3 + 11)
+
+    def f(r, ang):
+        wob = 0.03 * np.sin(ang * 7 + skin)
+        rr = r + wob
+        col = _mix(body, core, (rr - 0.74) / 0.12)
+        col = [np.where(rr > 0.9, rim[i], col[i]) for i in range(3)]
+        a = np.where((rr > 0.62) & (rr <= 0.96), 255, 0)
+        a = np.where((rr > 0.45) & (rr <= 0.62), (rr - 0.45) / 0.17 * 140, a)   # a soft inner wash
+        return col + [a]
+    img = _radial(n * SS, f)
+    d = ImageDraw.Draw(img)
+    c = n * SS / 2
+    for k in range(14):   # dust chunks thrown off the edge
+        a = rnd.uniform(0, 6.28)
+        r = c * rnd.uniform(0.9, 0.98)
+        s = SS * rnd.uniform(0.8, 1.6)
+        x, y = c + math.cos(a) * r, c + math.sin(a) * r
+        d.rectangle([x - s, y - s, x + s, y + s], fill=rim + (255,))
+    return _down(img, n, n)
+
+
+def beam_strip(skin, w=64, h=32):
+    name, rim, body, core = SKINS[skin]
+    rnd = random.Random(skin * 5 + 2)
+    y = (np.arange(h * SS) + 0.5) / (h * SS)
+    t = np.abs(y - 0.5) * 2   # 0 at the middle, 1 at the edge
+    col = _mix(body, core, (0.42 - t) / 0.12)
+    col = [np.where(t > 0.72, rim[i], col[i]) for i in range(3)]
+    col = [np.where(t > 0.82, body[i], col[i]) for i in range(3)]
+    a = np.where(t <= 0.82, 255, np.clip((1 - t) / 0.18, 0, 1) * 140)
+    arr = np.zeros((h * SS, w * SS, 4))
+    for i in range(3):
+        arr[..., i] = col[i][:, None]
+    arr[..., 3] = a[:, None]
+    img = Image.fromarray(arr.astype(np.uint8), "RGBA")
+    d = ImageDraw.Draw(img)
+    W = w * SS
+    for k in range(9):   # streaks of light along the flow (wrapping round, so the strip tiles)
+        yy = h * SS * rnd.uniform(0.25, 0.75)
+        x0, L = rnd.uniform(0, W), rnd.uniform(W * 0.2, W * 0.55)
+        colr = core if abs(yy / (h * SS) - 0.5) > 0.15 else body
+        for off in (0, -W):
+            d.line([(x0 + off, yy), (x0 + off + L, yy)], fill=colr + (255,), width=int(SS * 1.2))
+    if name in ("bolt", "ofa", "thunder"):   # jagged crackle running along the beam
+        pts = [(x, h * SS * (0.5 + rnd.uniform(-0.3, 0.3))) for x in np.linspace(0, W, 12)]
+        pts[-1] = (W, pts[0][1])
+        d.line(pts, fill=(255, 255, 255, 255), width=int(SS * 1.4))
+    return _down(img, w, h)
+
+
+def crescent_pic(skin, w=128, h=32, after=False):
+    """A crescent blade: convex edge at the top (v = 0, model -z: forward), outline / body / core cel bands."""
+    name, rim, body, core = SKINS[skin]
+    if name in ("sukuna", "yuji"):
+        return _approved_cut(name, after, w, h)
+    rnd = random.Random(skin * 17 + (3 if after else 0))
+    W, H = w * 6, h * 6
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    cx, by, R = W / 2, H * 0.92, W * 0.6
+
+    def arc_y(a):
+        m = math.cos(math.radians(60))
+        return (math.cos(a) - m) / (1 - m) * H * 0.62
+
+    def edge(lift, jag):
+        out = []
+        for k in range(61):
+            a = math.radians(-60 + 120 * k / 60)
+            env = max(0.0, 1 - (abs(a) / math.radians(60)) ** 1.4)
+            out.append((cx + math.sin(a) * R, by - arc_y(a) - env * lift + rnd.uniform(-jag, jag) * env))
+        return out
+    inner = edge(0, 0)
+    for col, lift in ((rim, H * 0.24), (body, H * 0.17), (core, H * 0.07)):
+        d.polygon(edge(lift, 2) + inner[::-1], fill=col + (255,))
+    img = _halo(img, body, 6, 1.0)
+    out = img.resize((w, h), Image.LANCZOS)
+    if after:
+        out.putalpha(out.getchannel("A").point(lambda v: int(v * 0.45)))
+    return out
+
+
+def _approved_cut(name, after, w, h):
+    import sukuna_cut as sc   # the approved painting code (copied from the anime-battles-addon branch's sukuna_fx)
+    if name == "sukuna":
+        pic = sc.rough_crescent(8, ink=(90, 4, 10), body=(200, 16, 28), core=(255, 120, 120), glow=(120, 0, 10),
+                                chips=((200, 16, 28), (120, 0, 10)), alpha=0.55) if after else sc.rough_crescent(5)
+    else:
+        if after:
+            return Image.new("RGBA", (w, h), (0, 0, 0, 0))   # Final Yuji: no after-image, no red
+        pic = sc.rough_crescent(5, thin=0.55, **sc.CLEAN)
+    return pic.resize((w, h), Image.NEAREST)
+
+
+def mark_pic(kind, n=64):
+    rnd = random.Random(MARKS.index(kind) * 31 + 7)
+    img, d = _canvas(n, n)
+    c = n * SS / 2
+    DARK, MID, LIGHT = (28, 24, 26), (58, 52, 50), (120, 112, 104)
+
+    def crack(x, y, a, L, wd, depth):
+        pts = [(x, y)]
+        for _ in range(6):
+            a += rnd.uniform(-0.5, 0.5)
+            x += math.cos(a) * L / 6
+            y += math.sin(a) * L / 6
+            pts.append((x, y))
+        d.line(pts, fill=DARK + (235,), width=max(1, int(wd)), joint="curve")
+        if depth and wd > SS:
+            for k in range(rnd.randint(1, 2)):
+                px, py = pts[rnd.randint(2, 5)]
+                crack(px, py, a + rnd.choice([-1, 1]) * rnd.uniform(0.5, 1.0), L * 0.45, wd * 0.6, depth - 1)
+    if kind == "crack":
+        d.ellipse([c - SS * 5, c - SS * 5, c + SS * 5, c + SS * 5], fill=DARK + (220,))
+        for k in range(9):
+            crack(c, c, k * 0.7 + rnd.uniform(-0.2, 0.2), c * rnd.uniform(0.6, 0.95), SS * 2.2, 2)
+    elif kind == "crater":
+        d.ellipse([c - c * 0.62, c - c * 0.62, c + c * 0.62, c + c * 0.62], fill=MID + (235,))
+        d.ellipse([c - c * 0.5, c - c * 0.46, c + c * 0.5, c + c * 0.54], fill=DARK + (240,))
+        d.arc([c - c * 0.62, c - c * 0.62, c + c * 0.62, c + c * 0.62], 200, 340, fill=LIGHT + (255,), width=int(SS * 2))
+        for k in range(12):
+            a = k * 0.52 + rnd.uniform(-0.2, 0.2)
+            crack(c + math.cos(a) * c * 0.58, c + math.sin(a) * c * 0.58, a, c * rnd.uniform(0.3, 0.42), SS * 2, 1)
+        for k in range(10):   # rubble on the rim
+            a = rnd.uniform(0, 6.28)
+            r = c * rnd.uniform(0.62, 0.8)
+            s = SS * rnd.uniform(1.2, 2.4)
+            x, y = c + math.cos(a) * r, c + math.sin(a) * r
+            d.rectangle([x - s, y - s, x + s, y + s], fill=(LIGHT if k % 2 else MID) + (255,))
+    elif kind == "scorch":
+        img = _radial(n * SS, lambda r, ang: [np.full(r.shape, 18.0), np.full(r.shape, 14.0), np.full(r.shape, 14.0),
+                                              np.clip((0.95 - r - 0.08 * np.sin(ang * 9)) / 0.5, 0, 1) * 215])
+        d = ImageDraw.Draw(img)
+        for k in range(7):
+            crack(c, c, k * 0.9 + rnd.uniform(-0.3, 0.3), c * rnd.uniform(0.5, 0.8), SS * 1.6, 1)
+    elif kind == "gash":   # a straight cut in the ground along x (the slash's line)
+        pts_t = [(c * 0.08 + k * c * 1.84 / 20, c - SS * 2.6 * math.sin(math.pi * k / 20) - rnd.uniform(0, SS)) for k in range(21)]
+        pts_b = [(c * 0.08 + k * c * 1.84 / 20, c + SS * 2.6 * math.sin(math.pi * k / 20) + rnd.uniform(0, SS)) for k in range(20, -1, -1)]
+        d.polygon(pts_t + pts_b, fill=DARK + (245,))
+        for k in range(8):
+            x = c * rnd.uniform(0.3, 1.7)
+            crack(x, c, rnd.choice([-1, 1]) * math.pi / 2 + rnd.uniform(-0.6, 0.6), c * rnd.uniform(0.15, 0.32), SS * 1.4, 0)
+    elif kind == "splat":
+        BL, BM = (90, 0, 8), (175, 8, 22)
+        d.ellipse([c - c * 0.4, c - c * 0.36, c + c * 0.42, c + c * 0.4], fill=BL + (240,))
+        d.ellipse([c - c * 0.3, c - c * 0.28, c + c * 0.3, c + c * 0.28], fill=BM + (245,))
+        for k in range(14):
+            a = rnd.uniform(0, 6.28)
+            r = c * rnd.uniform(0.45, 0.9)
+            s = SS * rnd.uniform(1.2, 3.5)
+            x, y = c + math.cos(a) * r, c + math.sin(a) * r
+            d.ellipse([x - s, y - s, x + s, y + s], fill=(BM if k % 3 else BL) + (240,))
+        return _down(img, n, n, pixel=True)
+    return _down(img, n, n)
+
+
+# ------------------------------------------------------------------ geometry + animations (one per type)
+U = 16
+
+
+def _cross(g, bone, size, r, n=5):
+    """A picture on crossed planes through the bone's origin: upright facing z, x, the two diagonals, and flat."""
+    g.plane(bone, (0, 0, 0), (size, size), r, "z")
+    g.plane(bone, (0, 0, 0), (size, size), r, "x")
+    if n >= 5:
+        g.plane(bone, (0, 0, 0), (size, size), r, "z", rot=(0, 45, 0), pivot=(0, 0, 0))
+        g.plane(bone, (0, 0, 0), (size, size), r, "z", rot=(0, -45, 0), pivot=(0, 0, 0))
+    g.plane(bone, (0, 0, 0), (size, size), r, "y")
+
+
+def type_orb():
+    at = Atlas(64, 64)
+    r = at.add(Image.new("RGBA", (64, 64)))
+    g = Geo("fx2d_orb", at)
+    g.bone("root", parent=None)
+    g.bone("spin")
+    _cross(g, g.bones[-1], U, r)
+    sz = P("size")
+    anim = {"root": {"scale": [sz] * 3},
+            "spin": {"rotation": [f"math.sin({LT} * 200.0) * 20.0", f"{LT} * 240.0", 0],
+                     "scale": [f"1.0 + math.sin({LT} * 1400.0) * 0.05"] * 3}}
+    return g, {"animation.ab.fx2d_orb.spin": {"loop": True, "bones": anim}}, (8, 8, [0, 0, 0]), lambda s: orb_pic(s), (64, 64)
+
+
+def type_burst():
+    at = Atlas(64, 64)
+    r = at.add(Image.new("RGBA", (64, 64)))
+    g = Geo("fx2d_burst", at)
+    g.bone("root", parent=None)
+    g.bone("pop")
+    _cross(g, g.bones[-1], U, r)
+    s = f"{P('size')} * (0.35 + 0.85 * {clampf(f'{LT} / 0.07')}) * {clampf(f'(0.45 - {LT}) / 0.22')}"
+    anim = {"root": {"scale": [s] * 3}, "pop": {"rotation": [0, f"{LT} * 160.0", f"{LT} * 90.0"]}}
+    return g, {"animation.ab.fx2d_burst.pop": {"loop": "hold_on_last_frame", "animation_length": 0.45, "bones": anim}}, (8, 8, [0, 0, 0]), star_pic, (64, 64)
+
+
+def type_wave():
+    at = Atlas(64, 64)
+    r = at.add(Image.new("RGBA", (64, 64)))
+    g = Geo("fx2d_wave", at)
+    g.bone("root", parent=None)
+    a = g.bone("ring_a")
+    g.plane(a, (0, 1, 0), (2 * U, 2 * U), r, "y")
+    b = g.bone("ring_b")
+    g.plane(b, (0, 2, 0), (2 * U, 2 * U), r, "y")
+    grow = lambda t0, k: f"{P('size')} * {k} * (0.12 + 0.88 * {clampf(f'({LT} - {t0}) / 0.32')})"   # noqa: E731
+    anim = {"ring_a": {"scale": [grow(0, 1.0), 1, grow(0, 1.0)], "rotation": [0, f"{LT} * 60.0", 0]},
+            "ring_b": {"scale": [grow(0.08, 0.7), 1, grow(0.08, 0.7)], "rotation": [0, f"-{LT} * 90.0", 0]}}
+    return g, {"animation.ab.fx2d_wave.spread": {"loop": "hold_on_last_frame", "animation_length": 0.6, "bones": anim}}, (16, 4, [0, 0, 0]), ring_pic, (64, 64)
+
+
+def type_mark():
+    at = Atlas(64, 64)
+    r = at.add(Image.new("RGBA", (64, 64)))
+    g = Geo("fx2d_mark", at)
+    g.bone("root", parent=None)
+    m = g.bone("decal")
+    g.plane(m, (0, 0.4, 0), (2 * U, 2 * U), r, "y")
+    s = f"{P('size')} * (0.55 + 0.45 * {clampf(f'{LT} / 0.1')}) * {clampf(f'(5.0 - {LT}) / 0.8')}"
+    anim = {"root": {"rotation": [0, P("roll"), 0]}, "decal": {"scale": [s, 1, s]}}
+    return g, {"animation.ab.fx2d_mark.stay": {"loop": "hold_on_last_frame", "animation_length": 5.0, "bones": anim}}, (16, 2, [0, 0, 0]), None, (64, 64)
+
+
+def type_beam():
+    at = Atlas(64, 64)
+    strip = at.add(Image.new("RGBA", (64, 32)))
+    at.x, at.y, at.row = 0, 32, 0
+    flare = at.add(Image.new("RGBA", (32, 32)))
+    head = at.add(Image.new("RGBA", (32, 32)))
+    g = Geo("fx2d_beam", at)
+    g.bone("root", parent=None)
+    sh = g.bone("shaft")
+    for rot in (0, 90, 45, -45):   # the ribbon crossed four ways round the shaft (u runs along it)
+        g.plane(sh, (0, 0, -U / 2), (U, 10), strip, "x", rot=(0, 0, rot) if rot else None, pivot=(0, 0, 0))
+    mz = g.bone("muzzle")
+    _cross(g, mz, 12, flare)
+    hd = g.bone("head")
+    _cross(g, hd, 13, head)
+    sz, ln = P("size"), P("len")
+    pulse = f"{sz} * (1.0 + math.sin({LT} * 2200.0) * 0.08)"
+    anim = {"root": {"rotation": [P("pitch"), 0, 0]},
+            "shaft": {"scale": [pulse, pulse, f"math.max({ln}, 0.01)"], "rotation": [0, 0, f"{LT} * 200.0"]},
+            "muzzle": {"scale": [f"{sz} * (1.5 + math.sin({LT} * 1800.0) * 0.15)"] * 3, "rotation": [0, f"{LT} * 400.0", 0]},
+            "head": {"position": [0, 0, f"-{ln} * {U}.0"], "scale": [f"{sz} * (1.25 + math.sin({LT} * 1500.0) * 0.1)"] * 3,
+                     "rotation": [f"{LT} * 300.0", 0, 0]}}
+
+    def paint(s):
+        img = Image.new("RGBA", (64, 64))
+        img.paste(beam_strip(s), (0, 0))
+        img.paste(star_pic(s, 32), (0, 32))
+        img.paste(orb_pic(s, 32), (32, 32))
+        return img
+    return g, {"animation.ab.fx2d_beam.flow": {"loop": True, "bones": anim}}, (128, 128, [0, 0, 0]), paint, (64, 64)
+
+
+def type_slash():
+    at = Atlas(128, 64)
+    blade = at.add(Image.new("RGBA", (128, 32)))
+    after = at.add(Image.new("RGBA", (128, 32)))
+    g = Geo("fx2d_slash", at)
+    g.bone("root", parent=None)
+    b = g.bone("blade")
+    g.plane(b, (0, 0, -1), (2 * U, U / 2), blade, "y")     # flat on the cut, the edge leading (-z)
+    g.plane(b, (0, 0, 0), (2 * U, U / 2), blade, "z")      # upright, seen from the front and the back
+    a = g.bone("after")
+    g.plane(a, (0, 0, 5), (1.85 * U, U / 2.2), after, "y")
+    g.plane(a, (0, 0, 10), (1.65 * U, U / 2.5), after, "y")
+    sz = P("size")
+    anim = {"root": {"rotation": [P("pitch"), 0, P("roll")], "scale": [sz] * 3},
+            "blade": {"scale": [f"0.35 + 0.7 * {clampf(f'{LT} / 0.06')}", 1, 1]},
+            "after": {"scale": [clampf(f"({LT} - 0.03) / 0.08"), 1, 1]}}
+
+    def paint(s):
+        img = Image.new("RGBA", (128, 64))
+        img.paste(crescent_pic(s), (0, 0))
+        img.paste(crescent_pic(s, after=True), (0, 32))
+        return img
+    return g, {"animation.ab.fx2d_slash.cut": {"loop": True, "bones": anim}}, (8, 8, [0, 0, 0]), paint, (128, 64)
+
+
+TYPES = {"fx2d_beam": type_beam, "fx2d_orb": type_orb, "fx2d_slash": type_slash, "fx2d_burst": type_burst,
+         "fx2d_wave": type_wave, "fx2d_mark": type_mark}
+
+
+def skins_of(name):
+    return MARKS if name == "fx2d_mark" else [s[0] for s in SKINS]
+
+
+def paintings(name):
+    g, anims, bounds, paint, size = TYPES[name]()
+    if name == "fx2d_mark":
+        return g, anims, bounds, [mark_pic(k) for k in MARKS]
+    return g, anims, bounds, [paint(i) for i in range(len(SKINS))]
+
+
+def _bp(ident, nskin):
+    f = lambda lo, hi, dv: {"type": "float", "range": [lo, hi], "default": dv, "client_sync": True}   # noqa: E731
+    return {"format_version": "1.21.60", "minecraft:entity": {
+        "description": {"identifier": ident, "is_spawnable": False, "is_summonable": True,
+                        "properties": {"ab:skin": {"type": "int", "range": [0, nskin - 1], "default": 0, "client_sync": True},
+                                       "ab:size": f(0, 40, 1), "ab:len": f(0, 80, 0), "ab:pitch": f(-90, 90, 0),
+                                       "ab:roll": f(-360, 360, 0)}},
+        "components": {
+            "minecraft:type_family": {"family": ["ab_vfx", "inanimate"]},
+            "minecraft:collision_box": {"width": 0.01, "height": 0.01},
+            "minecraft:physics": {"has_gravity": False, "has_collision": False},
+            "minecraft:pushable": {"is_pushable": False, "is_pushable_by_piston": False},
+            "minecraft:damage_sensor": {"triggers": [{"cause": "all", "deals_damage": "no"}]},
+            "minecraft:health": {"value": 1, "max": 1},
+            "minecraft:knockback_resistance": {"value": 1},
+            "minecraft:fire_immune": True},
+        "events": {"minecraft:entity_spawned": {}}}}
+
+
+def build(RP, BP):
+    an_all, rc_all = {}, {}
+    for name in TYPES:
+        g, anims, bounds, pics = paintings(name)
+        tdir = os.path.join(RP, "textures", "entity", "fx2d", name)
+        os.makedirs(tdir, exist_ok=True)
+        keys = skins_of(name)
+        for k, pic in zip(keys, pics):
+            pic.save(os.path.join(tdir, f"{k}.png"))
+        with open(os.path.join(RP, "models", "entity", f"{name}.geo.json"), "w") as f:
+            json.dump(g.json(bounds), f, indent=1)
+        an_all.update(anims)
+        ident = f"ab:{name}"
+        with open(os.path.join(BP, "entities", f"{name}.json"), "w") as f:
+            json.dump(_bp(ident, len(keys)), f, indent=1)
+        amap = {k.split(".")[-1]: k for k in anims}
+        client = {"format_version": "1.10.0", "minecraft:client_entity": {"description": {
+            "identifier": ident,
+            "materials": {"default": "entity_alphablend"},
+            "textures": {f"s{i}": f"textures/entity/fx2d/{name}/{k}" for i, k in enumerate(keys)},
+            "geometry": {"default": f"geometry.ab.{name}"},
+            "animations": amap,
+            "scripts": {"animate": list(amap)},
+            "render_controllers": [f"controller.render.ab.{name}"]}}}
+        with open(os.path.join(RP, "entity", f"{name}.entity.json"), "w") as f:
+            json.dump(client, f, indent=1)
+        rc_all[f"controller.render.ab.{name}"] = {
+            "arrays": {"textures": {"Array.skin": [f"Texture.s{i}" for i in range(len(keys))]}},
+            "geometry": "Geometry.default", "materials": [{"*": "Material.default"}],
+            "textures": [f"Array.skin[{P('skin')}]"], "ignore_lighting": True}
+    with open(os.path.join(RP, "animations", "fx2d.animation.json"), "w") as f:
+        json.dump({"format_version": "1.10.0", "animations": an_all}, f, indent=1)
+    with open(os.path.join(RP, "render_controllers", "fx2d.render_controllers.json"), "w") as f:
+        json.dump({"format_version": "1.10.0", "render_controllers": rc_all}, f, indent=1)
+
+
+if __name__ == "__main__":
+    import sys
+    out = sys.argv[1] if len(sys.argv) > 1 else "fx2d_sheet.png"
+    rows = []
+    for name in TYPES:
+        _, _, _, pics = paintings(name)
+        rows.append((name, pics))
+    cw = 140
+    sheet = Image.new("RGBA", (cw * len(SKINS), cw * len(rows)), (96, 106, 126, 255))
+    d = ImageDraw.Draw(sheet)
+    for ri, (name, pics) in enumerate(rows):
+        for ci, p in enumerate(pics):
+            k = min((cw - 14) / p.width, (cw - 14) / p.height)
+            q = p.resize((max(1, int(p.width * k)), max(1, int(p.height * k))), Image.NEAREST)
+            sheet.alpha_composite(q, (ci * cw + 7, ri * cw + 12))
+            d.text((ci * cw + 4, ri * cw), f"{name[5:]}:{(skins_of(name))[ci]}", fill=(255, 255, 255, 255))
+    sheet.save(out)

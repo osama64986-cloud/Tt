@@ -1,0 +1,53 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:fx2d_slash",
+   "materials": {
+    "default": "entity_alphablend"
+   },
+   "textures": {
+    "s0": "textures/entity/fx2d/fx2d_slash/kame",
+    "s1": "textures/entity/fx2d/fx2d_slash/galick",
+    "s2": "textures/entity/fx2d/fx2d_slash/flash",
+    "s3": "textures/entity/fx2d/fx2d_slash/bigbang",
+    "s4": "textures/entity/fx2d/fx2d_slash/red",
+    "s5": "textures/entity/fx2d/fx2d_slash/blue",
+    "s6": "textures/entity/fx2d/fx2d_slash/purple",
+    "s7": "textures/entity/fx2d/fx2d_slash/hakai",
+    "s8": "textures/entity/fx2d/fx2d_slash/rasen",
+    "s9": "textures/entity/fx2d/fx2d_slash/gold",
+    "s10": "textures/entity/fx2d/fx2d_slash/white",
+    "s11": "textures/entity/fx2d/fx2d_slash/fire",
+    "s12": "textures/entity/fx2d/fx2d_slash/blood",
+    "s13": "textures/entity/fx2d/fx2d_slash/dark",
+    "s14": "textures/entity/fx2d/fx2d_slash/nika",
+    "s15": "textures/entity/fx2d/fx2d_slash/death",
+    "s16": "textures/entity/fx2d/fx2d_slash/zoro",
+    "s17": "textures/entity/fx2d/fx2d_slash/bolt",
+    "s18": "textures/entity/fx2d/fx2d_slash/water",
+    "s19": "textures/entity/fx2d/fx2d_slash/wind",
+    "s20": "textures/entity/fx2d/fx2d_slash/thunder",
+    "s21": "textures/entity/fx2d/fx2d_slash/sun",
+    "s22": "textures/entity/fx2d/fx2d_slash/sukuna",
+    "s23": "textures/entity/fx2d/fx2d_slash/yuji",
+    "s24": "textures/entity/fx2d/fx2d_slash/ofa",
+    "s25": "textures/entity/fx2d/fx2d_slash/pink"
+   },
+   "geometry": {
+    "default": "geometry.ab.fx2d_slash"
+   },
+   "animations": {
+    "cut": "animation.ab.fx2d_slash.cut"
+   },
+   "scripts": {
+    "animate": [
+     "cut"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.fx2d_slash"
+   ]
+  }
+ }
+}
