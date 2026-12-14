@@ -503,6 +503,7 @@ CREATURES = {  # name -> spec. size: blocks per model unit x16 (the old summon s
 # ===== v2.1 batch B =====  Sung Jinwoo's shadow soldiers (summons_v21b.py)
 import summons_v21b  # noqa: E402
 CREATURES.update(summons_v21b.CREATURES)
+OWN_FILE = {n: "jinwoo_shadows" for n in summons_v21b.OWN_FILE}  # creature -> its own animation / controller files
 # ===== end v2.1 batch B =====
 # Megumi's Ten Shadows, redesigned (ten_shadows.py): own models, idle / walk / attack animations, the shadow pool
 import ten_shadows  # noqa: E402
@@ -710,6 +711,8 @@ def creature_files(name):
 def build_creatures(RP, BP, rc_all, an_all, ac_all):
     tdir = os.path.join(RP, "textures", "entity", "creature")
     os.makedirs(tdir, exist_ok=True)
+    os.makedirs(os.path.join(RP, "animation_controllers"), exist_ok=True)
+    own = {}
     for name in CREATURES:
         geo, img = creature_geometry(name)
         bp, client, rc, anims, ctrls = creature_files(name)
@@ -728,8 +731,21 @@ def build_creatures(RP, BP, rc_all, an_all, ac_all):
             glow[1].save(os.path.join(tdir, f"{name}_glow.png"))
             rc_all[f"controller.render.ab.{name}_glow"] = {"geometry": "Geometry.glow", "materials": [{"*": "Material.default"}],
                                                            "textures": ["Texture.glow"], "ignore_lighting": True}
-        an_all.update(anims)
-        ac_all.update(ctrls)
+        topic = OWN_FILE.get(name)
+        if topic:  # a group with animation files of its own, so one bad file cannot stop the others (nor grow ab.animation.json)
+            for k_ in [k_ for k_ in an_all if k_.startswith(f"animation.ab.{name}.")]:
+                del an_all[k_]
+            own.setdefault(topic, ({}, {}))
+            own[topic][0].update(anims)
+            own[topic][1].update(ctrls)
+        else:
+            an_all.update(anims)
+            ac_all.update(ctrls)
+    for topic, (anims, ctrls) in own.items():
+        with open(os.path.join(RP, "animations", f"{topic}.animation.json"), "w") as f:
+            json.dump({"format_version": "1.10.0", "animations": anims}, f, indent=1)
+        with open(os.path.join(RP, "animation_controllers", f"{topic}.animation_controllers.json"), "w") as f:
+            json.dump({"format_version": "1.10.0", "animation_controllers": ctrls}, f, indent=1)
 
 
 def _scale(cfg):
