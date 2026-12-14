@@ -13,14 +13,16 @@
     "default": "geometry.ab.great_serpent"
    },
    "animations": {
-    "appear": "animation.ab.great_serpent.appear",
+    "appear": "animation.ab.great_serpent.rise",
     "vanish": "animation.ab.great_serpent.vanish",
     "idle": "animation.ab.great_serpent.idle",
     "walk": "animation.ab.great_serpent.walk",
     "atk1": "animation.ab.great_serpent.atk1",
     "atk2": "animation.ab.great_serpent.atk2",
     "life": "controller.animation.ab.great_serpent.life",
-    "pose": "controller.animation.ab.great_serpent.pose"
+    "pose": "controller.animation.ab.great_serpent.pose_v2",
+    "grab": "animation.ab.great_serpent.grab",
+    "rise": "animation.ab.great_serpent.rise"
    },
    "scripts": {
     "animate": [

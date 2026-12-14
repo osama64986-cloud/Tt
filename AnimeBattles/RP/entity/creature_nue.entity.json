@@ -21,7 +21,9 @@
     "atk2": "animation.ab.nue.atk2",
     "special": "animation.ab.nue.special",
     "life": "controller.animation.ab.nue.life",
-    "pose": "controller.animation.ab.nue.pose"
+    "pose": "controller.animation.ab.nue.pose_v2",
+    "dive": "animation.ab.nue.dive",
+    "soar": "animation.ab.nue.soar"
    },
    "scripts": {
     "animate": [

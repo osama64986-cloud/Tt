@@ -1,0 +1,28 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:fx_heal_glow",
+   "materials": {
+    "default": "entity_alphablend"
+   },
+   "textures": {
+    "default": "textures/entity/fx/fx_heal_glow"
+   },
+   "geometry": {
+    "default": "geometry.ab.fx_heal_glow"
+   },
+   "animations": {
+    "glow": "animation.ab.fx_heal_glow.glow"
+   },
+   "scripts": {
+    "animate": [
+     "glow"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.fx_heal_glow"
+   ]
+  }
+ }
+}

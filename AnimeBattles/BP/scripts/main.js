@@ -20,7 +20,10 @@ const CR = { crow: "ab:crow", hound: "ab:ninja_hound", dogBlack: "ab:divine_dog_
   nue: "ab:nue", serpent: "ab:great_serpent", toad: "ab:toad", elephant: "ab:max_elephant", rabbit: "ab:rabbit_escape", deer: "ab:round_deer",
   ox: "ab:piercing_ox", tigerFuneral: "ab:tiger_funeral",  // Megumi's Ten Shadows
   igris: "ab:igris", beru: "ab:beru", tank: "ab:tank", shadowSoldier: "ab:shadow_soldier", wallTitan: "ab:wall_titan" };  // v2.1 batch B: Jinwoo's shadows
-const IGNORE_TYPES = new Set(["ab:vfx", ...Object.values(CR), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
+// The Ten Shadows' flat 2D effects (tools/shiki_fx.py): Max Elephant's water jet and the splash waves where it lands,
+// Nue's pink lightning, Round Deer's healing glow — entity types of their own, drawn at full size from the start.
+const FXE = { jet: "ab:fx_water_jet", wave: "ab:fx_water_wave", bolts: "ab:fx_nue_bolts", heal: "ab:fx_heal_glow" };
+const IGNORE_TYPES = new Set(["ab:vfx", ...Object.values(CR), ...Object.values(FXE), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
   "minecraft:leash_knot", "minecraft:fishing_hook", "minecraft:falling_block", "minecraft:tnt", "minecraft:boat", "minecraft:minecart"]);
 // Divine Dog: Totality - a creature of its own once the pack has one (until then the black wolf stands in for it)
 
@@ -102,6 +105,8 @@ const C = {
   ce: { red: 0.35, green: 0.55, blue: 1 },
   death: { red: 0.9, green: 0.3, blue: 0.85 },
   zoro: { red: 0.55, green: 0.95, blue: 0.55 },
+  nue: { red: 1, green: 0.32, blue: 0.85 },     // Nue's electricity: pink, as the anime draws it
+  water: { red: 0.35, green: 0.72, blue: 1 },
 };
 
 // ------------------------------------------------------------------ 3D energy entities (beams + balls)
@@ -148,6 +153,20 @@ function spawnCreature(dim, type, at, face, life) {
   if (face) { try { v.teleport(at, { facingLocation: face }); } catch (err) { /* ignore */ } }
   vfxAlive.set(v.id, now() + life + 30);
   return v;
+}
+// One of the Ten Shadows' flat effects (FXE) at `at`, facing `dir` (flat), gone after `life` ticks.
+function shikiFx(dim, type, at, dir, life) {
+  try {
+    const v = dim.spawnEntity(type, at);
+    if (dir) v.teleport(at, { facingLocation: { x: at.x + dir.x, y: at.y, z: at.z + dir.z } });
+    vfxAlive.set(v.id, now() + life + 10);
+    later(life, () => killVfx(v));
+    return v;
+  } catch (e) { warn("shikifx", e); return undefined; }
+}
+function fxMove(v, at, dir) {  // keeps an effect on what carries it
+  if (!v || !v.isValid) return;
+  try { v.teleport(at, dir ? { facingLocation: { x: at.x + dir.x, y: at.y, z: at.z + dir.z } } : undefined); } catch (e) { /* ignore */ }
 }
 // A move of a creature. Set again a tick later: a value set in the very tick a creature appears can be missed.
 function creaturePose(v, pose) {
@@ -315,25 +334,30 @@ const PET_CAP = { "ab:megumi": 3, "ab:sukuna": 3, "ab:jinwoo": 6 };
 // moves: { pose, hit (tick the blow lands), len (ticks the move takes), dmg (x summoner power / 100), w (weight),
 //   min/max (range it is used from), cd (ticks before the same move again), run (a move of its own) }
 const PET = {
-  [CR.dogBlack]: { life: 600, speed: 0.34, reach: 2.2, gap: 14, slots: 1, col: C.black, moves: [
+  // the Divine Dogs track by scent: they keep after their prey further off and put on a burst of speed to close in
+  [CR.dogBlack]: { life: 600, speed: 0.34, reach: 2.2, gap: 14, slots: 1, col: C.black, track: true, moves: [
     { pose: 1, hit: 6, len: 12, dmg: 7, w: 3 }, { pose: 2, hit: 5, len: 11, dmg: 6, w: 2 },
     { pose: 3, hit: 9, len: 16, dmg: 13, w: 2, min: 3.5, max: 8, cd: 90, run: petPounce }] },
-  [CR.dogTotality]: { life: 800, speed: 0.36, reach: 2.8, gap: 12, slots: 2, col: C.black, moves: [
+  [CR.dogTotality]: { life: 800, speed: 0.36, reach: 2.8, gap: 12, slots: 2, col: C.black, track: true, moves: [
     { pose: 1, hit: 6, len: 12, dmg: 11, w: 3 }, { pose: 2, hit: 5, len: 11, dmg: 9, w: 2 },
-    { pose: 3, hit: 9, len: 16, dmg: 22, w: 2, min: 3.5, max: 9, cd: 80, run: petPounce }] },
-  [CR.nue]: { life: 500, speed: 0.38, reach: 2.6, gap: 16, fly: 3.2, slots: 1, col: C.kameBlue, moves: [
+    { pose: 3, hit: 9, len: 16, dmg: 22, w: 2, min: 3.5, max: 9, cd: 80, run: petPounce },
+    { pose: 4, hit: 9, len: 28, dmg: 3, w: 1, max: 6, cd: 360, run: petHowl }] },                // a howl that rattles the enemy
+  // Nue: talons up close, pink lightning, and its dive — up high over the enemy, then down on it like a griffin
+  [CR.nue]: { life: 500, speed: 0.38, reach: 2.6, gap: 16, fly: 3.2, slots: 1, col: C.nue, moves: [
     { pose: 1, hit: 6, len: 12, dmg: 6, w: 3 },
-    { pose: 2, hit: 6, len: 14, dmg: 8, w: 2, max: 10, run: petBolt },
-    { pose: 3, hit: 10, len: 22, dmg: 20, w: 3, max: 12, cd: 120, run: petDive }] },
+    { pose: 2, hit: 7, len: 26, dmg: 8, w: 2, max: 10, run: petBolt },
+    { pose: 3, lead: 4, hit: 24, len: 36, dmg: 18, w: 3, max: 14, cd: 120, run: petDive }] },
   [CR.toad]: { life: 440, speed: 0.22, reach: 2.0, gap: 18, slots: 1, guard: 2.5, col: C.steam, moves: [
     { pose: 1, hit: 5, len: 12, dmg: 6, w: 3, max: 7, run: petTongue },
     { pose: 2, hit: 5, len: 11, dmg: 6, w: 2 },
     { pose: 3, hit: 6, len: 18, dmg: 8, w: 4, max: 8, cd: 160, run: petGrab }] },
   [CR.deer]: { life: 500, speed: 0.22, reach: 2.2, gap: 20, slots: 1, guard: 2, healer: true, col: C.heal, moves: [
     { pose: 2, hit: 6, len: 12, dmg: 5, w: 1 }] },
-  [CR.ox]: { life: 340, speed: 0.26, reach: 2.4, gap: 16, slots: 1, col: C.black, heavy: true, moves: [
+  // Piercing Ox: it can only charge in a straight line, and the further it runs the harder it hits — so it backs off
+  // for a run-up (runup), stops and stares the enemy down (pose 4, `hit` ticks), then charges straight through
+  [CR.ox]: { life: 340, speed: 0.26, reach: 2.4, gap: 16, slots: 1, col: C.black, heavy: true, runup: 10, moves: [
     { pose: 1, hit: 6, len: 12, dmg: 8, w: 2 }, { pose: 2, hit: 7, len: 14, dmg: 6, w: 1, run: petStomp },
-    { pose: 3, hit: 2, len: 16, dmg: 12, w: 4, min: 4.5, max: 16, cd: 70, run: petCharge }] },
+    { pose: 3, lead: 4, hit: 16, len: 52, dmg: 5, w: 4, min: 5.5, max: 20, cd: 90, run: petCharge }] },
   [CR.tigerFuneral]: { life: 440, speed: 0.32, reach: 2.4, gap: 14, slots: 1, col: C.white, heavy: true, moves: [
     { pose: 1, hit: 6, len: 12, dmg: 9, w: 3 }, { pose: 2, hit: 5, len: 11, dmg: 7, w: 2 },
     { pose: 3, hit: 9, len: 16, dmg: 16, w: 2, min: 3.5, max: 9, cd: 90, run: petPounce }] },
@@ -444,7 +468,7 @@ function petWalk(p, goal, stop, look) {
   const dx = goal.x - pos.x, dz = goal.z - pos.z, d = Math.hypot(dx, dz);
   let nx = pos.x, nz = pos.z, moved = false;
   if (d > stop + 0.05) {
-    const k = Math.min(p.def.speed * PET_STEP, d - stop) / d;
+    const k = Math.min(p.def.speed * (p.sprint ?? 1) * PET_STEP, d - stop) / d;
     nx += dx * k; nz += dz * k; moved = true;
   }
   const g = groundUnder(v.dimension, { x: nx, y: pos.y + 1.5, z: nz }) ?? pos.y - (p.def.fly ? 0 : 0.3);
@@ -464,13 +488,14 @@ function petPickTarget(p) {
   const v = p.v, foe = enemyOf(p.team);
   let best, bestS = Infinity;
   const ownerFoe = p.owner.isValid ? nearestEnemy(p.owner, p.team, 40) : undefined;
+  const far = p.def.track ? 40 : 28;  // a Divine Dog follows the scent further
   for (const tag of [foe, PET_TAG[foe]]) {
     let list = [];
-    try { list = v.dimension.getEntities({ location: v.location, maxDistance: 28, tags: [tag] }); } catch (err) { continue; }
+    try { list = v.dimension.getEntities({ location: v.location, maxDistance: far, tags: [tag] }); } catch (err) { continue; }
     for (const o of list) {
       if (!alive(o) || (tag === PET_TAG[foe] && !isPet(o))) continue;
       const d = V.dist(o.location, v.location);
-      if (p.owner.isValid && V.dist(o.location, p.owner.location) > 30) continue;
+      if (p.owner.isValid && V.dist(o.location, p.owner.location) > far + 2) continue;
       const sc = d + (tag === foe ? 0 : 6) - (ownerFoe && o.id === ownerFoe.id ? 4 : 0);
       if (sc < bestS) { bestS = sc; best = o; }
     }
@@ -491,7 +516,7 @@ function petAct(p, t, m) {
   if (m.cd) p.moveCd[m.pose] = now() + m.cd;
   setMove(p, false);
   petFace(p, t.location);
-  creaturePose(v, m.pose);
+  creaturePose(v, m.lead ?? m.pose);  // (a move with a lead-in plays that first: its run switches to m.pose)
   p.posed = m.pose;
   if (m.run) m.run(p, t, m);
   else later(m.hit, () => petStrike(p, t, m.dmg));
@@ -526,27 +551,76 @@ function petPounce(p, t, m) {  // a leap in an arc onto the enemy, then the bite
     if (i === n - 1) petHit(p, t, m.dmg, { big: true, launch: p.def.heavy ? 0.9 : 0 });
   });
 }
-function petBolt(p, t, m) {  // Nue: lightning from its wings
+// Nue's pink lightning crackling round its body (an FXE.bolts riding on it) for `ticks`.
+function nueBolts(p, ticks) {
+  const v = p.v;
+  const fxv = shikiFx(v.dimension, FXE.bolts, V.up(v.location, NUE_MID), undefined, ticks);
+  every(1, ticks, () => { if (!petOk(p)) { killVfx(fxv); return false; } fxMove(fxv, V.up(v.location, NUE_MID)); });
+  return fxv;
+}
+const NUE_MID = 1.35;  // blocks from its feet to the middle of its body (tools/ten_shadows.py NUE_BONES body x 1.4)
+function pinkArc(dim, a, b) {  // a jagged pink bolt from a to b (particles), white at its heart
+  const n = 10;
+  let prev = a;
+  for (let k = 1; k <= n; k++) {
+    const q = k === n ? b : V.add(V.add(a, V.mul(V.sub(b, a), k / n)), { x: (Math.random() - 0.5) * 0.7, y: (Math.random() - 0.5) * 0.7, z: (Math.random() - 0.5) * 0.7 });
+    for (let j = 0; j < 3; j++) fx(dim, "orb", V.add(prev, V.mul(V.sub(q, prev), j / 3)), j === 1 ? C.white : C.nue, 0.32, 0.18);
+    prev = q;
+  }
+}
+function petBolt(p, t, m) {  // Nue: its wings thrown wide, pink lightning crackling all over it, a bolt into the enemy
+  nueBolts(p, m.len - 4);
+  sound(p.v.dimension, "ambient.weather.lightning.impact", p.v.location, 0.2, 1.9);
   later(m.hit, () => {
     if (!petOk(p) || !alive(t)) return;
-    const a = V.up(p.v.location, 1), b = aim(t);
-    for (let k = 0; k <= 8; k++) fx(p.v.dimension, "orb", V.add(V.add(a, V.mul(V.sub(b, a), k / 8)), { x: (Math.random() - 0.5) * 0.4, y: (Math.random() - 0.5) * 0.4, z: 0 }), k % 2 ? C.white : C.kameBlue, 0.35, 0.2);
-    sound(p.v.dimension, "ambient.weather.lightning.impact", b, 0.25, 1.8);
+    const b = aim(t);
+    pinkArc(p.v.dimension, V.up(p.v.location, NUE_MID), b);
+    fx(t.dimension, "flash", b, C.nue, 1.6, 0.15);
+    sound(p.v.dimension, "ambient.weather.lightning.impact", b, 0.3, 1.8);
     petHit(p, t, m.dmg);
   });
 }
-function petDive(p, t, m) {  // Nue: up, then a dive onto the enemy wreathed in lightning
-  const v = p.v, top = V.up(v.location, 3);
-  every(1, m.hit, (i) => {
-    if (!petOk(p) || !alive(t)) return false;
-    const goal = V.up(t.location, 1.2);
-    const at = i < 4 ? V.add(v.location, V.mul(V.sub(top, v.location), 0.5)) : V.add(top, V.mul(V.sub(goal, top), (i - 3) / (m.hit - 3)));
-    try { v.teleport(at, { facingLocation: aim(t) }); } catch (err) { return false; }
-    if (i >= 4) fx(v.dimension, "orb", at, C.kameBlue, 0.7, 0.3);
-    if (i === m.hit - 1 && p.owner.isValid) {
-      explosion(p.owner, V.up(t.location, 1), { radius: 2.6, dmg: m.dmg * petPower(p), color: C.kameBlue, knock: 1.2 });
-      stunFor(t, 8);
+// Nue's dive: it climbs high over the enemy (pose 4), hangs there a moment, folds its wings and plunges onto it like a
+// griffin with pink lightning crackling round its whole body (pose 3), talons first, then pulls up again.
+function petDive(p, t, m) {
+  const v = p.v, dim = v.dimension, start = { ...v.location };
+  const CLIMB = 11, HANG = 5, DIVE = m.hit - CLIMB - HANG;   // 11 + 5 + 8 = the blow at m.hit
+  let top, low, bolts;
+  every(1, m.len - 2, (i) => {
+    if (!petOk(p)) { killVfx(bolts); return false; }
+    const tl = alive(t) ? t.location : low;
+    if (!tl) { killVfx(bolts); p.busyUntil = now(); p.posed = 0; vset(v, "ab:pose", 0); return false; }
+    if (i <= CLIMB + HANG) {   // up over it, a little to the side it came from, and keep it in sight
+      top = V.add(V.up(tl, 8), V.mul(flatDir(tl, start), 3));
+      const k = Math.min(1, (i + 1) / CLIMB), e = k * k * (3 - 2 * k);
+      const at = i < CLIMB ? V.add(start, V.mul(V.sub(top, start), e)) : V.up(top, Math.sin(i * 0.8) * 0.15);
+      try { v.teleport(at, { facingLocation: { x: tl.x, y: at.y, z: tl.z } }); } catch (err) { return false; }
+      if (i === CLIMB - 2) bolts = nueBolts(p, DIVE + HANG + 8);
+      if (i === CLIMB + HANG) { creaturePose(v, 3); sound(dim, "mob.phantom.swoop", at, 0.8, 0.8); }
+      return;
     }
+    const j = i - CLIMB - HANG;   // the dive, faster and faster
+    if (j <= DIVE) {
+      if (alive(t)) low = V.up(t.location, 0.6);
+      const from = V.add(V.up(low, 8), V.mul(flatDir(low, start), 3));
+      const k = Math.pow(j / DIVE, 1.6);
+      const at = V.add(from, V.mul(V.sub(low, from), k));
+      try { v.teleport(at, { facingLocation: { x: low.x, y: at.y, z: low.z } }); } catch (err) { return false; }
+      if (j % 2 === 0) fx(dim, "orb", V.up(at, NUE_MID), C.nue, 0.6, 0.25);
+      if (j === DIVE && p.owner.isValid) {   // talons and lightning into it
+        explosion(p.owner, V.up(low, 0.6), { radius: 2.4, dmg: m.dmg * petPower(p) * p.bonus, color: C.nue, slot: 15, knock: 1.0 });
+        shikiFx(dim, FXE.bolts, V.up(low, 0.8), undefined, 8);
+        for (let k2 = 0; k2 < 3; k2++) pinkArc(dim, V.up(low, 4), V.add(low, { x: (Math.random() - 0.5) * 3, y: 0, z: (Math.random() - 0.5) * 3 }));
+        sound(dim, "ambient.weather.lightning.impact", low, 0.5, 1.6);
+        if (alive(t)) stunFor(t, 8);
+      }
+      return;
+    }
+    const k = (j - DIVE) / (m.len - 3 - m.hit);   // pull up and away again
+    const g = groundUnder(dim, V.up(low, 1.5)) ?? low.y;
+    const to = V.add({ x: low.x, y: g + p.def.fly, z: low.z }, V.mul(flatDir(low, start), 2.5));
+    const at = V.add(low, V.mul(V.sub(to, low), Math.min(1, k)));
+    try { v.teleport(at); } catch (err) { return false; }
   });
 }
 function petTongue(p, t, m) {  // Toad: the tongue lashes out
@@ -569,6 +643,30 @@ function petGrab(p, t, m) {  // Toad: the tongue wraps round the enemy and drags
     }
   });
 }
+// Toad: its tongue snaps out and yanks its summoner out of danger, behind itself (he is badly hurt, a foe on him).
+function toadRescue(p, foe) {
+  const v = p.v, o = p.owner, dim = v.dimension;
+  p.moveCd.rescue = now() + 360;
+  p.busyUntil = now() + 18; p.nextAt = now() + 24;
+  setMove(p, false); petFace(p, o.location);
+  creaturePose(v, 3); p.posed = 3;
+  later(4, () => {
+    if (!petOk(p) || !alive(o)) return;
+    const a = V.up(v.location, 1.0), b = aim(o);
+    for (let k = 0; k <= 10; k++) fx(dim, "orb", V.add(a, V.mul(V.sub(b, a), k / 10)), C.steam, 0.35, 0.3);
+    sound(dim, "mob.slime.attack", o.location, 0.8, 0.7);
+    const goal = V.add(v.location, V.mul(alive(foe) ? flatDir(foe.location, v.location) : flatDir(o.location, v.location), 2.6));
+    const from = { ...o.location };
+    every(1, 5, (i) => {
+      if (!alive(o)) return false;
+      const q = V.add(from, V.mul(V.sub(goal, from), (i + 1) / 5));
+      const g = groundUnder(dim, V.up(q, 2)) ?? q.y;
+      try { o.teleport({ x: q.x, y: Math.max(g, q.y) + Math.sin((i + 1) / 5 * Math.PI) * 0.8, z: q.z }); } catch (err) { return false; }
+    });
+    later(5, () => { if (alive(o) && alive(foe)) face(o, aim(foe)); });
+  });
+  later(18, () => { if (petOk(p) && p.posed === 3) { p.posed = 0; vset(v, "ab:pose", 0); } });
+}
 function petStomp(p, t, m) {  // Piercing Ox: a stamp of the hooves round it
   later(m.hit, () => {
     if (!petOk(p) || !p.owner.isValid) return;
@@ -577,19 +675,87 @@ function petStomp(p, t, m) {  // Piercing Ox: a stamp of the hooves round it
     hitArea(p.owner, at, 3, m.dmg * petPower(p) * p.bonus, new Set(), { knock: 1.2, lift: 0.3 });
   });
 }
-function petCharge(p, t, m) {  // Piercing Ox: a dead-straight charge through the enemy, harder the longer the run
-  const v = p.v, from = { ...v.location }, dir = flatDir(from, t.location);
-  const dist = Math.min(18, V.dist(from, t.location) + 4), hit = new Set();
-  let prev = from;
-  every(1, 10, (i) => {
-    if (!petOk(p) || !p.owner.isValid) return false;
-    const q = V.add(from, V.mul(dir, dist * (i + 1) / 10));
-    const g = groundUnder(v.dimension, V.up(q, 1.5));
-    const at = { x: q.x, y: g ?? q.y, z: q.z };
-    try { v.teleport(at, { facingLocation: V.add(at, dir) }); } catch (err) { return false; }
-    burst(v.dimension, V.up(at, 0.3), DUST, 5, 2, 0.4, 0.4);
-    hitSegment(p.owner, V.up(prev, 1), V.up(at, 1), 1.7, (m.dmg + dist * 0.8) * petPower(p) * p.bonus, hit, { knock: 2.2, lift: 0.4 });
-    prev = at;
+// Everyone of the other side within `radius` of the stretch a-b, once each (hitSet): hurt and hurled along `dir`.
+function gore(src, by, a, b, radius, dmg, hitSet, dir, push) {
+  const ab = V.sub(b, a), L2 = ab.x * ab.x + ab.y * ab.y + ab.z * ab.z;
+  const team = teamOf(src);
+  let list = [];
+  try { list = src.dimension.getEntities({ location: V.add(a, V.mul(ab, 0.5)), maxDistance: Math.sqrt(L2) / 2 + radius + 1 }); } catch (e) { return []; }
+  const out = [];
+  for (const o of list) {
+    if (hitSet.has(o.id) || !canHit(src, team, o)) continue;
+    const ol = o.location;
+    const k = L2 > 0 ? clamp(((ol.x - a.x) * ab.x + (ol.y - a.y) * ab.y + (ol.z - a.z) * ab.z) / L2, 0, 1) : 0;
+    if (V.dist(ol, V.add(a, V.mul(ab, k))) > radius) continue;
+    hitSet.add(o.id);
+    deal(src, o, dmg);
+    if (isFighter(o) && push >= 1) launch(by, o, push);
+    else { try { o.applyKnockback({ x: dir.x * push, z: dir.z * push }, 0.12); } catch (e) { /* ignore */ } }
+    out.push(o);
+  }
+  return out;
+}
+// Piercing Ox: it stops and stares the enemy down — head lowered, a forehoof scraping the ground (pose 4, m.hit
+// ticks) — then charges in a dead straight line through where the enemy stood and carries on past: the further it has
+// run when it reaches someone, the harder it hits (its trait in the manga).
+function petCharge(p, t, m) {
+  const v = p.v, dim = v.dimension;
+  every(1, m.hit, (i) => {
+    if (!petOk(p) || !alive(t)) return false;
+    petFace(p, t.location);
+    if (i % 5 === 1) {   // the hoof scrapes the dirt
+      const f = V.add(v.location, V.mul(flatDir(v.location, t.location), 1.3));
+      burst(dim, V.up(f, 0.2), DUST, 6, 1.6, 0.35, 0.5);
+      sound(dim, "mob.ravager.step", f, 0.6, 0.8);
+    }
+    if (i === 6) { sound(dim, "mob.hoglin.angry", v.location, 0.9, 0.6); fx(dim, "aura", V.up(v.location, 1.2), DUST, 0.6, 0.5, { count: 4, speed: 1 }); }
+  });
+  later(m.hit, () => {
+    if (!petOk(p)) return;
+    if (!alive(t)) { p.posed = 0; vset(v, "ab:pose", 0); p.busyUntil = now(); return; }
+    const from = { ...v.location }, dir = flatDir(from, t.location);
+    const dist = Math.min(24, V.dist(from, t.location) + 6), SPEED = 0.95, n = Math.ceil(dist / SPEED);
+    creaturePose(v, 3);
+    sound(dim, "mob.ravager.roar", from, 0.7, 1.1);
+    const hit = new Set();
+    let prev = from;
+    p.busyUntil = now() + n + 6; p.nextAt = now() + n + 6 + p.def.gap;
+    every(1, n, (i) => {
+      if (!petOk(p) || !p.owner.isValid) return false;
+      const run = Math.min(dist, (i + 1) * SPEED);
+      const q = V.add(from, V.mul(dir, run));
+      const g = groundUnder(dim, V.up(q, 1.5));
+      const at = { x: q.x, y: g ?? q.y, z: q.z };
+      try { v.teleport(at, { facingLocation: V.add(at, dir) }); } catch (err) { return false; }
+      burst(dim, V.up(at, 0.2), DUST, 6, 2, 0.4, 0.4);
+      if (i % 3 === 0) sound(dim, "mob.ravager.step", at, 0.7, 0.9);
+      const dmg = (m.dmg + run * 1.0) * petPower(p) * p.bonus;   // the run-up is the blow
+      for (const o of gore(p.owner, v, V.up(prev, 1), V.up(at, 1), 1.7, dmg, hit, dir, 0.9 + run * 0.02)) {
+        const c = aim(o);
+        fx(dim, "shock_v", c, C.white, 1.6 + run * 0.08, 0.3); burst(dim, c, DUST, 16, 4, 0.45, 0.5); burst(dim, c, C.black, 10, 3, 0.4, 0.4);
+        if (run > 10) { shake(dim, c, 0.35, 0.3); fx(dim, "flash", c, C.white, 2, 0.12); }
+        sound(dim, "ab.impact", c, 0.6 + run * 0.02, 0.75);
+      }
+      prev = at;
+      if (i === n - 1) later(6, () => { if (petOk(p)) { p.posed = 0; vset(v, "ab:pose", 0); } });
+    });
+  });
+}
+// Divine Dog: Totality — it rears and howls: the enemies round it flinch.
+function petHowl(p, t, m) {
+  later(m.hit, () => {
+    if (!petOk(p) || !p.owner.isValid) return;
+    const at = p.v.location, dim = p.v.dimension;
+    sound(dim, "mob.wolf.growl", at, 1, 0.5); sound(dim, "mob.ravager.roar", at, 0.5, 1.4);
+    for (let k = 0; k < 3; k++) later(k * 3, () => ring(dim, V.up(at, 1.5), 2 + k * 1.5, C.white, 18, 0.35));
+    const team = teamOf(p.owner);
+    let list = [];
+    try { list = dim.getEntities({ location: at, maxDistance: 5 }); } catch (err) { return; }
+    for (const o of list) {
+      if (!canHit(p.owner, team, o)) continue;
+      deal(p.owner, o, m.dmg * petPower(p));
+      if (!isBoss(o)) stunFor(o, 10);
+    }
   });
 }
 function petSlam(p, t, m) {  // Tank: up on its hind legs, then down on the ground
@@ -662,24 +828,49 @@ function mahoragaTurn(p) {
   }
   petTag(p);
 }
-// Round Deer: its reversed cursed energy keeps its summoner's wounds closing; when he is badly hurt, a burst.
+// Round Deer: its reversed cursed energy (positive energy) closes its summoner's wounds — a soft glow every two
+// seconds while he is hurt, a stronger burst now and then when he is in real danger — as long as it is near him. It
+// heals noticeably, not endlessly (its time is short and it can be killed). Its positive energy also cancels a cursed
+// technique now and then (deerNegate, from the hurt event).
+const DEER = { every: 40, pulse: 0.016, low: 0.35, burst: 0.06, burstCd: 260, range: 10 };
+function healGlow(o, ticks = 26) {
+  const fxv = shikiFx(o.dimension, FXE.heal, o.location, undefined, ticks);
+  every(1, ticks, () => { if (!alive(o)) { killVfx(fxv); return false; } fxMove(fxv, o.location); });
+}
 function deerHeal(p) {
   const o = p.owner, v = p.v;
   const h = health(o);
-  if (!h || !alive(o)) return;
-  const low = h.currentValue < h.effectiveMax * 0.4 && now() >= (p.moveCd.big ?? 0);
+  if (!h || !alive(o) || V.dist(v.location, o.location) > DEER.range) return;
+  const low = h.currentValue < h.effectiveMax * DEER.low && now() >= (p.moveCd.big ?? 0);
   if (h.currentValue >= h.effectiveMax && !low) return;
-  const amt = h.effectiveMax * (low ? 0.05 : 0.009);
-  if (low) { p.moveCd.big = now() + 240; const os = state(o); os.stunUntil = Math.min(os.stunUntil, now()); }
+  const amt = h.effectiveMax * (low ? DEER.burst : DEER.pulse);
+  if (low) { p.moveCd.big = now() + DEER.burstCd; const os = state(o); os.stunUntil = Math.min(os.stunUntil, now()); }
   try { h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + amt)); } catch (err) { /* ignore */ }
-  fx(o.dimension, "aura", o.location, C.heal, low ? 1.6 : 1.0, 0.6, { count: (low ? 24 : 8) * fxLevel(), speed: 1.5 });
-  if (low || now() >= (p.moveCd.glow ?? 0)) {  // the glow and its pose every other pulse, the burst always
-    p.moveCd.glow = now() + 40;
-    const pose = low ? 3 : 1;
-    p.busyUntil = now() + 14; creaturePose(v, pose); p.posed = pose;
-    for (let k = 0; k <= 6; k++) fx(v.dimension, "orb", V.add(V.up(v.location, 1.4), V.mul(V.sub(V.up(o.location, 1), V.up(v.location, 1.4)), k / 6)), C.heal, 0.4, 0.4);
-    later(14, () => { if (petOk(p) && p.posed === pose) { p.posed = 0; vset(v, "ab:pose", 0); } });
-  }
+  healGlow(o, low ? 34 : 26);
+  fx(o.dimension, "aura", o.location, C.heal, low ? 1.4 : 0.9, 0.6, { count: (low ? 16 : 6) * fxLevel(), speed: 1.2 });
+  sound(o.dimension, low ? "beacon.power" : "random.orb", o.location, 0.5, low ? 1.4 : 0.8);
+  const pose = low ? 3 : 1;
+  p.busyUntil = now() + 14; creaturePose(v, pose); p.posed = pose;
+  for (let k = 0; k <= 6; k++) fx(v.dimension, "orb", V.add(V.up(v.location, 1.4), V.mul(V.sub(V.up(o.location, 1), V.up(v.location, 1.4)), k / 6)), C.heal, 0.4, 0.4);
+  later(14, () => { if (petOk(p) && p.posed === pose) { p.posed = 0; vset(v, "ab:pose", 0); } });
+}
+// Round Deer by Megumi's side: its positive energy cancels a cursed technique striking him — half of that blow is
+// undone, at most once every 8 s. (Called from the hurt event: returns the damage multiplier.)
+function deerNegate(v, src) {
+  if (v.typeId !== "ab:megumi" || !src || !src.isValid || !isFighter(src)) return 1;
+  const ss = state(src), s = state(v);
+  if (!ss.curAb || now() - (ss.curAbAt ?? -99) > 40 || now() < (s.negateAt ?? 0)) return 1;
+  const d = petsOf(v, CR.deer).find((p) => p.v.isValid && V.dist(p.v.location, v.location) < 8);
+  if (!d) return 1;
+  s.negateAt = now() + 160;
+  system.run(() => {
+    if (!v.isValid) return;
+    ring(v.dimension, V.up(v.location, 1), 1.3, C.heal, 16, 0.3); ring(v.dimension, V.up(v.location, 0.4), 1.8, C.white, 14, 0.25);
+    fx(v.dimension, "flash", V.up(v.location, 1), C.heal, 1.6, 0.15);
+    sound(v.dimension, "beacon.deactivate", v.location, 0.5, 1.5);
+    if (petOk(d) && now() >= d.busyUntil) { d.busyUntil = now() + 14; creaturePose(d.v, 1); d.posed = 1; later(14, () => { if (petOk(d) && d.posed === 1) { d.posed = 0; vset(d.v, "ab:pose", 0); } }); }
+  });
+  return 0.5;
 }
 // The companions' loop.
 function petThink(p, tick) {
@@ -690,7 +881,11 @@ function petThink(p, tick) {
   vfxAlive.set(v.id, p.until + 40);
   if (inCountdown()) { setMove(p, false); return; }
   if (tick < p.busyUntil) return;  // in the middle of a move (a leap, a charge: the move flies it)
-  if (p.def.healer && tick >= (p.healAt ?? 0)) { p.healAt = tick + 20; deerHeal(p); if (tick < p.busyUntil) return; }
+  if (p.def.healer && tick >= (p.healAt ?? 0)) { p.healAt = tick + DEER.every; deerHeal(p); if (tick < p.busyUntil) return; }
+  if (p.type === CR.toad && tick >= (p.moveCd.rescue ?? 0) && hpPct(o) < 0.45) {  // the tongue pulls him to safety
+    const foe = nearestEnemy(o, p.team, 3.5);
+    if (foe && V.dist(v.location, o.location) < 9) { toadRescue(p, foe); return; }
+  }
   if (!p.target || !alive(p.target) || (tick >= (p.retarget ?? 0))) { p.target = petPickTarget(p); p.retarget = tick + 10; }
   const t = p.target;
   const dOwner = V.dist(v.location, o.location);
@@ -704,6 +899,11 @@ function petThink(p, tick) {
   else if (tick - p.seenFoe > 100 && !hasFoeNear(o, p.team)) { petGone(p); return; }  // the fight is over
   if (t && !(p.def.guard && dOwner > 12)) {
     const d = petDist(v, t);
+    p.sprint = p.def.track && d > 8 ? 1.6 : 1;   // the Divine Dogs close in fast on the scent
+    if (p.def.runup && tick >= (p.moveCd[3] ?? 0)) {  // Piercing Ox: it backs off for a run-up, then waits for its charge
+      if (d < p.def.runup - 1.5) { petWalk(p, V.add(t.location, V.mul(flatDir(t.location, v.location), p.def.runup)), 0.4); return; }
+      if (tick < p.nextAt) { setMove(p, false); petFace(p, t.location); return; }
+    }
     if (tick >= p.nextAt) {
       const m = petChoose(p, t, d);
       if (m) { petAct(p, t, m); return; }
@@ -5366,6 +5566,82 @@ function petOpen(v, t, pose, wait = 3) {
   });
 }
 const flatDir = (a, b) => V.norm({ x: b.x - a.x, y: 0, z: b.z - a.z });
+// Great Serpent (its grab animation, tools/ten_shadows.py, keeps these beats): it rises out of a pool of shadow right
+// under the enemy, the jaws gaping up catch it from below and carry it up (ticks 4-8), snap shut, hold it high and
+// thrash, then the head whips forward and hurls it away from Megumi (tick 31). A boss is only bitten.
+const SERPENT_LIFT = [1.3, 2.6, 3.9, 5.0, 5.6];   // its mouth, blocks over the ground, ticks 4-8 of the rise
+function serpentGrab(e, t) {
+  if (!alive(t)) return;
+  const dim = e.dimension, dir = flatDir(e.location, t.location);
+  const base = { ...t.location, y: groundUnder(dim, V.up(t.location, 1)) ?? t.location.y };
+  const v = shadowShiki(e, CR.serpent, base, V.add(base, V.mul(dir, 6)), 58);
+  if (!v) return;
+  creaturePose(v, 3);
+  shake(dim, base, 0.4, 0.4); sound(dim, "mob.enderdragon.growl", base, 0.6, 0.6); sound(dim, "random.break", base, 1, 0.5);
+  burst(dim, V.up(base, 0.3), DUST, 26, 4, 0.5, 0.7); fx(dim, "shock", V.up(base, 0.1), DUST, 5, 0.4);
+  const boss = isBoss(t);
+  let held = false;
+  stunFor(t, boss ? 10 : 34);
+  every(1, 31, (i) => {
+    if (!v.isValid || !e.isValid || !alive(t)) return false;
+    if (i === 7) {   // the jaws snap shut
+      held = !boss && V.dist(t.location, base) < 3.2;
+      deal(e, t, (boss ? 20 : 14) * powerOf(e) / 100);
+      fx(dim, "shock_v", aim(t), C.white, 2.2, 0.25); burst(dim, aim(t), C.purple, 12, 3, 0.4, 0.5);
+      sound(dim, "mob.ravager.bite", t.location, 1, 0.6);
+    }
+    if (boss || i < 4 || (i >= 8 && !held)) return;
+    const y = i <= 8 ? SERPENT_LIFT[i - 4] : 5.6 + Math.sin(i * 0.9) * 0.15;
+    const side = i >= 10 && i < 26 ? Math.sin(i * Math.PI / 2) * 0.3 : 0;   // thrashing its head side to side
+    const at = V.add({ x: base.x, y: base.y + y - 1.0, z: base.z }, V.mul({ x: -dir.z, y: 0, z: dir.x }, side));
+    try { t.teleport(at, { facingLocation: e.location }); } catch (err) { /* ignore */ }
+    if (i === 30) {   // the head whips forward: away it goes
+      deal(e, t, 16 * powerOf(e) / 100);
+      fx(dim, "shock_v", aim(t), C.white, 2.6, 0.3); burst(dim, aim(t), C.purple, 16, 3, 0.4, 0.5);
+      sound(dim, "ab.whoosh", t.location, 1, 0.7);
+      launch(v, t, 1.2);
+    }
+  });
+  later(44, () => dismiss(v, 10));
+}
+// Max Elephant: it falls out of the sky onto the enemy with its whole weight (pose 5), then turns its trunk on it and
+// floods it (pose 1): a jet of water (FXE.jet at the trunk's tip, ELE_TIP) arcing to the ground, a splash wave
+// (FXE.wave) rolling out where it lands, everyone in the stream pushed back along it.
+const ELE_TIP = { f: 5.15, u: 2.05 }, ELE_JET = 6.5;   // blocks: the trunk's tip in the flood pose; the jet's reach past it
+function elephantFlood(e, v, t) {
+  const dim = e.dimension;
+  let dir = alive(t) ? flatDir(v.location, t.location) : flatDir(e.location, v.location);
+  const loc = { ...v.location };
+  creaturePose(v, 1);
+  sound(dim, "mob.ravager.roar", loc, 0.8, 1.5);   // a trumpet
+  let jet, hit = new Set(), waved = new Set();
+  const tip = () => V.add(V.up(loc, ELE_TIP.u), V.mul(dir, ELE_TIP.f));
+  const end = () => { const q = V.add(loc, V.mul(dir, ELE_TIP.f + ELE_JET)); return { x: q.x, y: groundUnder(dim, V.up(q, 3)) ?? loc.y, z: q.z }; };
+  every(1, 40, (i) => {
+    if (!v.isValid || !e.isValid) { killVfx(jet); return false; }
+    if (alive(t) && i >= 4 && i < 36) {   // the trunk follows the enemy, slowly
+      const want = flatDir(loc, t.location);
+      const a0 = Math.atan2(dir.z, dir.x), a1 = Math.atan2(want.z, want.x);
+      let da = a1 - a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      const a = a0 + clamp(da, -0.06, 0.06);
+      dir = { x: Math.cos(a), y: 0, z: Math.sin(a) };
+      try { v.teleport(loc, { facingLocation: V.add(loc, dir) }); } catch (err) { /* ignore */ }
+      fxMove(jet, tip(), dir);
+    }
+    if (i === 9) { jet = shikiFx(dim, FXE.jet, tip(), dir, 32); sound(dim, "bucket.empty_water", tip(), 1, 0.6); }
+    if (i >= 11 && i <= 39 && (i - 11) % 7 === 0) {   // the water crashing down and rolling out where it lands
+      const q = end();
+      shikiFx(dim, FXE.wave, q, dir, 26);
+      sound(dim, "random.splash", q, 1, 0.6 + Math.random() * 0.2);
+      for (let k = 0; k < 8 * fxLevel(); k++) fx(dim, "orb", V.add(q, { x: (Math.random() - 0.5) * 4, y: Math.random() * 1.5, z: (Math.random() - 0.5) * 4 }), C.water, 0.5, 0.5);
+      if (i - 11 === 14) hit = new Set();   // a second soaking for whoever is still in it
+      const got = gore(e, v, V.up(tip(), -0.6), V.up(q, 0.6), 1.7, 6 * powerOf(e) / 100, hit, dir, 1.2);
+      got.push(...gore(e, v, q, V.up(q, 0.8), 3.2, 6 * powerOf(e) / 100, hit, dir, 1.2));
+      for (const o of got) if (!waved.has(o.id) && V.dist(o.location, q) > 2.5) { waved.add(o.id); shikiFx(dim, FXE.wave, o.location, dir, 26); }
+    }
+  });
+  later(42, () => { if (v.isValid) creaturePose(v, 0); });
+}
 function stunFor(t, ticks) { if (isFighter(t)) { const ts2 = state(t); ts2.stunUntil = Math.max(ts2.stunUntil ?? 0, now() + ticks); } }
 const MEGUMI_SHIKI = {
   nue: { id: "nue", label: "Ten Shadows: Nue", cd: 300, cost: 80, min: 0, max: 36, weight: 6, cond: (e) => petRoom(e, 1, CR.nue),
@@ -5377,26 +5653,9 @@ const MEGUMI_SHIKI = {
       later(14, () => { if (e.isValid) setPose(e, 0); });
     } },
   serpent: { id: "serpent", label: "Ten Shadows: Great Serpent", cd: 300, cost: 120, min: 0, max: 30, weight: 5,
-    run(e, s, t) {  // the giant snake bursts up out of the ground under the enemy, grabs it in its jaws and sinks again
+    run(e, s, t) {  // the giant snake bursts up out of the ground under the enemy, catches it in its jaws, lifts it high and hurls it
       busy(s, 16); setPose(e, 21); announce(e, "§5§lGreat Serpent! §7— it bursts out of the ground");
-      const base = t.location, dir = flatDir(e.location, base);
-      const at = V.add(base, V.mul(dir, 2.2));
-      const v = shadowShiki(e, CR.serpent, V.up(at, -4), V.sub(base, V.mul(dir, 6)), 56);
-      shake(e.dimension, base, 0.4, 0.4);
-      vset(v, "ab:move", true);
-      every(1, 8, (i) => { if (v?.isValid) { try { v.teleport(V.up(at, -4 + (i + 1) * 0.5), { facingLocation: V.sub(at, V.mul(dir, 6)) }); } catch (err) { /* ignore */ } } });
-      later(8, () => vset(v, "ab:move", false));
-      later(5, () => creaturePose(v, 3));  // the grab
-      later(10, () => {
-        if (!alive(t) || !e.isValid || !v?.isValid) return;
-        deal(e, t, 30 * powerOf(e) / 100); stunFor(t, 18);
-        burst(t.dimension, aim(t), C.purple, 16, 3, 0.4, 0.5); fx(t.dimension, "shock_v", aim(t), C.white, 2.6, 0.3);
-        try { t.applyKnockback({ x: 0, z: 0 }, 0.9); } catch (err) { /* ignore */ }
-      });
-      later(26, () => creaturePose(v, 0));
-      later(30, () => { if (v?.isValid) creaturePose(v, 1); });  // a last bite before it goes
-      later(36, () => { if (alive(t) && e.isValid && v?.isValid && V.dist(v.location, t.location) < 6) deal(e, t, 10 * powerOf(e) / 100); });
-      later(44, () => { vset(v, "ab:pose", 0); vset(v, "ab:move", true); every(1, 10, (i) => { if (v?.isValid) { try { v.teleport(V.up(at, -(i + 1) * 0.5)); } catch (err) { /* ignore */ } } }); });  // sinks back
+      serpentGrab(e, t);
       later(14, () => { if (e.isValid) setPose(e, 0); });
     } },
   toad: { id: "toad", label: "Ten Shadows: Toad", cd: 280, cost: 60, min: 4, max: 24, weight: 4, cond: (e) => petRoom(e, 1, CR.toad),
@@ -5410,38 +5669,24 @@ const MEGUMI_SHIKI = {
       later(18, () => { if (e.isValid) setPose(e, 0); });
     } },
   elephant: { id: "maxelephant", label: "Ten Shadows: Max Elephant", cd: 380, cost: 140, min: 0, max: 26, weight: 5, cond: G(1),
-    run(e, s, t) {  // the elephant drops out of the sky onto the enemy, then floods the ground from its trunk
-      busy(s, 18); setPose(e, 21); announce(e, "§9§lMax Elephant! §7— a flood crashes down from above");
+    run(e, s, t) {  // the elephant drops out of the sky onto the enemy with all its weight, then floods it from its trunk
+      busy(s, 18); setPose(e, 21); announce(e, "§9§lMax Elephant! §7— it crashes down, then the flood");
       const top = V.up(t.location, 9);
-      const v = shadowShiki(e, CR.elephant, top, V.add(top, flatDir(e.location, t.location)), 76);
-      creaturePose(v, 3);
+      const look = V.add(top, flatDir(e.location, t.location));
+      const v = shadowShiki(e, CR.elephant, top, look, 78);
+      creaturePose(v, 5);
       every(1, 10, (i) => {
         if (!v?.isValid) return false;
-        const p = V.up(alive(t) ? t.location : top, 9 - (i + 1) * 0.85);
-        try { v.teleport(p); } catch (err) { return false; }
-        for (let k = 0; k < 4; k++) fx(e.dimension, "orb", V.add(p, { x: (Math.random() - 0.5) * 4, y: -Math.random() * 3, z: (Math.random() - 0.5) * 4 }), C.blue, 0.6, 0.5);
-        if (i === 9) {
-          explosion(e, t.location, { radius: 5, dmg: 32 * powerOf(e) / 100, color: C.blue, knock: 2.2 });
-          ring(e.dimension, V.up(t.location, 0.2), 6, C.kameBlue, 32, 0.5); shake(e.dimension, t.location, 0.6, 0.5);
+        const p = V.up(alive(t) ? t.location : top, 9 - (i + 1) * 0.9);
+        try { v.teleport(p, { facingLocation: { x: look.x + p.x - top.x, y: p.y, z: look.z + p.z - top.z } }); } catch (err) { return false; }
+        if (i === 9) {   // its whole weight
+          explosion(e, t.location, { radius: 5, dmg: 28 * powerOf(e) / 100, color: DUST, knock: 2.2 });
+          ring(e.dimension, V.up(t.location, 0.2), 6, C.white, 32, 0.5); shake(e.dimension, t.location, 0.7, 0.5);
+          shikiFx(e.dimension, FXE.wave, t.location, flatDir(e.location, t.location), 26);
           stunFor(t, 12);
-          creaturePose(v, 0);
         }
       });
-      for (const [at, pose] of [[24, 1], [44, 2]]) {  // the flood: water pours from the trunk twice
-        later(at, () => {
-          if (!v?.isValid || !e.isValid) return;
-          creaturePose(v, pose);
-          later(6, () => {
-            if (!v.isValid || !e.isValid) return;
-            const c = v.location;
-            for (let k = 0; k < 14 * fxLevel(); k++) fx(e.dimension, "orb", V.add(c, { x: (Math.random() - 0.5) * 7, y: Math.random() * 1.5, z: (Math.random() - 0.5) * 7 }), C.blue, 0.7, 0.6);
-            ring(e.dimension, V.up(c, 0.2), 4.5, C.kameBlue, 24, 0.45);
-            hitArea(e, c, 4.5, 7 * powerOf(e) / 100, new Set(), { knock: 1.6, lift: 0.3 });
-            sound(e.dimension, "random.splash", c, 1, 0.7);
-          });
-          later(16, () => { if (v.isValid) creaturePose(v, 0); });
-        });
-      }
+      later(17, () => { if (v?.isValid && e.isValid) elephantFlood(e, v, t); });
       later(16, () => { if (e.isValid) setPose(e, 0); });
     } },
   rabbits: { id: "rabbits", label: "Ten Shadows: Rabbit Escape", cd: 320, cost: 70, min: 0, max: 20, weight: 4,
@@ -5450,16 +5695,17 @@ const MEGUMI_SHIKI = {
       busy(s, 10); setPose(e, 21); announce(e, "§f§lRabbit Escape! §7— a swarm of rabbits hides him");
       s.rabbitUntil = now() + 80;
       stunFor(t, 8);
-      for (let n = 0; n < 6; n++) {
-        const a = (n / 6) * Math.PI * 2;
+      for (let n = 0; n < 9; n++) {
+        const a = (n / 9) * Math.PI * 2, guard = n % 3 === 0;   // every third one stays round him as a screen
         const at = V.add(e.location, { x: Math.cos(a) * 1.5, y: 0, z: Math.sin(a) * 1.5 });
         const v = shadowShiki(e, CR.rabbit, at, t.location, 64);
         vset(v, "ab:move", true);
-        every(6, 9, (i) => {  // hopping around the enemy, getting in the way
-          if (!v?.isValid || !alive(t)) return false;
-          const b = a + i * 0.7;
-          const p = V.add(t.location, { x: Math.cos(b) * (1.5 + (n % 3)), y: 0, z: Math.sin(b) * (1.5 + (n % 3)) });
-          try { v.teleport(p, { facingLocation: aim(t) }); } catch (err) { return false; }
+        every(6, 9, (i) => {  // hopping round the enemy (getting in its way) or round him
+          if (!v?.isValid || !alive(t) || !e.isValid) return false;
+          const b = a + i * 0.7 * (guard ? -1 : 1), c = guard ? e.location : t.location, r = guard ? 1.4 : 1.5 + (n % 3);
+          const p = V.add(c, { x: Math.cos(b) * r, y: 0, z: Math.sin(b) * r });
+          try { v.teleport(p, { facingLocation: guard ? V.add(p, { x: -Math.sin(b), y: 0, z: Math.cos(b) }) : aim(t) }); } catch (err) { return false; }
+          if (!guard && i % 3 === 0) fx(e.dimension, "aura", V.up(p, 0.3), C.white, 0.5, 0.4, { count: 3, speed: 0.6 });
         });
       }
       later(4, () => { if (e.isValid && alive(t)) { afterimage(e); teleportNear(e, t, true, 4); } });
@@ -7753,7 +7999,7 @@ system.runInterval(() => {
     // 10 s also catches strays left from before a reload
     if ((vfxAlive.size && onBeat(20)) || onBeat(200)) {
       let vs = [];
-      try { vs = [...dim.getEntities({ type: "ab:vfx" }), ...dim.getEntities({ families: ["ab_creature"] })]; } catch (e) { /* ignore */ }
+      try { vs = [...dim.getEntities({ families: ["ab_vfx"] }), ...dim.getEntities({ families: ["ab_creature"] })]; } catch (e) { /* ignore */ }
       for (const v of vs) { const exp = vfxAlive.get(v.id); if (exp === undefined || exp < tick) { vfxAlive.delete(v.id); try { v.remove(); } catch (e) { /* ignore */ } } }
     }
     if (onBeat(10)) {
@@ -7902,6 +8148,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
       ev.damage = susAbsorb(v, s, ev.damage);
       if (ev.damage <= 0) { ev.cancel = true; return; }
     }
+    if (attackerP > 0 && v.typeId === "ab:megumi") ev.damage *= deerNegate(v, src);  // Round Deer's positive energy
     if (ev.damage > 1.5) system.run(() => setExpr(v, 2, ev.damage > 25 ? 14 : 8));
     // A heavy blow sends the target flying (about seven blocks) with a trail and a crash where it lands.
     if (attackerP > 0 && src && src.isValid && now() >= (s.launchedUntil ?? 0)) {

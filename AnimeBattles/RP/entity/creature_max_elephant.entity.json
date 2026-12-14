@@ -13,15 +13,19 @@
     "default": "geometry.ab.max_elephant"
    },
    "animations": {
-    "appear": "animation.ab.max_elephant.appear",
-    "vanish": "animation.ab.max_elephant.vanish",
+    "appear": "animation.ab.max_elephant.rise",
+    "vanish": "animation.ab.max_elephant.sink",
     "idle": "animation.ab.max_elephant.idle",
     "walk": "animation.ab.max_elephant.walk",
     "atk1": "animation.ab.max_elephant.atk1",
     "atk2": "animation.ab.max_elephant.atk2",
     "special": "animation.ab.max_elephant.special",
     "life": "controller.animation.ab.max_elephant.life",
-    "pose": "controller.animation.ab.max_elephant.pose"
+    "pose": "controller.animation.ab.max_elephant.pose_v2",
+    "flood": "animation.ab.max_elephant.flood",
+    "fall": "animation.ab.max_elephant.fall",
+    "rise": "animation.ab.max_elephant.rise",
+    "sink": "animation.ab.max_elephant.sink"
    },
    "scripts": {
     "animate": [
