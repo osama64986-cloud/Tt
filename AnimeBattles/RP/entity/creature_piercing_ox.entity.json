@@ -21,7 +21,8 @@
     "atk2": "animation.ab.piercing_ox.atk2",
     "stomp": "animation.ab.piercing_ox.stomp",
     "life": "controller.animation.ab.piercing_ox.life",
-    "pose": "controller.animation.ab.piercing_ox.pose"
+    "pose": "controller.animation.ab.piercing_ox.pose_v2",
+    "glare": "animation.ab.piercing_ox.glare"
    },
    "scripts": {
     "animate": [

@@ -632,6 +632,10 @@ def creature_animations(name):
     return {f"animation.ab.{name}.{k_}": v for k_, v in A.items()}
 
 
+V2_ANIMS = {}   # Ten Shadows abilities: animations -> RP/animations/ten_shadows_v2.animation.json
+V2_CTRLS = {}   # and their pose controllers -> RP/animation_controllers/ten_shadows_v2.animation_controllers.json
+
+
 def creature_files(name):
     """(BP entity, client entity, render controller, animations, controllers) of one creature."""
     spec = CREATURES[name]
@@ -684,6 +688,21 @@ def creature_files(name):
         ctrls[pc] = {"initial_state": "rest", "states": states}
         amap["pose"] = pc
         animate.append("pose")
+    if spec.get("anims_v2"):   # Ten Shadows abilities: animations and a pose controller in files of their own
+        for k_, a_ in spec["anims_v2"].items():
+            V2_ANIMS[f"animation.ab.{name}.{k_}"] = a_
+            amap[k_] = f"animation.ab.{name}.{k_}"
+        for k_, to in spec.get("remap", {}).items():
+            amap[k_] = amap[to]
+        P = "query.property('ab:pose')"
+        pc = f"controller.animation.ab.{name}.pose_v2"
+        pv = spec["poses_v2"]
+        assert all(a_ in amap for a_ in pv.values()), f"{name}: a v2 pose without its animation"
+        states = {"rest": {"transitions": [{f"p{v}": f"{P} == {v}"} for v in pv], "blend_transition": 0.2}}
+        for v, a_ in pv.items():
+            states[f"p{v}"] = {"animations": [a_], "transitions": [{"rest": f"{P} != {v}"}], "blend_transition": 0.2}
+        V2_CTRLS[pc] = {"initial_state": "rest", "states": states}
+        amap["pose"] = pc
     mat = "entity_alphablend" if spec.get("glow") else "entity_alphatest"
     client = {"format_version": "1.10.0", "minecraft:client_entity": {"description": {
         "identifier": ident,
@@ -730,6 +749,23 @@ def build_creatures(RP, BP, rc_all, an_all, ac_all):
                                                            "textures": ["Texture.glow"], "ignore_lighting": True}
         an_all.update(anims)
         ac_all.update(ctrls)
+    _write_v2(RP, BP)
+
+
+def _write_v2(RP, BP):
+    """The Ten Shadows' ability animations, pose controllers and flat effects, each in files of their own (a bad file
+    cannot stop the 2.1.4 animations)."""
+    import shiki_fx  # the Ten Shadows' flat 2D effects (water, pink lightning, the healing glow): entities of their own
+    fx_rc, fx_an = {}, {}
+    shiki_fx.build(RP, BP, fx_rc, fx_an)
+    for path, key, data in ((os.path.join(RP, "animations", "ten_shadows_v2.animation.json"), "animations", V2_ANIMS),
+                            (os.path.join(RP, "animations", "shiki_fx.animation.json"), "animations", fx_an),
+                            (os.path.join(RP, "animation_controllers", "ten_shadows_v2.animation_controllers.json"),
+                             "animation_controllers", V2_CTRLS),
+                            (os.path.join(RP, "render_controllers", "shiki_fx.render_controllers.json"), "render_controllers", fx_rc)):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as f:
+            json.dump({"format_version": "1.10.0", key: data}, f, indent=1)
 
 
 def _scale(cfg):

@@ -1,0 +1,241 @@
+{
+ "format_version": "1.10.0",
+ "animation_controllers": {
+  "controller.animation.ab.nue.pose_v2": {
+   "initial_state": "rest",
+   "states": {
+    "rest": {
+     "transitions": [
+      {
+       "p1": "query.property('ab:pose') == 1"
+      },
+      {
+       "p2": "query.property('ab:pose') == 2"
+      },
+      {
+       "p3": "query.property('ab:pose') == 3"
+      },
+      {
+       "p4": "query.property('ab:pose') == 4"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "p1": {
+     "animations": [
+      "atk1"
+     ],
+     "transitions": [
+      {
+       "rest": "query.property('ab:pose') != 1"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "p2": {
+     "animations": [
+      "special"
+     ],
+     "transitions": [
+      {
+       "rest": "query.property('ab:pose') != 2"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "p3": {
+     "animations": [
+      "dive"
+     ],
+     "transitions": [
+      {
+       "rest": "query.property('ab:pose') != 3"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "p4": {
+     "animations": [
+      "soar"
+     ],
+     "transitions": [
+      {
+       "rest": "query.property('ab:pose') != 4"
+      }
+     ],
+     "blend_transition": 0.2
+    }
+   }
+  },
+  "controller.animation.ab.great_serpent.pose_v2": {
+   "initial_state": "rest",
+   "states": {
+    "rest": {
+     "transitions": [
+      {
+       "p1": "query.property('ab:pose') == 1"
+      },
+      {
+       "p3": "query.property('ab:pose') == 3"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "p1": {
+     "animations": [
+      "atk1"
+     ],
+     "transitions": [
+      {
+       "rest": "query.property('ab:pose') != 1"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "p3": {
+     "animations": [
+      "grab"
+     ],
+     "transitions": [
+      {
+       "rest": "query.property('ab:pose') != 3"
+      }
+     ],
+     "blend_transition": 0.2
+    }
+   }
+  },
+  "controller.animation.ab.max_elephant.pose_v2": {
+   "initial_state": "rest",
+   "states": {
+    "rest": {
+     "transitions": [
+      {
+       "p1": "query.property('ab:pose') == 1"
+      },
+      {
+       "p3": "query.property('ab:pose') == 3"
+      },
+      {
+       "p4": "query.property('ab:pose') == 4"
+      },
+      {
+       "p5": "query.property('ab:pose') == 5"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "p1": {
+     "animations": [
+      "flood"
+     ],
+     "transitions": [
+      {
+       "rest": "query.property('ab:pose') != 1"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "p3": {
+     "animations": [
+      "atk2"
+     ],
+     "transitions": [
+      {
+       "rest": "query.property('ab:pose') != 3"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "p4": {
+     "animations": [
+      "atk1"
+     ],
+     "transitions": [
+      {
+       "rest": "query.property('ab:pose') != 4"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "p5": {
+     "animations": [
+      "fall"
+     ],
+     "transitions": [
+      {
+       "rest": "query.property('ab:pose') != 5"
+      }
+     ],
+     "blend_transition": 0.2
+    }
+   }
+  },
+  "controller.animation.ab.piercing_ox.pose_v2": {
+   "initial_state": "rest",
+   "states": {
+    "rest": {
+     "transitions": [
+      {
+       "p1": "query.property('ab:pose') == 1"
+      },
+      {
+       "p2": "query.property('ab:pose') == 2"
+      },
+      {
+       "p3": "query.property('ab:pose') == 3"
+      },
+      {
+       "p4": "query.property('ab:pose') == 4"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "p1": {
+     "animations": [
+      "atk1"
+     ],
+     "transitions": [
+      {
+       "rest": "query.property('ab:pose') != 1"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "p2": {
+     "animations": [
+      "stomp"
+     ],
+     "transitions": [
+      {
+       "rest": "query.property('ab:pose') != 2"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "p3": {
+     "animations": [
+      "atk2"
+     ],
+     "transitions": [
+      {
+       "rest": "query.property('ab:pose') != 3"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "p4": {
+     "animations": [
+      "glare"
+     ],
+     "transitions": [
+      {
+       "rest": "query.property('ab:pose') != 4"
+      }
+     ],
+     "blend_transition": 0.2
+    }
+   }
+  }
+ }
+}
