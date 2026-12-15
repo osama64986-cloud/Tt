@@ -23,7 +23,7 @@ const CR = { crow: "ab:crow", hound: "ab:ninja_hound", dogBlack: "ab:divine_dog_
 // The Ten Shadows' flat 2D effects (tools/shiki_fx.py): Max Elephant's water jet and the splash waves where it lands,
 // Nue's pink lightning, Round Deer's healing glow — entity types of their own, drawn at full size from the start.
 const FXE = { jet: "ab:fx_water_jet", wave: "ab:fx_water_wave", bolts: "ab:fx_nue_bolts", heal: "ab:fx_heal_glow" };
-const IGNORE_TYPES = new Set(["ab:vfx", "ab:fx2d_beam", "ab:fx2d_orb", "ab:fx2d_slash", "ab:fx2d_burst", "ab:fx2d_wave", "ab:fx2d_mark", ...Object.values(CR), ...Object.values(FXE), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
+const IGNORE_TYPES = new Set(["ab:vfx", "ab:domain_void", "ab:domain_shrine", "ab:fx2d_beam", "ab:fx2d_orb", "ab:fx2d_slash", "ab:fx2d_burst", "ab:fx2d_wave", "ab:fx2d_mark", ...Object.values(CR), ...Object.values(FXE), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
   "minecraft:leash_knot", "minecraft:fishing_hook", "minecraft:falling_block", "minecraft:tnt", "minecraft:boat", "minecraft:minecart"]);
 // Divine Dog: Totality - a creature of its own once the pack has one (until then the black wolf stands in for it)
 
@@ -1703,11 +1703,36 @@ function buildDome(e, center, R, shell, star, ticks) {
   });
   later(ticks, () => breakDome(e.id, true));
 }
+// A domain drawn by one effect entity (tools/domains.py: ab:domain_void, ab:domain_shrine) instead of blocks. It grows
+// out of the caster's hand sign, stays `ticks` (~22 s), and when it ends or is broken it falls apart (ab:dphase 1:
+// the void shatters like glass, the shrine sinks away) and is removed. Purely visual: the gameplay stays in its loop.
+const DOMAIN_FX_TICKS = 440;
+function domainFx(e, type, key, yaw) {
+  const dim = e.dimension;
+  breakDome(key, false);
+  let v;
+  try { v = dim.spawnEntity(type, { x: e.location.x, y: Math.floor(e.location.y + 0.01), z: e.location.z }); } catch (err) { warn("domain", err); return undefined; }
+  if (yaw !== undefined) try { v.setRotation({ x: 0, y: yaw }); } catch (err) { /* ignore */ }
+  vfxAlive.set(v.id, now() + DOMAIN_FX_TICKS + 60);
+  const rec = { dim, placed: [], open: true, fx: v };
+  DOMES.set(key, rec);
+  sound(dim, "ab.domain", e.location, 3, 1);
+  later(24, () => { if (!rec.open) return; sound(dim, "block.end_portal.spawn", e.location, 1, 0.8); screenFade(dim, e.location, 26, 0.05, 0.3, 0.5, [0, 0, 0]); shake(dim, e.location, 0.5, 0.5); });
+  later(DOMAIN_FX_TICKS, () => { if (DOMES.get(key) === rec) breakDome(key, true); });
+  return v;
+}
 function breakDome(id, shatter) {
   const rec = DOMES.get(id);
   if (!rec) return;
   DOMES.delete(id);
   rec.open = false;
+  if (rec.fx) {  // the effect entity: it plays its collapse, then goes (the sweep removes it if this is missed)
+    const v = rec.fx;
+    try { if (v.isValid) { v.setProperty("ab:dphase", 1); if (shatter) sound(rec.dim, "random.glass", v.location, 3, 0.5); } } catch (err) { /* ignore */ }
+    vfxAlive.set(v.id, now() + 32);
+    later(shatter ? 28 : 2, () => killVfx(v));
+    return;
+  }
   const list = rec.placed;
   const per = Math.ceil(list.length / 6);
   every(1, 6, (i) => {
@@ -2639,12 +2664,11 @@ function domain(e, s) {
   const team = teamOf(e);
   drawInside(e, center, R);
   cinematic(e, 40, 6);
-  buildDome(e, center, R + 1, "minecraft:black_concrete", "minecraft:sea_lantern", 124);
+  domainFx(e, "ab:domain_void", e.id);  // the dome itself (tools/domains.py), ~22 s, shatters at the end
   domainOpened(e);
   every(4, 30, (i) => {
     if (!e.isValid || (state(e).domainBroken ?? 0) > now()) return false;
-    sphereFx(dim, center, R, C.void, 40, 1.6, "orb_solid", 0.5);
-    sphereFx(dim, center, R * 0.85, C.white, 12, 0.2, "orb", 0.6);
+    if (i % 3 === 0) sphereFx(dim, center, R * 0.85, C.white, 8, 0.2, "orb", 0.6);
     if (i % 5 === 0) {
       let list = [];
       try { list = dim.getEntities({ location: center, maxDistance: R }); } catch (err) { /* ignore */ }
@@ -2871,6 +2895,12 @@ function slashVfx(dim, pos, dir, color, size, roll, skin) {
 // A flying slash (Dismantle, Getsuga, a Breathing form, Zoro's cuts): a painted 2D crescent that cuts everything it
 // passes and flies to its range, then thins away; if it meets a wall it breaks on it (a burst and a cut in the ground).
 // It cuts a line in the ground only for the arena-breaking techniques; otherwise it leaves a painted gash that fades.
+// One of the Malevolent Shrine's cuts: Sukuna's approved rough pixel cut (fx2d skin "sukuna"), gone in 4 ticks.
+function shrineCut(dim, p) {
+  const d = V.norm({ x: Math.random() - 0.5, y: (Math.random() - 0.5) * 0.4, z: Math.random() - 0.5 });
+  const v = slashVfx(dim, p, d, C.white, 1.2 + Math.random() * 0.6, undefined, FX2D_SKIN.sukuna);
+  later(4, () => killVfx(v));
+}
 function flyingSlash(src, t, o) {
   const dim = src.dimension;
   const { pos, dir } = handPos(src, t);
@@ -3232,18 +3262,17 @@ const SUKUNA = {
       sound(dim, "mob.warden.sonic_boom", center, 2, 0.4);
       fx(dim, "shock", e.location, C.blood, R * 2.4, 1.4);
       shake(dim, center, 0.5, 1);
-      raise(`shrine${e.id}`, dim, shrineCells(e), 8, 126);
-      sound(dim, "ab.domain", center, 3, 0.8);
+      // the shrine is one effect entity (tools/domains.py), set behind Sukuna, facing where he looks
+      const key = `shrine${e.id}`;
+      const fxv = domainFx(e, "ab:domain_shrine", key, e.getRotation().y);
       cinematic(e, 44, 9);
       screenFade(dim, center, 40, 0.05, 0.2, 0.5, [90, 0, 0]);
       domainOpened(e);
       every(3, 40, (i) => {
         if (!e.isValid || (state(e).domainBroken ?? 0) > now()) return false;
-        sphereFx(dim, center, R, C.blood, 16, 1.6, "orb_solid", 0.5);
         for (let k = 0; k < 2; k++) {
           const p = V.add(center, { x: (Math.random() - 0.5) * R * 1.6, y: Math.random() * 3 - 0.5, z: (Math.random() - 0.5) * R * 1.6 });
-          const v = slashVfx(dim, p, V.norm({ x: Math.random() - 0.5, y: (Math.random() - 0.5) * 0.4, z: Math.random() - 0.5 }), C.white, 1.4);
-          later(4, () => killVfx(v));
+          shrineCut(dim, p);
           if (Math.random() < 0.3) carve(dim, p, 1.2, 10);
         }
         if (i % 2 === 0) {
@@ -3252,6 +3281,13 @@ const SUKUNA = {
         }
         if (i === 39) s.burnoutUntil = now() + 140;
       });
+      // after the sure-hit window the shrine stands on to the end of the domain (~22 s): cuts keep flashing round it
+      // (cosmetic only; at most one every 6 ticks, each gone in 4 ticks)
+      if (fxv) later(120, () => every(6, Math.floor((DOMAIN_FX_TICKS - 130) / 6), () => {
+        const rec = DOMES.get(key);
+        if (!rec || rec.fx !== fxv || !fxv.isValid) return false;
+        shrineCut(dim, V.add(center, { x: (Math.random() - 0.5) * R * 1.6, y: Math.random() * 3 - 0.5, z: (Math.random() - 0.5) * R * 1.6 }));
+      }));
       later(20, () => setPose(e, 0));
     },
   }],

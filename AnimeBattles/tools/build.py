@@ -1369,6 +1369,8 @@ if __name__ == "__main__":
     build_vfx()
     import fx2d  # the 2D painted ability effects: entities, animations and render controllers in files of their own
     fx2d.build(RP, BP)
+    import domains  # Unlimited Void and Malevolent Shrine as single effect entities, in files of their own
+    domains.build(RP, BP)
     build_icons()
     build_egg_icons()
     validate_json()

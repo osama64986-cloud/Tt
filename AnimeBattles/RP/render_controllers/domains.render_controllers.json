@@ -1,0 +1,56 @@
+{
+ "format_version": "1.10.0",
+ "render_controllers": {
+  "controller.render.ab.domain_void": {
+   "geometry": "Geometry.default",
+   "textures": [
+    "Texture.default"
+   ],
+   "materials": [
+    {
+     "*": "Material.default"
+    },
+    {
+     "stars*": "Material.glow"
+    },
+    {
+     "ring*": "Material.glow"
+    },
+    {
+     "core": "Material.glow"
+    },
+    {
+     "beams": "Material.glow"
+    },
+    {
+     "pulse": "Material.glow"
+    },
+    {
+     "cracks": "Material.glow"
+    }
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.domain_shrine": {
+   "geometry": "Geometry.default",
+   "textures": [
+    "Texture.default"
+   ],
+   "materials": [
+    {
+     "*": "Material.default"
+    },
+    {
+     "halo": "Material.glow"
+    },
+    {
+     "eyes": "Material.glow"
+    },
+    {
+     "pool": "Material.glow"
+    }
+   ],
+   "ignore_lighting": true
+  }
+ }
+}
