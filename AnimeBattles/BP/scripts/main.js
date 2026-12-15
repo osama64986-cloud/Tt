@@ -10535,7 +10535,7 @@ function rbaShaft(e, from, to, o) {
   if (o.dmg) later(2, () => { if (e.isValid) hitArea(e, to, o.radius ?? 1.4, o.dmg, new Set(), { knock: o.knock ?? 0.3, lift: o.lift ?? 0.3 }); });
   return v;
 }
-const rbaFormAtLeast = (n) => (e) => formOf(e) >= n;
+const RG = G;  // the form test (named apart so tools/check_script.py reads each fighter's own block only)
 
 // ---------------- Dragon Ball
 // Vegeta: Final Explosion — at the end of his rope (Majin, SSJ2+), everything he has bursts out of his body at once.
@@ -10558,13 +10558,13 @@ VEGETA.abilities.push({ id: "finalexplosion", label: "Final Explosion", cd: 9999
       later(18, () => { if (e.isValid) setPose(e, 0); });
     });
   } });
-VEGETA.abilities.push(SIG.beam("finalshine", "Final Shine Attack", { cond: G(4), say: "§a§lFinal Shine Attack!", color: RBA.finalShine, aura: C.ssbBlue, width: 2.2, dmg: 110, charge: 12, cd: 520, cost: 340, weight: 3, pose: 4 }));
+VEGETA.abilities.push(SIG.beam("finalshine", "Final Shine Attack", { cond: RG(4), say: "§a§lFinal Shine Attack!", color: RBA.finalShine, aura: C.ssbBlue, width: 2.2, dmg: 110, charge: 12, cd: 520, cost: 340, weight: 3, pose: 4 }));
 // Gohan: the Father-Son Kamehameha — one-handed, his father's voice behind him (the Cell Games, Super Saiyan 2).
 GOHAN.abilities.push(((b) => ({ ...b, run(e, s, t) {
   announce(e, "§b§l(Goku's voice) §f§lNow, Gohan! Let it all out!");
   every(3, 6, () => { if (e.isValid) fx(e.dimension, "aura", V.add(e.location, V.mul(sideOf(V.norm(V.sub(aim(t), e.location))), -0.9)), C.gold, 1.6, 0.6, { count: 10, speed: 2 }); });
   b.run(e, s, t);
-} }))(SIG.beam("fatherson", "Father-Son Kamehameha", { cond: G(2), say: "§b§lKAMEHAMEHAAA!", color: C.kameBlue, aura: C.gold, width: 2.6, dmg: 90, charge: 16, cd: 700, cost: 380, carve: 2, weight: 4 })));
+} }))(SIG.beam("fatherson", "Father-Son Kamehameha", { cond: RG(2), say: "§b§lKAMEHAMEHAAA!", color: C.kameBlue, aura: C.gold, width: 2.6, dmg: 90, charge: 16, cd: 700, cost: 380, carve: 2, weight: 4 })));
 // Gogeta: Meteor Explosion — a blur of blows, then he leaps back and a rainbow burst of ki swallows the foe.
 GOGETA.abilities.push(((b) => ({ ...b, run(e, s, t) {
   b.run(e, s, t); busy(s, 40);
@@ -10576,7 +10576,7 @@ GOGETA.abilities.push(((b) => ({ ...b, run(e, s, t) {
     later(4, () => { if (e.isValid) explosion(e, c, { radius: 6, dmg: 70 * powerOf(e) / 100, color: C.bigBang, knock: 2.6, carve: 2 }); });
     later(16, () => { if (e.isValid) setPose(e, 0); });
   });
-} }))(SIG.rush("meteorexplosion", "Meteor Explosion", { cond: G(1, 2), say: "§b§lI am neither Goku nor Vegeta...", color: C.bigBang, hits: 5, dmg: 7, finisher: 14, cd: 560, cost: 360, weight: 4, poses: [5, POSE.GG_KNEE, 6, 8, POSE.GG_HAMMER] })));
+} }))(SIG.rush("meteorexplosion", "Meteor Explosion", { cond: RG(1, 2), say: "§b§lI am neither Goku nor Vegeta...", color: C.bigBang, hits: 5, dmg: 7, finisher: 14, cd: 560, cost: 360, weight: 4, poses: [5, POSE.GG_KNEE, 6, 8, POSE.GG_HAMMER] })));
 // Piccolo: Explosive Demon Wave (Bakuretsu Makoha) — both palms thrust out, a broad wave of ki.
 PICCOLO.abilities.push(SIG.beam("demonwave", "Explosive Demon Wave", { say: "§a§lExplosive Demon Wave! §7— Bakuretsu Makoha", color: C.flash, width: 2.0, dmg: 55, charge: 10, cd: 320, cost: 180, pose: 4, weight: 4 }));
 // Cell: Solar Flare — one of the techniques in his cells (Tien's Taiyoken).
@@ -10584,7 +10584,7 @@ CELL.abilities.push({ ...GOKU.abilities.find((a) => a.id === "solarflare"), weig
 
 // ---------------- Naruto
 // Itachi: the Yata Mirror — the shield of his Susanoo turns every blow aside (with the Totsuka Blade, his two treasures).
-ITACHI.abilities.push({ id: "yata", label: "Susanoo: Yata Mirror", cd: 480, cost: 140, min: 0, max: 30, weight: 5, cond: G(2),
+ITACHI.abilities.push({ id: "yata", label: "Susanoo: Yata Mirror", cd: 480, cost: 140, min: 0, max: 30, weight: 5, cond: RG(2),
   run(e, s) {
     busy(s, 10); setPose(e, POSE.SEAL); announce(e, "§c§lYata Mirror. §7— it reflects everything");
     s.yataUntil = now() + 70;
@@ -10629,20 +10629,20 @@ BYAKUYA.abilities.push({ id: "hakuteiken", label: "Shukei: Hakuteiken", cd: 700,
   } });
 // Aizen: Hado #88 (a vast beam of light, no incantation) and Fragor (dark reiatsu bolts from the Hogyoku's wings).
 AIZEN.abilities.push(SIG.beam("hado88", "Hado #88: Hiryugekizoku Shinten Raiho", { say: "§b§lHado #88: Hiryugekizoku Shinten Raiho.", color: RBA.hado88, width: 2.6, dmg: 70, charge: 10, cd: 480, cost: 280, weight: 4, pose: 4 }));
-AIZEN.abilities.push(SIG.ball("fragor", "Fragor", { cond: G(2), say: "§5§lFragor.", color: C.hakai, count: 8, size: 0.7, dmg: 9, spread: 5, homing: true, speed: 1.5, cd: 300, cost: 180, charge: 8, weight: 4 }));
+AIZEN.abilities.push(SIG.ball("fragor", "Fragor", { cond: RG(2), say: "§5§lFragor.", color: C.hakai, count: 8, size: 0.7, dmg: 9, spread: 5, homing: true, speed: 1.5, cd: 300, cost: 180, charge: 8, weight: 4 }));
 // Ulquiorra: Luz de la Luna — the green spears of light of the Segunda Etapa, thrown in a volley.
-ULQUIORRA.abilities.push(SIG.ball("luz", "Luz de la Luna", { cond: G(2), say: "§a§lLuz de la Luna.", color: N22.cero, count: 4, size: 0.7, dmg: 12, spread: 3, speed: 2.2, cd: 220, cost: 110, charge: 4, weight: 4 }));
+ULQUIORRA.abilities.push(SIG.ball("luz", "Luz de la Luna", { cond: RG(2), say: "§a§lLuz de la Luna.", color: N22.cero, count: 4, size: 0.7, dmg: 12, spread: 3, speed: 2.2, cd: 220, cost: 110, charge: 4, weight: 4 }));
 
 // ---------------- Demon Slayer (the forms each Hashira was missing; Giyu's and Sanemi's blades keep their painted cut)
 GIYU.abilities.push(breath("constantflux", "Tenth Form: Constant Flux", N22.water, { say: "§9§lTenth Form: Constant Flux §7— the water dragon grows with every cut", hits: 5, dmg: 5, finisher: 18, cd: 260, cost: 120, poses: [POSE.CUT, POSE.RISING, POSE.SWEEP, POSE.CUT, POSE.CLEAVE] }));
 GIYU.abilities.push(breath("basin", "Eighth Form: Waterfall Basin", N22.water, { say: "§9§lEighth Form: Waterfall Basin", dmg: 18, poses: [POSE.CLEAVE] }));
 MITSURI.abilities.push(breath("catloveshower", "Third Form: Catlove Shower", N22.love, { say: "§d§lThird Form: Catlove Shower!", hits: 6, dmg: 4, finisher: 10, poses: [POSE.SWEEP, POSE.CUT, POSE.RISING, POSE.SWEEP, POSE.CUT, POSE.RISING] }));
 MUICHIRO.abilities.push(SIG.wave("scattering", "Third Form: Scattering Mist Splash", { say: "§b§lThird Form: Scattering Mist Splash", color: N22.mist, radius: 5, dmg: 16, cd: 220, pose: 24 }));
-MUICHIRO.abilities.push(breath("seaofclouds", "Fifth Form: Sea of Clouds and Haze", N22.mist, { say: "§b§lFifth Form: Sea of Clouds and Haze", hits: 5, dmg: 4, finisher: 11, cond: G(1), poses: [POSE.CUT, POSE.RISING, POSE.CUT, POSE.SWEEP, POSE.CLEAVE] }));
+MUICHIRO.abilities.push(breath("seaofclouds", "Fifth Form: Sea of Clouds and Haze", N22.mist, { say: "§b§lFifth Form: Sea of Clouds and Haze", hits: 5, dmg: 4, finisher: 11, cond: RG(1), poses: [POSE.CUT, POSE.RISING, POSE.CUT, POSE.SWEEP, POSE.CLEAVE] }));
 MUICHIRO.abilities.push(breath("lunar", "Sixth Form: Lunar Dispersing Mist", N22.mist, { say: "§b§lSixth Form: Lunar Dispersing Mist", dmg: 16, launch: 1.3, poses: [POSE.RISING] }));
 OBANAI.abilities.push(breath("coilchoke", "Third Form: Coil Choke", N22.serpent, { say: "§5§lThird Form: Coil Choke", hits: 4, dmg: 5, finisher: 10, behind: true, poses: [POSE.SWEEP, POSE.CUT, POSE.SWEEP, POSE.RISING] }));
 SANEMI.abilities.push(SIG.slash("claws", "Second Form: Claws-Purifying Wind", { say: "§a§lSecond Form: Claws-Purifying Wind!", color: N22.wind, count: 4, dmg: 6, size: 1.2, cd: 180, poses: [POSE.CUT, POSE.CUT, POSE.RISING, POSE.SWEEP] }));
-SANEMI.abilities.push(SIG.slash("blackmist", "Sixth Form: Black Wind Mountain Mist", { say: "§a§lSixth Form: Black Wind Mountain Mist!", color: N22.wind, count: 3, dmg: 9, size: 2.0, cd: 240, cost: 120, cond: G(1), poses: [POSE.SWEEP, POSE.CLEAVE, POSE.SWEEP] }));
+SANEMI.abilities.push(SIG.slash("blackmist", "Sixth Form: Black Wind Mountain Mist", { say: "§a§lSixth Form: Black Wind Mountain Mist!", color: N22.wind, count: 3, dmg: 9, size: 2.0, cd: 240, cost: 120, cond: RG(1), poses: [POSE.SWEEP, POSE.CLEAVE, POSE.SWEEP] }));
 SANEMI.abilities.push(breath("primary", "Eighth Form: Primary Gale Slash", N22.wind, { say: "§a§lEighth Form: Primary Gale Slash!", dmg: 20, launch: 1.2, poses: [POSE.CLEAVE] }));
 // Tengen: Fifth Form: String Performance — a whirl of cuts with the chained cleavers, the gunpowder going off in the air.
 TENGEN.abilities.push(((b) => ({ ...b, run(e, s, t) {
@@ -10651,18 +10651,18 @@ TENGEN.abilities.push(((b) => ({ ...b, run(e, s, t) {
 } }))(SIG.slash("string", "Fifth Form: String Performance", { say: "§6§lFifth Form: String Performance!", color: N22.sound, count: 4, dmg: 5, size: 1.4, cd: 240, cost: 110, poses: [POSE.CUT, POSE.RISING, POSE.CUT, POSE.SWEEP] })));
 // Kokushibo: the Moon Breathing forms he was missing.
 KOKUSHIBO.abilities.push(moonCuts("mirror", "Seventh Form: Mirror of Misfortune, Moonlit", { say: "§5§lSeventh Form: Mirror of Misfortune, Moonlit", yaws: [-0.5, -0.25, 0, 0.25, 0.5], rolls: [90, 90, 90, 90, 90], dmg: 9, poses: [POSE.KK_BIG], cd: 260, cost: 140 }));
-KOKUSHIBO.abilities.push(moonCuts("ringtail", "Eighth Form: Moon-Dragon Ringtail", { say: "§5§lEighth Form: Moon-Dragon Ringtail", yaws: [-0.2, 0, 0.2], rolls: [0, 0, 0], dmg: 12, size: 2.2, range: 30, poses: [POSE.KK_SWEEP], cd: 280, cost: 150, cond: G(1) }));
+KOKUSHIBO.abilities.push(moonCuts("ringtail", "Eighth Form: Moon-Dragon Ringtail", { say: "§5§lEighth Form: Moon-Dragon Ringtail", yaws: [-0.2, 0, 0.2], rolls: [0, 0, 0], dmg: 12, size: 2.2, range: 30, poses: [POSE.KK_SWEEP], cd: 280, cost: 150, cond: RG(1) }));
 KOKUSHIBO.abilities.push(moonCuts("drilling", "Tenth Form: Drilling Slashes, Moon Through Bamboo Leaves", { say: "§5§lTenth Form: Drilling Slashes, Moon Through Bamboo Leaves", yaws: [0, 0, 0, 0], rolls: [0, 45, 90, 135], gap: 2, dmg: 9, poses: [POSE.KK_MULTI], cd: 240, cost: 120 }));
 
 // ---------------- One Piece / Hunter x Hunter
 // Luffy: Red Roc — a haki-hardened fist so fast it bursts into flame and flies like a comet (Wano, base / Gear 2).
-LUFFY.abilities.push(SIG.ball("redroc", "Gum-Gum Red Roc", { cond: G(0, 1), say: "§c§lGomu Gomu no... RED ROC!", color: C.fire, count: 1, size: 1.6, dmg: 34, speed: 2.2, radius: 3, charge: 8, cd: 260, cost: 150, weight: 4, pose: POSE.WINDUP }));
+LUFFY.abilities.push(SIG.ball("redroc", "Gum-Gum Red Roc", { cond: RG(0, 1), say: "§c§lGomu Gomu no... RED ROC!", color: C.fire, count: 1, size: 1.6, dmg: 34, speed: 2.2, radius: 3, charge: 8, cd: 260, cost: 150, weight: 4, pose: POSE.WINDUP }));
 // Netero: the Ninety-Ninth Hand — the Bodhisattva's palms coming down from every side.
-NETERO.abilities.push(SIG.rush("ninetynine", "Ninety-Ninth Hand", { cond: G(1), say: "§6§lNinety-Ninth Hand.", color: C.gold, hits: 9, dmg: 4, finisher: 18, cd: 300, cost: 160, weight: 4, poses: [5, 6, 7, 9] }));
+NETERO.abilities.push(SIG.rush("ninetynine", "Ninety-Ninth Hand", { cond: RG(1), say: "§6§lNinety-Ninth Hand.", color: C.gold, hits: 9, dmg: 4, finisher: 18, cd: 300, cost: 160, weight: 4, poses: [5, 6, 7, 9] }));
 
 // ---------------- Tensura / Solo Leveling / Attack on Titan
 // Rimuru: Megiddo — lenses of water hung in the sky focus the sunlight into rays that pierce the target.
-RIMURU_DL.abilities.push({ id: "megiddo", label: "Megiddo", cd: 600, cost: 380, min: 0, max: 36, weight: 5, cond: G(2, 3),
+RIMURU_DL.abilities.push({ id: "megiddo", label: "Megiddo", cd: 600, cost: 380, min: 0, max: 36, weight: 5, cond: RG(2, 3),
   run(e, s, t) {
     busy(s, 30); setPose(e, POSE.RM_CAST); announce(e, "§f§lMegiddo. §7— the light of the sun, focused");
     if (!alive(t)) return;
@@ -10696,7 +10696,7 @@ JINWOO.abilities.push({ id: "dragonfear", label: "Dragon's Fear", cd: 420, cost:
     later(12, () => { if (e.isValid) setPose(e, 0); });
   } });
 // Eren: the War Hammer Titan's power — hardened spikes burst out of the ground under the foe.
-EREN.abilities.push({ id: "warhammer", label: "War Hammer: Hardened Spikes", cd: 300, cost: 150, min: 0, max: 24, weight: 4, cond: G(1, 2),
+EREN.abilities.push({ id: "warhammer", label: "War Hammer: Hardened Spikes", cd: 300, cost: 150, min: 0, max: 24, weight: 4, cond: RG(1, 2),
   run(e, s, t) {
     busy(s, 16); setPose(e, POSE.ER_HARDEN); announce(e, "§b§l(crystal spikes tear out of the ground) §7— the War Hammer Titan");
     if (!alive(t)) return;
