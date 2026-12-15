@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Frozen-frame check for the Ten Shadows and the domain entities (tools/domains.py: open, hold, collapse): samples every animation a shikigami plays (idle, walk, appear, vanish and
+"""Frozen-frame check for the Ten Shadows and the domain entities (tools/domains.py, shrine_domain.py: every state of their controllers): samples every animation a shikigami plays (idle, walk, appear, vanish and
 each pose) at several times and reports any whose bone transforms come out identical in every sample (= frozen).
 
 Molang is evaluated with a small translator (anim_time / life_time = t, distance moved = t * 4, properties = 0).

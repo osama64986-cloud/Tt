@@ -1728,7 +1728,7 @@ function breakDome(id, shatter) {
   rec.open = false;
   if (rec.fx) {  // the effect entity: it plays its collapse, then goes (the sweep removes it if this is missed)
     const v = rec.fx;
-    try { if (v.isValid) { v.setProperty("ab:dphase", 1); if (shatter) sound(rec.dim, "random.glass", v.location, 3, 0.5); } } catch (err) { /* ignore */ }
+    try { if (v.isValid) { v.setProperty("ab:dphase", 1); if (shatter) sound(rec.dim, v.typeId === "ab:domain_shrine" ? "dig.gravel" : "random.glass", v.location, 3, 0.5); } } catch (err) { /* ignore */ }
     vfxAlive.set(v.id, now() + 32);
     later(shatter ? 28 : 2, () => killVfx(v));
     return;
@@ -3284,35 +3284,53 @@ const SUKUNA = {
     run(e, s) {
       busy(s, 24); setPose(e, POSE.SHRINE);
       announce(e, "§4§lDomain Expansion: §c§lMalevolent Shrine");
-      const dim = e.dimension, center = V.up(e.location, 1), R = 13;
+      // One cast, two stages (tools/shrine_domain.py): a CLOSED barrier (dark crimson dome, the shrine inside) for
+      // 6 s, then it cracks and breaks away and the OPEN domain is left, its cuts reaching much farther. The sure-hit
+      // total is what it was before the barrier stage existed (20 cuts of 5% power): 10 inside the barrier (radius
+      // 13), 10 in the open domain (radius 20). The shrine stands on to ~22 s and sinks.
+      const dim = e.dimension, center = V.up(e.location, 1), R = 13, R_OPEN = 20, BARRIER = 120;
       sound(dim, "mob.warden.sonic_boom", center, 2, 0.4);
       fx(dim, "shock", e.location, C.blood, R * 2.4, 1.4);
       shake(dim, center, 0.5, 1);
-      // the shrine is one effect entity (tools/domains.py), set behind Sukuna, facing where he looks
       const key = `shrine${e.id}`;
       const fxv = domainFx(e, "ab:domain_shrine", key, e.getRotation().y);
+      const mine = () => { const rec = DOMES.get(key); return !!rec && rec.fx === fxv && !!fxv && fxv.isValid; };
       cinematic(e, 44, 9);
       screenFade(dim, center, 40, 0.05, 0.2, 0.5, [90, 0, 0]);
       domainOpened(e);
-      every(3, 40, (i) => {
+      const at = (r) => V.add(center, { x: (Math.random() - 0.5) * r * 1.6, y: Math.random() * 3 - 0.5, z: (Math.random() - 0.5) * r * 1.6 });
+      const sureHit = (r) => {
+        let list = []; try { list = dim.getEntities({ location: center, maxDistance: r }); } catch (err) { /* ignore */ }
+        for (const o of list) if (canHit(e, teamOf(e), o)) { deal(e, o, 5 * powerOf(e) / 100, true); fx(dim, "flash", aim(o), C.white, 1, 0.12); }
+      };
+      const stage = (r, last) => (i) => {
         if (!e.isValid || (state(e).domainBroken ?? 0) > now()) return false;
         for (let k = 0; k < 2; k++) {
-          const p = V.add(center, { x: (Math.random() - 0.5) * R * 1.6, y: Math.random() * 3 - 0.5, z: (Math.random() - 0.5) * R * 1.6 });
+          const p = at(r);
           shrineCut(dim, p);
-          if (Math.random() < 0.3) carve(dim, p, 1.2, 10);
+          if (Math.random() < 0.15) carve(dim, p, 1.2, 10);
         }
-        if (i % 2 === 0) {
-          let list = []; try { list = dim.getEntities({ location: center, maxDistance: R }); } catch (err) { /* ignore */ }
-          for (const o of list) if (canHit(e, teamOf(e), o)) { deal(e, o, 5 * powerOf(e) / 100, true); fx(dim, "flash", aim(o), C.white, 1, 0.12); }
+        if (i % 4 === 0) sureHit(r);
+        if (last && i === 39) s.burnoutUntil = now() + 140;
+      };
+      every(3, 40, stage(R, false));   // inside the barrier
+      later(BARRIER, () => {
+        if (!e.isValid || (state(e).domainBroken ?? 0) > now()) return;
+        if (fxv && mine()) {  // the barrier breaks: red shards, a crack of sound, the open domain
+          vset(fxv, "ab:dphase", 2);
+          sound(dim, "random.glass", center, 3, 0.4); sound(dim, "mob.warden.sonic_boom", center, 2, 0.6);
+          shake(dim, center, 0.6, 0.6);
+          screenFade(dim, center, 40, 0.02, 0.1, 0.4, [120, 0, 0]);
+          for (let k = 0; k < 4; k++) burst2d(dim, V.add(center, { x: (Math.random() - 0.5) * 20, y: 4 + Math.random() * 6, z: (Math.random() - 0.5) * 20 }), C.blood, 3, FX2D_SKIN.red);
+          announce(e, "§4§lThe barrier opens — §c§lthe shrine's cuts reach everything");
         }
-        if (i === 39) s.burnoutUntil = now() + 140;
+        every(3, 40, stage(R_OPEN, true));   // the open domain
       });
       // after the sure-hit window the shrine stands on to the end of the domain (~22 s): cuts keep flashing round it
       // (cosmetic only; at most one every 6 ticks, each gone in 4 ticks)
-      if (fxv) later(120, () => every(6, Math.floor((DOMAIN_FX_TICKS - 130) / 6), () => {
-        const rec = DOMES.get(key);
-        if (!rec || rec.fx !== fxv || !fxv.isValid) return false;
-        shrineCut(dim, V.add(center, { x: (Math.random() - 0.5) * R * 1.6, y: Math.random() * 3 - 0.5, z: (Math.random() - 0.5) * R * 1.6 }));
+      if (fxv) later(BARRIER + 120, () => every(6, Math.floor((DOMAIN_FX_TICKS - BARRIER - 130) / 6), () => {
+        if (!mine()) return false;
+        shrineCut(dim, at(R_OPEN));
       }));
       later(20, () => setPose(e, 0));
     },

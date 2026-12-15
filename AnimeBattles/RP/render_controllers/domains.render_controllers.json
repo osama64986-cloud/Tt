@@ -41,13 +41,13 @@
      "*": "Material.default"
     },
     {
-     "halo": "Material.glow"
-    },
-    {
-     "eyes": "Material.glow"
-    },
-    {
      "pool": "Material.glow"
+    },
+    {
+     "glow": "Material.glow"
+    },
+    {
+     "cracks": "Material.glow"
     }
    ],
    "ignore_lighting": true

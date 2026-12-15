@@ -24,23 +24,45 @@
    }
   },
   "controller.animation.ab.domain_shrine": {
-   "initial_state": "open",
+   "initial_state": "closed",
    "states": {
-    "open": {
+    "closed": {
      "animations": [
-      "open",
+      "closed",
       "hold"
      ],
      "transitions": [
       {
-       "collapse": "query.property('ab:dphase') == 1"
+       "opened": "query.property('ab:dphase') == 2"
+      },
+      {
+       "broken": "query.property('ab:dphase') == 1"
       }
      ]
     },
-    "collapse": {
+    "opened": {
+     "animations": [
+      "shatter",
+      "hold"
+     ],
+     "transitions": [
+      {
+       "end": "query.property('ab:dphase') == 1"
+      }
+     ]
+    },
+    "broken": {
+     "animations": [
+      "shatter",
+      "hold",
+      "sink"
+     ]
+    },
+    "end": {
      "animations": [
       "hold",
-      "collapse"
+      "fade",
+      "sink"
      ]
     }
    }

@@ -4,9 +4,8 @@ by keyframes and Molang. Built from the approved prototypes (docs/redo/void_shee
   ab:domain_void    Gojo's Unlimited Void: a black sphere swells out of his hand sign and swallows the arena; inside,
                     a dome of black starry space with streams of light running to a white zenith, rings of streaming
                     information turning round, a dark mirror floor; at the end the sky cracks and shatters like glass.
-  ab:domain_shrine  Sukuna's Malevolent Shrine, OPEN (no barrier): over a pool of blood the shrine rises behind him -
-                    a mound of pixel skulls, ribs and bones, red pillars, a fanged maw, horns and a dark red roof.
-                    The cuts all round are the fx2d slash skin "sukuna" (main.js), not baked into this model.
+  ab:domain_shrine  Sukuna's Malevolent Shrine: a closed barrier first, then the open domain (tools/shrine_domain.py,
+                    its own stages and controller). The cuts are the fx2d slash skin "sukuna" (main.js).
 
 Every model faces -z (as the fighters do); the script spawns it with the caster's yaw. Stages, run by an animation
 controller of its own: "open" (open plays once + hold loops on query.life_time) and "collapse", entered when the
@@ -195,10 +194,10 @@ def p_crack(core, glow, seed=5, n=7, width=0.55):
 
 
 # ------------------------------------------------------------------ entities and pack plumbing
-def bp_entity(ident, prop=True):
+def bp_entity(ident, prop=True, top=1):
     d = {"identifier": ident, "is_spawnable": False, "is_summonable": True}
     if prop:
-        d["properties"] = {"ab:dphase": {"type": "int", "range": [0, 1], "default": 0, "client_sync": True}}
+        d["properties"] = {"ab:dphase": {"type": "int", "range": [0, top], "default": 0, "client_sync": True}}
     return {"format_version": "1.21.60", "minecraft:entity": {
         "description": d,
         "components": {
@@ -564,232 +563,7 @@ def void_animations(info):
     A["collapse"] = {"loop": "hold_on_last_frame", "animation_length": 1.3, "bones": c}
     return {f"animation.ab.domain_void.{k}": v for k, v in A.items()}
 
-# ------------------------------------------------------------------ Malevolent Shrine (open domain, no barrier)
-SH_REG = {"roof": (0, 0, 128, 64), "wood": (128, 0, 64, 64), "skulls": (192, 0, 64, 64), "pool": (0, 64, 128, 128),
-          "mouth": (128, 128, 64, 64), "glow": (192, 128, 64, 64),
-          "stone": (0, 192, 64, 64), "eye": (64, 192, 32, 32), "bone": (96, 192, 32, 32), "horn": (64, 224, 64, 32)}
-
-
-def p_sh_roof(w, h):
-    cv = Canvas(w, h)
-    v, u = cv.v, cv.u
-    cv.over(ramp_layer(cv, v, [(0, hexc("#2a0a0e")), (0.5, hexc("#120406")), (1.0, hexc("#050102"))]))
-    tiles = (0.5 + 0.5 * np.cos(u * 2 * math.pi * 14)) ** 6
-    cv.add(cv.layer(hexc("#5a1018"), tiles * 0.35))
-    cv.add(cv.layer(hexc("#c22a2a"), smooth(0.9, 1.0, v) * 0.7))      # red-lit eave
-    cv.px[..., 3] = 1.0
-    return cv.done()
-
-
-def p_sh_wood(w, h):
-    cv = Canvas(w, h)
-    n = noise(cv.W, cv.H, 2, 91, octaves=4, periodic_x=True, periodic_y=True)
-    cv.over(ramp_layer(cv, cv.u, [(0, hexc("#1a0406")), (0.5, hexc("#5e0f14")), (1.0, hexc("#1a0406"))]))
-    cv.add(cv.layer(hexc("#200000"), smooth(0.4, 0.8, n) * 0.5))
-    cv.px[..., 3] = 1.0
-    return cv.done()
-
-
-def _px_skull(d, x, y, k, rnd):
-    """one pixel-art skull, k pixels across, top-left at (x, y)"""
-    B, S, D, I = (226, 214, 188), (168, 150, 122), (110, 92, 72), (18, 8, 8)
-    h = int(k * 1.1)
-    d.ellipse([x, y, x + k - 1, y + int(k * 0.8)], fill=B)                     # cranium
-    d.rectangle([x + k // 5, y + int(k * 0.55), x + k - 1 - k // 5, y + h - 1], fill=B)   # jaw
-    d.ellipse([x + k // 2, y + 1, x + k - 2, y + int(k * 0.75)], fill=S)        # shade on one side
-    d.ellipse([x + 1, y + 1, x + k // 2, y + int(k * 0.35)], fill=(240, 232, 212))  # highlight
-    ew = max(2, k // 4)
-    for ex in (x + k // 5, x + k - k // 5 - ew):                                    # eye sockets
-        d.rectangle([ex, y + int(k * 0.38), ex + ew - 1, y + int(k * 0.38) + ew], fill=I)
-    d.point((x + k // 2, y + int(k * 0.66)), fill=I)                               # nose
-    d.point((x + k // 2 - 1, y + int(k * 0.66)), fill=I)
-    for tx in range(x + k // 5 + 1, x + k - k // 5 - 1, 2):                         # teeth
-        d.point((tx, y + h - 2), fill=D)
-    d.line([x + k // 5, y + h - 1, x + k - 1 - k // 5, y + h - 1], fill=D)
-
-
-def p_sh_skulls(w, h):
-    from PIL import Image, ImageDraw
-    big = Image.new("RGBA", (w, h), (24, 10, 9, 255))
-    d = ImageDraw.Draw(big)
-    rnd = random.Random(93)
-    for _ in range(16):   # scattered bones underneath
-        x, y = rnd.randrange(w), rnd.randrange(h)
-        L = rnd.randint(6, 14)
-        dx, dy = rnd.choice([(1, 0), (0, 1), (1, 1), (1, -1)])
-        d.line([x, y, x + dx * L, y + dy * L], fill=(150, 132, 104), width=2)
-        d.rectangle([x - 1, y - 1, x + 1, y + 1], fill=(190, 176, 148))
-    for row in range(4):   # skulls packed in rough rows, each one whole inside the tile so the faces tile cleanly
-        for col in range(4):
-            k = rnd.randint(12, 15)
-            x = min(w - k, max(0, col * 16 + rnd.randint(-1, 2)))
-            y = min(h - int(k * 1.1), max(0, row * 16 + rnd.randint(-1, 1)))
-            _px_skull(d, x, y, k, rnd)
-    return big
-
-
-def p_sh_pool(w, h):
-    cv = Canvas(w, h)
-    r, th = cv.polar()
-    n = noise(cv.W, cv.H, 4, 95)
-    cv.over(ramp_layer(cv, r, [(0, hexc("#6a0a10")), (0.6, hexc("#3a0408")), (0.95, hexc("#1a0204")), (1.0, hexc("#1a0204", 0.0))]))
-    cv.add(cv.layer(hexc("#ff4a4a"), (0.5 + 0.5 * np.cos(r * 40 + n * 8)) ** 12 * 0.25 * smooth(1.0, 0.3, r)))
-    cv.px *= smooth(1.0, 0.9, r)[..., None]
-    return cv.done()
-
-
-def p_sh_mouth(w, h):
-    """the shrine's maw: a dark throat, red gums, rows of long pointed fangs top and bottom and a tongue (pixel art)"""
-    from PIL import Image, ImageDraw
-    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.ellipse([2, 6, w - 3, h - 7], fill=(120, 8, 16, 255))          # gums
-    d.ellipse([7, 14, w - 8, h - 15], fill=(16, 2, 4, 255))          # the throat
-    d.ellipse([w // 2 - 9, h - 26, w // 2 + 9, h - 14], fill=(170, 30, 44, 255))   # tongue
-    d.line([w // 2, h - 25, w // 2, h - 16], fill=(110, 10, 22, 255))
-    n = 7
-    for k in range(n):   # fangs: the middle ones longest
-        cx = 9 + (w - 18) * (k + 0.5) / n
-        L = 9 + 6 * (1 - abs(k - (n - 1) / 2) / ((n - 1) / 2))
-        for top in (True, False):
-            y0 = 13 if top else h - 14
-            tip = y0 + L if top else y0 - L
-            d.polygon([(cx - 3, y0), (cx + 3, y0), (cx, tip)], fill=(236, 226, 200, 255))
-            d.line([(cx + 2, y0), (cx, tip)], fill=(170, 150, 120, 255))
-    d.ellipse([w // 2 - 14, h // 2 - 3, w // 2 + 14, h // 2 + 3], fill=(230, 20, 30, 140))  # the red glow deep inside
-    return im
-
-
-def p_sh_bone(w, h):
-    from PIL import Image, ImageDraw
-    im = Image.new("RGBA", (w, h), (214, 200, 170, 255))
-    d = ImageDraw.Draw(im)
-    rnd = random.Random(17)
-    for _ in range(18):
-        x, y = rnd.randrange(w), rnd.randrange(h)
-        d.line([x, y, x + rnd.randint(2, 6), y], fill=(176, 160, 128, 255))
-    d.rectangle([0, h - 6, w, h], fill=(160, 140, 110, 255))
-    return im
-
-
-def p_sh_horn(w, h):
-    """a horn's side: blood-black at the root fading to bone at the tip (u = root to tip), ridged"""
-    from PIL import Image, ImageDraw
-    im = Image.new("RGBA", (w, h), (0, 0, 0, 255))
-    d = ImageDraw.Draw(im)
-    for x in range(w):
-        t = x / (w - 1)
-        col = tuple(int(a + (b - a) * t) for a, b in zip((40, 4, 8), (230, 216, 186)))
-        d.line([x, 0, x, h], fill=col + (255,))
-        if x % 6 == 0:
-            d.line([x, 0, x, h], fill=tuple(int(c * 0.7) for c in col) + (255,))
-    return im
-
-
-def p_sh_stone(w, h):
-    cv = Canvas(w, h)
-    n = noise(cv.W, cv.H, 3, 97, octaves=4, periodic_x=True, periodic_y=True)
-    cv.over(ramp_layer(cv, n, [(0, hexc("#0e0606")), (1.0, hexc("#3a1a16"))]))
-    cv.px[..., 3] = 1.0
-    return cv.done()
-
-
-def shrine_texture(path):
-    R = SH_REG
-    atlas({"roof": (R["roof"], p_sh_roof), "wood": (R["wood"], p_sh_wood), "skulls": (R["skulls"], p_sh_skulls),
-           "pool": (R["pool"], p_sh_pool),
-           "mouth": (R["mouth"], p_sh_mouth), "stone": (R["stone"], p_sh_stone),
-           "bone": (R["bone"], p_sh_bone), "horn": (R["horn"], p_sh_horn),
-           "glow": (R["glow"], p_ring(hexc("#ffd0d0"), hexc("#ff2a2a"), r0=0.8, width=0.05, inner_fade=(hexc("#a00010"), 0.3))),
-           "eye": (R["eye"], p_star(hexc("#ffffff"), hexc("#ff3030"), rays=4, long=0.9, thin=0.06, halo=0.3)),
-           }).save(path)
-
-
-SH_Z = 7.0           # the shrine stands behind the caster (+z; models face -z)
-
-
-def shrine_geometry():
-    reg = SH_REG
-    z = SH_Z * U
-    bones = [{"name": "root", "pivot": [0, 0, 0]}]
-    bones.append(bone("pool", [0, 0, 0], [quad([0, 0.05, 0], 30 * U, 30 * U, reg["pool"], rot=[90, 0, 0])]))
-    sh = []
-    # bone mound: stacked skull-covered boxes
-    # (cut in cells about 1.6 blocks across, so each face shows the skulls at their own size instead of stretched)
-    for k, (w, hgt, y) in enumerate([(12, 1.6, 0.8), (9.5, 1.6, 2.4), (7, 1.4, 3.9)]):
-        d = w * 0.8
-        nx, nz = max(1, round(w / 1.6)), max(1, round(d / 1.6))
-        for i in range(nx):
-            for j in range(nz):
-                if 0 < i < nx - 1 and 0 < j < nz - 1 and k < 2:
-                    continue   # hidden inside the mound
-                cx, cz = -w / 2 + (i + 0.5) * w / nx, -d / 2 + (j + 0.5) * d / nz
-                sh.append(box([cx * U, y * U, z + cz * U], [w / nx * U, hgt * U, d / nz * U], reg["skulls"]))
-    for x in (-2.6, 2.6):        # pillars
-        for dz in (-2.0, 2.0):
-            sh.append(box([x * U, 7.0 * U, z + dz * U], [0.9 * U, 6.4 * U, 0.9 * U], reg["wood"]))
-    sh.append(box([0, 7.0 * U, z + 2.0 * U], [4.4 * U, 5.0 * U, 0.4 * U], reg["stone"]))      # back wall
-    sh.append(quad([0, 7.2 * U, z + 1.75 * U], 4.2 * U, 4.2 * U, reg["mouth"]))                    # the maw inside
-    # wide, low, dark roofs (two tiers) with upturned eaves
-    for y, w, d in ((10.4, 12.0, 8.0), (12.8, 8.0, 5.6)):
-        sh.append(box([0, y * U, z], [w * U, 0.5 * U, d * U], reg["roof"]))
-        sh.append(box([0, (y + 0.7) * U, z], [w * 0.7 * U, 1.0 * U, d * 0.7 * U], reg["roof"]))
-        for sx in (-1, 1):
-            sh.append(box([sx * (w / 2 + 0.3) * U, (y + 0.3) * U, z], [1.4 * U, 0.4 * U, d * U], reg["roof"],
-                          rot=[0, 0, sx * 30], pivot=[sx * (w / 2 - 0.3) * U, y * U, z]))
-    sh.append(box([0, 14.3 * U, z], [1.0 * U, 1.6 * U, 1.0 * U], reg["wood"]))
-    # two great horns curling up and out of the top roof, in segments that bend further each step
-    for sx in (-1, 1):
-        x, y, ang = sx * 2.0, 13.2, 35.0
-        for k, (L, t) in enumerate(((2.0, 1.2), (1.8, 1.0), (1.6, 0.8), (1.4, 0.6), (1.1, 0.4))):
-            r = math.radians(ang)
-            cx, cy = x + sx * math.sin(r) * L / 2, y + math.cos(r) * L / 2
-            sh.append(box([cx * U, cy * U, z], [t * U, (L + t) * U, t * U], reg["horn"], rot=[0, 0, -sx * ang], pivot=[cx * U, cy * U, z]))
-            x, y, ang = x + sx * math.sin(r) * L, y + math.cos(r) * L, ang - 14   # out, then curving back up
-    # bones and ribs jutting out of the skull mound
-    rb = random.Random(7)
-    for k in range(14):
-        a = 2 * math.pi * k / 14 + rb.uniform(-0.2, 0.2)
-        rad, y = rb.uniform(3.2, 5.6), rb.uniform(0.6, 3.2)
-        px, pz = math.cos(a) * rad, math.sin(a) * rad * 0.8
-        L = rb.uniform(1.6, 3.0)
-        sh.append(box([px * U, (y + L / 2) * U, z + pz * U], [0.3 * U, L * U, 0.3 * U], reg["bone"],
-                      rot=[rb.uniform(-35, 35), 0, rb.uniform(-35, 35)], pivot=[px * U, y * U, z + pz * U]))
-    # fangs hanging from the lower roof's edge, in front of the maw
-    for k in range(9):
-        fx_ = -4.0 + k
-        L = 1.0 if k % 2 else 1.6
-        sh.append(box([fx_ * U, (10.1 - L / 2) * U, z - 3.9 * U], [0.35 * U, L * U, 0.35 * U], reg["bone"]))
-    bones.append(bone("shrine", [0, 0, z], sh))
-    bones.append(bone("eyes", [0, 7.2 * U, z], [quad([sx * 0.8 * U, 8.0 * U, z + 1.6 * U], 1.2 * U, 1.2 * U, reg["eye"]) for sx in (-1, 1)]))
-    bones.append(bone("halo", [0, 7.2 * U, z + 1.5 * U], [quad([0, 7.2 * U, z + 1.5 * U], 9 * U, 9 * U, reg["glow"])]))
-    return geo_file("geometry.ab.domain_shrine", bones, 44, 23, 8)
-
-
-SH_BLEND = ["halo", "eyes", "pool"]
-
-
-def shrine_animations():
-    A = {}
-    LT = "query.life_time"
-    o = {"pool": {"scale": _k([(0, [0, 1, 0]), (0.5, S(1.1)), (0.7, S(1))])},
-         "shrine": {"position": _k([(0, [0, -16 * U, 0]), (0.3, [0, -16 * U, 0]), (1.4, [0, 0.5 * U, 0]), (1.6, [0, 0, 0])]),
-                    "scale": _k([(0, S(0)), (0.3, S(0)), (0.31, S(1))])},
-         "eyes": {"scale": _k([(0, S(0)), (1.5, S(0)), (1.7, S(2)), (1.9, S(1))])},
-         "halo": {"scale": _k([(0, S(0)), (1.4, S(0)), (1.8, S(1.4)), (2.0, S(1))])}}
-    A["open"] = {"loop": "hold_on_last_frame", "animation_length": 2.0, "bones": o}
-    h = {"halo": {"rotation": [0, 0, f"{LT} * 40.0"], "scale": S(f"1.0 + math.sin({LT} * 200.0) * 0.08")},
-         "eyes": {"scale": S(f"1.0 + math.sin({LT} * 300.0) * 0.2")}}
-    A["hold"] = {"loop": True, "bones": h}
-    c = {"shrine": {"position": _k([(0, [0, 0, 0]), (0.3, [0, 0, 0]), (1.3, [0, -16 * U, 0])]),
-                    "scale": _k([(0, S(1)), (1.2, S(1)), (1.3, S(0))])},
-         "pool": {"scale": _k([(0, S(1)), (1.3, [0, 1, 0])])},
-         "eyes": {"scale": _k([(0, S(1)), (0.2, S(0))])},
-         "halo": {"scale": _k([(0, S(1)), (0.1, S(1.8)), (0.3, S(0))])}}
-    A["collapse"] = {"loop": "hold_on_last_frame", "animation_length": 1.3, "bones": c}
-    return {f"animation.ab.domain_shrine.{k}": v for k, v in A.items()}
-
-
+# The Malevolent Shrine (closed barrier, then the open domain) is in tools/shrine_domain.py.
 
 
 # ------------------------------------------------------------------ writing the pack files (files of their own)
@@ -816,31 +590,36 @@ def _dump(obj, path):
         json.dump(_clean(obj), f, indent=1)
 
 
-DOMAINS = {  # name: (identifier, texture painter, geometry + animations, glow bones)
-    "domain_void": ("ab:domain_void", lambda p: void_texture(p), lambda: _void_parts(), V_BLEND),
-    "domain_shrine": ("ab:domain_shrine", lambda p: shrine_texture(p), lambda: (shrine_geometry(), shrine_animations()), SH_BLEND),
-}
-
-
-def _void_parts():
+def _void():
     geo, info = void_geometry()
-    return geo, void_animations(info)
+    return {"ident": "ab:domain_void", "tex": void_texture, "geo": geo, "anims": void_animations(info), "blend": V_BLEND,
+            "names": ["open", "hold", "collapse"], "ctrl": domain_controller("domain_void"), "top": 1}
+
+
+def _shrine():
+    import shrine_domain as sd
+    geo, an = sd.parts()
+    return {"ident": "ab:domain_shrine", "tex": sd.texture, "geo": geo, "anims": an, "blend": sd.BLEND,
+            "names": sd.ANIMS, "ctrl": sd.controller(), "top": 2}
+
+
+DOMAINS = {"domain_void": _void, "domain_shrine": _shrine}
 
 
 def build(RP, BP):
     anims, ctrls, rcs = {}, {}, {}
     os.makedirs(os.path.join(RP, "textures/entity/vfx"), exist_ok=True)
-    for name, (ident, tex, parts, blend) in DOMAINS.items():
-        tex(os.path.join(RP, f"textures/entity/vfx/{name}.png"))
-        geo, an = parts()
-        _dump(geo, os.path.join(RP, f"models/entity/{name}.geo.json"))
-        _dump(bp_entity(ident), os.path.join(BP, f"entities/{name}.json"))
-        _dump(rp_entity(ident, name, {"open": f"animation.ab.{name}.open", "hold": f"animation.ab.{name}.hold",
-                                      "collapse": f"animation.ab.{name}.collapse", "ctrl": f"controller.animation.ab.{name}"},
-                        ["ctrl"], blend), os.path.join(RP, f"entity/{name}.entity.json"))
-        anims.update(an)
-        ctrls.update(domain_controller(name))
-        rcs.update(render_controller(name, blend))
+    for name, make in DOMAINS.items():
+        d = make()
+        d["tex"](os.path.join(RP, f"textures/entity/vfx/{name}.png"))
+        _dump(d["geo"], os.path.join(RP, f"models/entity/{name}.geo.json"))
+        _dump(bp_entity(d["ident"], top=d["top"]), os.path.join(BP, f"entities/{name}.json"))
+        amap = {k: f"animation.ab.{name}.{k}" for k in d["names"]}
+        amap["ctrl"] = f"controller.animation.ab.{name}"
+        _dump(rp_entity(d["ident"], name, amap, ["ctrl"], d["blend"]), os.path.join(RP, f"entity/{name}.entity.json"))
+        anims.update(d["anims"])
+        ctrls.update(d["ctrl"])
+        rcs.update(render_controller(name, d["blend"]))
     _dump({"format_version": "1.10.0", "animations": anims}, os.path.join(RP, "animations/domains.animation.json"))
     _dump({"format_version": "1.10.0", "animation_controllers": ctrls}, os.path.join(RP, "animation_controllers/domains.animation_controllers.json"))
     _dump({"format_version": "1.10.0", "render_controllers": rcs}, os.path.join(RP, "render_controllers/domains.render_controllers.json"))
