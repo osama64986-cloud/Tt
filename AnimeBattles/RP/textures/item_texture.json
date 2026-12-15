@@ -262,6 +262,9 @@
   },
   "ab_egg_eren": {
    "textures": "textures/items/egg_eren"
+  },
+  "ab_egg_yuta": {
+   "textures": "textures/items/egg_yuta"
   }
  }
 }

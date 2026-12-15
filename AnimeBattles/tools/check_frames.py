@@ -15,8 +15,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RP = os.path.join(ROOT, "RP")
 NAMES = ["divine_dog_white", "divine_dog_black", "divine_dog_totality", "nue", "toad", "great_serpent", "max_elephant",
-         "rabbit_escape", "round_deer", "piercing_ox", "tiger_funeral"]
-DOMAINS = ["domain_void", "domain_shrine"]   # each of their stages must move
+         "rabbit_escape", "round_deer", "piercing_ox", "tiger_funeral", "rika", "rika_arm"]
+DOMAINS = ["domain_void", "domain_shrine", "domain_love"]   # each of their stages must move
 
 
 def molang(expr, t):
@@ -79,7 +79,7 @@ def main():
     for n in NAMES:
         d = json.load(open(os.path.join(RP, "entity", f"creature_{n}.entity.json")))["minecraft:client_entity"]["description"]
         am = d["animations"]
-        used = ["idle", "walk", "appear", "vanish"]
+        used = [k for k in ("idle", "walk", "appear", "vanish") if k in am]
         for st in ctrls[am["pose"]]["states"].values():
             used += st.get("animations", [])
         row = []

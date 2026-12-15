@@ -61,6 +61,7 @@ SKINS = [
     ("pink", (180, 40, 120), (255, 158, 209), (255, 240, 250)),      # 25 petals / Mitsuri / Hisoka
     ("hollow", (70, 0, 140), (179, 51, 255), (245, 230, 255)),       # 26 Hollow Purple's own painting (approved look)
     ("piercing", (90, 0, 8), (191, 5, 20), (255, 154, 154)),         # 27 Piercing Blood: pixel blood beam, spear tip (approved)
+    ("love", (46, 0, 70), (206, 92, 255), (255, 236, 255)),         # 28 Yuta & Rika: Pure Love, Rika's black-violet cursed energy
 ]
 SKIN_IDS = {name: i for i, (name, *_) in enumerate(SKINS)}
 MARKS = ["crack", "crater", "scorch", "gash", "splat", "trench"]
