@@ -11,7 +11,7 @@ cam = {"cam": [11.5, 3.0, -4.5], "look": [0, 1.2, -4.5]}
 H = [0, 1.4, -0.5]
 sc = []
 # Piercing Blood
-bs = 0.35 * 0.85 * S
+bs = 0.5 * 0.85 * S
 sc.append({"label": "Piercing Blood: launch (charge)", **cam, "objs": [fighter("pose_cup"), target(), fx("orb", "blood", H, {"ab:size": 0.5 * 0.55 * S}, 0.3)]})
 sc.append({"label": "Piercing Blood: travel", **cam, "objs": [fighter("pose_beam"), target(), fx("beam", "piercing", H, {"ab:skin": 27, "ab:size": bs, "ab:len": 4.5}, 0.1)]})
 sc.append({"label": "Piercing Blood: impact", **cam, "objs": [fighter("pose_beam"), target(), fx("beam", "piercing", H, {"ab:skin": 27, "ab:size": bs, "ab:len": 8.3}, 0.15),

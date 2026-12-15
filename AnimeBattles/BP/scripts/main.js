@@ -3072,7 +3072,7 @@ const YUJI_FINAL = {
     run(e, s, t) {
       busy(s, 22); face(e, aim(t)); announce(e, "§4§lPiercing Blood");
       chargeOrb(e, t, 10, C.blood, 0.2, 0.6, 2);
-      later(10, () => { if (!e.isValid) return; setPose(e, 1); beam(e, alive(t) ? t : e, { color: C.blood, skin: FX2D_SKIN.piercing, width: 0.35, length: 40, dmg: 55 * powerOf(e) / 100, ticks: 3, blast: 1.2, pitch: 1.6 }); later(8, () => setPose(e, 0)); });
+      later(10, () => { if (!e.isValid) return; setPose(e, 1); beam(e, alive(t) ? t : e, { color: C.blood, skin: FX2D_SKIN.piercing, width: 0.5, length: 40, dmg: 55 * powerOf(e) / 100, ticks: 3, blast: 1.2, pitch: 1.6 }); later(8, () => setPose(e, 0)); });
     },
   }, {
     id: "supernova", label: "Supernova", cd: 300, cost: 180, min: 0, max: 14, weight: 3,
@@ -3088,10 +3088,10 @@ const YUJI_FINAL = {
         orbs.forEach(killVfx);
         if (!e.isValid) return;
         setPose(e, 4);
-        const c = V.up(e.location, 1.3), pw = powerOf(e) / 100;
+        const c = V.up(e.location, 1.0), pw = powerOf(e) / 100;  // chest height: a pellet reaches a body (hit radius 1.2)
         sound(dim, "mob.slime.big", c, 1.4, 0.6);
         const shot = (dir) => projectile(e, V.add(c, V.mul(dir, 0.6)), dir,
-          { speed: 1.3, maxDist: 14, radius: 0.8, size: 0.32, color: C.blood, skin: FX2D_SKIN.blood, pierce: true, dmg: 9 * pw });
+          { speed: 1.3, maxDist: 14, radius: 1.2, size: 0.32, color: C.blood, skin: FX2D_SKIN.blood, pierce: true, dmg: 9 * pw });
         for (let k = 0; k < 14; k++) {  // all round him, like buckshot
           const a = (k / 14) * Math.PI * 2 + Math.random() * 0.2, y = (Math.random() - 0.4) * 0.5;
           shot(V.norm({ x: Math.cos(a), y, z: Math.sin(a) }));
