@@ -26,7 +26,7 @@ import sculpt as S
 from models import _put
 from shadow_kit import Shade, P, streaks, track, anim, sinw
 
-SK, SK2, SK3 = (238, 236, 245), (178, 170, 202), (112, 102, 138)   # pale skin, its lavender shade, the deep shade
+SK, SK2, SK3 = (240, 238, 248), (176, 164, 214), (104, 90, 142)   # pale skin, its lavender shade, the deep shade
 INK = (52, 44, 70)                                                  # the anime's line colour
 SPOT = (78, 68, 100)                                                # dark stipples / spots
 LOBE, LOBE2 = (247, 246, 251), (196, 190, 216)                      # the head's lobes and their ridges
@@ -58,7 +58,7 @@ def _tone(v):
 FL = {"up": -0.12, "north": 0.04, "east": 0.12, "west": 0.12, "south": 0.22, "down": 0.6}
 
 
-def skin(shade=0.0, spots=0.05, fade=None, ink=False, seed=1, grad=0.32, ribs=0):
+def skin(shade=0.0, spots=0.05, fade=None, ink=False, seed=1, grad=0.4, ribs=0):
     """Her skin: a soft gradient from the light into the lavender shade down each face, a stippled grain of dark
     specks, ink lines at the long edges; `fade`: below that fraction the skin turns into black smoke (ragged);
     `ribs`: that many pale rib ridges (a dark groove under each) across the side faces."""
@@ -70,7 +70,7 @@ def skin(shade=0.0, spots=0.05, fade=None, ink=False, seed=1, grad=0.32, ribs=0)
             for x in range(w):
                 v = FL[face] + shade + grad * t + (_h(x, y, seed) - 0.5) * 0.14
                 c = _tone(v)
-                if spots and _h(x + 11, y * 3 + 5, seed + 7) < spots * (0.5 + t):
+                if spots and _h(x // 2 + 11, y // 2 * 3 + 5, seed + 7) < spots * (0.5 + t) * 1.4:
                     c = _mix(c, SPOT, 0.55) if _h(x, y, seed + 3) < 0.35 else _mix(c, SK3, 0.6)
                 if ribs and face in SIDES and h >= 6:
                     k = (t * ribs) % 1.0
@@ -87,21 +87,25 @@ def skin(shade=0.0, spots=0.05, fade=None, ink=False, seed=1, grad=0.32, ribs=0)
 
 
 def lobe(seed=1, spots=0.07, ink=True):
-    """One of the head's lobes / tendrils: bright white, ridged along its length, dark spots, an ink rim"""
+    """One of the head's lobes / tendrils: bright white and rounded (lavender toward its edges), ridged in bands across
+    its length, a few dark spots, an ink rim"""
     def p(face, img):
         w, h = img.size
         px = img.load()
         for y in range(h):
             t = y / max(1, h - 1) if face not in ("up", "down") else 0.4
             for x in range(w):
-                v = FL[face] * 0.8 + 0.18 * t + (_h(x, y, seed) - 0.5) * 0.1
-                c = _mix(LOBE, LOBE2, v * 1.6)
-                if face in SIDES and w >= 4 and x % 3 == 1:
-                    c = _mix(c, LOBE2, 0.6)
+                e = abs(x + 0.5 - w / 2) / max(1.0, w / 2)
+                v = FL[face] * 0.7 + 0.12 * t + 0.75 * e * e + (_h(x, y, seed) - 0.5) * 0.08
+                if face in SIDES and h >= 5 and y % 4 == 3:
+                    v += 0.35
+                c = _mix(LOBE, LOBE2, v)
+                if v > 1.0:
+                    c = _mix(LOBE2, SK3, v - 1.0)
                 if _h(x // 2 + 3, y // 2 + 1, seed + 9) < spots:
                     c = SPOT
-                if ink and face in SIDES and (x == 0 or x == w - 1):
-                    c = INK
+                if ink and face in SIDES and w >= 4 and (x == 0 or x == w - 1):
+                    c = _mix(c, INK, 0.7)
                 px[x, y] = c + (255,)
     return p
 
@@ -140,6 +144,18 @@ def claw_seg(face, img):
         t = y / max(1, h - 1)
         for x in range(w):
             px[x, y] = (_tone(FL[face] + 0.2 * t) if t < 0.35 else _mix(CLAW, (20, 16, 26), t - 0.35)) + (255,)
+
+
+def rib(face, img):
+    """a rib: bright white, a dark groove along its lower edge"""
+    w, h = img.size
+    px = img.load()
+    for y in range(h):
+        for x in range(w):
+            c = _mix(LOBE, LOBE2, FL[face] * 0.8 + (_h(x, y, 5) - 0.5) * 0.1)
+            if face in SIDES and w >= 3 and x == w - 1:
+                c = SK2
+            px[x, y] = c + (255,)
 
 
 def smoke(seed=1):
@@ -205,7 +221,7 @@ F = S.norm(V(0, -0.28, -1))                # the way the maw faces (forward, a l
 X = V(1, 0, 0)
 U = S.norm(S.vcross(X, F))                 # the bulb's "up"
 M = S.add(H, S.mul(F, 5.2))                # the centre of the mouth opening
-MA, MB = 5.0, 6.2                          # its half width / half height
+MA, MB = 5.7, 7.0                          # its half width / half height
 
 PIV = {"root": [0, 0, 0], "pool": [0, 0, 0], "tail": [0, 15, 3], "tail2": [0, 4.5, 8], "body": [0, 15, 3],
        "head": [0, 33, -7], "jaw": S.add(H, S.add(S.mul(F, -1.5), S.mul(U, -1.0))), "crown": S.add(H, S.mul(U, 6.0)),
@@ -230,7 +246,6 @@ def _hand(k, hand, fing, wr, pd, s_, q=1.0, ring=False, splay=1.0, curl=1.0):
         nrm = S.mul(nrm, -1)
     S.obox(k.m, hand, S.add(wr, S.mul(pd, 2.8 * q)), [6.6 * q, 6.0 * q, 2.6 * q], skin(0.05, 0.04, seed=21), pd, 0, side)
     kn = S.add(wr, S.mul(pd, 5.6 * q))
-    S.obox(k.m, hand, kn, [6.4 * q, 1.8 * q, 2.4 * q], skin(0.12, 0.0, seed=22), side, 0, pd)       # the knuckle ridge
     lens = [(3.6, 3.0, 2.8), (4.2, 3.6, 3.0), (4.2, 3.6, 3.0), (3.4, 2.8, 2.6)]
     for i in range(4):
         off = (i - 1.5) * 1.65 * q
@@ -292,14 +307,15 @@ def _head(k):
     # the core of the bulb (seen between the lobes as their shade) and the throat in the opening
     S.obox(k.m, "head", S.add(H, S.mul(F, -3.2)), [11.4, 11.4, 10.0], skin(0.35, 0.02, ink=False, seed=70), F, 0, X)
     S.obox(k.m, "head", S.add(H, S.mul(F, -3.2)), [11.0, 11.0, 10.0], skin(0.35, 0.02, ink=False, seed=71), F, 45, X)
-    S.obox(k.m, "head", S.add(M, S.add(S.mul(F, -2.4), S.mul(U, 1.6))), [2 * MA * 0.95, MB * 1.1, 0.8], plain(THROAT, THROAT2, 4), U, 0, X)
-    S.obox(k.m, "jaw", S.add(M, S.add(S.mul(F, -2.3), S.mul(U, -2.6))), [2 * MA * 0.9, MB * 1.0, 0.8], plain(THROAT, THROAT2, 4), U, 0, X)
+    for bone, sg in (("head", 1), ("jaw", -1)):   # the throat: a dark red back wall, rounded to the opening
+        S.obox(k.m, bone, S.add(M, S.add(S.mul(F, -2.4), S.mul(U, sg * MB * 0.36))), [2 * MA * 0.74, MB * 0.74, 0.8], plain(THROAT, THROAT2, 4), U, 0, X)
+        S.obox(k.m, bone, S.add(M, S.add(S.mul(F, -2.5), S.mul(U, sg * MB * 0.48))), [2 * MA * 0.42, MB * 0.96, 0.8], plain(THROAT, THROAT2, 4), U, 0, X)
     # the gums: pink-red walls round the inside of the opening (upper on the head, lower on the jaw)
-    S.obox(k.m, "head", S.add(M, S.add(S.mul(F, -1.0), S.mul(U, MB - 0.6))), [2 * MA, 1.4, 2.8], plain(GUM, THROAT2, 5), F, 0, X)
+    S.obox(k.m, "head", S.add(M, S.add(S.mul(F, -1.0), S.mul(U, MB - 0.9))), [2 * MA * 0.55, 1.4, 2.8], plain(GUM, THROAT2, 5), F, 0, X)
     for s_ in (1, -1):
         S.obox(k.m, "head", S.add(M, S.add(S.mul(F, -1.0), S.add(S.mul(X, s_ * (MA - 0.6)), S.mul(U, 0.6)))), [1.2, MB * 0.55, 2.8],
                plain(GUM, THROAT2, 5), U, 0, X)
-    S.obox(k.m, "jaw", S.add(M, S.add(S.mul(F, -1.0), S.mul(U, -MB + 0.6))), [2 * MA, 1.4, 2.8], plain(GUM, THROAT2, 5), F, 0, X)
+    S.obox(k.m, "jaw", S.add(M, S.add(S.mul(F, -1.0), S.mul(U, -MB + 0.9))), [2 * MA * 0.55, 1.4, 2.8], plain(GUM, THROAT2, 5), F, 0, X)
     S.obox(k.m, "jaw", S.add(M, S.add(S.mul(F, -1.4), S.mul(U, -MB + 2.2))), [4.6, 1.2, 4.2], plain(TONGUE, (190, 90, 118), 4), U, 0, X)
     # the lobes: thick ridged white petals from the rim of the maw, bulging out and closing over the back of the bulb
     n = 10
@@ -310,28 +326,28 @@ def _head(k):
         tang = S.norm(S.add(S.mul(X, -s), S.mul(U, c)))
         rim = 1.05
         p0 = S.add(M, S.add(S.mul(X, c * MA * rim), S.add(S.mul(U, s * MB * rim), S.mul(F, 0.4))))
-        p1 = S.add(H, S.add(S.mul(out, 7.9), S.mul(F, 2.4)))
-        p2 = S.add(H, S.add(S.mul(out, 7.2), S.mul(F, -3.0)))
+        p1 = S.add(H, S.add(S.mul(out, 8.4), S.mul(F, 2.0)))
+        p2 = S.add(H, S.add(S.mul(out, 7.6), S.mul(F, -3.2)))
         p3 = S.add(H, S.add(S.mul(out, 3.6), S.mul(F, -7.6)))
         bone = "jaw" if s < -0.35 else "head"
-        wid = 3.6 if abs(s) > 0.5 else 3.2
+        wid = 4.0 if abs(s) > 0.5 else 3.6
         for j, (a, b, th_) in enumerate(((p0, p1, 2.6), (p1, p2, 2.9), (p2, p3, 2.4))):
             d = S.sub(b, a)
-            S.obox(k.m, bone, S.add(a, S.mul(d, 0.5)), [wid - 0.4 * (j == 2), S.length(d) + 1.2, th_], lobe(80 + i * 3 + j), d, 0, tang)
+            S.obox(k.m, bone, S.add(a, S.mul(d, 0.5)), [wid - 0.4 * (j == 2), S.length(d) + 1.2, th_], lobe(80 + i * 3 + j, 0.045), d, 0, tang)
             k.m.cubes[-1]["hires"] = 2
     # the fangs: long, separate, in an upper and a lower row, pointing in across the maw (the middle ones longest)
     for row, bone in ((1, "head"), (-1, "jaw")):
-        cnt = 7 if row > 0 else 6
+        cnt = 8 if row > 0 else 6
         for j in range(cnt):
             f = (j + 0.5) / cnt
             th = math.radians(18 + f * 144) if row > 0 else math.radians(198 + f * 144)
             c, s = math.cos(th), math.sin(th)
             base = S.add(M, S.add(S.mul(X, c * MA * 0.92), S.add(S.mul(U, s * MB * 0.92), S.mul(F, 0.3))))
             inward = S.norm(S.add(S.mul(X, -c), S.mul(U, -s)))
-            d = S.norm(S.add(inward, S.mul(F, 0.25)))
+            d = S.norm(S.add(inward, S.mul(F, 0.5)))
             mid = 1 - abs(c)
-            L = 2.6 + 3.2 * mid
-            S.obox(k.m, bone, S.add(base, S.mul(d, L * 0.3)), [1.4, L * 0.6 + 0.2, 1.2], tooth, d, 0, X if abs(s) > 0.5 else U)
+            L = 2.6 + 2.2 * mid
+            S.obox(k.m, bone, S.add(base, S.mul(d, L * 0.3)), [1.6, L * 0.6 + 0.2, 1.3], tooth, d, 0, X if abs(s) > 0.5 else U)
             if mid > 0.35:
                 S.obox(k.m, bone, S.add(base, S.mul(d, L * 0.78)), [0.75, L * 0.45, 0.7], tooth, d, 45)
     # the crown: thick spotted tendrils curling up and back out of the top of the bulb
@@ -345,12 +361,12 @@ def _head(k):
                S.add(b0, S.add(S.mul(U, 4.8 * hgt), S.mul(o, 9.0))), S.add(b0, S.add(S.mul(U, 1.6 * hgt), S.mul(o, 10.2)))]
         chain(k.m, "crown", pts, [2.2, 1.95, 1.6, 1.25, 0.8], lobe(120 + j, 0.05, ink=False), spins=(0,), alt=True, ext=1.1)
     # the long black hair: a heavy mane of stringy locks falling from the back of the bulb over her hunched back
-    for j, xo in enumerate((-6.0, -3.6, -1.2, 1.2, 3.6, 6.0)):
+    for j, xo in enumerate((-6.4, -4.8, -3.2, -1.6, 0.0, 1.6, 3.2, 4.8, 6.4)):
         s0 = S.add(H, S.add(S.add(S.mul(F, -5.0), S.mul(X, xo)), S.mul(U, 1.0 - abs(xo) * 0.35)))
-        ln = 2.0 * (j % 3)
+        ln = 2.6 * ((j * 2) % 3)
         pts = [s0, V(xo * 1.25, 40.0 - abs(xo) * 0.5, 1.0), V(xo * 1.55, 31.5, 10.0 + abs(xo) * 0.15), V(xo * 1.8, 20.0 + ln, 12.0)]
         for i in range(3):
-            seg(k.m, "hair", pts[i], pts[i + 1], 2.2 - 0.2 * i, 2.0 - 0.45 * i, hairp, flat=1.0, width=X, ext=1.6)
+            seg(k.m, "hair", pts[i], pts[i + 1], 1.25 - 0.1 * i, 1.1 - 0.3 * i, hairp, flat=0.9, width=X, ext=1.6)
 
 
 def _rika():
@@ -359,9 +375,8 @@ def _rika():
     tp = [V(0, 15.5, 3), V(0, 10, 5), V(0.5, 4.5, 8)]
     chain(k.m, "tail", tp, [5.6, 4.6, 3.6], [smoke(1), smoke(2)])
     tp2 = [V(0.5, 4.5, 8), V(-1.5, 2.0, 13), V(1.5, 1.6, 18), V(4.5, 3.0, 21.5)]
-    chain(k.m, "tail2", tp2, [3.6, 2.6, 1.6, 0.6], [smoke(3), smoke(4), smoke(5)])
-    for x, y, z, bone in ((4.4, 9.5, 3.5, "tail"), (-4.2, 8.5, 4.5, "tail")):   # torn wisps
-        S.obox(k.m, bone, V(x, y, z), [1.8, 5.2, 1.8], smoke(6), (x * 0.12, 1, 0.3), 45)
+    seg(k.m, "tail2", tp2[0], tp2[1], 3.6, 2.6, smoke(3))
+    chain(k.m, "tail2", tp2[1:], [2.6, 1.6, 0.6], [smoke(4), smoke(5)], spins=(45,))
     # ---- the torso: tipped far forward, the deep ribcage, the belly fading to smoke, the hump of the back
     W, C = V(0, 16, 3.5), V(0, 26.8, -1.8)
     A = S.norm(S.sub(C, W))
@@ -369,23 +384,23 @@ def _rika():
     if Ft[2] > 0:
         Ft = S.mul(Ft, -1)
     ellip(k.m, "body", S.add(W, S.mul(A, 3.0)), [7.0, 5.6, 6.0], A, skin(0.1, 0.08, fade=0.55, seed=2), slices=2)
-    ellip(k.m, "body", C, [10.2, 8.4, 7.4], A, skin(0.0, 0.03, seed=3), slices=3)
+    ellip(k.m, "body", C, [10.2, 8.4, 7.4], A, skin(0.22, 0.05, seed=3), slices=4)
     ellip(k.m, "body", S.add(C, S.add(S.mul(A, 5.4), S.mul(Ft, -3.8))), [10.0, 4.2, 5.6], A, skin(-0.05, 0.03, seed=4), slices=2)
     for s_ in (1, -1):   # the pectorals, heavy over the ribs
         S.obox(k.m, "body", S.add(C, S.add(S.mul(A, 4.6), S.add(S.mul(Ft, 5.4), S.mul(X, s_ * 3.8)))), [7.0, 4.2, 2.6],
                skin(0.0, 0.02, seed=5), A, 0, X)
-    # the ribs: pale ridges arching from the sternum round to the sides (a chevron), a groove under each
-    S.obox(k.m, "body", S.add(C, S.add(S.mul(A, -1.0), S.mul(Ft, 7.0))), [1.6, 10.0, 1.4], skin(0.15, 0.0, seed=6), A, 0, X)
-    for i, t in enumerate((2.2, -0.6, -3.4, -6.0)):
-        rr = 7.0 * math.sqrt(max(0.25, 1 - (t / 9.5) ** 2))
-        wid = 9.6 * math.sqrt(max(0.3, 1 - (t / 10.5) ** 2))
+    # the ribs: bold pale ridges arching from the sternum round to the sides (chevrons), dark grooves between them
+    S.obox(k.m, "body", S.add(C, S.add(S.mul(A, -1.4), S.mul(Ft, 7.2))), [1.8, 12.0, 1.4], rib, A, 0, X)
+    for i, t in enumerate((3.0, 0.6, -1.8, -4.2, -6.6)):
+        rr = 7.2 * math.sqrt(max(0.3, 1 - (t / 9.5) ** 2))
+        wid = 10.0 * math.sqrt(max(0.3, 1 - (t / 10.5) ** 2))
         for s_ in (1, -1):
-            dirn = S.norm(S.add(S.mul(X, s_), S.mul(A, -0.32)))
-            cen = S.add(C, S.add(S.mul(A, t - 1.0), S.add(S.mul(Ft, rr - 0.6), S.mul(X, s_ * wid * 0.42))))
-            S.obox(k.m, "body", cen, [1.5, wid * 0.95, 1.3], skin(-0.1, 0.0, ink=True, seed=7 + i), dirn, 0, A)
-            if i < 2:   # and round the side
-                cen2 = S.add(C, S.add(S.mul(A, t - 2.6), S.add(S.mul(Ft, rr * 0.25), S.mul(X, s_ * wid * 0.97))))
-                S.obox(k.m, "body", cen2, [1.4, 7.0, 1.3], skin(0.0, 0.0, seed=12 + i), S.norm(S.add(Ft, S.mul(A, 0.35))), 0, X)
+            dirn = S.norm(S.add(S.mul(X, s_), S.mul(A, -0.36)))
+            cen = S.add(C, S.add(S.mul(A, t - 1.0), S.add(S.mul(Ft, rr - 0.5), S.mul(X, s_ * wid * 0.45))))
+            S.obox(k.m, "body", cen, [1.7, wid * 1.0, 1.5], rib, dirn, 0, A)
+            if i in (1, 2):   # and round the side
+                cen2 = S.add(C, S.add(S.mul(A, t - 2.8), S.add(S.mul(Ft, rr * 0.2), S.mul(X, s_ * wid * 0.98))))
+                S.obox(k.m, "body", cen2, [1.5, 7.0, 1.4], rib, S.norm(S.add(Ft, S.mul(A, 0.35))), 0, X)
     # the neck, thick and thrust forward
     seg(k.m, "body", V(0, 30.0, -3.5), V(0, 33.6, -10.0), 4.6, 4.0, skin(0.2, 0.04, seed=8))
     _head(k)

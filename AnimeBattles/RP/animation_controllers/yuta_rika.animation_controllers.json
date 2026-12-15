@@ -39,6 +39,9 @@
       },
       {
        "p3": "query.property('ab:pose') == 3"
+      },
+      {
+       "p4": "query.property('ab:pose') == 4"
       }
      ],
      "blend_transition": 0.2
@@ -72,6 +75,17 @@
      "transitions": [
       {
        "rest": "query.property('ab:pose') != 3"
+      }
+     ],
+     "blend_transition": 0.2
+    },
+    "p4": {
+     "animations": [
+      "grab"
+     ],
+     "transitions": [
+      {
+       "rest": "query.property('ab:pose') != 4"
       }
      ],
      "blend_transition": 0.2
