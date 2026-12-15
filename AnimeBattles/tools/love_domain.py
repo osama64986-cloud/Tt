@@ -165,7 +165,7 @@ def _swords(seed=111):
         if r < 3.2:
             continue
         out.append((r * math.sin(a), r * math.cos(a), rng.uniform(0, 180), rng.uniform(-24, 24), rng.uniform(-18, 18),
-                    rng.uniform(1.6, 2.2), rng.random() < 0.3))
+                    rng.uniform(2.4, 3.4), rng.random() < 0.3))
     return out
 
 
