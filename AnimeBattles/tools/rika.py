@@ -35,6 +35,7 @@ MANE, MANE2 = (14, 12, 20), (44, 38, 60)                            # the long b
 THROAT, THROAT2, GUM = (52, 6, 18), (104, 16, 36), (198, 74, 102)
 TOOTH, TOOTH2, TONGUE = (250, 248, 238), (204, 198, 184), (222, 120, 148)
 CLAW = (50, 42, 62)
+CREASE = (70, 60, 96)                                              # the deep shade between the head's lobes
 RING = (230, 236, 250)
 SIDES = ("north", "south", "east", "west")
 
@@ -221,14 +222,14 @@ F = S.norm(V(0, -0.28, -1))                # the way the maw faces (forward, a l
 X = V(1, 0, 0)
 U = S.norm(S.vcross(X, F))                 # the bulb's "up"
 M = S.add(H, S.mul(F, 5.2))                # the centre of the mouth opening
-MA, MB = 5.7, 7.0                          # its half width / half height
+MA, MB = 6.4, 8.0                          # its half width / half height
 
 PIV = {"root": [0, 0, 0], "pool": [0, 0, 0], "tail": [0, 15, 3], "tail2": [0, 4.5, 8], "body": [0, 15, 3],
        "head": [0, 33, -7], "jaw": S.add(H, S.add(S.mul(F, -1.5), S.mul(U, -1.0))), "crown": S.add(H, S.mul(U, 6.0)),
        "hair": S.add(H, S.mul(F, -6.0)),
-       "rightArm": [10.8, 32.2, -1.5], "leftArm": [-10.8, 32.2, -1.5], "rightFore": [15.6, 19.4, -5.2], "leftFore": [-15.6, 19.4, -5.2],
-       "rightHand": [15.0, 6.6, -11.0], "leftHand": [-15.0, 6.6, -11.0],
-       "rightFing": [15.0, 3.4, -15.6], "leftFing": [-15.0, 3.4, -15.6]}
+       "rightArm": [9.6, 32.2, -1.5], "leftArm": [-9.6, 32.2, -1.5], "rightFore": [14.4, 19.4, -5.2], "leftFore": [-14.4, 19.4, -5.2],
+       "rightHand": [13.8, 6.6, -11.0], "leftHand": [-13.8, 6.6, -11.0],
+       "rightFing": [13.8, 3.4, -15.6], "leftFing": [-13.8, 3.4, -15.6]}
 PAR = {"pool": "root", "tail": "root", "tail2": "tail", "body": "root", "head": "body", "jaw": "head", "crown": "head",
        "hair": "head", "rightArm": "body", "leftArm": "body", "rightFore": "rightArm", "leftFore": "leftArm",
        "rightHand": "rightFore", "leftHand": "leftFore", "rightFing": "rightHand", "leftFing": "leftHand"}
@@ -303,68 +304,206 @@ def _arm(k, arm, fore, hand, fing, sh, el, wr, pd, s_, q=1.0, ring=False, delt=T
     _hand(k, hand, fing, wr, pd, s_, q, ring)
 
 
+def lobe2(seed=1, spots=0.05, dark=0.0):
+    """A smooth fat lobe / tendril of the head: bright white along its crown, rolling into lavender at its flanks and
+    toward its far end, a few irregular dark spots (no bands)."""
+    def p(face, img):
+        w, h = img.size
+        px = img.load()
+        for y in range(h):
+            t = y / max(1, h - 1) if face not in ("up", "down") else 0.5
+            for x in range(w):
+                e = abs(x + 0.5 - w / 2) / max(1.0, w / 2)
+                v = FL[face] * 0.8 + dark + 0.25 * t + 1.2 * e ** 2.5 + (_h(x, y, seed) - 0.5) * 0.06
+                c = _mix(LOBE, LOBE2, v) if v <= 1.0 else _mix(LOBE2, SK3, (v - 1.0) * 1.5)
+                if spots and _h(x // 3 + 7, y // 3 + 3, seed + 9) < spots and _h(x, y, seed + 2) < 0.85:
+                    c = _mix(SPOT, c, 0.12)
+                px[x, y] = c + (255,)
+    return p
+
+
+DIAG = False
+LIGHT_DIR = S.norm(V(0, 1.0, -0.35))   # the key light: from above and in front (x = 0, so mirroring cannot flip it)
+
+
+def _axes(d, spin=0.0, width=None):
+    """the world directions of a box's local x / y / z, exactly as sculpt.orient builds them"""
+    Y = S.norm(d)
+    Xa = None
+    if width is not None:
+        Xa = S.sub(width, S.mul(Y, S.dot(width, Y)))
+        Xa = S.norm(Xa) if S.length(Xa) > 1e-4 else None
+    if Xa is None:
+        ref = [0, 0, 1] if abs(Y[2]) < 0.9 else [1, 0, 0]
+        Xa = S.norm(S.vcross(Y, ref))
+    Z = S.vcross(Xa, Y)
+    if spin:
+        c, s_ = math.cos(math.radians(spin)), math.sin(math.radians(spin))
+        Xa, Z = S.add(S.mul(Xa, c), S.mul(Z, -s_)), S.add(S.mul(Xa, s_), S.mul(Z, c))
+    return Xa, Y, Z
+
+
+def cel(d, spin=0.0, width=None, seed=1, spots=0.04, dark=0.0, base=None):
+    """Cel shading like the film's: each face of the box is lit by where it really faces (white toward the key light,
+    lavender away from it, a deep violet underneath), a soft run toward `dark` along the box, irregular dark spots."""
+    Xa, Y, Z = _axes(d, spin, width)
+    nrm = {"east": Xa, "west": S.mul(Xa, -1), "up": Y, "down": S.mul(Y, -1), "north": S.mul(Z, -1), "south": Z}
+    hi, mid, lo = base or (LOBE, (178, 170, 206), (104, 92, 146))
+
+    def p(face, img):
+        w, h = img.size
+        px = img.load()
+        if DIAG:
+            for y in range(h):
+                for x in range(w):
+                    px[x, y] = {"north": (255, 0, 0), "south": (0, 255, 0), "east": (0, 0, 255), "west": (255, 255, 0), "up": (255, 255, 255), "down": (0, 0, 0)}[face] + (255,)
+            return
+        l = S.dot(nrm[face], LIGHT_DIR)
+        for y in range(h):
+            t = y / max(1, h - 1) if face not in ("up", "down") else 0.5
+            for x in range(w):
+                v = 0.5 - 0.75 * l + dark * t + (_h(x, y, seed) - 0.5) * 0.04
+                c = hi if v < 0.38 else _mix(hi, mid, (v - 0.38) * 5) if v < 0.58 else mid if v < 0.8 else _mix(mid, lo, (v - 0.8) * 4)
+                if spots and _h(x // 4 + 7, y // 4 + 3, seed + 9) < spots and _h(x, y, seed + 2) < 0.9:
+                    c = _mix(SPOT, c, 0.1)
+                px[x, y] = c + (255,)
+    return p
+
+
+def cseg(m, bone, a, b, r, seed, spots=0.04, dark=0.0, spins=(0, 45), ext=1.2, hires=2, base=None):
+    """a round segment of a lobe / tendril from a to b, cel-shaded by where each face points"""
+    d = S.sub(b, a)
+    c = S.add(a, S.mul(d, 0.5))
+    for sp in spins:
+        S.obox(m, bone, c, [2 * r * 0.92, S.length(d) + ext, 2 * r * 0.92], cel(d, sp, None, seed, spots, dark, base), d, sp)
+        if hires:
+            m.cubes[-1]["hires"] = hires
+
+
+def grad(c0, c1):
+    """a flat colour running from c0 at the start of the box (its +y top) to c1"""
+    def p(face, img):
+        w, h = img.size
+        px = img.load()
+        for y in range(h):
+            t = y / max(1, h - 1) if face not in ("up", "down") else 0.5
+            for x in range(w):
+                c = _mix(c0, c1, t + (_h(x, y, 3) - 0.5) * 0.12)
+                if face == "down":
+                    c = _mix(c, (0, 0, 0), 0.25)
+                px[x, y] = c + (255,)
+    return p
+
+
+def fang(face, img):
+    """a long fang: ivory at the root, a whiter tip, a shaded flank"""
+    w, h = img.size
+    px = img.load()
+    for y in range(h):
+        for x in range(w):
+            c = TOOTH if face in ("north", "up", "west") else TOOTH2
+            if face in SIDES and w > 2 and x == w - 1:
+                c = _mix(TOOTH2, INK, 0.25)
+            px[x, y] = c + (255,)
+
+
+def _L(x, u, f):
+    """a point in the head's frame: x right, u the bulb's up, f the way the maw faces"""
+    return S.add(H, S.add(S.mul(X, x), S.add(S.mul(U, u), S.mul(F, f))))
+
+
+AX, AU, AF = 8.6, 11.0, 8.4                # the bulb's half width / half height / half depth
+MU = -1.6                                  # the maw's centre, below the bulb's middle
+
+
+def _rim(th):
+    """a point on the lip of the maw (a tall egg, widest above the middle) and its inward direction"""
+    c, s = math.cos(th), math.sin(th)
+    x = MA * c * (1.0 + 0.16 * s)
+    u = MU + MB * s
+    f = AF * math.sqrt(max(0.06, 1 - (x / AX) ** 2 - (u / AU) ** 2)) + 0.3
+    inw = S.norm(S.add(S.mul(X, -c), S.mul(U, -s)))
+    return _L(x, u, f), inw
+
+
 def _head(k):
-    # the core of the bulb (seen between the lobes as their shade) and the throat in the opening
-    S.obox(k.m, "head", S.add(H, S.mul(F, -3.6)), [11.4, 9.2, 11.4], skin(0.35, 0.02, ink=False, seed=70), F, 0, X)
-    S.obox(k.m, "head", S.add(H, S.mul(F, -3.6)), [11.0, 9.2, 11.0], skin(0.35, 0.02, ink=False, seed=71), F, 45, X)
-    for bone, sg in (("head", 1), ("jaw", -1)):   # the throat: a dark red back wall, rounded to the opening
-        S.obox(k.m, bone, S.add(M, S.add(S.mul(F, -2.4), S.mul(U, sg * MB * 0.36))), [2 * MA * 0.74, MB * 0.74, 0.8], plain(THROAT, THROAT2, 4), U, 0, X)
-        S.obox(k.m, bone, S.add(M, S.add(S.mul(F, -2.5), S.mul(U, sg * MB * 0.48))), [2 * MA * 0.42, MB * 0.96, 0.8], plain(THROAT, THROAT2, 4), U, 0, X)
-    # the deep throat behind the hinge, seen when the jaw drops
-    S.obox(k.m, "head", S.add(M, S.add(S.mul(F, -3.0), S.mul(U, -MB * 0.3))), [2 * MA * 0.8, MB * 1.3, 0.6], plain(THROAT, (30, 4, 10), 3), U, 0, X)
-    # the gums: pink-red walls round the inside of the opening (upper on the head, lower on the jaw)
-    S.obox(k.m, "head", S.add(M, S.add(S.mul(F, -1.0), S.mul(U, MB - 0.9))), [2 * MA * 0.55, 1.4, 2.8], plain(GUM, THROAT2, 5), F, 0, X)
-    for s_ in (1, -1):
-        S.obox(k.m, "head", S.add(M, S.add(S.mul(F, -1.0), S.add(S.mul(X, s_ * (MA - 0.6)), S.mul(U, 0.6)))), [1.2, MB * 0.55, 2.8],
-               plain(GUM, THROAT2, 5), U, 0, X)
-    S.obox(k.m, "jaw", S.add(M, S.add(S.mul(F, -1.0), S.mul(U, -MB + 0.9))), [2 * MA * 0.55, 1.4, 2.8], plain(GUM, THROAT2, 5), F, 0, X)
-    S.obox(k.m, "jaw", S.add(M, S.add(S.mul(F, -1.4), S.mul(U, -MB + 2.2))), [4.6, 1.2, 4.2], plain(TONGUE, (190, 90, 118), 4), U, 0, X)
-    # the lobes: thick ridged white petals from the rim of the maw, bulging out and closing over the back of the bulb
-    n = 10
+    # ---- the maw: a deep funnel of dark red throat from the lips back into the head, the gums round its rim
+    n = 18
+    T = _L(0, MU - 0.5, 1.6)                 # the deepest point of the throat
     for i in range(n):
-        th = math.radians(90 + i * 360 / n)
-        c, s = math.cos(th), math.sin(th)
-        out = S.norm(S.add(S.mul(X, c * 1.0), S.mul(U, s * 1.0)))
-        tang = S.norm(S.add(S.mul(X, -s), S.mul(U, c)))
-        rim = 1.05
-        p0 = S.add(M, S.add(S.mul(X, c * MA * rim), S.add(S.mul(U, s * MB * rim), S.mul(F, 0.4))))
-        p1 = S.add(H, S.add(S.mul(out, 8.4), S.mul(F, 2.0)))
-        p2 = S.add(H, S.add(S.mul(out, 7.6), S.mul(F, -3.2)))
-        p3 = S.add(H, S.add(S.mul(out, 3.6), S.mul(F, -7.6)))
-        bone = "jaw" if s < -0.35 else "head"
-        wid = 4.0 if abs(s) > 0.5 else 3.6
-        for j, (a, b, th_) in enumerate(((p0, p1, 2.6), (p1, p2, 2.9), (p2, p3, 2.4))):
-            d = S.sub(b, a)
-            S.obox(k.m, bone, S.add(a, S.mul(d, 0.5)), [wid - 0.4 * (j == 2), S.length(d) + 1.2, th_], lobe(80 + i * 3 + j, 0.045), d, 0, tang)
-            k.m.cubes[-1]["hires"] = 2
-    # the fangs: long, separate, in an upper and a lower row, pointing in across the maw (the middle ones longest)
-    for row, bone in ((1, "head"), (-1, "jaw")):
-        cnt = 8 if row > 0 else 6
+        th0, th1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+        thm = (th0 + th1) / 2
+        bone = "jaw" if math.sin(thm) < -0.3 else "head"
+        p0, _ = _rim(th0)
+        p1, _ = _rim(th1)
+        pm, inw = _rim(thm)
+        ln = S.length(S.sub(p1, p0))
+        # the gum: a thick pink-red lip just inside the rim
+        S.obox(k.m, bone, S.add(pm, S.add(S.mul(inw, 0.8), S.mul(F, -1.5))), [ln + 0.5, 2.6, 1.6],
+               grad(GUM, THROAT2), F, 0, S.sub(p1, p0))
+        # the wall of the throat, running down into the dark
+        a = S.add(pm, S.add(S.mul(inw, 0.9), S.mul(F, -1.6)))
+        d = S.sub(T, a)
+        S.obox(k.m, bone, S.add(a, S.mul(d, 0.5)), [ln * 0.9 + 0.6, S.length(d) + 0.4, 0.7], grad(THROAT2, (22, 3, 9)),
+               S.mul(d, -1), 0, S.sub(p1, p0))
+    S.obox(k.m, "head", _L(0, MU - 0.5, 1.4), [7, 9, 0.8], plain((22, 3, 9), (40, 5, 14), 5), F, 0, X)
+    # the tongue, lolling in the bottom of the throat
+    tg = [_L(0, MU - 4.8, 2.4), _L(0, MU - 5.8, 4.4), _L(0, MU - 6.2, 6.0)]
+    for i in range(2):
+        for sp in (0, 45):
+            seg(k.m, "jaw", tg[i], tg[i + 1], 2.0 - 0.3 * i, 1.6 - 0.3 * i, plain(TONGUE, (190, 90, 118), 4), (sp,), ext=0.8)
+    # ---- the fangs: many long needle fangs all round the lips, interlocking (upper ones point down, lower ones up)
+    for row, bone, cnt, t0, t1 in ((1, "head", 12, 6, 174), (-1, "jaw", 11, 192, 348)):
         for j in range(cnt):
-            f = (j + 0.5) / cnt
-            th = math.radians(18 + f * 144) if row > 0 else math.radians(198 + f * 144)
-            c, s = math.cos(th), math.sin(th)
-            base = S.add(M, S.add(S.mul(X, c * MA * 0.92), S.add(S.mul(U, s * MB * 0.92), S.mul(F, 0.3))))
-            inward = S.norm(S.add(S.mul(X, -c), S.mul(U, -s)))
-            d = S.norm(S.add(inward, S.mul(F, 0.5)))
-            mid = 1 - abs(c)
-            L = 2.6 + 2.2 * mid
-            S.obox(k.m, bone, S.add(base, S.mul(d, L * 0.3)), [1.6, L * 0.6 + 0.2, 1.3], tooth, d, 0, X if abs(s) > 0.5 else U)
-            if mid > 0.35:
-                S.obox(k.m, bone, S.add(base, S.mul(d, L * 0.78)), [0.75, L * 0.45, 0.7], tooth, d, 45)
-    # the crown: thick spotted tendrils curling up and back out of the top of the bulb
-    top = S.add(H, S.mul(U, 5.4))
-    for j, phi in enumerate((-78, -48, -18, 18, 48, 78)):
+            th = math.radians(t0 + (t1 - t0) * (j + 0.5) / cnt)
+            base, inw = _rim(th)
+            base = S.add(base, S.add(S.mul(inw, 0.7), S.mul(F, -0.5)))
+            side = abs(math.cos(th))
+            d = S.norm(S.add(S.add(S.mul(inw, 0.8), S.mul(U, -row * 0.45)), S.mul(F, 0.1)))
+            L = (2.8 + 1.6 * side + 1.4 * _h(j, row + 5, 3)) * (1.0 if row > 0 else 0.9)
+            for q, (w_, f0, f1) in enumerate(((1.05, 0.0, 0.55), (0.55, 0.5, 1.0))):
+                S.obox(k.m, bone, S.add(base, S.mul(d, L * (f0 + f1) / 2)), [w_, L * (f1 - f0) + 0.25, w_ * 0.9], fang, d, 0,
+                       S.vcross(d, F))
+    # ---- the lobes: thick smooth white lobes peeled round the bulb like an onion's, rolling out of the lips at the
+    # front (framing the maw) and closing together at the back over a dark core (the creases between them)
+    ellip(k.m, "head", _L(0, 0.8, -2.8), [AX * 0.84, AU * 0.84, AF * 0.64], F, plain(CREASE, INK, 5), slices=3)
+    nl = 8
+    for i in range(nl):
+        th = math.radians(90 + i * 360 / nl)
+        c, s = math.cos(th), math.sin(th)
+        bone = "jaw" if s < -0.3 else "head"
+        rp, inw = _rim(th)
+        x0, u0, f0 = (S.dot(S.sub(rp, H), v) for v in (X, U, F))
+        psi0 = math.atan2(math.hypot(x0 / AX, u0 / AU), f0 / AF)
+        pts = [S.add(rp, S.add(S.mul(inw, 0.2), S.mul(F, -0.6)))]
+        for q in range(1, 8):
+            psi = psi0 + (math.radians(165) - psi0) * (q / 7) ** 0.9
+            sp_ = math.sin(psi)
+            kk = 0.93 - 0.05 * q / 7
+            pts.append(_L(AX * sp_ * c * kk, (AU * sp_ * s + 1.2 * (1 - sp_)) * kk, AF * math.cos(psi) * kk))
+        for q in range(len(pts) - 1):
+            t = q / (len(pts) - 2)
+            r = [2.3, 2.7, 2.9, 2.95, 2.9, 2.7, 2.3][q] * (1.06 if abs(s) > 0.9 else 1.0)
+            cseg(k.m, bone, pts[q], pts[q + 1], r * 0.8, 80 + i * 7 + q, 0.06 if q else 0.0, 0.15 * t, ext=1.2)
+    # ---- the crown: fat spotted tendrils curling up and back out of the top of the bulb, the tips rolling over
+    for j, (phi, ln_, up) in enumerate(((-54, 0.9, 1.0), (-18, 1.05, 1.3), (18, 1.05, 1.3), (54, 0.9, 1.0))):
         a = math.radians(phi)
-        o = S.norm(S.add(S.add(S.mul(X, math.sin(a)), S.mul(F, -0.55 - 0.3 * math.cos(a))), S.mul(U, 0.05)))
-        b0 = S.add(top, S.add(S.mul(X, math.sin(a) * 4.2), S.mul(F, -1.8 + 1.6 * math.cos(a))))
-        hgt = 1.0 if j in (2, 3) else 0.8
-        pts = [b0, S.add(b0, S.add(S.mul(U, 4.2 * hgt), S.mul(o, 2.0))), S.add(b0, S.add(S.mul(U, 6.2 * hgt), S.mul(o, 5.6))),
-               S.add(b0, S.add(S.mul(U, 4.8 * hgt), S.mul(o, 9.0))), S.add(b0, S.add(S.mul(U, 1.6 * hgt), S.mul(o, 10.2)))]
-        chain(k.m, "crown", pts, [2.2, 1.95, 1.6, 1.25, 0.8], lobe(120 + j, 0.05, ink=False), spins=(0,), alt=True, ext=1.1)
-    # the long black hair: a heavy mane of stringy locks falling from the back of the bulb over her hunched back
+        sa, ca = math.sin(a), math.cos(a)
+        b0 = _L(sa * 4.6, AU * 0.72, -AF * 0.3 - 1.2 * ca)
+        o = S.norm(S.add(S.mul(X, sa * 0.8), S.mul(F, -1.0)))
+        R_ = 3.8 * ln_
+        ctr = [S.add(b0, S.add(S.mul(o, R_ * (1 - math.cos(math.radians(al)))), S.mul(U, R_ * up * math.sin(math.radians(al)))))
+               for al in (0, 40, 80, 120, 160, 200, 238)]
+        pts = ctr
+        m_ = len(pts) - 1
+        for q in range(m_):
+            t = q / max(1, m_ - 1)
+            r = 2.0 - 1.15 * t
+            sps = (0, 45) if q < 4 else ((45 * (q % 2)),)
+            cseg(k.m, "crown", pts[q], pts[q + 1], r, 120 + j * 9 + q, 0.07, 0.0, sps, ext=0.9, hires=None)
+    # ---- the long black hair: a heavy mane of stringy locks falling from the back of the bulb over her hunched back
     for j, xo in enumerate((-6.4, -4.8, -3.2, -1.6, 0.0, 1.6, 3.2, 4.8, 6.4)):
-        s0 = S.add(H, S.add(S.add(S.mul(F, -5.0), S.mul(X, xo)), S.mul(U, 1.0 - abs(xo) * 0.35)))
+        s0 = _L(xo, 3.0 - abs(xo) * 0.35, -5.4)
         ln = 2.6 * ((j * 2) % 3)
         pts = [s0, V(xo * 1.25, 40.0 - abs(xo) * 0.5, 1.0), V(xo * 1.55, 31.5, 10.0 + abs(xo) * 0.15), V(xo * 1.8, 20.0 + ln, 12.0)]
         for i in range(3):
@@ -385,17 +524,17 @@ def _rika():
     Ft = S.norm(S.vcross(X, A))           # the front of the torso (forward and down)
     if Ft[2] > 0:
         Ft = S.mul(Ft, -1)
-    ellip(k.m, "body", S.add(W, S.mul(A, 3.0)), [7.0, 5.6, 6.0], A, skin(0.1, 0.08, fade=0.55, seed=2), slices=2)
-    ellip(k.m, "body", C, [10.2, 8.4, 7.4], A, skin(0.22, 0.05, seed=3), slices=4)
-    ellip(k.m, "body", S.add(C, S.add(S.mul(A, 5.4), S.mul(Ft, -3.8))), [10.0, 4.2, 5.6], A, skin(-0.05, 0.03, seed=4), slices=2)
+    ellip(k.m, "body", S.add(W, S.mul(A, 3.0)), [5.8, 5.6, 5.4], A, skin(0.1, 0.08, fade=0.55, seed=2), slices=2)
+    ellip(k.m, "body", C, [8.5, 8.4, 6.8], A, skin(0.22, 0.05, seed=3), slices=4)
+    ellip(k.m, "body", S.add(C, S.add(S.mul(A, 5.4), S.mul(Ft, -3.8))), [8.6, 4.2, 5.2], A, skin(-0.05, 0.03, seed=4), slices=2)
     for s_ in (1, -1):   # the pectorals, heavy over the ribs
-        S.obox(k.m, "body", S.add(C, S.add(S.mul(A, 4.6), S.add(S.mul(Ft, 5.4), S.mul(X, s_ * 3.8)))), [7.0, 4.2, 2.6],
+        S.obox(k.m, "body", S.add(C, S.add(S.mul(A, 4.6), S.add(S.mul(Ft, 5.0), S.mul(X, s_ * 3.2)))), [5.9, 4.2, 2.6],
                skin(0.0, 0.02, seed=5), A, 0, X)
     # the ribs: bold pale ridges arching from the sternum round to the sides (chevrons), dark grooves between them
-    S.obox(k.m, "body", S.add(C, S.add(S.mul(A, -1.4), S.mul(Ft, 7.2))), [1.8, 12.0, 1.4], rib, A, 0, X)
+    S.obox(k.m, "body", S.add(C, S.add(S.mul(A, -1.4), S.mul(Ft, 6.6))), [1.8, 12.0, 1.4], rib, A, 0, X)
     for i, t in enumerate((3.0, 0.6, -1.8, -4.2, -6.6)):
-        rr = 7.2 * math.sqrt(max(0.3, 1 - (t / 9.5) ** 2))
-        wid = 10.0 * math.sqrt(max(0.3, 1 - (t / 10.5) ** 2))
+        rr = 6.6 * math.sqrt(max(0.3, 1 - (t / 9.5) ** 2))
+        wid = 8.4 * math.sqrt(max(0.3, 1 - (t / 10.5) ** 2))
         for s_ in (1, -1):
             dirn = S.norm(S.add(S.mul(X, s_), S.mul(A, -0.36)))
             cen = S.add(C, S.add(S.mul(A, t - 1.0), S.add(S.mul(Ft, rr - 0.5), S.mul(X, s_ * wid * 0.45))))
