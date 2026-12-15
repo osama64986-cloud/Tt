@@ -11331,4 +11331,9 @@ MAHITO.abilities.push(((b) => ({ ...b, run(e, s, t) {
     }
   });
 } }))(SIG.wave("domain", "Domain Expansion: Self-Embodiment of Perfection", { say: "§7§lDomain Expansion: §b§lSelf-Embodiment of Perfection", color: C.ce, radius: 7, dmg: 26, cd: 900, cost: 400, weight: 4, cond: (e, s, c) => c.hp < 0.75 })));
+// Killua: "Narukami" is the Japanese name of Thunderbolt (already in his kit, lightning dropped from above) and he never
+// fires a beam; its slot becomes Godspeed's other half, Whirlwind (Shippu Jinrai) - the reflex that strikes before the
+// foe can move (Godspeed form, same damage as the old beam). Lightning Palm is Ikazuchi; Kanmuru is Godspeed.
+rvSwap(KILLUA, "narukami", SIG.rush("shippu", "Godspeed: Whirlwind", { say: "§b§lGodspeed — Whirlwind! §7— his body moves before he thinks", color: C.volt, hits: 4, dmg: 6, finisher: 26, poses: [6, 5, 9, 10], cd: 260, cost: 160, cond: RV(1) }));
+rvSwap(KILLUA, "lightpalm", SIG.wave("lightpalm", "Lightning Palm", { say: "§b§lLightning Palm! §7— Ikazuchi", color: C.volt, radius: 3.6, dmg: 26, cd: 150, cost: 70, pose: 5 }));
 // ===== end rb-verify =====
