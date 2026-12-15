@@ -27,7 +27,7 @@ opens when she appears and when she roars; below it a big maw: lobed upper and l
 interlocking needle fangs, a dark throat and a tongue, the lower jaw dropping to open it.
 
 Mouth / eye bones: jaw (the lower jaw), lipU / lipL (the lips: snarl, grin), tongue, eye (the eyeball, scaled to
-widen), iris (looks around, dilates), lidU / lidL (the lids, rotate about the eye's centre).
+widen), iris (looks around, dilates), lidU / lidL (the lids, rotate about the eye's centre). The eye stays shut except in the roar (Pure Love).
 
 Animations and controllers go in files of their own (RP/animations/yuta_rika.animation.json,
 RP/animation_controllers/yuta_rika.animation_controllers.json): idle (breathing, the jaw working, lips twitching),
@@ -783,7 +783,6 @@ def _rika_anims():
                 "lipU": {"rotation": [-2 - 2 * br - 9 * tw, 0, 0]},
                 "lipL": {"rotation": [1.5 + 1.5 * br, 0, 0]},
                 "tongue": {"rotation": [sinw(ph, 4, 2, 0.3), sinw(ph, 3, 1), 0]},
-                "lidU": {"rotation": [sinw(ph, 1.2, 4), 0, 0]},
                 "crown": {"rotation": [sinw(ph, 6, 1, 0.4), sinw(ph, 4, 1, 0.1), sinw(ph, 5, 1, 0.6)]},
                 "hair": {"rotation": [sinw(ph, 4, 1, 0.5), sinw(ph, 2, 1, 0.2), sinw(ph, 3, 1, 0.7)]},
                 "rightArm": {"rotation": [-1.5 * br, 0, sinw(ph, 2, 1, 0.3)]}, "leftArm": {"rotation": [-1.5 * br, 0, -sinw(ph, 2, 1, 0.3)]},
@@ -853,10 +852,6 @@ def _rika_anims():
         "lipU": R((0, Z), (0.25, [-26, 0, 0], "out"), (0.5, [-24, 0, 0]), (0.62, [-6, 0, 0]), (0.9, Z)),
         "lipL": R((0, Z), (0.25, [18, 0, 0], "out"), (0.5, [16, 0, 0]), (0.62, [4, 0, 0]), (0.9, Z)),
         "tongue": R((0, Z), (0.3, [-22, 0, 0], "out"), (0.5, [-18, 0, 0]), (0.62, Z)),
-        "lidU": R((0, Z), (0.22, [OPEN_U * 0.45, 0, 0], "out"), (0.7, [OPEN_U * 0.42, 0, 0]), (0.9, Z)),
-        "lidL": R((0, Z), (0.22, [OPEN_L * 0.4, 0, 0], "out"), (0.7, [OPEN_L * 0.38, 0, 0]), (0.9, Z)),
-        "iris": {"position": track([(0, Z), (0.3, P(0, 0.25)), (0.45, P(0, -0.5)), (0.9, Z)]),
-                 "scale": track([(0, 1.0), (0.3, 0.8), (0.9, 1.0)])},
         "rightArm": R((0, Z), (0.3, [-118, 0, -10], "out"), (0.45, [-30, 0, -12], "in"), (0.7, [-26, 0, -12]), (0.9, Z)),
         "leftArm": R((0, Z), (0.3, [-118, 0, 10], "out"), (0.45, [-30, 0, 12], "in"), (0.7, [-26, 0, 12]), (0.9, Z)),
         "rightFore": R((0, Z), (0.3, [-30, 0, 0]), (0.45, [-4, 0, 0], "in"), (0.9, Z)),
@@ -908,14 +903,6 @@ def _rika_anims():
         "jaw": R((0, Z), (0.7, [30, 0, 0]), (1.0, Z), (1.95, [4, 0, 0]), (2.3, Z)),
         "lipU": R((0, Z), (0.7, [-16, 0, 0]), (1.0, Z), (1.25, [-6, 0, 0]), (1.6, [-20, 0, 0]), (1.95, [-18, 0, 0]), (2.3, Z)),
         "lipL": R((0, Z), (0.7, [10, 0, 0]), (1.0, Z), (1.6, [14, 0, 0]), (1.95, [12, 0, 0]), (2.3, Z)),
-        "lidU": R((0, Z), (1.0, Z), (1.2, [OPEN_U * 0.3, 0, 0], "io"), (1.46, [OPEN_U, 0, 0], "back"), (1.95, [OPEN_U, 0, 0]),
-                  (2.1, [OPEN_U * 0.45, 0, 0], "io"), (2.3, Z, "io")),
-        "lidL": R((0, Z), (1.0, Z), (1.2, [OPEN_L * 0.28, 0, 0], "io"), (1.46, [OPEN_L, 0, 0], "back"), (1.95, [OPEN_L, 0, 0]),
-                  (2.1, [OPEN_L * 0.45, 0, 0], "io"), (2.3, Z, "io")),
-        "eye": {"scale": track([(0, 1.0), (1.2, 1.0), (1.46, 1.06, "out"), (1.6, 1.0), (2.3, 1.0)])},
-        "iris": {"position": track([(0, Z), (1.5, Z), (1.6, P(1.05, 0.1)), (1.7, P(1.05, 0.1)), (1.82, P(-1.05, 0.1)),
-                                    (1.9, P(-1.05, 0.1)), (2.0, Z)]),
-                 "scale": track([(0, 1.0), (1.3, 1.15), (1.55, 0.9), (2.3, 1.0)])},
         "rightArm": R((0, [-168, 0, 14]), (0.32, [-168, 0, 14]), (0.5, [-110, 0, 34], "out"), (0.85, [-20, 0, 10]), (1.0, Z)),
         "leftArm": R((0, [-168, 0, -14]), (0.32, [-168, 0, -14]), (0.5, [-110, 0, -34], "out"), (0.85, [-20, 0, -10]), (1.0, Z)),
         "rightFore": R((0, [-10, 0, 0]), (0.5, [-30, 0, 0]), (1.0, Z)), "leftFore": R((0, [-10, 0, 0]), (0.5, [-30, 0, 0]), (1.0, Z)),
