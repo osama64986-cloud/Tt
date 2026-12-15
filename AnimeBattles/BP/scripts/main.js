@@ -23,7 +23,7 @@ const CR = { crow: "ab:crow", hound: "ab:ninja_hound", dogBlack: "ab:divine_dog_
 // The Ten Shadows' flat 2D effects (tools/shiki_fx.py): Max Elephant's water jet and the splash waves where it lands,
 // Nue's pink lightning, Round Deer's healing glow — entity types of their own, drawn at full size from the start.
 const FXE = { jet: "ab:fx_water_jet", wave: "ab:fx_water_wave", bolts: "ab:fx_nue_bolts", heal: "ab:fx_heal_glow" };
-const IGNORE_TYPES = new Set(["ab:vfx", ...Object.values(CR), ...Object.values(FXE), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
+const IGNORE_TYPES = new Set(["ab:vfx", "ab:fx2d_beam", "ab:fx2d_orb", "ab:fx2d_slash", "ab:fx2d_burst", "ab:fx2d_wave", "ab:fx2d_mark", ...Object.values(CR), ...Object.values(FXE), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
   "minecraft:leash_knot", "minecraft:fishing_hook", "minecraft:falling_block", "minecraft:tnt", "minecraft:boat", "minecraft:minecart"]);
 // Divine Dog: Totality - a creature of its own once the pack has one (until then the black wolf stands in for it)
 
@@ -115,13 +115,18 @@ const SLOT = new Map([[C.kameBlue, 0], [C.ssbBlue, 0], [C.galick, 1], [C.ego, 1]
   [C.fire, 11], [C.blood, 12], [C.haki, 13], [C.black, 13], [C.nika, 14], [C.ce, 5], [C.death, 15], [C.zoro, 16]]);
 const slotOf = (c) => SLOT.get(c) ?? 10;
 const vfxAlive = new Map();
+// Every beam, ball and flying slash is a flat painted 2D effect (tools/fx2d.py): ab:fx2d_beam / _orb / _slash, its
+// painting picked by ab:skin (a colour slot 0..16 keeps its colour; FX2D_SKIN names the special looks).
+const FX2D_TYPE = ["ab:fx2d_beam", "ab:fx2d_orb", "ab:fx2d_slash"];
 function spawnVfx(dim, kind, loc, o) {
   try {
-    const v = dim.spawnEntity("ab:vfx", loc);
-    v.setProperty("ab:kind", kind);
-    v.setProperty("ab:color", o.slot ?? 10);
-    v.setProperty("ab:size", clamp((o.size ?? 1) * VFX_SCALE, 0, 40));
+    const v = dim.spawnEntity(FX2D_TYPE[kind] ?? FX2D_TYPE[1], loc);
+    const skin = o.skin ?? skinOf(o.color, o.slot);
+    const size = clamp((o.size ?? 1) * VFX_SCALE, 0, 40);
+    v.setProperty("ab:skin", skin);
+    v.setProperty("ab:size", size);
     v.setProperty("ab:len", 0);
+    later(1, () => vset(v, "ab:skin", skin));  // a value set in the very tick an entity appears can be missed
     if (o.dir) orientVfx(v, loc, o.dir);
     vfxAlive.set(v.id, now() + (o.life ?? 200));
     return v;
@@ -136,6 +141,68 @@ function vset(v, k, val) { try { if (v && v.isValid) v.setProperty(k, val); } ca
 function killVfx(v) { try { if (v && v.isValid) { vfxAlive.delete(v.id); v.remove(); } } catch (e) { /* ignore */ } }
 function fadeVfx(v, from, ticks = 5) {
   every(1, ticks, (i) => { vset(v, "ab:size", from * (1 - (i + 1) / ticks)); if (i === ticks - 1) killVfx(v); });
+}
+// ------------------------------------------------------------------ 2D painted effects (tools/fx2d.py)
+// Skins: 0..16 = the colour slots above, then the named looks. Painted body colours (for colours that have no slot).
+const FX2D_SKIN = { kame: 0, galick: 1, flash: 2, bigbang: 3, red: 4, blue: 5, purple: 6, hakai: 7, rasen: 8, gold: 9, white: 10,
+  fire: 11, blood: 12, dark: 13, nika: 14, death: 15, zoro: 16, bolt: 17, water: 18, wind: 19, thunder: 20, sun: 21, sukuna: 22,
+  yuji: 23, ofa: 24, pink: 25, hollow: 26 };
+const FX2D_BODY = [[89, 191, 255], [191, 77, 255], [255, 242, 102], [153, 217, 255], [255, 31, 31], [38, 115, 255], [179, 51, 255],
+  [115, 13, 153], [120, 200, 255], [255, 217, 51], [217, 224, 255], [255, 115, 20], [191, 5, 20], [20, 4, 10], [255, 247, 217],
+  [230, 77, 217], [140, 242, 140], [166, 224, 255], [89, 184, 255], [153, 255, 179], [255, 220, 40], [255, 128, 31], null, null,
+  [115, 255, 140], [255, 158, 209], null];
+const skinCache = new Map();
+function skinOf(color, slot) {
+  if (slot !== undefined) return slot;
+  if (!color) return 10;
+  if (SLOT.has(color)) return SLOT.get(color);
+  if (skinCache.has(color)) return skinCache.get(color);
+  const r = color.red * 255, g = color.green * 255, b = color.blue * 255;
+  let best = 10, bd = 1e9;
+  FX2D_BODY.forEach((c, i) => { if (!c) return; const d = (c[0] - r) ** 2 + (c[1] - g) ** 2 + (c[2] - b) ** 2; if (d < bd) { bd = d; best = i; } });
+  skinCache.set(color, best);
+  return best;
+}
+// A fighter's own cut: Sukuna's rough pixel cut, Final Yuji's thin clean one, the Breathing styles' colours.
+const CUT_SKIN = { "ab:sukuna": FX2D_SKIN.sukuna, "ab:yuji_final": FX2D_SKIN.yuji, "ab:giyu": FX2D_SKIN.water, "ab:sanemi": FX2D_SKIN.wind,
+  "ab:zenitsu": FX2D_SKIN.thunder, "ab:rengoku": FX2D_SKIN.sun, "ab:yoriichi": FX2D_SKIN.sun, "ab:tanjiro": FX2D_SKIN.sun };
+const cutSkin = (src, color) => { try { return CUT_SKIN[src?.typeId] ?? skinOf(color); } catch (e) { return skinOf(color); } };
+const FX2D_CAP = 64;   // live effect entities at most: past it, only the cosmetic ones (bursts, rings, marks) are skipped
+const MARK_CAP = 14;
+const MARK = { crack: 0, crater: 1, scorch: 2, gash: 3, splat: 4, trench: 5 };
+const marks = [];
+function fx2d(dim, type, loc, skin, size, life, o = {}) {
+  if (vfxAlive.size >= FX2D_CAP || fxLevel() < 1 && Math.random() < 0.4) return undefined;
+  try {
+    const v = dim.spawnEntity(type, loc);
+    v.setProperty("ab:skin", skin);
+    v.setProperty("ab:size", clamp(size, 0, 40));
+    if (o.roll !== undefined) v.setProperty("ab:roll", clamp(o.roll, -360, 360));
+    later(1, () => vset(v, "ab:skin", skin));
+    if (o.dir) { try { v.teleport(loc, { rotation: { x: 0, y: (Math.atan2(-o.dir.x, o.dir.z) * 180) / Math.PI } }); } catch (e) { /* ignore */ } }
+    vfxAlive.set(v.id, now() + life + 10);
+    later(life, () => killVfx(v));
+    return v;
+  } catch (e) { warn("fx2d", e); return undefined; }
+}
+// The painted impact: a star burst where it struck (and a white one inside it for the big ones).
+function burst2d(dim, pos, color, size, skin) {
+  fx2d(dim, "ab:fx2d_burst", pos, skin ?? skinOf(color), size * VFX_SCALE, 9);
+}
+// A painted shockwave ring flat on the ground round `pos`, `radius` blocks out.
+function ring2d(dim, pos, color, radius, skin) {
+  const g = groundUnder(dim, V.up(pos, 0.5));
+  const y = g !== undefined && Math.abs(g - pos.y) < 4 ? g + 0.05 : pos.y;
+  fx2d(dim, "ab:fx2d_wave", { x: pos.x, y, z: pos.z }, skin ?? skinOf(color), radius, 12);
+}
+// A ground mark (crack, crater, scorch, straight cut, blood splat) where a blow landed; it stays ~5 s then shrinks.
+// Only on the ground (a hit in the air leaves none); at most MARK_CAP at a time (the oldest goes first).
+function mark2d(dim, pos, kind, size, roll = Math.random() * 360) {
+  const g = groundUnder(dim, V.up(pos, 0.3));
+  if (g === undefined || pos.y - g > 2.5) return;
+  while (marks.length >= MARK_CAP) killVfx(marks.shift());
+  const v = fx2d(dim, "ab:fx2d_mark", { x: pos.x, y: g + 0.02, z: pos.z }, MARK[kind] ?? 0, size, 100, { roll });
+  if (v) marks.push(v);
 }
 // ------------------------------------------------------------------ creatures
 // Creatures called up by a technique - Mahoraga, the ninja hounds and Divine Dogs, Itachi's crows, the flame tiger,
@@ -1765,25 +1832,20 @@ function solidAt(dim, p) {
 }
 function explosion(src, pos, o) {
   const dim = src.dimension;
-  // the fireball stays a tasteful size (the blast radius is shown by the ground ring and the debris, not by a
-  // sphere swallowing the fighters), and the white flash is a short spark
-  const ballMax = Math.min(0.3 + o.radius * 0.55, 3.2);
-  const ball = spawnVfx(dim, 1, pos, { slot: o.slot ?? slotOf(o.color), size: 0.3, life: 40 });
-  every(1, 5, (i) => vset(ball, "ab:size", 0.3 + (ballMax - 0.3) * (i + 1) / 5));
-  later(7, () => fadeVfx(ball, ballMax, 5));
-  fx(dim, "shock", V.up(pos, -o.radius * 0.4), o.color, o.radius * 3.2, 0.6);
-  fx(dim, "flash", pos, C.white, Math.min(o.radius * 0.6, 2.4), 0.2);
-  fx(dim, "streak", pos, o.color, 1.6 + o.radius * 0.2, 0.5, { count: Math.ceil((14 + o.radius * 4) * fxLevel()), speed: 8 + o.radius * 2 });
+  // painted 2D: a star burst where it struck (white heart), a ring spreading over the ground, a few sparks, and a mark
+  // left on the ground (cracks; a crater for the big ones). Only the arena-breaking techniques carve blocks.
+  const big = o.radius >= 4;
+  burst2d(dim, pos, o.color, Math.min(0.8 + o.radius * 0.55, 5), o.skin);
+  if (big) later(2, () => burst2d(dim, pos, C.white, Math.min(o.radius * 0.35, 2.4), FX2D_SKIN.white));
+  ring2d(dim, V.up(pos, -1), o.color, Math.min(o.radius * 0.9, 12), o.skin);
+  fx(dim, "flash", pos, C.white, Math.min(o.radius * 0.5, 2), 0.15);
+  fx(dim, "streak", pos, o.color, 1.4 + o.radius * 0.15, 0.4, { count: Math.ceil((6 + o.radius * 2) * fxLevel()), speed: 7 + o.radius * 2 });
   if (o.radius >= 3) shake(dim, pos, Math.min(0.6, 0.12 * o.radius), 0.4);
-  burst(dim, pos, o.color, 26 + o.radius * 6, o.radius * 3, 0.5 + o.radius * 0.08, 0.8);
-  burst(dim, pos, C.white, 6 + o.radius, o.radius * 1.5, 0.3, 0.4);
-  sphereFx(dim, pos, o.radius * 0.6, o.color, 10 + o.radius * 3, 0.9, "orb", 0.5);
   sound(dim, "random.explode", pos, 1 + o.radius * 0.3, o.radius > 4 ? 0.6 : 0.9);
-  fx(dim, "orb", pos, C.white, Math.min(o.radius * 0.4, 1.6), 0.15);
-  every(2, 5, (i) => ring(dim, V.up(pos, -o.radius * 0.3), o.radius * (0.4 + i * 0.35), o.color, 14 + o.radius * 2, 0.45));
-  fx(dim, "aura", V.up(pos, -1), { red: 0.35, green: 0.33, blue: 0.3 }, 1.2, 1.2, { count: (10 + o.radius * 3) * fxLevel(), speed: 1 });
   hitArea(src, pos, o.radius, o.dmg, new Set(), { knock: o.knock ?? 1.2, lift: 0.45 });
-  carve(dim, pos, o.carve ?? 0, 160, carvePower(src));
+  const breaks = (o.carve ?? 0) > 0 && breaksArena(src);
+  if (breaks) carve(dim, pos, o.carve, 160, carvePower(src));
+  mark2d(dim, pos, breaks || big ? "crater" : o.scorch ? "scorch" : "crack", clamp(0.6 + o.radius * 0.35, 0.8, 4));
 }
 
 // Beams in flight (for the clash of attacks, see startClash): caster id -> { target, until, side, stop }.
@@ -1803,11 +1865,12 @@ function beam(src, target, o) {
   const len = o.length ?? 45, steps = o.ticks ?? 8, grow = len / steps;
   let reach = 0, ended = false, carved = 0;
   sound(dim, o.sound ?? "mob.wither.shoot", start, 2, o.pitch ?? 0.8);
-  const spacing = 0.7 / fxLevel();  // the 3D shaft carries the look; the spiral of particles only dresses it
+  const spacing = 0.7;  // the painted 2D shaft (ab:fx2d_beam) is the whole look; the steps only find a wall in its way
   const side = sideOf(dir);
   const up2 = V.norm({ x: dir.y * side.z - dir.z * side.y, y: dir.z * side.x - dir.x * side.z, z: dir.x * side.y - dir.y * side.x });
   const bsize = o.width * 0.85;
-  const shaft = spawnVfx(dim, 0, start, { slot: o.slot ?? slotOf(o.color), size: bsize, dir, life: 120 });
+  const shaft = spawnVfx(dim, 0, start, { slot: o.slot, color: o.color, skin: o.skin, size: bsize, dir, life: 120 });
+  const breaks = !!o.carve && breaksArena(src);
   fx(dim, "shock_v", start, o.color, o.width * 3, 0.4);
   const id = system.runInterval(() => {
     try {
@@ -1818,31 +1881,23 @@ function beam(src, target, o) {
       for (let s = prev; s <= reach; s += spacing) {
         const p = V.add(start, V.mul(dir, s));
         if (!griefing() && solidAt(dim, p)) { reach = s; ended = true; vset(shaft, "ab:len", reach); break; }
-        if (Math.floor(s * 2) % 3 === 0) fx(dim, "orb", p, o.color, o.width * 1.3, 0.35);
-        const a = s * 1.3;
-        const off = V.add(V.mul(side, Math.cos(a) * o.width), V.mul(up2, Math.sin(a) * o.width));
-        fx(dim, "orb", V.add(p, off), o.color, o.width * 0.45, 0.45);
-        fx(dim, "orb", V.sub(p, off), C.white, o.width * 0.3, 0.4);
       }
-      fx(dim, "orb", start, o.color, o.width * 2.4, 0.2);
-      fx(dim, "orb", start, C.white, o.width * 1.2, 0.15);
-      fx(dim, "orb", V.add(start, V.mul(dir, reach)), o.color, o.width * 2.2, 0.2);
-      fx(dim, "streak", V.add(start, V.mul(dir, reach)), o.color, 1.2 + o.width * 0.4, 0.3, { count: 4 * fxLevel(), speed: 6 });
+      fx(dim, "streak", V.add(start, V.mul(dir, reach)), o.color, 1.2 + o.width * 0.4, 0.3, { count: 3 * fxLevel(), speed: 6 });
       // one entity query for the whole new stretch of the beam (it used to be one query per block)
       hitSegment(src, V.add(start, V.mul(dir, prev)), V.add(start, V.mul(dir, reach)), o.width * 0.8 + 0.7, o.dmg, hit, { knock: 0.8, lift: 0.2 });
       if (mine && activeBalls.size && clashOn()) {  // an enemy energy ball in the beam's path: the two lock in a clash
         const bl = ballOnSegment(src, start, V.add(start, V.mul(dir, reach)), o.width);
         if (bl) { mine.stop(); bl.stop(); startClash(mine.side, bl.side, { at: bl.pos }); return; }
       }
-      if (o.carve) for (let s = prev; s <= reach; s += 1) {
+      if (breaks) for (let s = prev; s <= reach; s += 1) {
         if (carved < 600 && Math.floor(s) % 2 === 0) { carve(dim, V.add(start, V.mul(dir, s)), o.carve, 40, carvePower(src)); carved += 20; }
-      }
+      } else if (o.width >= 1.2) for (let s = Math.ceil(prev / 6) * 6; s <= reach; s += 6) mark2d(dim, V.add(start, V.mul(dir, s)), "scorch", o.width * 0.6);
       if (reach >= len || ended) {
         ended = true;
         system.clearRun(id);
         const tip = V.add(start, V.mul(dir, reach));
         later(8, () => fadeVfx(shaft, bsize, 6));
-        explosion(src, tip, { radius: o.blast ?? 2.5, dmg: o.dmg * 0.35, color: o.color, carve: o.carve ? o.carve + 1 : 0 });
+        explosion(src, tip, { radius: o.blast ?? 2.5, dmg: o.dmg * 0.35, color: o.color, skin: o.skin, carve: o.carve ? o.carve + 1 : 0, scorch: true });
       }
     } catch (e) { warn("beam", e); system.clearRun(id); }
   }, 1);
@@ -1858,12 +1913,14 @@ function beam(src, target, o) {
 function projectile(src, start, dir, o) {
   if (isFighter(src) && inClash(src)) return;  // released after its caster got locked in a clash: swallowed by it
   const dim = src.dimension;
-  let pos = start, travelled = 0, done = false;
+  let pos = start, travelled = 0, done = false, spent = false;
   const hit = new Set();
   const team = teamOf(src);
   const sub = Math.max(1, Math.ceil(o.speed));
   // the giant balls (Spirit Bomb, Hollow Purple, Supernova) stay big, but never big enough to swallow the arena
-  const ball = o.size >= 0.7 ? spawnVfx(dim, 1, start, { slot: o.slot ?? slotOf(o.color), size: Math.min(o.size, 5) * 0.62, life: 400 }) : undefined;
+  const bsz = o.fxSize ?? Math.min(o.size, 5) * (o.size >= 0.7 ? 0.62 : 0.8);  // fxSize: how big it is drawn (no effect on the fight)
+  const ball = o.size >= 0.3 ? spawnVfx(dim, 1, start, { slot: o.slot, color: o.color, skin: o.skin, size: bsz, life: 400 }) : undefined;
+  const breaks = !!o.carve && breaksArena(src);
   // a big ball from a fighter can meet an enemy ball or beam head-on (a clash), or be answered by the target's own move
   const entry = isFighter(src) && o.size >= 0.8 && team ? { src, team, pos, side: clashSide(src, "ball", { color: o.color, size: o.size, dmg: o.explode?.dmg ?? o.dmg, carve: o.explode?.carve ?? o.carve }),
     stop: () => { done = true; system.clearRun(id); killVfx(ball); activeBalls.delete(entry); }, counter: undefined } : undefined;
@@ -1875,27 +1932,28 @@ function projectile(src, start, dir, o) {
       for (let i = 0; i < sub && !done; i++) {
         pos = V.add(pos, V.mul(dir, o.speed / sub));
         travelled += o.speed / sub;
-        fx(dim, o.solid ? "orb_solid" : "orb", pos, o.color, o.size, 0.25);
-        if (o.core) fx(dim, "orb", pos, o.core, o.size * 0.55, 0.2);
-        if (o.trail && i === 0) fx(dim, "orb", pos, o.color, o.size * 0.6, 0.6);
+        if (!ball) fx(dim, o.solid ? "orb_solid" : "orb", pos, o.color, o.size, 0.25);
+        if (o.trail && i === 0) fx(dim, "orb", pos, o.color, o.size * 0.4, 0.35);
         if (o.pierce) {
           hitArea(src, pos, o.radius, o.dmg, hit, { knock: 0.6 });
-          if (o.carve) carve(dim, pos, o.carve, 90, carvePower(src));
+          if (breaks) { carve(dim, pos, o.carve, 90, carvePower(src)); if (i === 0 && Math.floor(travelled) % 3 === 0) mark2d(dim, V.up(pos, -1), "trench", clamp(o.carve * 0.7, 1, 4), (Math.atan2(-dir.x, dir.z) * 180) / Math.PI + 90); }
+          else if (o.carve && Math.floor(travelled) % 5 === 0 && i === 0) mark2d(dim, pos, "gash", 1 + o.size * 0.5, 0);
         } else {
           let list = [];
           try { list = dim.getEntities({ location: pos, maxDistance: o.radius }); } catch (e) { /* ignore */ }
           const struck = list.some((x) => canHit(src, team, x));
           if (struck || solidAt(dim, pos)) done = true;
         }
-        if (travelled >= o.maxDist) done = true;
+        if (travelled >= o.maxDist) { done = true; spent = true; }
       }
       try { if (ball && ball.isValid) ball.teleport(pos); } catch (e) { /* ignore */ }
       if (entry && !done && clashOn() && ballClashStep(entry, pos, travelled)) return;
       if (done) {
         system.clearRun(id);
-        killVfx(ball);
+        if (spent && !o.explode) fadeVfx(ball, bsz * VFX_SCALE, 5); else killVfx(ball);  // ran out of range: it fades away
         if (entry) activeBalls.delete(entry);
-        if (o.explode) explosion(src, pos, o.explode);
+        if (o.explode) explosion(src, pos, { skin: o.skin, ...o.explode });
+        else if (!spent && !o.pierce) { burst2d(dim, pos, o.color, 0.8 + o.size, o.skin); mark2d(dim, pos, "crack", 0.6 + o.size * 0.4); }
         o.onEnd?.(pos);
       }
     } catch (e) { warn("projectile", e); system.clearRun(id); }
@@ -1905,7 +1963,7 @@ function projectile(src, start, dir, o) {
 function chargeOrb(src, target, ticks, color, fromSize, toSize, pose) {
   setPose(src, pose);
   slow(src, ticks + 4, 6);
-  const ball = spawnVfx(src.dimension, 1, handPos(src, alive(target) ? target : src).pos, { slot: slotOf(color), size: fromSize * 0.5, life: ticks + 20 });
+  const ball = spawnVfx(src.dimension, 1, handPos(src, alive(target) ? target : src).pos, { color: color, size: fromSize * 0.5, life: ticks + 20 });
   every(1, ticks, (i) => {
     if (!src.isValid) { killVfx(ball); return false; }
     const { pos } = handPos(src, alive(target) ? target : src);
@@ -2090,7 +2148,7 @@ const SIG = {
     run(e, s, t) {  // a giant sphere raised overhead, then hurled down on the target
       busy(s, 30); setPose(e, 23); announce(e, o.say);
       const dim = e.dimension;
-      const ball = spawnVfx(dim, 1, V.up(e.location, 5), { slot: slotOf(o.color), size: 0.4, life: 50 });
+      const ball = spawnVfx(dim, 1, V.up(e.location, 5), { color: o.color, size: 0.4, life: 50 });
       every(1, 20, (i) => { vset(ball, "ab:size", 0.4 + i * (o.grow ?? 0.1)); try { if (ball?.isValid && e.isValid) ball.teleport(V.up(e.location, 5)); } catch (err) { /* ignore */ } });
       later(20, () => {
         killVfx(ball);
@@ -2107,8 +2165,9 @@ const SIG = {
     run(e, s, t) {  // a burst of power all around
       busy(s, 14); setPose(e, o.pose ?? 22); setExpr(e, 1, 12); announce(e, o.say);
       const dim = e.dimension;
-      fx(dim, "shock", e.location, o.color, (o.radius ?? 5) * 1.8, 0.5); ring(dim, V.up(e.location, 0.3), o.radius ?? 5, o.color, 32, 0.5);
-      fx(dim, "flash", V.up(e.location, 1), o.color, 4, 0.2);
+      ring2d(dim, e.location, o.color, o.radius ?? 5); later(3, () => ring2d(dim, e.location, C.white, (o.radius ?? 5) * 0.7, FX2D_SKIN.white));
+      burst2d(dim, V.up(e.location, 1), o.color, 2.4);
+      if ((o.radius ?? 5) >= 6) mark2d(dim, e.location, "crack", Math.min(5, (o.radius ?? 5) * 0.45));
       hitArea(e, V.up(e.location, 1), o.radius ?? 5, o.dmg * powerOf(e) / 100, new Set(), { knock: o.knock ?? 2.8, lift: 0.5 });
       later(12, () => { if (e.isValid) setPose(e, 0); });
     } }),
@@ -2132,8 +2191,8 @@ const SIG = {
         afterimage(e); teleportNear(e, t, i % 2 === 0, 1.3); face(e, aim(t));
         setPose(e, (o.poses ?? [5, 6, 7, 9])[i % (o.poses ?? [5, 6, 7, 9]).length]);
         deal(e, t, (i === n - 1 ? (o.finisher ?? o.dmg * 2.5) : o.dmg) * powerOf(e) / 100);
-        fx(t.dimension, "shock_v", aim(t), o.color, 2.2 + (i === n - 1 ? 2 : 0), 0.3);
-        burst(t.dimension, aim(t), o.color, 12, 3, 0.4, 0.4);
+        burst2d(t.dimension, aim(t), o.color, i === n - 1 ? 2.4 : 1.4);
+        burst(t.dimension, aim(t), o.color, 6, 3, 0.4, 0.4);
         if (i === n - 1) { if (o.slam) { try { t.applyKnockback({ x: 0, z: 0 }, lowLift(-1.6)); } catch (err) { /* ignore */ } fx(t.dimension, "shock", t.location, o.color, 6, 0.4); }
           later(6, () => { if (e.isValid) setPose(e, 0); }); }
       });
@@ -2151,12 +2210,12 @@ SIG.strike = (id, label, o) => ({ id, label, cd: o.cd ?? 160, cost: o.cost ?? 80
       if (!alive(t) || !e.isValid) return false;
       face(e, aim(t)); setPose(e, poses[i % poses.length]);
       const c = aim(t), last = i === n - 1, dim = t.dimension;
-      if (o.blade) { const v = slashVfx(dim, c, V.norm(V.sub(c, V.up(e.location, 1.2))), o.color, o.size ?? 1.6, (o.roll ?? 0) + i * 70); later(4, () => killVfx(v)); }
+      if (o.blade) { const v = slashVfx(dim, c, V.norm(V.sub(c, V.up(e.location, 1.2))), o.color, o.size ?? 1.6, (o.roll ?? 0) + i * 70, cutSkin(e, o.color)); later(5, () => killVfx(v)); }
       deal(e, t, (last ? (o.finisher ?? o.dmg) : o.dmg) * powerOf(e) / 100);
-      fx(dim, o.blast ? "flash" : "shock_v", c, o.color, o.blast ? 3.2 : 2.4, 0.25);
-      burst(dim, c, o.color, o.blast ? 22 : 12, o.blast ? 3 : 2, 0.4, 0.4);
+      burst2d(dim, c, o.color, o.blast ? 2.6 : 1.5);
+      burst(dim, c, o.color, o.blast ? 10 : 6, o.blast ? 3 : 2, 0.4, 0.4);
       if (last) {
-        if (o.slam) { try { t.applyKnockback({ x: 0, z: 0 }, lowLift(-1.6)); } catch (err) { /* ignore */ } fx(dim, "shock", t.location, o.color, 6, 0.4); ring(dim, V.up(t.location, 0.2), 3, o.color, 24, 0.4); }
+        if (o.slam) { try { t.applyKnockback({ x: 0, z: 0 }, lowLift(-1.6)); } catch (err) { /* ignore */ } ring2d(dim, t.location, o.color, 3); mark2d(dim, t.location, "crack", 1.6); }
         else if (o.launch) launch(e, t, o.launch);
         later(6, () => { if (e.isValid) setPose(e, 0); });
       }
@@ -2706,7 +2765,7 @@ const GOJO = {
           const { pos, dir } = handPos(e, tt);
           sound(dim, "mob.warden.sonic_boom", pos, 3, 0.5);
           shake(dim, pos, 0.7, 0.7);
-          projectile(e, pos, dir, { speed: 0.8, maxDist: 70, radius: 4.5, size: 9, color: C.purple, core: C.white, slot: 6,
+          projectile(e, pos, dir, { speed: 0.8, maxDist: 70, radius: 4.5, size: 9, color: C.purple, core: C.white, skin: FX2D_SKIN.hollow, fxSize: 7.5,
             pierce: true, carve: 5, dmg: 380 * powerOf(e) / 100 });
           later(14, () => { if (e.isValid) setPose(e, 0); });
         });
@@ -2721,8 +2780,8 @@ const GOJO = {
         later(32, () => { if (e.isValid) setPose(e, POSE.PURPLE_JOIN); });  // the hands swing together, then one sends it
         announce(e, "§5§lHollow Technique: Purple");
         sound(dim, "beacon.activate", e.location, 2, 0.5);
-        const bb = spawnVfx(dim, 1, e.location, { slot: 5, size: 0.7, life: 50 });
-        const rb = spawnVfx(dim, 1, e.location, { slot: 4, size: 0.7, life: 50 });
+        const bb = spawnVfx(dim, 1, e.location, { slot: 5, size: 1.1, life: 50 });  // the painted Blue in one hand
+        const rb = spawnVfx(dim, 1, e.location, { slot: 4, size: 1.1, life: 50 });  // the painted Red in the other
         every(2, 17, (i) => {
           if (!e.isValid) { killVfx(bb); killVfx(rb); return false; }
           const tt0 = alive(t) ? t : e;
@@ -2735,7 +2794,7 @@ const GOJO = {
           const k = 1 - i / 16;
           fx(dim, "orb", V.add(pos, V.mul(side, 1.6 * k)), C.blue, 0.9, 0.15);
           fx(dim, "orb", V.add(pos, V.mul(side, -1.6 * k)), C.red, 0.9, 0.15);
-          if (i === 16) { fx(dim, "orb", pos, C.purple, 2.5, 0.4); burst(dim, pos, C.purple, 30, 3, 0.5, 0.5); }
+          if (i === 16) { burst2d(dim, pos, C.purple, 3, FX2D_SKIN.hollow); burst(dim, pos, C.purple, 12, 3, 0.5, 0.5); }  // they meet
         });
         later(36, () => {
           if (!e.isValid) return;
@@ -2743,7 +2802,7 @@ const GOJO = {
           const { pos, dir } = handPos(e, tt);
           const f = formOf(e);
           sound(dim, "mob.warden.sonic_boom", pos, 2, 0.7);
-          projectile(e, pos, dir, { speed: 0.9, maxDist: 60, radius: 2.2 + f, size: 4 + f * 1.5, color: C.purple, core: C.white, slot: 6,
+          projectile(e, pos, dir, { speed: 0.9, maxDist: 60, radius: 2.2 + f, size: 4 + f * 1.5, color: C.purple, core: C.white, skin: FX2D_SKIN.hollow, fxSize: 4.6 + f * 1.2,
             pierce: true, carve: 2.5 + f, dmg: 220 * powerOf(e) / 100 });
           later(10, () => setPose(e, 0));
         });
@@ -2804,34 +2863,43 @@ function stretch(e, s, t, o) {
   });
   later(o.ticks, () => { if (e.isValid) setPose(e, 0); });
 }
-function slashVfx(dim, pos, dir, color, size, roll) {
-  const v = spawnVfx(dim, 2, pos, { slot: slotOf(color), size, dir, life: 30 });
-  vset(v, "ab:len", ((((roll ?? Math.random() * 360) % 360) + 360) % 360) / 4.5);
+function slashVfx(dim, pos, dir, color, size, roll, skin) {
+  const v = spawnVfx(dim, 2, pos, { color, skin, size, dir, life: 30 });
+  vset(v, "ab:roll", (((roll ?? Math.random() * 360) % 360) + 360) % 360);
   return v;
 }
-// Flying Dismantle slash: a thin glowing blade that cuts everything it passes.
+// A flying slash (Dismantle, Getsuga, a Breathing form, Zoro's cuts): a painted 2D crescent that cuts everything it
+// passes and flies to its range, then thins away; if it meets a wall it breaks on it (a burst and a cut in the ground).
+// It cuts a line in the ground only for the arena-breaking techniques; otherwise it leaves a painted gash that fades.
 function flyingSlash(src, t, o) {
   const dim = src.dimension;
   const { pos, dir } = handPos(src, t);
-  const v = slashVfx(dim, pos, dir, o.color, o.size ?? 1.2, o.roll);
+  const skin = o.skin ?? cutSkin(src, o.color);
+  const size = o.size ?? 1.2;
+  const v = slashVfx(dim, pos, dir, o.color, size, o.roll, skin);
+  const breaks = !!o.carve && breaksArena(src);
   let p = pos, d = 0;
   const hit = new Set();
-  every(1, Math.ceil((o.range ?? 20) / 1.6), () => {
+  const steps = Math.ceil((o.range ?? 20) / 1.6);
+  every(1, steps, (i) => {
     p = V.add(p, V.mul(dir, 1.6)); d += 1.6;
     try { if (v && v.isValid) v.teleport(p); } catch (e) { /* ignore */ }
-    fx(dim, "streak", p, o.color, 0.8, 0.2, { count: 2, speed: 3 });
+    const n0 = hit.size;
     hitArea(src, p, 1.3, o.dmg, hit, { knock: 0.3 });
-    if (o.carve) carve(dim, p, 1, 12);
-    if (d >= (o.range ?? 20)) { killVfx(v); return false; }
+    if (hit.size > n0) burst2d(dim, p, o.color, 0.9 + size * 0.3, skin === FX2D_SKIN.yuji ? FX2D_SKIN.white : skin);
+    if (breaks) carve(dim, p, 1, 12);
+    else if (o.carve && i % 3 === 1) mark2d(dim, V.up(p, -1), "gash", 0.7 + size * 0.25, (Math.atan2(-dir.x, dir.z) * 180) / Math.PI + 90);
+    if (solidAt(dim, p)) { burst2d(dim, p, o.color, 1 + size * 0.4, skin); fadeVfx(v, size * VFX_SCALE, 3); return false; }
+    if (d >= (o.range ?? 20)) { fadeVfx(v, size * VFX_SCALE, 4); return false; }
   });
-  later(Math.ceil((o.range ?? 20) / 1.6) + 2, () => killVfx(v));
+  later(steps + 6, () => killVfx(v));
 }
 // Cleave / slash marks appearing ON the target.
 function slashMarks(e, t, color, n, dmg) {
   every(2, n, (i) => {
     if (!alive(t)) return false;
     const c = aim(t);
-    const v = slashVfx(t.dimension, c, V.norm({ x: Math.random() - 0.5, y: Math.random() - 0.5, z: Math.random() - 0.5 }), color, 0.9 + Math.random() * 0.5, i * 47);
+    const v = slashVfx(t.dimension, c, V.norm({ x: Math.random() - 0.5, y: Math.random() - 0.5, z: Math.random() - 0.5 }), color, 0.9 + Math.random() * 0.5, i * 47, cutSkin(e, color));
     later(4, () => killVfx(v));
     deal(e, t, dmg);
     fx(t.dimension, "flash", c, color, 1.2, 0.15);
@@ -7364,11 +7432,11 @@ function impact(e, t, strong, color, mv) {
   fx(dim, "streak", c, color, strong ? 1.5 : 0.9, 0.35, { count: Math.ceil((strong ? 16 : 7) * fxLevel()), speed: strong ? 11 : 7 });
   burst(dim, c, color, strong ? 14 : 6, strong ? 5 : 3, 0.22, 0.3);
   if (strong) {
-    fx(dim, "shock_v", c, color, 3.2, 0.35);
+    burst2d(dim, c, color, 2.2);  // the painted impact star of a heavy blow
     shake(dim, c, 0.18, 0.2);
   }
   if (mv?.ground) {
-    fx(dim, "shock", V.up(t.location, 0.1), color, 6, 0.5);
+    ring2d(dim, t.location, color, 3); mark2d(dim, t.location, "crack", 1.4);
     fx(dim, "aura", t.location, { red: 0.4, green: 0.37, blue: 0.33 }, 1.2, 1.0, { count: 14 * fxLevel(), speed: 1 });
   }
   sound(dim, "random.anvil_land", c, 0.18, 2);
@@ -8864,6 +8932,56 @@ function onScriptEvent(ev) {
 // the arena readable during a team war, and every broken block regrows after the fight like the cracks.
 const BREAK_MIN_POWER = 140;
 let breakBudget = 0, breakBudgetAt = -999;
+// Which techniques tear the arena apart (blocks blown out / dug): only the huge ones (the list below, by label);
+// every other technique leaves painted marks on the ground (cracks, a crater, a scorch, a cut) that fade away.
+// (fighter -> ability ids; the arena column of the 2D effects research sheet)
+const ARENA_BREAK = {
+  "ab:goku": ["godkame", "uikame", "superkame", "dragonfist", "spiritbomb"],
+  "ab:vegeta": ["finalgalick", "galaxy", "bigbang", "finalflash"],
+  "ab:gojo": ["maxred", "maxblue", "purple200", "purple"],
+  "ab:sukuna": ["fuga", "worldslash", "shrine"],
+  "ab:luffy": ["kong", "bajrang"],
+  "ab:frieza": ["supernova", "deathball"],
+  "ab:naruto_teen": ["wind", "bijuu", "shuriken"],
+  "ab:naruto_war": ["shuriken", "bijuu", "bijuushuriken", "lava", "ultra"],
+  "ab:naruto_adult": ["shuriken", "bijuu", "bijuushuriken"],
+  "ab:sasuke": ["kirin"],
+  "ab:sasuke_war": ["kirin", "susSword", "indra"],
+  "ab:sasuke_adult": ["kirin", "susSword"],
+  "ab:broly": ["eraserblow", "omega", "impact"],
+  "ab:madara": ["meteor", "pssword", "chibaku"],
+  "ab:ichigo": ["mugetsu", "trueGetsuga"],
+  "ab:deku": ["unitedstates"],
+  "ab:rengoku": ["ninth"],
+  "ab:ace": ["entei"],
+  "ab:gohan": ["beastkame"],
+  "ab:gon": ["adultrock"],
+  "ab:allmight": ["uss"],
+  "ab:beerus": ["sphere", "dbc"],
+  "ab:cell": ["solarkame"],
+  "ab:kaido": ["blastbreath"],
+  "ab:shanks": ["kamusari"],
+  "ab:pain": ["shinra", "chibaku"],
+  "ab:ulquiorra": ["lanza"],
+  "ab:netero": ["zerohand"],
+  "ab:gogeta": ["bbkame"],
+  "ab:jiren": ["fullblast"],
+  "ab:saitama": ["seriouspunch", "tableflip"],
+  "ab:kokushibo": ["moonbow"],
+  "ab:whitebeard": ["seaquake"],
+  "ab:rimuru_demon_lord": ["storm", "hellflare"],
+  "ab:eren": ["rumbling"] };
+const breakCache = new Map();
+function breaksArena(src) {
+  try {
+    if (!src || !src.isValid || !isFighter(src)) return false;
+    const s = state(src);
+    if (!s.curAb || now() - (s.curAbAt ?? 0) > 200) return false;
+    const key = src.typeId + "|" + s.curAb;
+    if (!breakCache.has(key)) breakCache.set(key, (ARENA_BREAK[src.typeId] ?? []).includes(s.curAb));
+    return breakCache.get(key);
+  } catch (e) { return false; }
+}
 function carvePower(src) {
   try { return src && src.isValid && isFighter(src) ? powerOf(src) * (isBoss(src) ? 1.4 : 1) : 0; } catch (e) { return 0; }
 }
@@ -9069,8 +9187,8 @@ function startClash(A, B, opt = {}) {
   let k = k0, knot = knotAt(k);
   const vf = [A, B].map((S, j) => {
     const h = j ? hb : ha;
-    if (S.kind === "beam") return spawnVfx(dim, 0, h, { slot: slotOf(S.color), size: S.w * 0.85, dir: V.norm(V.sub(knot, h)), life: T + 60 });
-    if (S.kind === "ball") return spawnVfx(dim, 1, knot, { slot: slotOf(S.color), size: Math.min(S.w, 4) * 0.5, life: T + 60 });
+    if (S.kind === "beam") return spawnVfx(dim, 0, h, { color: S.color, size: S.w * 0.85, dir: V.norm(V.sub(knot, h)), life: T + 60 });
+    if (S.kind === "ball") return spawnVfx(dim, 1, knot, { color: S.color, size: Math.min(S.w, 4) * 0.5, life: T + 60 });
     return undefined;
   });
   const core = spawnVfx(dim, 1, knot, { slot: 10, size: 0.3, life: T + 60 });
@@ -9172,7 +9290,7 @@ function startClash(A, B, opt = {}) {
         fx(dim, "shock", l.location, W.color, 8, 0.5); burst(dim, aim(l), W.color, 30, 5, 0.45, 0.5);
         launch(w, l, 1.25);
       } else {
-        explosion(w, aim(l), { radius: 2.5 + W.w * 0.8, dmg: W.dmg * 1.35, color: W.color, knock: 2.4, carve: Math.min(4, (W.carve ?? 1) + 1.5), slot: slotOf(W.color) });
+        explosion(w, aim(l), { radius: 2.5 + W.w * 0.8, dmg: W.dmg * 1.35, color: W.color, knock: 2.4, carve: Math.min(4, (W.carve ?? 1) + 1.5), color: W.color });
       }
       if (alive(l) && isFighter(l)) { const ls = state(l); ls.stunUntil = Math.max(ls.stunUntil, now() + 16); setExpr(l, 2, 16); }
       if (w.isValid) setExpr(w, 1, 16);
