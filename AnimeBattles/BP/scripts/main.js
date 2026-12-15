@@ -1950,7 +1950,7 @@ function projectile(src, start, dir, o) {
       if (entry && !done && clashOn() && ballClashStep(entry, pos, travelled)) return;
       if (done) {
         system.clearRun(id);
-        if (spent && !o.pierce && !o.explode) fadeVfx(ball, bsz * VFX_SCALE, 5); else killVfx(ball);  // ran out of range: it fades away
+        if (spent && !o.explode) fadeVfx(ball, bsz * VFX_SCALE, 5); else killVfx(ball);  // ran out of range: it fades away
         if (entry) activeBalls.delete(entry);
         if (o.explode) explosion(src, pos, { skin: o.skin, ...o.explode });
         else if (!spent && !o.pierce) { burst2d(dim, pos, o.color, 0.8 + o.size, o.skin); mark2d(dim, pos, "crack", 0.6 + o.size * 0.4); }
