@@ -11083,3 +11083,175 @@ counterDomain = function (e) {  // eslint-disable-line no-func-assign
   return _counterDomainPrevYuta(e);
 };
 // ===== end Yuta Okkotsu =====
+// ===== rb-jinwoo2: signature techniques for the thinnest kits (4-5 abilities) =====
+// Toji and Kenpachi fight with their bodies and blades (Toji has no cursed energy at all): their new moves are
+// physical - speed, reach, weight - with dust, cuts and shockwaves, never energy blasts. Same damage scale as each
+// fighter's own kit; no power change.
+const RJ2 = { dust: { red: 0.78, green: 0.72, blue: 0.62 }, reiatsu: { red: 1, green: 0.86, blue: 0.25 }, afo: { red: 0.16, green: 0.1, blue: 0.14 } };
+const RG2 = G;  // the form test (named apart so tools/check_script.py reads each fighter's own block only)
+// A blade cut drawn where it lands (sword users hit with swords).
+function rj2Cut(e, t, color, size, roll) {
+  const c = aim(t), dim = t.dimension;
+  const v = slashVfx(dim, c, V.norm(V.sub(c, V.up(e.location, 1.2))), color, size, roll, cutSkin(e, color)); later(5, () => killVfx(v));
+  burst2d(dim, c, color, 1.4);
+}
+
+// ---------------- Toji Fushiguro: no cursed energy, only a monstrous body and cursed tools
+// Chain of a Thousand Miles: the Inverted Spear on its endless chain, flung across the field and yanked back.
+TOJI.abilities.push({ id: "thousandmiles", label: "Chain of a Thousand Miles", cd: 240, cost: 110, min: 5, max: 24, weight: 6,
+  run(e, s, t) {
+    busy(s, 16); face(e, aim(t)); setPose(e, POSE.WINDUP); announce(e, "§7§lChain of a Thousand Miles §7— the spear on an endless chain");
+    sound(e.dimension, "random.bow", e.location, 1, 0.6);
+    later(4, () => {
+      if (!e.isValid || !alive(t)) return;
+      setPose(e, POSE.THRUST);
+      const from = V.up(e.location, 1.3), to = aim(t);
+      rbaShaft(e, from, to, { color: C.silver, skin: FX2D_SKIN.white, width: 0.18, hold: 6 });
+      deal(e, t, 20 * powerOf(e) / 100);
+      burst2d(t.dimension, to, C.silver, 1.6, FX2D_SKIN.white); sound(t.dimension, "random.anvil_land", to, 0.8, 1.7);
+      later(3, () => {  // the chain snaps taut and drags the foe back to him
+        if (!alive(t) || !e.isValid) return;
+        const dir = V.norm(V.sub(e.location, t.location));
+        try { t.applyKnockback({ x: dir.x * 2.4, z: dir.z * 2.4 }, lowLift(0.3)); } catch (err) { /* ignore */ }
+      });
+    });
+    later(14, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// Heavenly Restriction: a burst of pure speed - he kicks off, vanishes in a spray of dust, and cuts from behind.
+TOJI.abilities.push({ id: "ambush", label: "Heavenly Restriction: Blindside", cd: 200, cost: 90, min: 0, max: 18, weight: 6,
+  run(e, s, t) {
+    busy(s, 18); announce(e, "§7§l(he's gone) §7— Heavenly Restriction");
+    const dim = e.dimension;
+    ring2d(dim, e.location, RJ2.dust, 2.5); mark2d(dim, e.location, "crack", 1.4); sound(dim, "dig.gravel", e.location, 1, 0.7);
+    every(3, 3, (i) => {
+      if (!alive(t) || !e.isValid) return false;
+      afterimage(e); teleportNear(e, t, true, 1.3); face(e, aim(t));
+      setPose(e, [POSE.CUT, POSE.SWEEP, POSE.CLEAVE][i]);
+      rj2Cut(e, t, C.white, i === 2 ? 2.2 : 1.6, 30 + i * 60);
+      deal(e, t, (i === 2 ? 14 : 6) * powerOf(e) / 100);
+      sound(t.dimension, "random.anvil_land", t.location, 0.5, 1.8);
+      if (i === 2) launch(e, t, 1.2);
+    });
+    later(16, () => { if (e.isValid) setPose(e, 0); });
+  } });
+
+// ---------------- Kenpachi Zaraki: brute strength and monstrous reiatsu
+// The eyepatch comes off: his sealed reiatsu bursts out as a towering yellow pillar that flattens everything near.
+KENPACHI.abilities.push({ id: "eyepatch", label: "Eyepatch Off", cd: 520, cost: 160, min: 0, max: 7, weight: 5,
+  run(e, s) {
+    busy(s, 16); setPose(e, POSE.POWERUP); setExpr(e, 1, 16); announce(e, "§e§lYou want to see it? §7— the eyepatch comes off");
+    const dim = e.dimension;
+    sound(dim, "mob.ravager.roar", e.location, 1.5, 0.8);
+    every(2, 6, (i) => { if (e.isValid) { fx(dim, "aura", e.location, RJ2.reiatsu, 1.8 + i * 0.3, 0.6, { count: 18, speed: 3 }); } });
+    later(6, () => {
+      if (!e.isValid) return;
+      burst2d(dim, V.up(e.location, 1.2), RJ2.reiatsu, 3.4); ring2d(dim, e.location, RJ2.reiatsu, 7); later(3, () => ring2d(dim, e.location, C.white, 5, FX2D_SKIN.white));
+      mark2d(dim, e.location, "crack", 3); shake(dim, e.location, 0.5, 0.5);
+      hitArea(e, V.up(e.location, 1), 6.5, 24 * powerOf(e) / 100, new Set(), { knock: 3.2, lift: 0.6 });
+    });
+    later(14, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// Ryote: both hands on the hilt, one overhead cut that splits the ground in a line (the blow that cut Ichigo down).
+KENPACHI.abilities.push({ id: "ryote", label: "Ryote: Two-Handed Cleave", cd: 300, cost: 140, min: 0, max: 10, weight: 5,
+  run(e, s, t) {
+    busy(s, 18); announce(e, "§e§lKendo... §6§lboth hands!");
+    if (!alive(t) || !teleportNear(e, t, false, 1.6)) return;
+    face(e, aim(t)); setPose(e, POSE.LEAP_CLEAVE);
+    later(5, () => {
+      if (!alive(t) || !e.isValid) return;
+      setPose(e, POSE.CLEAVE);
+      rj2Cut(e, t, RJ2.reiatsu, 3.0, 90);
+      deal(e, t, 34 * powerOf(e) / 100);
+      const dim = e.dimension, fwd = V.norm(V.sub(t.location, e.location));
+      for (let k = 1; k <= 4; k++) later(k, () => mark2d(dim, V.add(e.location, V.mul(fwd, k * 1.6)), "gash", 1.6, (Math.atan2(fwd.x, fwd.z) * 180) / Math.PI));
+      shake(dim, t.location, 0.4, 0.4); sound(dim, "random.anvil_land", t.location, 1, 0.6);
+      launch(e, t, 1.5);
+    });
+    later(16, () => { if (e.isValid) setPose(e, 0); });
+  } });
+
+// ---------------- Kaido: Ragnaraku - he leaps and brings Hassaikai down; the ground itself bursts under the blow.
+KAIDO.abilities.push({ id: "ragnaraku", label: "Ragnaraku", cd: 360, cost: 200, min: 0, max: 12, weight: 5,
+  run(e, s, t) {
+    busy(s, 20); announce(e, "§5§lRagnaraku!");
+    if (!alive(t)) return;
+    setPose(e, POSE.LEAP_CLEAVE);
+    later(6, () => {
+      if (!e.isValid || !alive(t)) return;
+      teleportNear(e, t, false, 1.8); face(e, aim(t));
+      const dim = e.dimension, c = t.location;
+      burst2d(dim, V.up(c, 0.6), C.haki, 3.2); ring2d(dim, c, C.haki, 7); later(2, () => ring2d(dim, c, RJ2.dust, 5));
+      mark2d(dim, c, "crater", 3.6); shake(dim, c, 0.7, 0.6); sound(dim, "random.explode", c, 1.4, 0.6);
+      hitArea(e, V.up(c, 1), 4.5, 40 * powerOf(e) / 100, new Set(), { knock: 2.2, lift: 1.2 });
+    });
+    later(18, () => { if (e.isValid) setPose(e, 0); });
+  } });
+
+// ---------------- Minato: Flying Thunder God, Level Two - kunai marks all round the foe, a flash between each.
+MINATO.abilities.push({ id: "ftg2", label: "Flying Thunder God: Level Two", cd: 300, cost: 150, min: 0, max: 30, weight: 6,
+  run(e, s, t) {
+    busy(s, 22); announce(e, "§e§lFlying Thunder God... §6§lLevel Two!");
+    every(3, 5, (i) => {
+      if (!alive(t) || !e.isValid) return false;
+      fx(e.dimension, "flash", V.up(e.location, 1), C.kiYellow, 1.6, 0.12);
+      teleportNear(e, t, i % 2 === 0, 1.3); face(e, aim(t));
+      fx(e.dimension, "flash", V.up(e.location, 1), C.kiYellow, 1.6, 0.12);
+      if (i < 4) { setPose(e, [POSE.CUT, POSE.RISING, POSE.SWEEP, POSE.CUT][i]); rj2Cut(e, t, C.silver, 1.3, i * 70); deal(e, t, 5 * powerOf(e) / 100); }
+      else { setPose(e, POSE.PALM); deal(e, t, 22 * powerOf(e) / 100); burst2d(t.dimension, aim(t), C.blue, 2.4, FX2D_SKIN.rasen); explosion(e, aim(t), { radius: 1.8, dmg: 0, color: C.blue, knock: 2.2 }); }
+    });
+    later(20, () => { if (e.isValid) setPose(e, 0); });
+  } });
+
+// ---------------- Shigaraki: All For One's Rivet Stab - black spikes shoot out of his arm and skewer the foe.
+SHIGARAKI.abilities.push({ id: "rivet", label: "Rivet Stab", cd: 220, cost: 110, min: 0, max: 18, weight: 5, cond: RG2(1),
+  run(e, s, t) {
+    busy(s, 14); face(e, aim(t)); setPose(e, POSE.THRUST); announce(e, "§7§lRivet Stab §7— All For One");
+    if (!alive(t)) return;
+    const from = V.up(e.location, 1.3), to = aim(t);
+    for (let k = 0; k < 3; k++) later(k * 2, () => {
+      if (!e.isValid) return;
+      const off = { x: (Math.random() - 0.5) * 0.8, y: (Math.random() - 0.5) * 0.6, z: (Math.random() - 0.5) * 0.8 };
+      rbaShaft(e, from, V.add(to, off), { color: RJ2.afo, skin: FX2D_SKIN.dark, width: 0.3, hold: 8, dmg: 7 * powerOf(e) / 100, radius: 1.3, knock: 0.4, lift: 0.2 });
+    });
+    later(4, () => { if (alive(t)) burst2d(t.dimension, aim(t), RJ2.afo, 1.8, FX2D_SKIN.dark); });
+    later(12, () => { if (e.isValid) setPose(e, 0); });
+  } });
+
+// ---------------- Makima: she says the names, and far away each of them is crushed (the Kyoto shrine).
+MAKIMA.abilities.push({ id: "namecrush", label: "Crushing by Name", cd: 420, cost: 200, min: 0, max: 40, weight: 4, cond: RG2(1),
+  run(e, s, t) {
+    busy(s, 18); setPose(e, POSE.PRAYER); announce(e, "§6§l(she names them, one by one)");
+    const dim = e.dimension;
+    let list = []; try { list = dim.getEntities({ location: e.location, maxDistance: 32 }); } catch (err) { /* ignore */ }
+    const foes = list.filter((x) => canHit(e, teamOf(e), x)).slice(0, 4);
+    foes.forEach((x, i) => later(6 + i * 3, () => {
+      if (!alive(x) || !e.isValid) return;
+      deal(e, x, 18 * powerOf(e) / 100);
+      bindTarget(x, 10);
+      burst2d(x.dimension, aim(x), C.blood, 2, FX2D_SKIN.blood); mark2d(x.dimension, x.location, "splat", 1.4);
+      sound(x.dimension, "mob.irongolem.death", x.location, 0.8, 0.7);
+    }));
+    later(18, () => { if (e.isValid) setPose(e, 0); });
+  } });
+
+// ---------------- Gyomei: Third Form: Stone Skin - the flail and axe whirled round him on their chain.
+GYOMEI.abilities.push({ id: "stoneskin", label: "Third Form: Stone Skin", cd: 240, cost: 110, min: 0, max: 5, weight: 4,
+  run(e, s) {
+    busy(s, 16); setPose(e, POSE.SWEEP); announce(e, "§7§lStone Breathing, Third Form: Stone Skin");
+    const dim = e.dimension, hit = new Set();
+    every(3, 4, (i) => {
+      if (!e.isValid) return false;
+      setPose(e, i % 2 ? POSE.SWEEP : POSE.CLEAVE);
+      ring2d(dim, e.location, N22.stone, 4 + i * 0.4); sound(dim, "random.anvil_land", e.location, 0.5, 0.9 + i * 0.1);
+      hitArea(e, V.up(e.location, 1), 4.2, 6 * powerOf(e) / 100, hit, { knock: 1.2, lift: 0.3 });
+      hit.clear();
+    });
+    later(14, () => { if (e.isValid) setPose(e, 0); });
+  } });
+
+// ---------------- Mitsuri: Fourth Form: Heat Pangs - her whip-thin blade flicked in long wide arcs.
+MITSURI.abilities.push(breath("heatpangs", "Fourth Form: Heat Pangs", N22.love, { say: "§d§lLove Breathing, Fourth Form: Heat Pangs!", hits: 3, dmg: 5, finisher: 10, poses: [POSE.SWEEP, POSE.SWEEP, POSE.RISING], weight: 4 }));
+
+// ---------------- Mahito: Black Flash (he landed it in Shibuya)
+MAHITO.abilities.push({ ...yujiCommon(0.2), weight: 3 });
+// ===== end rb-jinwoo2 =====
