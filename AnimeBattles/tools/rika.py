@@ -1,43 +1,61 @@
 """Rika Orimoto, the Queen of Curses, as Yuta Okkotsu's companion (main.js PET[CR.rika]) and her partial manifestation
-(one giant arm that strikes from behind him: CR.rikaArm). Creatures of their own (constructs.CREATURES), built like
-Jinwoo's shadows (shadow_kit.Shade: a lit body and an unlit glow model on the same bones). Face -z.
+(one giant arm that strikes from behind him: CR.rikaArm). Creatures of their own (constructs.CREATURES), built on
+shadow_kit.Shade (a lit body and an unlit glow model on the same bones). Face -z.
 
-Third design, after the JJK 0 film (key art "Cursed Rika", "Rika emerges", "full power unleashed", "Rika full
-manifestation"); no single eye. Sculpted from many turned segments, not boxes:
-- a huge HUNCHED curse (~5.5 blocks), the torso tipped far forward, a deep ribcage whose pale rib ridges arch across
-  the front, a hump of back muscle, round deltoids; below the belly the body turns to black smoke that trails off in a
-  curling tail over the ground;
-- enormous long arms (shoulder, biceps, bony elbow, a heavy forearm) ending in big hands whose four long fingers (three
-  joints each, dark claws) and thumb rest on the ground;
-- the head thrust forward on a thick neck: a bulb of thick, ridged, dark-spotted white lobes (like petals) that open in
-  front round a GAPING maw - pink-red gums, a dark red throat, the tongue, long separate fangs in an upper and a lower
-  row (the lower half of the bulb is the jaw: it drops to open the mouth); a crown of thick spotted tendrils curls up and
-  back out of its top, and long stringy black hair falls from its back over her hunched shoulders.
-Textures are painted with a soft light-to-lavender gradient, dark stipples and ink edges (the anime's cel look).
+Fifth design (v5), in the clean, calm style of Mahoraga (summons.mahoraga). What makes Mahoraga read as smooth: a few
+LARGE, well-proportioned blocks (most of them axis-aligned, so the light falls on only a few face directions), one flat
+clean colour per material with a soft ramp and no speckle, and every detail (muscles, ridges, the grin) PAINTED as thin
+crisp lines instead of being built from small lumps. Rika v4 had the opposite: ~400 small boxes turned every which way
+(octagon spins), each face cel-shaded by its own direction and stippled with noise, so every cube edge showed.
+
+How v5 applies it to a curved creature:
+- every part is a few big boxes: "plus-section" pairs (a wide and a deep box crossed, a chamfered octagon) stacked into
+  lathe-like slabs for the head's egg, the torso and the limbs - few face directions, a calm silhouette;
+- SOLID 3-D PAINTING: each texel is coloured from its real position in the model (sbox): the shading comes from the
+  normal of the IDEAL smooth shape (ellipsoid / capsule) the boxes stand for, not from the box face, so the light rolls
+  smoothly over the box edges and the seams between overlapping boxes vanish; the lobe stripes, ribs and spots are
+  defined in 3-D too, so they run on unbroken from one box to the next;
+- round and pointed things are painted with transparency (the material is alpha-tested): the eye's iris, its lids and
+  socket, the needle fangs, the claws and the ragged hair and smoke ends are crisp curves, not stacked cubes.
+
+The body (kept from v4, which the user liked): a huge HUNCHED curse, the torso tipped far forward over a deep ribcage,
+very long thick arms ending in big clawed hands resting on the ground, below the belly a black smoky tail, long black
+hair falling from the back of the head over her hunched back. The head: an egg of white lobes (a garlic bulb, dark
+meridian lines) with ONE great round EYE in the middle of its front - white, a red iris ring, a dark pupil - that is
+CLOSED by default (two lids, rolling about the eyeball's centre, so they open in an almond and then a round shape) and
+opens when she appears and when she roars; below it a big maw: lobed upper and lower lips, pink gums, rows of
+interlocking needle fangs, a dark throat and a tongue, the lower jaw dropping to open it.
+
+Mouth / eye bones: jaw (the lower jaw), lipU / lipL (the lips: snarl, grin), tongue, eye (the eyeball, scaled to
+widen), iris (looks around, dilates), lidU / lidL (the lids, rotate about the eye's centre).
 
 Animations and controllers go in files of their own (RP/animations/yuta_rika.animation.json,
-RP/animation_controllers/yuta_rika.animation_controllers.json): idle (heavy breathing, swaying, the jaw working, the
-tendrils and hair moving), walk (a lumbering lean, the arms swinging, knuckles brushing the ground), atk1 / atk2 (right /
-left claw swipes), grab (both hands raised and slammed down together), special (the roar: she rears up, arms spread,
-the maw gaping), appear (the claws break out of the ground first, then she rises) and vanish (she sinks)."""
+RP/animation_controllers/yuta_rika.animation_controllers.json): idle (breathing, the jaw working, lips twitching),
+walk, atk1 / atk2 (claw rakes with a snarl and a snapping bite), grab (pose 4: hands up, maw gaping, slam), special
+(pose 3: the roar, the eye snapping open), appear (claws first, she rises, the eye opens and looks round, then closes)
+and vanish."""
 import math
 
 import sculpt as S
-from models import _put
-from shadow_kit import Shade, P, streaks, track, anim, sinw
+from shadow_kit import Shade, track, anim, sinw
 
-SK, SK2, SK3 = (240, 238, 248), (176, 164, 214), (104, 90, 142)   # pale skin, its lavender shade, the deep shade
-INK = (52, 44, 70)                                                  # the anime's line colour
-SPOT = (78, 68, 100)                                                # dark stipples / spots
-LOBE, LOBE2 = (247, 246, 251), (196, 190, 216)                      # the head's lobes and their ridges
-TAIL, TAIL2 = (20, 15, 27), (58, 46, 78)                            # the black smoky lower body
-MANE, MANE2 = (14, 12, 20), (44, 38, 60)                            # the long black hair
-THROAT, THROAT2, GUM = (52, 6, 18), (104, 16, 36), (198, 74, 102)
-TOOTH, TOOTH2, TONGUE = (250, 248, 238), (204, 198, 184), (222, 120, 148)
-CLAW = (50, 42, 62)
-CREASE = (70, 60, 96)                                              # the deep shade between the head's lobes
+# ------------------------------------------------------------------ palette (the anime's: white, lavender shade, ink)
+HI, MID, SHD, DEEP = (242, 240, 250), (204, 198, 228), (156, 146, 188), (104, 94, 138)
+INK, SPOT = (56, 48, 76), (98, 88, 122)
+SMK, SMK2, SMK3 = (20, 16, 28), (44, 34, 62), (78, 62, 108)            # the black smoke of her lower body
+HAIR, HAIR2, HAIR3 = (14, 12, 20), (34, 30, 48), (58, 52, 80)          # long black hair
+THROAT, THROAT2, GUM, GUM2 = (40, 5, 14), (92, 14, 32), (204, 84, 110), (150, 44, 72)
+TOOTH, TOOTH2, TOOTH3 = (252, 250, 240), (222, 216, 200), (150, 140, 132)
+TONGUE, TONGUE2 = (220, 116, 144), (168, 66, 98)
+CLAW, CLAW2 = (40, 32, 52), (92, 80, 110)
+SCLERA, SCL2 = (252, 251, 248), (206, 200, 214)
+IRIS, IRIS2, PUPIL = (214, 34, 46), (126, 10, 24), (20, 8, 14)
 RING = (230, 236, 250)
-SIDES = ("north", "south", "east", "west")
+LIGHT = S.norm([0.0, 1.0, -0.62])        # the key light: above and in front (x = 0, so both halves match)
+
+
+def V(*a):
+    return [float(x) for x in a]
 
 
 def _h(x, y, s):
@@ -46,287 +64,32 @@ def _h(x, y, s):
     return (v & 0xFFFF) / 65535.0
 
 
+def _h3(i, j, k, s):
+    return _h(i * 92821 + k * 7919, j * 31337 + k * 104729, s)
+
+
 def _mix(a, b, t):
     t = max(0.0, min(1.0, t))
-    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(len(a)))
 
 
-def _tone(v):
-    """0 -> the lit skin, 0.5 -> the lavender shade, 1 -> the deep shade"""
-    return _mix(SK, SK2, v * 2) if v < 0.5 else _mix(SK2, SK3, (v - 0.5) * 2)
+def sm(e0, e1, x):
+    t = max(0.0, min(1.0, (x - e0) / (e1 - e0)))
+    return t * t * (3 - 2 * t)
 
 
-FL = {"up": -0.12, "north": 0.04, "east": 0.12, "west": 0.12, "south": 0.22, "down": 0.6}
+def dot(a, b):
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
 
-def skin(shade=0.0, spots=0.05, fade=None, ink=False, seed=1, grad=0.4, ribs=0):
-    """Her skin: a soft gradient from the light into the lavender shade down each face, a stippled grain of dark
-    specks, ink lines at the long edges; `fade`: below that fraction the skin turns into black smoke (ragged);
-    `ribs`: that many pale rib ridges (a dark groove under each) across the side faces."""
-    def p(face, img):
-        w, h = img.size
-        px = img.load()
-        for y in range(h):
-            t = y / max(1, h - 1) if face not in ("up", "down") else 0.5
-            for x in range(w):
-                v = FL[face] + shade + grad * t + (_h(x, y, seed) - 0.5) * 0.14
-                c = _tone(v)
-                if spots and _h(x // 2 + 11, y // 2 * 3 + 5, seed + 7) < spots * (0.5 + t) * 1.4:
-                    c = _mix(c, SPOT, 0.55) if _h(x, y, seed + 3) < 0.35 else _mix(c, SK3, 0.6)
-                if ribs and face in SIDES and h >= 6:
-                    k = (t * ribs) % 1.0
-                    if k < 0.18:
-                        c = _mix(SK, (255, 255, 255), 0.4)
-                    elif k < 0.32:
-                        c = _mix(c, INK, 0.55)
-                if ink and face in SIDES and w >= 4 and h >= 4 and (x == 0 or x == w - 1):
-                    c = _mix(c, INK, 0.55)
-                if fade is not None and face != "up" and t > fade + 0.12 * math.sin(x * 1.9 + seed):
-                    c = TAIL if (x + y) % 4 else TAIL2
-                px[x, y] = c + (255,)
-    return p
+# ------------------------------------------------------------------ solid 3-D painting
+_LOC = {"north": lambda u, v: (0.5 - u, 0.5 - v, -0.5), "south": lambda u, v: (u - 0.5, 0.5 - v, 0.5),
+        "east": lambda u, v: (0.5, 0.5 - v, 0.5 - u), "west": lambda u, v: (-0.5, 0.5 - v, u - 0.5),
+        "up": lambda u, v: (u - 0.5, 0.5, v - 0.5), "down": lambda u, v: (u - 0.5, -0.5, 0.5 - v)}
+_FN = {"north": (0, 0, -1), "south": (0, 0, 1), "east": (1, 0, 0), "west": (-1, 0, 0), "up": (0, 1, 0), "down": (0, -1, 0)}
 
 
-def lobe(seed=1, spots=0.07, ink=True):
-    """One of the head's lobes / tendrils: bright white and rounded (lavender toward its edges), ridged in bands across
-    its length, a few dark spots, an ink rim"""
-    def p(face, img):
-        w, h = img.size
-        px = img.load()
-        for y in range(h):
-            t = y / max(1, h - 1) if face not in ("up", "down") else 0.4
-            for x in range(w):
-                e = abs(x + 0.5 - w / 2) / max(1.0, w / 2)
-                v = FL[face] * 0.7 + 0.12 * t + 0.75 * e * e + (_h(x, y, seed) - 0.5) * 0.08
-                if face in SIDES and h >= 5 and y % 4 == 3:
-                    v += 0.35
-                c = _mix(LOBE, LOBE2, v)
-                if v > 1.0:
-                    c = _mix(LOBE2, SK3, v - 1.0)
-                if _h(x // 2 + 3, y // 2 + 1, seed + 9) < spots:
-                    c = SPOT
-                if ink and face in SIDES and w >= 4 and (x == 0 or x == w - 1):
-                    c = _mix(c, INK, 0.7)
-                px[x, y] = c + (255,)
-    return p
-
-
-def plain(col, col2=None, every=3):
-    def p(face, img):
-        w, h = img.size
-        px = img.load()
-        for y in range(h):
-            for x in range(w):
-                c = col
-                if col2 and (x + 2 * y) % every == 0:
-                    c = col2
-                if face == "down":
-                    c = _mix(c, (0, 0, 0), 0.3)
-                px[x, y] = c + (255,)
-    return p
-
-
-def tooth(face, img):
-    w, h = img.size
-    px = img.load()
-    for y in range(h):
-        for x in range(w):
-            c = TOOTH if face in ("north", "up", "west") else TOOTH2
-            if face in SIDES and (x == 0 or x == w - 1) and w > 1:
-                c = TOOTH2
-            px[x, y] = c + (255,)
-
-
-def claw_seg(face, img):
-    """the last joint of a finger: skin into a dark claw"""
-    w, h = img.size
-    px = img.load()
-    for y in range(h):
-        t = y / max(1, h - 1)
-        for x in range(w):
-            px[x, y] = (_tone(FL[face] + 0.2 * t) if t < 0.35 else _mix(CLAW, (20, 16, 26), t - 0.35)) + (255,)
-
-
-def rib(face, img):
-    """a rib: bright white, a dark groove along its lower edge"""
-    w, h = img.size
-    px = img.load()
-    for y in range(h):
-        for x in range(w):
-            c = _mix(LOBE, LOBE2, FL[face] * 0.8 + (_h(x, y, 5) - 0.5) * 0.1)
-            if face in SIDES and w >= 3 and x == w - 1:
-                c = SK2
-            px[x, y] = c + (255,)
-
-
-def smoke(seed=1):
-    def p(face, img):
-        w, h = img.size
-        px = img.load()
-        for y in range(h):
-            for x in range(w):
-                c = TAIL2 if _h(x, y // 2, seed) < 0.22 else TAIL
-                px[x, y] = c + (255,)
-    return p
-
-
-def hairp(face, img):
-    w, h = img.size
-    px = img.load()
-    for y in range(h):
-        for x in range(w):
-            c = MANE2 if x % 2 == 0 and _h(x, y // 3, 4) < 0.5 else MANE
-            px[x, y] = c + (255,)
-
-
-# ------------------------------------------------------------------ helpers
-def seg(m, bone, a, b, r0, r1, paint, spins=(0, 45), ext=0.5, flat=None, width=None, hires=None):
-    """one limb segment from a to b (a round section from boxes turned about its axis, or `flat` thick)"""
-    d = S.sub(b, a)
-    L = S.length(d)
-    r = (r0 + r1) / 2
-    c = S.add(a, S.mul(d, 0.5))
-    if flat:
-        S.obox(m, bone, c, [2 * r, L + ext, flat], paint, d, 0, width)
-        if hires:
-            m.cubes[-1]["hires"] = hires
-        return
-    for sp in spins:
-        S.obox(m, bone, c, [2 * r * 0.92, L + ext, 2 * r * 0.92], paint, d, sp, width)
-        if hires:
-            m.cubes[-1]["hires"] = hires
-
-
-def chain(m, bone, pts, radii, paints, spins=(0, 45), alt=False, **kw):
-    for i in range(len(pts) - 1):
-        p = paints[i] if isinstance(paints, (list, tuple)) else paints
-        sp = ((spins[0] + 45 * (i % 2)),) if alt else spins
-        seg(m, bone, pts[i], pts[i + 1], radii[i], radii[i + 1], p, sp, **kw)
-
-
-def ellip(m, bone, center, radii, axis, paint, slices=3, spins=(0, 45), hires=None):
-    n0 = len(m.cubes)
-    S.blob(m, bone, center, radii, paint, slices=slices, axis=axis, spins=spins)
-    if hires:
-        for c in m.cubes[n0:]:
-            c["hires"] = hires
-
-
-def V(*a):
-    return [float(x) for x in a]
-
-
-# ------------------------------------------------------------------ the full manifestation
-H = V(0, 36.2, -14.8)                      # the centre of the head's bulb
-F = S.norm(V(0, -0.28, -1))                # the way the maw faces (forward, a little down)
-X = V(1, 0, 0)
-U = S.norm(S.vcross(X, F))                 # the bulb's "up"
-M = S.add(H, S.mul(F, 5.2))                # the centre of the mouth opening
-MA, MB = 6.4, 8.0                          # its half width / half height
-
-PIV = {"root": [0, 0, 0], "pool": [0, 0, 0], "tail": [0, 15, 3], "tail2": [0, 4.5, 8], "body": [0, 15, 3],
-       "head": [0, 33, -7], "jaw": S.add(H, S.add(S.mul(F, -1.5), S.mul(U, -1.0))), "crown": S.add(H, S.mul(U, 6.0)),
-       "hair": S.add(H, S.mul(F, -6.0)),
-       "rightArm": [9.6, 32.2, -1.5], "leftArm": [-9.6, 32.2, -1.5], "rightFore": [14.4, 19.4, -5.2], "leftFore": [-14.4, 19.4, -5.2],
-       "rightHand": [13.8, 6.6, -11.0], "leftHand": [-13.8, 6.6, -11.0],
-       "rightFing": [13.8, 3.4, -15.6], "leftFing": [-13.8, 3.4, -15.6]}
-PAR = {"pool": "root", "tail": "root", "tail2": "tail", "body": "root", "head": "body", "jaw": "head", "crown": "head",
-       "hair": "head", "rightArm": "body", "leftArm": "body", "rightFore": "rightArm", "leftFore": "leftArm",
-       "rightHand": "rightFore", "leftHand": "leftFore", "rightFing": "rightHand", "leftFing": "leftHand"}
-
-
-def _hand(k, hand, fing, wr, pd, s_, q=1.0, ring=False, splay=1.0, curl=1.0):
-    """A big bony hand from the wrist `wr` along `pd`: the palm, the knuckles, four long three-jointed fingers that
-    curl over (the last joint a dark claw) and the thumb. Fingers on their own bone (`fing`, pivot at the knuckles)."""
-    pd = S.norm(pd)
-    side = S.norm(S.vcross(pd, V(0, 0, 1))) if abs(pd[2]) < 0.9 else X
-    if side[0] < 0:
-        side = S.mul(side, -1)
-    nrm = S.norm(S.vcross(side, pd))         # the back of the hand
-    if nrm[1] < 0 and pd[1] > 0.5:
-        nrm = S.mul(nrm, -1)
-    S.obox(k.m, hand, S.add(wr, S.mul(pd, 2.8 * q)), [6.6 * q, 6.0 * q, 2.6 * q], skin(0.05, 0.04, seed=21), pd, 0, side)
-    kn = S.add(wr, S.mul(pd, 5.6 * q))
-    lens = [(3.6, 3.0, 2.8), (4.2, 3.6, 3.0), (4.2, 3.6, 3.0), (3.4, 2.8, 2.6)]
-    for i in range(4):
-        off = (i - 1.5) * 1.65 * q
-        sp = (i - 1.5) * 0.22 * splay
-        base = S.add(kn, S.add(S.mul(side, off * s_), S.mul(pd, 0.4 * q)))
-        d1 = S.norm(S.add(pd, S.mul(side, sp * s_)))
-        d2 = S.norm(S.add(S.add(d1, S.mul(nrm, -0.55 * curl)), V(0, 0, 0)))
-        d3 = S.norm(S.add(d1, S.mul(nrm, -1.5 * curl)))
-        L1, L2, L3 = [v * q for v in lens[i]]
-        p1 = S.add(base, S.mul(d1, L1))
-        p2 = S.add(p1, S.mul(d2, L2))
-        p3 = S.add(p2, S.mul(d3, L3))
-        r = 0.72 * q
-        seg(k.m, fing, base, p1, r * 1.05, r, skin(0.05, 0.03, seed=30 + i), (45,), ext=0.7)
-        seg(k.m, fing, p1, p2, r, r * 0.85, skin(0.1, 0.03, seed=40 + i), (45,), ext=0.6)
-        S.obox(k.m, fing, S.add(p2, S.mul(d3, L3 / 2)), [1.25 * q, L3 + 0.3, 1.25 * q], claw_seg, d3, 45)
-        if ring and i == 2:   # Yuta's ring on her left ring finger
-            k.glow(fing, S.add(base, S.mul(d1, 1.3 * q)), [1.9 * q, 0.7 * q, 1.9 * q], RING, (255, 255, 255))
-    tb = S.add(S.add(wr, S.mul(pd, 2.2 * q)), S.mul(side, -3.4 * q * s_))
-    dt = S.norm(S.add(S.add(pd, S.mul(side, -0.7 * s_)), S.mul(nrm, -0.5)))
-    t1 = S.add(tb, S.mul(dt, 3.2 * q))
-    seg(k.m, hand, tb, t1, 0.95 * q, 0.8 * q, skin(0.1, 0.03, seed=50), (45,))
-    dt2 = S.norm(S.add(dt, S.mul(nrm, -0.9)))
-    S.obox(k.m, hand, S.add(t1, S.mul(dt2, 1.4 * q)), [1.3 * q, 3.0 * q, 1.3 * q], claw_seg, dt2, 45)
-
-
-def _arm(k, arm, fore, hand, fing, sh, el, wr, pd, s_, q=1.0, ring=False, delt=True, smoke_root=False):
-    """shoulder -> elbow -> wrist, a heavy muscled limb with a bony elbow, then the hand"""
-    up = S.norm(S.sub(sh, el))
-    out = S.norm(V(s_, 0, 0))
-    fwd = S.norm(S.vcross(up, out)) if s_ > 0 else S.norm(S.vcross(out, up))
-    if fwd[2] > 0:
-        fwd = S.mul(fwd, -1)
-    if delt:
-        ellip(k.m, arm, S.add(sh, S.mul(out, 0.6)), [4.8 * q, 4.4 * q, 4.6 * q], S.norm(S.add(up, S.mul(out, 0.5))),
-              skin(-0.05, 0.03, seed=60), slices=2)
-    mid = S.add(S.mul(S.add(sh, el), 0.5), S.mul(out, 0.5 * q))
-    if smoke_root:
-        seg(k.m, arm, sh, mid, 3.4 * q, 3.2 * q, skin(0.05, 0.06, fade=0.45, seed=61))
-    else:
-        seg(k.m, arm, sh, mid, 3.8 * q, 3.4 * q, skin(0.05, 0.03, seed=61))
-    seg(k.m, arm, mid, el, 3.4 * q, 2.8 * q, skin(0.1, 0.05, seed=62))
-    # the biceps and triceps, bulging out of the upper arm
-    S.obox(k.m, arm, S.add(S.add(S.mul(S.add(sh, el), 0.5), S.mul(fwd, 2.0 * q)), S.mul(up, -0.8 * q)), [4.4 * q, 7.6 * q, 2.6 * q],
-           skin(0.0, 0.03, seed=63), S.sub(sh, el), 0, out)
-    S.obox(k.m, arm, S.add(S.mul(S.add(sh, el), 0.5), S.mul(fwd, -2.2 * q)), [3.8 * q, 8.0 * q, 2.2 * q],
-           skin(0.18, 0.04, seed=64), S.sub(sh, el), 0, out)
-    S.obox(k.m, fore, S.add(el, S.mul(fwd, -0.6 * q)), [4.2 * q, 3.6 * q, 4.2 * q], skin(0.2, 0.06, seed=65), S.sub(sh, el), 45)  # the elbow
-    fm = S.add(S.mul(el, 0.62), S.mul(wr, 0.38))
-    seg(k.m, fore, el, fm, 3.3 * q, 3.0 * q, skin(0.08, 0.05, seed=66))
-    seg(k.m, fore, fm, wr, 3.0 * q, 2.1 * q, skin(0.14, 0.07, seed=67))
-    fdir = S.norm(S.sub(el, wr))
-    S.obox(k.m, fore, S.add(S.add(S.mul(el, 0.7), S.mul(wr, 0.3)), S.mul(out, 1.6 * q)), [3.0 * q, 7.0 * q, 3.6 * q],
-           skin(0.04, 0.04, seed=68), fdir, 0, out)        # the forearm's muscle, swelling on the outer side
-    _hand(k, hand, fing, wr, pd, s_, q, ring)
-
-
-def lobe2(seed=1, spots=0.05, dark=0.0):
-    """A smooth fat lobe / tendril of the head: bright white along its crown, rolling into lavender at its flanks and
-    toward its far end, a few irregular dark spots (no bands)."""
-    def p(face, img):
-        w, h = img.size
-        px = img.load()
-        for y in range(h):
-            t = y / max(1, h - 1) if face not in ("up", "down") else 0.5
-            for x in range(w):
-                e = abs(x + 0.5 - w / 2) / max(1.0, w / 2)
-                v = FL[face] * 0.8 + dark + 0.25 * t + 1.2 * e ** 2.5 + (_h(x, y, seed) - 0.5) * 0.06
-                c = _mix(LOBE, LOBE2, v) if v <= 1.0 else _mix(LOBE2, SK3, (v - 1.0) * 1.5)
-                if spots and _h(x // 3 + 7, y // 3 + 3, seed + 9) < spots and _h(x, y, seed + 2) < 0.85:
-                    c = _mix(SPOT, c, 0.12)
-                px[x, y] = c + (255,)
-    return p
-
-
-DIAG = False
-LIGHT_DIR = S.norm(V(0, 1.0, -0.35))   # the key light: from above and in front (x = 0, so mirroring cannot flip it)
-
-
-def _axes(d, spin=0.0, width=None):
+def axes(d, spin=0.0, width=None):
     """the world directions of a box's local x / y / z, exactly as sculpt.orient builds them"""
     Y = S.norm(d)
     Xa = None
@@ -343,209 +106,605 @@ def _axes(d, spin=0.0, width=None):
     return Xa, Y, Z
 
 
-def cel(d, spin=0.0, width=None, seed=1, spots=0.04, dark=0.0, base=None):
-    """Cel shading like the film's: each face of the box is lit by where it really faces (white toward the key light,
-    lavender away from it, a deep violet underneath), a soft run toward `dark` along the box, irregular dark spots."""
-    Xa, Y, Z = _axes(d, spin, width)
-    nrm = {"east": Xa, "west": S.mul(Xa, -1), "up": Y, "down": S.mul(Y, -1), "north": S.mul(Z, -1), "south": Z}
-    hi, mid, lo = base or (LOBE, (178, 170, 206), (104, 92, 146))
+def sbox(m, bone, center, size, fn, d=(0, 1, 0), width=None, hires=2, spin=0.0):
+    """A box whose every texel is painted by fn(p, n, lp) from its position p in the model, the face normal n and its
+    position lp in the box's own frame (x across, y along d, z through; centred). fn returns a colour or None (cut)."""
+    size = [max(0.25, round(s * 4) / 4) for s in size]
+    Xa, Y, Z = axes(d, spin, width)
 
-    def p(face, img):
+    def paint(face, img):
         w, h = img.size
         px = img.load()
-        if DIAG:
-            for y in range(h):
-                for x in range(w):
-                    px[x, y] = {"north": (255, 0, 0), "south": (0, 255, 0), "east": (0, 0, 255), "west": (255, 255, 0), "up": (255, 255, 255), "down": (0, 0, 0)}[face] + (255,)
-            return
-        l = S.dot(nrm[face], LIGHT_DIR)
-        for y in range(h):
-            t = y / max(1, h - 1) if face not in ("up", "down") else 0.5
-            for x in range(w):
-                v = 0.5 - 0.75 * l + dark * t + (_h(x, y, seed) - 0.5) * 0.04
-                c = hi if v < 0.38 else _mix(hi, mid, (v - 0.38) * 5) if v < 0.58 else mid if v < 0.8 else _mix(mid, lo, (v - 0.8) * 4)
-                if spots and _h(x // 4 + 7, y // 4 + 3, seed + 9) < spots and _h(x, y, seed + 2) < 0.9:
-                    c = _mix(SPOT, c, 0.1)
-                px[x, y] = c + (255,)
-    return p
+        fl = _FN[face]
+        n = [Xa[i] * fl[0] + Y[i] * fl[1] + Z[i] * fl[2] for i in range(3)]
+        for j in range(h):
+            for i in range(w):
+                l = _LOC[face]((i + 0.5) / w, (j + 0.5) / h)
+                lp = (l[0] * size[0], l[1] * size[1], l[2] * size[2])
+                p = [center[k] + Xa[k] * lp[0] + Y[k] * lp[1] + Z[k] * lp[2] for k in range(3)]
+                c = fn(p, n, lp)
+                px[i, j] = (0, 0, 0, 0) if c is None else tuple(c[:3]) + (255,)
+    S.obox(m, bone, center, size, paint, d, spin, width)
+    m.cubes[-1]["hires"] = hires
 
 
-def cseg(m, bone, a, b, r, seed, spots=0.04, dark=0.0, spins=(0, 45), ext=1.2, hires=2, base=None):
-    """a round segment of a lobe / tendril from a to b, cel-shaded by where each face points"""
-    d = S.sub(b, a)
-    c = S.add(a, S.mul(d, 0.5))
-    for sp in spins:
-        S.obox(m, bone, c, [2 * r * 0.92, S.length(d) + ext, 2 * r * 0.92], cel(d, sp, None, seed, spots, dark, base), d, sp)
-        if hires:
-            m.cubes[-1]["hires"] = hires
+def plus(m, bone, center, ra, rb, L, fn, d, width, k=0.45, hires=2, n=3):
+    """a rounded section of length L along d: a wide box, a deep one and a corner box crossed (a voxel ellipse);
+    n=2: only the wide and the deep one"""
+    sbox(m, bone, center, [2 * ra, L, 2 * rb * k], fn, d, width, hires)
+    sbox(m, bone, center, [2 * ra * k, L, 2 * rb], fn, d, width, hires)
+    if n > 2:
+        sbox(m, bone, center, [2 * ra * 0.8, L, 2 * rb * 0.8], fn, d, width, hires)
 
 
-def grad(c0, c1):
-    """a flat colour running from c0 at the start of the box (its +y top) to c1"""
-    def p(face, img):
-        w, h = img.size
-        px = img.load()
-        for y in range(h):
-            t = y / max(1, h - 1) if face not in ("up", "down") else 0.5
-            for x in range(w):
-                c = _mix(c0, c1, t + (_h(x, y, 3) - 0.5) * 0.12)
-                if face == "down":
-                    c = _mix(c, (0, 0, 0), 0.25)
-                px[x, y] = c + (255,)
-    return p
+# ------------------------------------------------------------------ ideal shapes (their normals shade the boxes)
+def ell(c, ax, r):
+    """ellipsoid normal: centre c, orthonormal axes ax (3), radii r (3)"""
+    def nrm(p):
+        q = S.sub(p, c)
+        g = [0.0, 0.0, 0.0]
+        for a, rr in zip(ax, r):
+            k = dot(q, a) / (rr * rr)
+            g = [g[i] + a[i] * k for i in range(3)]
+        return S.norm(g) if S.length(g) > 1e-6 else [0, 1, 0]
+    return nrm
 
 
-def fang(face, img):
-    """a long fang: ivory at the root, a whiter tip, a shaded flank"""
-    w, h = img.size
-    px = img.load()
-    for y in range(h):
-        for x in range(w):
-            c = TOOTH if face in ("north", "up", "west") else TOOTH2
-            if face in SIDES and w > 2 and x == w - 1:
-                c = _mix(TOOTH2, INK, 0.25)
-            px[x, y] = c + (255,)
+def caps(pts):
+    """capsule chain normal: radial from the nearest point of the polyline pts (ends rounded)"""
+    def nrm(p):
+        best, bn = 1e9, [0, 1, 0]
+        for a, b in zip(pts, pts[1:]):
+            ab = S.sub(b, a)
+            t = max(0.0, min(1.0, dot(S.sub(p, a), ab) / max(1e-6, dot(ab, ab))))
+            q = S.add(a, S.mul(ab, t))
+            dd = S.length(S.sub(p, q))
+            if dd < best:
+                best, bn = dd, S.sub(p, q)
+        return S.norm(bn) if S.length(bn) > 1e-6 else [0, 1, 0]
+    return nrm
 
 
-def _L(x, u, f):
-    """a point in the head's frame: x right, u the bulb's up, f the way the maw faces"""
+def lit(n, base=None, dark=0.0):
+    """the soft cel ramp: lit white, a lavender half-tone, the deep shade underneath"""
+    hi, mid, shd, deep = base or (HI, MID, SHD, DEEP)
+    l = dot(n, LIGHT) - dark
+    if l > 0.35:
+        return _mix(mid, hi, sm(0.35, 0.62, l))
+    if l > -0.2:
+        return _mix(shd, mid, sm(-0.2, 0.3, l))
+    return _mix(deep, shd, sm(-0.85, -0.2, l))
+
+
+def spots(p, c, dens=0.16, cell=3.4, seed=1, col=SPOT, rmax=0.62):
+    """round dark spots placed in 3-D (so they run across the box seams)"""
+    i, j, k = int(math.floor(p[0] / cell)), int(math.floor(p[1] / cell)), int(math.floor(p[2] / cell))
+    if _h3(i, j, k, seed) > dens:
+        return c
+    o = [(i + 0.3 + 0.4 * _h3(i, j, k, seed + 1)) * cell, (j + 0.3 + 0.4 * _h3(i, j, k, seed + 2)) * cell,
+         (k + 0.3 + 0.4 * _h3(i, j, k, seed + 3)) * cell]
+    r = rmax * (0.5 + 0.5 * _h3(i, j, k, seed + 4)) * cell * 0.4
+    dd = S.length(S.sub(p, o))
+    if dd < r:
+        return _mix(c, col, 0.85 * sm(r, r * 0.6, dd))
+    return c
+
+
+def skin(shape, sp=0.12, seed=1, extra=None, dark=0.0):
+    """pale skin over an ideal shape: the cel ramp from the shape's normal, clean round spots, optional painted lines"""
+    def fn(p, n, lp):
+        nn = shape(p)
+        c = lit(nn, dark=dark)
+        if sp:
+            c = spots(p, c, sp, seed=seed)
+        if extra:
+            c = extra(p, nn, c)
+        return c
+    return fn
+
+
+# ------------------------------------------------------------------ the head's frame
+H = V(0, 36.4, -14.6)                      # the head's centre
+F = S.norm(V(0, -0.22, -1))                # the way the face looks (forward, a little down)
+X = V(1, 0, 0)
+U = S.norm(S.vcross(X, F))                 # the head's "up"
+
+
+def HL(x, u, f):
+    """a point in the head's frame: x right, u up, f forward"""
     return S.add(H, S.add(S.mul(X, x), S.add(S.mul(U, u), S.mul(F, f))))
 
 
-AX, AU, AF = 8.6, 11.0, 8.4                # the bulb's half width / half height / half depth
-MU = -1.6                                  # the maw's centre, below the bulb's middle
+def hq(p):
+    q = S.sub(p, H)
+    return dot(q, X), dot(q, U), dot(q, F)
 
 
-def _rim(th):
-    """a point on the lip of the maw (a tall egg, widest above the middle) and its inward direction"""
-    c, s = math.cos(th), math.sin(th)
-    x = MA * c * (1.0 + 0.16 * s)
-    u = MU + MB * s
-    f = AF * math.sqrt(max(0.06, 1 - (x / AX) ** 2 - (u / AU) ** 2)) + 0.3
-    inw = S.norm(S.add(S.mul(X, -c), S.mul(U, -s)))
-    return _L(x, u, f), inw
+def HD(x, u, f):
+    return S.norm(S.add(S.mul(X, x), S.add(S.mul(U, u), S.mul(F, f))))
+
+
+# the eye: centre (in the head frame), its radius, the bore it shows through
+EX, EU, EF = 0.0, 4.2, 3.4
+ER, RH = 3.2, 2.85
+E = HL(EX, EU, EF)
+
+PIV = {"root": [0, 0, 0], "pool": [0, 0, 0], "tail": [0, 15, 3], "tail2": [0, 4.5, 8], "body": [0, 15, 3],
+       "head": [0, 33, -7], "jaw": HL(0, -3.0, -3.4), "lipU": HL(0, 0.0, 3.8), "lipL": HL(0, -8.0, 3.6), "tongue": HL(0, -5.8, -1.0),
+       "eye": E, "iris": HL(EX, EU, EF + 3.0), "lidU": E, "lidL": E, "crown": HL(0, 10.5, -1), "hair": HL(0, 1.5, -6.0),
+       "rightArm": [9.6, 32.2, -1.5], "leftArm": [-9.6, 32.2, -1.5], "rightFore": [14.4, 19.4, -5.2], "leftFore": [-14.4, 19.4, -5.2],
+       "rightHand": [13.8, 6.6, -11.0], "leftHand": [-13.8, 6.6, -11.0],
+       "rightFing": [13.8, 3.4, -15.6], "leftFing": [-13.8, 3.4, -15.6]}
+PAR = {"pool": "root", "tail": "root", "tail2": "tail", "body": "root", "head": "body", "jaw": "head", "lipU": "head",
+       "lipL": "jaw", "tongue": "jaw", "eye": "head", "iris": "eye", "lidU": "eye", "lidL": "eye", "crown": "head",
+       "hair": "head", "rightArm": "body", "leftArm": "body", "rightFore": "rightArm", "leftFore": "leftArm",
+       "rightHand": "rightFore", "leftHand": "leftFore", "rightFing": "rightHand", "leftFing": "leftHand"}
+
+NLOBE = 14                                 # the bulb's lobes round its upright axis
+
+
+CRAN = dict(c=(0.0, 3.6, 0.0), r=(8.2, 9.4, 8.0))     # the bulb (cranium) ellipsoid, head frame
+JAWE = dict(c=(0.0, -7.0, 0.6), r=(7.0, 6.6, 6.6))    # the lower jaw's
+NLOBE = 12                                             # lobes round the upright axis (= tiles per row)
+
+
+def lobes(part):
+    """the bulb's surface: white lobes like a garlic's (one per tile), each rounding into lavender toward the dark
+    meridian crease between it and the next; a dark rim and a white ring of lobe round the eye's socket; the faces that
+    look into the mouth are the palate / the floor of the mouth"""
+    e_ = CRAN if part != "jaw" else JAWE
+    shp = ell(HL(*e_["c"]), [X, U, F], list(e_["r"]))
+    cf = e_["c"][2]
+
+    def fn(p, n, lp):
+        x, u, f = hq(p)
+        nn = shp(p)
+        de = math.hypot(x - EX, u - EU)
+        if part != "jaw" and de < RH and f > EF - 0.6:
+            return None                           # the bore the eye shows through
+        c = lit(nn)
+        th = math.atan2(x, f - cf) / (2 * math.pi) * NLOBE + 0.5
+        k = th - math.floor(th)                   # 0 .. 1 across one lobe
+        e = abs(k - 0.5) * 2                      # 1 at its edges
+        c = _mix(c, _mix(SHD, DEEP, 0.35), 0.6 * sm(0.45, 1.0, e))
+        rho = max(1.0, math.hypot(x, f - cf))
+        if e > 1 - (0.17 / rho) / (math.pi / NLOBE):
+            c = _mix(c, INK, 0.75)
+        if part != "jaw":
+            if de < RH + 0.45:
+                c = _mix(INK, DEEP, sm(RH, RH + 0.45, de))      # the socket's dark rim
+            elif de < RH + 1.5:
+                c = _mix(_mix(HI, MID, 0.3 * sm(0, 1, -dot(nn, LIGHT))), c, sm(RH + 1.05, RH + 1.5, de))  # the white ring
+        if part == "lipU" and u < -1.5 and dot(n, U) < -0.3:
+            c = _mix(c, GUM2, 0.7)                               # the lip's pink inner rim
+        if part == "lipL" and u > -6.4 and dot(n, U) > 0.3:
+            c = _mix(c, GUM2, 0.7)
+        return spots(p, c, 0.09, seed=7 if part != "jaw" else 8)
+    return fn
+
+
+def shell(m, e_, rows, bones, part_of, down=False, thick=2.2, cap=True):
+    """an ellipsoid shell of flat tiles laid tangent to it (a low-poly sphere): NLOBE tiles round each row, each tile
+    one lobe; rows = polar bands in degrees from the top pole (or from the bottom one, `down`)"""
+    c0, (rx, ru, rf) = e_["c"], e_["r"]
+    sg = -1 if down else 1
+
+    def P(ph, th):
+        ph, th = math.radians(ph), math.radians(th)
+        return [c0[0] + rx * math.sin(ph) * math.sin(th), c0[1] + sg * ru * math.cos(ph), c0[2] + rf * math.sin(ph) * math.cos(th)]
+    for r0, r1 in rows:
+        for i in range(NLOBE):
+            th = i * 360.0 / NLOBE
+            th_ = (th + 180) % 360 - 180
+            bone = bones(r0, th_)
+            a, b = P(r0, th), P(r1, th)
+            mid = [(a[j] + b[j]) / 2 for j in range(3)]
+            l, r = P((r0 + r1) / 2, th - 180.0 / NLOBE), P((r0 + r1) / 2, th + 180.0 / NLOBE)
+            wdt = math.dist(l, r) * 1.16 + 0.3
+            hgt = math.dist(a, b) + 0.7
+            dm = [b[j] - a[j] for j in range(3)]
+            dw = [r[j] - l[j] for j in range(3)]
+            nrm = S.norm(S.vcross(dw, dm))
+            out = [mid[j] - c0[j] for j in range(3)]
+            if dot(nrm, out) < 0:
+                nrm = S.mul(nrm, -1)
+            cen = [mid[j] + nrm[j] * (0.25 - thick / 2) for j in range(3)]
+            w = S.add(S.mul(X, dw[0]), S.mul(F, dw[2]))
+            d = S.add(S.mul(X, dm[0]), S.add(S.mul(U, dm[1]), S.mul(F, dm[2])))
+            sbox(m, bone, HL(*cen), [wdt, hgt, thick], lobes(part_of(bone)), d, w)
+    if cap:
+        ph = rows[0][0]
+        rr = max(rx, rf) * math.sin(math.radians(ph)) * 1.1 + 0.4
+        cu = c0[1] + sg * (ru * math.cos(math.radians(ph)) - 0.9)
+        for sp in (0, 45):
+            sbox(m, bones(0, 0), HL(c0[0], cu, c0[2]), [2 * rr * 0.83, 2.0, 2 * rr * 0.83], lobes(part_of(bones(0, 0))), U, X, spin=sp)
+
+
+def octa(m, bone, center, ra, rb, L, fn, d, width, hires=2, bars=4):
+    """a round prism of length L along d (radii ra across `width`, rb through): `bars` boxes crossed at even angles,
+    each giving two opposite faces of the polygon (4 bars: an octagon, 3: a hexagon)"""
+    for k_ in range(bars):
+        sp = 180.0 / bars * k_
+        a = math.radians(sp)
+        r = 1.0 / math.sqrt((math.cos(a) / ra) ** 2 + (math.sin(a) / rb) ** 2)
+        sbox(m, bone, center, [2 * r, L, 2 * r * math.tan(math.pi / (2 * bars)) * 1.04], fn, d, width, hires, spin=sp)
+
+
+def hbox(m, bone, x, u, f, size, fn, hires=2, wdir=None):
+    """a box in the head's frame (its height along the head's up), optionally turned to run along wdir (x, f)"""
+    w = X if wdir is None else S.norm(S.add(S.mul(X, wdir[0]), S.mul(F, wdir[1])))
+    sbox(m, bone, HL(x, u, f), size, fn, U, w, hires)
+
+
+def arc_parts(r_front, f_front, x_turn, f_back):
+    """the front and the two side pieces of a U-shaped arc (teeth rows, lips) round the maw, seen from above:
+    (centre x, centre f, length, width direction) - each piece's painted front faces outward"""
+    out = [(0.0, f_front, 2 * x_turn, (1, 0))]
+    for s_ in (1, -1):
+        dx, df = r_front - x_turn, f_back - f_front
+        L = math.hypot(dx, df)
+        out.append((s_ * (x_turn + dx / 2), f_front + df / 2, L, (dx / L, s_ * df / L) if s_ > 0 else (dx / L, -df / L)))
+    return out
+
+
+def teeth_fn(width, height, n, seed, lower=False, gum=1.0):
+    """painted in the plate's own frame: the pink gum band (scalloped between the teeth), long pointed fangs of
+    uneven length, ivory with a shaded flank and a fine dark outline; cut out between them"""
+    tw = width / n
+
+    def fn(p, nrm, lp):
+        x, y = lp[0], lp[1]
+        if lower:
+            y = -y
+        top = height / 2
+        k = int(math.floor((x + width / 2) / tw))
+        k = max(0, min(n - 1, k))
+        cx = -width / 2 + (k + 0.5) * tw
+        dx = x - cx
+        L = (height - gum) * (0.62 + 0.38 * _h(k, seed, 3)) * (1.0 if (k % 2 == 0) else 0.82)
+        g = top - gum - 0.25 * math.cos(math.pi * dx / tw * 2)      # the gum line arches between teeth
+        if y > g:
+            return _mix(GUM, GUM2, sm(top, g, y) * 0.8 + 0.2 * (abs(dx) / tw))
+        s = (g - y) / L                                              # 0 at the root .. 1 at the tip
+        if s > 1:
+            return None
+        half = tw * 0.46 * (1 - s) ** 0.85
+        if abs(dx) > half:
+            return None
+        if abs(dx) > half - 0.13:
+            return TOOTH3
+        c = TOOTH if dx < half * 0.15 else TOOTH2
+        return _mix(c, TOOTH2, 0.4 * sm(0.35, 0.0, s))
+    return fn
+
+
+def lip_fn(lower=False):
+    """a lip: a fat lobe rolled round the maw - white on top, rolling into lavender, a pink-red inner edge"""
+    def fn(p, n, lp):
+        x, u, f = hq(p)
+        nn = S.norm(S.add(n, S.mul(U, -0.5 if lower else 0.5)))
+        c = lit(S.norm(S.add(nn, S.mul(F, 0.6))))
+        edge = (lp[1] > 0) if lower else (lp[1] < 0)
+        dd = abs(lp[1]) / max(0.5, 1.2)
+        if edge and dd > 0.72:
+            c = _mix(c, GUM2, 0.75)
+        elif edge and dd > 0.58:
+            c = _mix(c, INK, 0.7)
+        return spots(p, c, 0.07, seed=11)
+    return fn
 
 
 def _head(k):
-    # ---- the maw: a deep funnel of dark red throat from the lips back into the head, the gums round its rim
-    n = 18
-    T = _L(0, MU - 0.5, 1.6)                 # the deepest point of the throat
-    for i in range(n):
-        th0, th1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
-        thm = (th0 + th1) / 2
-        bone = "jaw" if math.sin(thm) < -0.3 else "head"
-        p0, _ = _rim(th0)
-        p1, _ = _rim(th1)
-        pm, inw = _rim(thm)
-        ln = S.length(S.sub(p1, p0))
-        # the gum: a thick pink-red lip just inside the rim
-        S.obox(k.m, bone, S.add(pm, S.add(S.mul(inw, 0.8), S.mul(F, -1.5))), [ln + 0.5, 2.6, 1.6],
-               grad(GUM, THROAT2), F, 0, S.sub(p1, p0))
-        # the wall of the throat, running down into the dark
-        a = S.add(pm, S.add(S.mul(inw, 0.9), S.mul(F, -1.6)))
-        d = S.sub(T, a)
-        S.obox(k.m, bone, S.add(a, S.mul(d, 0.5)), [ln * 0.9 + 0.6, S.length(d) + 0.4, 0.7], grad(THROAT2, (22, 3, 9)),
-               S.mul(d, -1), 0, S.sub(p1, p0))
-    S.obox(k.m, "head", _L(0, MU - 0.5, 1.4), [7, 9, 0.8], plain((22, 3, 9), (40, 5, 14), 5), F, 0, X)
-    # the tongue, lolling in the bottom of the throat
-    tg = [_L(0, MU - 4.8, 2.4), _L(0, MU - 5.8, 4.4), _L(0, MU - 6.2, 6.0)]
-    for i in range(2):
-        for sp in (0, 45):
-            seg(k.m, "jaw", tg[i], tg[i + 1], 2.0 - 0.3 * i, 1.6 - 0.3 * i, plain(TONGUE, (190, 90, 118), 4), (sp,), ext=0.8)
-    # ---- the fangs: many long needle fangs all round the lips, interlocking (upper ones point down, lower ones up)
-    for row, bone, cnt, t0, t1 in ((1, "head", 12, 6, 174), (-1, "jaw", 11, 192, 348)):
-        for j in range(cnt):
-            th = math.radians(t0 + (t1 - t0) * (j + 0.5) / cnt)
-            base, inw = _rim(th)
-            base = S.add(base, S.add(S.mul(inw, 0.7), S.mul(F, -0.5)))
-            side = abs(math.cos(th))
-            d = S.norm(S.add(S.add(S.mul(inw, 0.8), S.mul(U, -row * 0.45)), S.mul(F, 0.1)))
-            L = (2.8 + 1.6 * side + 1.4 * _h(j, row + 5, 3)) * (1.0 if row > 0 else 0.9)
-            for q, (w_, f0, f1) in enumerate(((1.05, 0.0, 0.55), (0.55, 0.5, 1.0))):
-                S.obox(k.m, bone, S.add(base, S.mul(d, L * (f0 + f1) / 2)), [w_, L * (f1 - f0) + 0.25, w_ * 0.9], fang, d, 0,
-                       S.vcross(d, F))
-    # ---- the lobes: thick smooth white lobes peeled round the bulb like an onion's, rolling out of the lips at the
-    # front (framing the maw) and closing together at the back over a dark core (the creases between them)
-    ellip(k.m, "head", _L(0, 0.8, -2.8), [AX * 0.84, AU * 0.84, AF * 0.64], F, plain(CREASE, INK, 5), slices=3)
-    nl = 8
-    for i in range(nl):
-        th = math.radians(90 + i * 360 / nl)
-        c, s = math.cos(th), math.sin(th)
-        bone = "jaw" if s < -0.3 else "head"
-        rp, inw = _rim(th)
-        x0, u0, f0 = (S.dot(S.sub(rp, H), v) for v in (X, U, F))
-        psi0 = math.atan2(math.hypot(x0 / AX, u0 / AU), f0 / AF)
-        pts = [S.add(rp, S.add(S.mul(inw, 0.2), S.mul(F, -0.6)))]
-        for q in range(1, 8):
-            psi = psi0 + (math.radians(165) - psi0) * (q / 7) ** 0.9
-            sp_ = math.sin(psi)
-            kk = 0.93 - 0.05 * q / 7
-            pts.append(_L(AX * sp_ * c * kk, (AU * sp_ * s + 1.2 * (1 - sp_)) * kk, AF * math.cos(psi) * kk))
-        for q in range(len(pts) - 1):
-            t = q / (len(pts) - 2)
-            r = [2.3, 2.7, 2.9, 2.95, 2.9, 2.7, 2.3][q] * (1.06 if abs(s) > 0.9 else 1.0)
-            cseg(k.m, bone, pts[q], pts[q + 1], r * 0.8, 80 + i * 7 + q, 0.06 if q else 0.0, 0.15 * t, ext=1.2)
-    # ---- the crown: fat spotted tendrils curling up and back out of the top of the bulb, the tips rolling over
-    for j, (phi, ln_, up) in enumerate(((-54, 0.9, 1.0), (-18, 1.05, 1.3), (18, 1.05, 1.3), (54, 0.9, 1.0))):
+    m = k.m
+    # ---- the bulb and the lower jaw: shells of tangent tiles, one lobe each. The bulb's lowest front tiles are the
+    # upper lip (bone lipU: they lift in a snarl), the jaw's highest front tiles the lower lip (lipL)
+    shell(m, CRAN, ((22, 50), (50, 78), (78, 104), (104, 126)), lambda r0, th: "lipU" if r0 >= 104 and abs(th) < 70 else "head",
+          lambda b_: "lipU" if b_ == "lipU" else "cran")
+    shell(m, JAWE, ((24, 62), (62, 99)), lambda r0, th: "lipL" if r0 >= 62 and abs(th) < 70 else "jaw",
+          lambda b_: "lipL" if b_ == "lipL" else "jaw", down=True)
+    # the roof and the floor of the mouth (they close the shells)
+    hbox(m, "head", 0, -1.4, 0.4, [12.4, 0.6, 12.0], lambda p, n, lp: _mix(THROAT2, THROAT, sm(5, -3, hq(p)[2])) if dot(n, U) < 0 else SHD)
+    hbox(m, "jaw", 0, -6.3, 0.6, [11.2, 0.6, 11.2], lambda p, n, lp: _mix(GUM2, THROAT, sm(5, -3, hq(p)[2])) if dot(n, U) > 0 else SHD)
+    # ---- inside the maw: the dark throat at its back, the cheek walls, the tongue on the floor
+    hbox(m, "head", 0, -4.4, -1.8, [11.2, 7.6, 0.5], lambda p, n, lp: _mix(THROAT, (14, 2, 6), sm(-1, 3, -lp[1]) * 0.6 + 0.4 * (abs(lp[0]) > 4)))
+    cheek_skin = skin(ell(HL(0, -3.5, 0), [X, U, F], [7.0, 6.0, 7.0]), 0.08, seed=12)
+    for s_ in (1, -1):
+        hbox(m, "head", s_ * 5.9, -4.8, 0.8, [0.5, 7.2, 4.4],
+             lambda p, n, lp, s_=s_: cheek_skin(p, n, lp) if dot(n, X) * s_ > 0.9 else _mix(THROAT2, THROAT, sm(3, -2, hq(p)[2])))
+    tg = lambda p, n, lp: _mix(TONGUE, TONGUE2, sm(0.3, 1.0, abs(lp[0]) / 2.2) * 0.8) if abs(lp[0]) > 0.18 else TONGUE2  # noqa: E731
+    hbox(m, "tongue", 0, -5.7, 1.4, [4.6, 1.2, 5.6], tg, wdir=(1, 0))
+    hbox(m, "tongue", 0, -5.4, 4.3, [3.8, 1.1, 1.8], tg, wdir=(1, 0))
+    # ---- the fangs: an upper and a lower row, each a U round the maw (front + two sides), interlocking
+    for (x, f, L, wd), n in zip(arc_parts(6.3, 6.5, 3.6, 2.2), (5, 3, 3)):
+        hbox(m, "head", x, -3.1, f, [L + 0.3, 5.0, 0.25], teeth_fn(L + 0.3, 5.0, n, 1 + int(f)), hires=4, wdir=wd)
+    for (x, f, L, wd), n in zip(arc_parts(6.0, 6.15, 3.4, 2.0), (4, 3, 3)):
+        hbox(m, "jaw", x, -5.3, f, [L + 0.3, 5.0, 0.25], teeth_fn(L + 0.3, 5.0, n, 7 + int(f), lower=True), hires=4, wdir=wd)
+    _eye(k)
+    _crown(k)
+    _hair(k)
+
+
+def _eye(k):
+    """the great eye: a white eyeball behind a round bore in the front of the bulb, the iris and pupil on a disc of
+    their own (it looks round and dilates), two lids that roll about the eyeball's centre to close it"""
+    m = k.m
+
+    def white(p, n, lp):
+        x, u, f = hq(p)
+        de = math.hypot(x - EX, u - EU) / RH
+        if dot(n, F) < 0.9:
+            return SCL2
+        c = _mix(SCLERA, SCL2, sm(0.55, 1.0, de))
+        return _mix(c, (226, 170, 182), 0.5 * sm(0.86, 1.0, de))
+    hbox(m, "eye", EX, EU, EF + 2.4, [2 * ER, 2 * ER, 1.0], white)
+
+    def iris(p, n, lp):
+        r = math.hypot(lp[0], lp[1])
+        if r > 1.66:
+            return None
+        if r > 1.42:
+            return _mix(IRIS2, INK, 0.5)
+        if math.hypot(lp[0] + 0.3, lp[1] - 0.34) < 0.2:
+            return (255, 255, 255)                                    # the gleam
+        if r < 0.74:
+            return PUPIL if r < 0.66 else _mix(PUPIL, IRIS2, 0.6)
+        a = math.atan2(lp[1], lp[0])
+        streak = 0.2 * (0.5 + 0.5 * math.sin(a * 14))
+        return _mix(IRIS, IRIS2, sm(0.8, 1.42, r) * 0.8 + streak * sm(0.8, 1.3, r))
+    hbox(m, "iris", EX, EU, EF + 3.0, [3.5, 3.5, 0.25], iris, hires=8)
+
+    def lid(upper):
+        def fn(p, n, lp):
+            x, u, f = hq(p)
+            xr, ur = (x - EX) / RH, u - EU
+            de = math.hypot(x - EX, ur)
+            if de > RH + 0.3:
+                return None
+            e = (-0.35 - 0.95 * xr * xr) if upper else (0.15 + 0.95 * xr * xr)   # the lid's edge (upper: an arch)
+            dist = (ur - e) if upper else (e - ur)
+            if dist < 0:
+                return None
+            if dist < 0.2:
+                return INK                                            # the lash line
+            c = lit(S.norm(S.add(F, S.mul(U, 0.35 * (1 if upper else -1) + 0.4 * ur / RH))))
+            if dist < 0.6:
+                c = _mix(c, SHD, 0.55)                                # the rolled rim of the lid
+            return _mix(c, DEEP, 0.6 * sm(RH - 0.6, RH + 0.2, de))   # shaded into the socket
+        return fn
+    hbox(m, "lidU", EX, EU + 1.4, EF + 3.5, [2 * RH + 0.8, 3.6, 0.25], lid(True), hires=4)
+    hbox(m, "lidL", EX, EU - 1.4, EF + 3.2, [2 * RH + 0.8, 3.6, 0.25], lid(False), hires=4)
+
+
+def _crown(k):
+    """fat white tendrils curling up and back out of the top of the bulb, spotted, their tips rolled over"""
+    m = k.m
+    for j, (phi, ln_, up) in enumerate(((-62, 0.85, 0.9), (-28, 1.0, 1.15), (0, 1.1, 1.3), (28, 1.0, 1.15), (62, 0.85, 0.9))):
         a = math.radians(phi)
         sa, ca = math.sin(a), math.cos(a)
-        b0 = _L(sa * 4.6, AU * 0.72, -AF * 0.3 - 1.2 * ca)
-        o = S.norm(S.add(S.mul(X, sa * 0.8), S.mul(F, -1.0)))
-        R_ = 3.8 * ln_
-        ctr = [S.add(b0, S.add(S.mul(o, R_ * (1 - math.cos(math.radians(al)))), S.mul(U, R_ * up * math.sin(math.radians(al)))))
-               for al in (0, 40, 80, 120, 160, 200, 238)]
-        pts = ctr
-        m_ = len(pts) - 1
-        for q in range(m_):
-            t = q / max(1, m_ - 1)
-            r = 2.0 - 1.15 * t
-            sps = (0, 45) if q < 4 else ((45 * (q % 2)),)
-            cseg(k.m, "crown", pts[q], pts[q + 1], r, 120 + j * 9 + q, 0.07, 0.0, sps, ext=0.9, hires=None)
-    # ---- the long black hair: a heavy mane of stringy locks falling from the back of the bulb over her hunched back
-    for j, xo in enumerate((-6.4, -4.8, -3.2, -1.6, 0.0, 1.6, 3.2, 4.8, 6.4)):
-        s0 = _L(xo, 3.0 - abs(xo) * 0.35, -5.4)
-        ln = 2.6 * ((j * 2) % 3)
-        pts = [s0, V(xo * 1.25, 40.0 - abs(xo) * 0.5, 1.0), V(xo * 1.55, 31.5, 10.0 + abs(xo) * 0.15), V(xo * 1.8, 20.0 + ln, 12.0)]
+        b0 = HL(sa * 4.4, 10.4 - abs(sa) * 1.2, -1.5 * ca)
+        o = S.norm(S.add(S.mul(X, sa * 0.9), S.mul(F, -1.0)))
+        R_ = 3.6 * ln_
+        pts = [S.add(b0, S.add(S.mul(o, R_ * (1 - math.cos(math.radians(al)))), S.mul(U, R_ * up * math.sin(math.radians(al)))))
+               for al in (0, 55, 110, 165, 215)]
+        shp = caps(pts)
+        for q in range(len(pts) - 1):
+            r = 2.0 - 0.36 * q
+            d = S.sub(pts[q + 1], pts[q])
+            c = S.add(pts[q], S.mul(d, 0.5))
+            if q < 2:
+                octa(m, "crown", c, r, r, S.length(d) + 1.0 * r, skin(shp, 0.14, seed=30 + j), d, X, bars=3)
+            else:
+                sbox(m, "crown", c, [2 * r * 0.9, S.length(d) + 1.0 * r, 2 * r * 0.9], skin(shp, 0.14, seed=30 + j), d, X, spin=45)
+
+
+def hair_fn(L, wdt, last, seed):
+    """black hair: strands painted down the lock (a soft violet sheen across it), the end cut ragged into strands"""
+    def fn(p, n, lp):
+        x, y = lp[0], lp[1]
+        t = (L / 2 - y) / L                                   # 0 at the top .. 1 at the end
+        if last:
+            cut = 0.55 + 0.32 * abs(math.sin(x * 1.7 + seed)) + 0.12 * abs(math.sin(x * 4.3 + seed * 2))
+            if t > cut:
+                return None
+        sheen = 0.5 + 0.5 * math.sin(x * 2.2 + seed * 1.3)
+        c = _mix(HAIR, HAIR3, 0.55 * sheen * sm(-0.2, 0.6, dot(n, LIGHT) + 0.3))
+        if abs(math.sin(x * 5.1 + seed)) > 0.9:
+            c = _mix(c, HAIR2, 0.8)
+        return c
+    return fn
+
+
+def _hair(k):
+    """long black hair: a heavy mass falling from the back of the bulb over her hunched back (three broad locks, the
+    side ones wrapping round her shoulders), and locks hanging beside the head; strands painted, ends ragged"""
+    m = k.m
+    cols = [(0, [HL(0, 2.2, -7.0), V(0, 37.6, -0.6), V(0, 32.0, 6.4), V(0, 20.5, 10.6)], 9.6, X),
+            (1, [HL(4.8, 1.6, -6.2), V(8.0, 36.2, 0.4), V(10.0, 30.2, 4.8), V(11.2, 19.0, 6.6)], 7.4, S.norm(V(0.82, 0, -0.57))),
+            (-1, [HL(-4.8, 1.6, -6.2), V(-8.0, 36.2, 0.4), V(-10.0, 30.2, 4.8), V(-11.2, 19.0, 6.6)], 7.4, S.norm(V(0.82, 0, 0.57)))]
+    for j, pts, wdt, w in cols:
         for i in range(3):
-            seg(k.m, "hair", pts[i], pts[i + 1], 1.25 - 0.1 * i, 1.1 - 0.3 * i, hairp, flat=0.9, width=X, ext=1.6)
+            a, b = pts[i], pts[i + 1]
+            d = S.sub(b, a)
+            L = S.length(d) + 1.6
+            sbox(m, "hair", S.add(a, S.mul(d, 0.5)), [wdt - 0.6 * i, L, 0.9], hair_fn(L, wdt, i == 2, 3 + j * 5 + i), d, w)
+    for s_ in (1, -1):   # locks beside the head, falling past the jaw
+        for j, (xo, fo, ln) in enumerate(((7.4, -2.0, 15.0), (6.4, -4.6, 18.0))):
+            a = HL(s_ * xo, 0.5, fo)
+            b = S.add(a, V(s_ * 1.2, -ln, 1.5))
+            mid = S.add(S.mul(S.add(a, b), 0.5), V(s_ * 0.8, 0, 0))
+            for i, (p0, p1) in enumerate(((a, mid), (mid, b))):
+                d = S.sub(p1, p0)
+                L = S.length(d) + 1.2
+                sbox(m, "hair", S.add(p0, S.mul(d, 0.5)), [3.4 - 0.6 * i, L, 0.8], hair_fn(L, 3.4, i == 1, 20 + j + s_), d,
+                     S.norm(V(0.3, 0, -s_)))
 
 
-def _rika():
-    k = Shade(PIV, PAR)
-    # ---- the smoke: below the belly she turns black and trails off in a tail curling over the ground
-    tp = [V(0, 15.5, 3), V(0, 10, 5), V(0.5, 4.5, 8)]
-    chain(k.m, "tail", tp, [5.6, 4.6, 3.6], [smoke(1), smoke(2)])
-    tp2 = [V(0.5, 4.5, 8), V(-1.5, 2.0, 13), V(1.5, 1.6, 18), V(4.5, 3.0, 21.5)]
-    seg(k.m, "tail2", tp2[0], tp2[1], 3.6, 2.6, smoke(3))
-    chain(k.m, "tail2", tp2[1:], [2.6, 1.6, 0.6], [smoke(4), smoke(5)], spins=(45,))
-    # ---- the torso: tipped far forward, the deep ribcage, the belly fading to smoke, the hump of the back
+# ------------------------------------------------------------------ the body
+def smoke_fn(shape, seed=1):
+    """her black smoke: near-black violet, a soft violet sheen where it faces the light, faint swirling wisps"""
+    def fn(p, n, lp):
+        nn = shape(p)
+        l = dot(nn, LIGHT)
+        c = _mix(SMK, SMK2, sm(0.0, 0.8, l))
+        w = math.sin(p[0] * 0.9 + p[1] * 0.55 + seed) + math.sin(p[2] * 0.8 - p[1] * 0.4 + seed * 2)
+        if abs(w) < 0.07:
+            c = _mix(c, SMK3, 0.35)
+        return c
+    return fn
+
+
+def _hand(k, hand, fing, wr, pd, s_, q=1.0, ring=False):
+    """a big bony hand from the wrist `wr` along `pd`: a broad palm, four long fingers (two joints and a hooked dark
+    claw, painted as a cut-out blade) curling over, and the thumb. Fingers on their own bone (pivot at the knuckles)."""
+    m = k.m
+    pd = S.norm(pd)
+    side = S.norm(S.vcross(pd, V(0, 0, 1))) if abs(pd[2]) < 0.9 else X
+    if side[0] < 0:
+        side = S.mul(side, -1)
+    nrm = S.norm(S.vcross(side, pd))         # the back of the hand
+    if nrm[1] < 0 and pd[1] > 0.5:
+        nrm = S.mul(nrm, -1)
+    kn = S.add(wr, S.mul(pd, 5.8 * q))
+    palm = caps([S.add(wr, S.mul(pd, 1.0 * q)), S.add(kn, S.mul(pd, -0.8 * q))])
+    pc = S.add(wr, S.mul(pd, 3.0 * q))
+    sbox(m, hand, pc, [7.0 * q, 6.4 * q, 2.4 * q], skin(palm, 0.1, seed=21), pd, side)
+    sbox(m, hand, S.add(pc, S.mul(nrm, 0.3 * q)), [5.4 * q, 7.0 * q, 3.2 * q], skin(palm, 0.1, seed=21), pd, side)
+    lens = [(3.8, 3.2), (4.4, 3.8), (4.4, 3.8), (3.6, 3.0)]
+    for i in range(4):
+        off = (i - 1.5) * 1.75 * q
+        sp = (i - 1.5) * 0.2
+        base = S.add(kn, S.mul(side, off * s_))
+        d1 = S.norm(S.add(pd, S.mul(side, sp * s_)))
+        d2 = S.norm(S.add(d1, S.mul(nrm, -0.7)))
+        d3 = S.norm(S.add(d1, S.mul(nrm, -1.7)))
+        L1, L2 = lens[i][0] * q, lens[i][1] * q
+        p1 = S.add(base, S.mul(d1, L1))
+        p2 = S.add(p1, S.mul(d2, L2))
+        shp = caps([base, p1, p2])
+        r = 0.78 * q
+        for a, b, rr in ((base, p1, r), (p1, p2, r * 0.88)):
+            d = S.sub(b, a)
+            sbox(m, fing, S.add(a, S.mul(d, 0.5)), [2 * rr, S.length(d) + rr, 2 * rr], skin(shp, 0.08, seed=30 + i), d, side)
+        _claw(m, fing, p2, d3, side, 3.0 * q, 1.2 * q)
+        if ring and i == 2:   # Yuta's ring on her left ring finger
+            k.glow(fing, S.add(base, S.mul(d1, 1.3 * q)), [2.0 * q, 0.7 * q, 2.0 * q], RING, (255, 255, 255))
+    tb = S.add(S.add(wr, S.mul(pd, 2.0 * q)), S.mul(side, -3.6 * q * s_))
+    dt = S.norm(S.add(S.add(pd, S.mul(side, -0.8 * s_)), S.mul(nrm, -0.5)))
+    t1 = S.add(tb, S.mul(dt, 3.4 * q))
+    d = S.sub(t1, tb)
+    sbox(m, hand, S.add(tb, S.mul(d, 0.5)), [1.9 * q, S.length(d) + 1.4 * q, 1.9 * q], skin(caps([tb, t1]), 0.08, seed=50), d, side)
+    _claw(m, hand, t1, S.norm(S.add(dt, S.mul(nrm, -0.9))), side, 2.6 * q, 1.1 * q)
+
+
+def _claw(m, bone, root, d, side, L, w):
+    """a long hooked claw: a cut-out blade seen side-on (its flat faces along `side`), dark, a lighter back edge"""
+    def fn(p, n, lp):
+        y = lp[1] + L / 2                       # 0 at the root .. L at the tip
+        t = y / L
+        hook = 0.32 * w * t * t                 # the tip curls down
+        half = w / 2 * (1 - t) ** 0.7
+        x = lp[2] + hook
+        if t > 1 or abs(x) > half:
+            return None
+        return CLAW2 if x > half - 0.22 else _mix(CLAW, (20, 16, 28), t)
+    c = S.add(root, S.mul(d, L / 2 - 0.3))
+    sbox(m, bone, c, [0.6, L, w + 0.8], fn, d, side, hires=4)
+
+
+def _arm(k, arm, fore, hand, fing, sh, el, wr, pd, s_, q=1.0, ring=False, delt=True, smoke_root=False):
+    """shoulder -> elbow -> wrist: a heavy muscled limb (one smooth capsule's shading over all its boxes), the hand"""
+    m = k.m
+    up = S.norm(S.sub(sh, el))
+    out = S.norm(V(s_, 0, 0))
+    fwd = S.norm(S.vcross(up, out)) if s_ > 0 else S.norm(S.vcross(out, up))
+    if fwd[2] > 0:
+        fwd = S.mul(fwd, -1)
+    shp = caps([sh, el, wr])
+
+    def muscle(p, nn, c):        # the line between biceps and triceps, down the outer side of the upper arm
+        q_ = S.sub(p, sh)
+        t = dot(q_, S.mul(up, -1)) / max(1e-3, S.length(S.sub(el, sh)))
+        if 0.2 < t < 0.85 and abs(dot(nn, fwd) + 0.15) < 0.09 and dot(nn, out) > 0:
+            return _mix(c, INK, 0.55)
+        return c
+    sk = skin(shp, 0.1, seed=61, extra=muscle)
+    if delt:   # the round deltoid capping the shoulder
+        dc = S.add(sh, S.mul(out, 0.8 * q))
+        ds = ell(dc, axes(up, 0, out), [4.9 * q, 4.6 * q, 4.7 * q])
+        octa(m, arm, dc, 4.8 * q, 4.7 * q, 8.6 * q, skin(ds, 0.1, seed=60), fwd, out)
+    if smoke_root:
+        d = S.sub(el, sh)
+        mid = S.add(sh, S.mul(d, 0.25))
+        sbox(m, arm, mid, [6.4 * q, S.length(d) * 0.5, 6.4 * q], smoke_fn(shp, 3), d, out)
+    d = S.sub(el, sh)
+    c = S.add(sh, S.mul(d, 0.5))
+    octa(m, arm, c, 3.7 * q, 3.7 * q, S.length(d) + 1.0 * q, sk, d, out)
+    sbox(m, arm, S.add(c, S.mul(fwd, 1.6 * q)), [5.0 * q, S.length(d) * 0.62, 3.6 * q], sk, d, out)        # biceps
+    sbox(m, fore, S.add(el, S.mul(fwd, -0.4 * q)), [5.0 * q, 4.4 * q, 5.0 * q], sk, d, out)              # the elbow
+    fm = S.add(S.mul(el, 0.55), S.mul(wr, 0.45))
+    d1, d2 = S.sub(fm, el), S.sub(wr, fm)
+    octa(m, fore, S.add(el, S.mul(d1, 0.5)), 3.4 * q, 3.4 * q, S.length(d1) + 1.4 * q, sk, d1, out)
+    octa(m, fore, S.add(fm, S.mul(d2, 0.5)), 2.7 * q, 2.6 * q, S.length(d2) + 1.2 * q, sk, d2, out)
+    _hand(k, hand, fing, wr, pd, s_, q, ring)
+
+
+def _torso(k):
+    m = k.m
     W, C = V(0, 16, 3.5), V(0, 26.8, -1.8)
     A = S.norm(S.sub(C, W))
     Ft = S.norm(S.vcross(X, A))           # the front of the torso (forward and down)
     if Ft[2] > 0:
         Ft = S.mul(Ft, -1)
-    ellip(k.m, "body", S.add(W, S.mul(A, 3.0)), [5.8, 5.6, 5.4], A, skin(0.1, 0.08, fade=0.55, seed=2), slices=2)
-    ellip(k.m, "body", C, [8.5, 8.4, 6.8], A, skin(0.22, 0.05, seed=3), slices=4)
-    ellip(k.m, "body", S.add(C, S.add(S.mul(A, 5.4), S.mul(Ft, -3.8))), [8.6, 4.2, 5.2], A, skin(-0.05, 0.03, seed=4), slices=2)
-    for s_ in (1, -1):   # the pectorals, heavy over the ribs
-        S.obox(k.m, "body", S.add(C, S.add(S.mul(A, 4.6), S.add(S.mul(Ft, 5.0), S.mul(X, s_ * 3.2)))), [5.9, 4.2, 2.6],
-               skin(0.0, 0.02, seed=5), A, 0, X)
-    # the ribs: bold pale ridges arching from the sternum round to the sides (chevrons), dark grooves between them
-    S.obox(k.m, "body", S.add(C, S.add(S.mul(A, -1.4), S.mul(Ft, 6.6))), [1.8, 12.0, 1.4], rib, A, 0, X)
-    for i, t in enumerate((3.0, 0.6, -1.8, -4.2, -6.6)):
-        rr = 6.6 * math.sqrt(max(0.3, 1 - (t / 9.5) ** 2))
-        wid = 8.4 * math.sqrt(max(0.3, 1 - (t / 10.5) ** 2))
-        for s_ in (1, -1):
-            dirn = S.norm(S.add(S.mul(X, s_), S.mul(A, -0.36)))
-            cen = S.add(C, S.add(S.mul(A, t - 1.0), S.add(S.mul(Ft, rr - 0.5), S.mul(X, s_ * wid * 0.45))))
-            S.obox(k.m, "body", cen, [1.7, wid * 1.0, 1.5], rib, dirn, 0, A)
-            if i in (1, 2):   # and round the side
-                cen2 = S.add(C, S.add(S.mul(A, t - 2.8), S.add(S.mul(Ft, rr * 0.2), S.mul(X, s_ * wid * 0.98))))
-                S.obox(k.m, "body", cen2, [1.5, 7.0, 1.4], rib, S.norm(S.add(Ft, S.mul(A, 0.35))), 0, X)
+    T = lambda t, f=0.0: S.add(W, S.add(S.mul(A, t), S.mul(Ft, f)))  # noqa: E731
+    shp = ell(T(10.5, 0.4), [X, A, Ft], [9.0, 12.5, 7.4])
+
+    def ribs(p, nn, c):
+        q = S.sub(p, W)
+        t, x, fr = dot(q, A), dot(q, X), dot(nn, Ft)
+        if t < 3.0 + 1.6 * math.sin(x * 0.9) + 0.8 * math.sin(x * 2.3 + p[2]):     # the belly turns to smoke
+            return _mix(SMK, SMK2, 0.3 * sm(0.4, 1.0, dot(nn, LIGHT)))
+        if fr > -0.35 and 4.0 < t < 15.6 and abs(x) > 1.0:
+            r = (t + 0.05 * x * x) / 2.9
+            kk = r - math.floor(r)
+            if kk < 0.13:
+                return _mix(c, INK, 0.7)                         # the groove under each rib
+            if kk < 0.45:
+                return _mix(c, HI, 0.45 * sm(0.13, 0.25, kk))    # the rib's lit ridge
+            return _mix(c, SHD, 0.3 * sm(0.45, 1.0, kk))
+        if fr > 0.2 and abs(x) < 0.45 and 3.6 < t < 16:
+            return _mix(c, INK, 0.6)                             # the sternum line
+        return c
+    sk = skin(shp, 0.1, seed=3, extra=ribs)
+    for t0, t1, a, b, fs in ((-1.5, 4.8, 5.6, 5.0, 0.0), (4.2, 9.4, 7.0, 6.0, 0.4), (8.8, 14.6, 8.4, 6.8, 0.6),
+                             (14.0, 18.4, 8.8, 6.2, 0.2), (17.8, 20.6, 6.8, 4.8, -0.4)):
+        octa(m, "body", T((t0 + t1) / 2, fs), a, b, t1 - t0 + 0.6, sk, A, X)
     # the neck, thick and thrust forward
-    seg(k.m, "body", V(0, 30.0, -3.5), V(0, 33.6, -10.0), 4.6, 4.0, skin(0.2, 0.04, seed=8))
+    n0, n1 = V(0, 30.5, -3.0), V(0, 33.6, -9.6)
+    d = S.sub(n1, n0)
+    octa(m, "body", S.add(n0, S.mul(d, 0.5)), 4.4, 4.4, S.length(d) + 3.0, skin(caps([n0, n1]), 0.08, seed=8), d, X)
+
+
+def _tail(k):
+    """below the belly she turns to black smoke trailing off in a tail that curls over the ground"""
+    m = k.m
+    tp = [V(0, 15.5, 3), V(0, 10, 5), V(0.5, 4.5, 8)]
+    shp = caps(tp)
+    for a, b, r in ((tp[0], tp[1], 5.4), (tp[1], tp[2], 4.4)):
+        d = S.sub(b, a)
+        octa(m, "tail", S.add(a, S.mul(d, 0.5)), r, r, S.length(d) + 2.0, smoke_fn(shp, 1), d, X)
+    tp2 = [V(0.5, 4.5, 8), V(-1.5, 2.2, 13), V(1.5, 1.8, 18), V(4.5, 3.0, 21.5)]
+    shp2 = caps(tp2)
+    for i, r in enumerate((3.4, 2.4, 1.4)):
+        a, b = tp2[i], tp2[i + 1]
+        d = S.sub(b, a)
+        sbox(m, "tail2", S.add(a, S.mul(d, 0.5)), [2 * r, S.length(d) + r, 2 * r], smoke_fn(shp2, 2 + i), d, X)
+
+
+def _rika():
+    k = Shade(PIV, PAR)
+    _tail(k)
+    _torso(k)
     _head(k)
-    # ---- the arms: very long and thick, the elbows out, the big clawed hands resting on the ground
     for s_, arm, fore, hand, fing in ((1, "rightArm", "rightFore", "rightHand", "rightFing"), (-1, "leftArm", "leftFore", "leftHand", "leftFing")):
         _arm(k, arm, fore, hand, fing, PIV[arm], PIV[fore], PIV[hand], V(0, -0.58, -0.82), s_, 1.0, ring=(s_ == -1))
     k.pool(11)
@@ -567,13 +726,11 @@ ARM_PAR = {"pool": "root", "arm": "root", "fore": "arm", "hand": "fore", "fing":
 
 def _rika_arm():
     """Rika's arm tearing up out of the black pool behind Yuta, in the same style as her full manifestation: black
-    smoke at its root turning into the pale muscled upper arm, the bony elbow, the heavy forearm and her big clawed
-    hand, the long fingers hooked forward, the ring on her finger. It rises straight up (y up), the hand at the top."""
+    smoke at its root turning into the pale muscled upper arm, the elbow, the heavy forearm and her big clawed hand,
+    the long fingers hooked forward, the ring on her finger. It rises straight up (y up), the hand at the top."""
     k = Shade(ARM_PIV, ARM_PAR)
-    chain(k.m, "arm", [V(0, 0.2, 0), V(0.4, 3.4, 0.3), V(0, 6.5, 0)], [6.0, 4.8, 3.8], [smoke(11), smoke(12)])
-    for i, a in enumerate((20, 140, 260)):   # torn wisps of smoke round it
-        r = math.radians(a)
-        S.obox(k.m, "arm", V(math.cos(r) * 4.2, 2.6, math.sin(r) * 4.2), [1.8, 5.0, 1.8], smoke(13), (math.cos(r) * 0.4, 1, math.sin(r) * 0.4), 45)
+    base = caps([V(0, 0, 0), V(0, 6.5, 0)])
+    octa(k.m, "arm", V(0, 3.0, 0), 5.6, 5.6, 6.4, smoke_fn(base, 11), V(0, 1, 0), X)
     _arm(k, "arm", "fore", "hand", "fing", V(0, 4.5, 0), ARM_PIV["fore"], ARM_PIV["hand"], V(0, 0.82, -0.58), 1, 1.3, ring=True,
          delt=False, smoke_root=True)
     k.pool(7)
@@ -586,8 +743,6 @@ def rika_arm():
 
 def rika_arm_glow():
     return _rika_arm().g
-
-
 # ------------------------------------------------------------------ animations
 def _cyc(length, fn):
     n = max(2, int(round(length / 0.05)))
@@ -607,37 +762,53 @@ U16 = 1.8   # animation positions are in the scaled geometry's units: model unit
 
 def _rika_anims():
     """Timed to her brain in main.js (PET[CR.rika]): atk1 / atk2 land at 0.3 s (tick 6), the grab slams down at 0.45 s
-    (tick 9), the roar peaks at 0.45 s. Rest pose = the model as built (hunched, the hands on the ground)."""
-    def idle(ph):  # heavy breathing, a slow sway, the jaw working, the tendrils and the hair drifting
+    (tick 9), the roar peaks at 0.45 s. Rest pose = the model as built (hunched, the hands on the ground, the eye shut,
+    the maw in a closed grin). Every one-shot ends at rest (appear holds its last frame for her whole life).
+
+    The mouth: jaw (+x drops it open), lipU (-x lifts the upper lip off the gums: a snarl), lipL (+x pulls the lower lip
+    down), tongue. The eye: lidU (-x rolls the upper lid up), lidL (+x rolls the lower lid down) - both about the
+    eyeball's centre, so the eye opens in an almond that grows round; eye (scale: it swells), iris (position: it looks
+    round; scale: the pupil dilates)."""
+    OPEN_U, OPEN_L = -64.0, 74.0                 # the lids fully open
+    P = lambda x, y: [round(-x * U16, 2), round(y * U16, 2), 0]  # noqa: E731  (an iris offset in model units: x to her left)
+
+    def idle(ph):  # heavy breathing, a slow sway, the jaw working, the lips twitching, the tendrils and the hair drifting
         br = sinw(ph, 1, 2)
+        tw = max(0.0, math.sin(2 * math.pi * (ph * 2 + 0.15))) ** 6        # a twitch of the upper lip, twice a cycle
         return {"root": {"position": [sinw(ph, 0.6, 1, 0.25), 0.8 + sinw(ph, 0.8, 2), 0]},
                 "body": {"rotation": [2 * br, sinw(ph, 3, 1, 0.2), sinw(ph, 2.5, 1, 0.25)],
                          "scale": [1 + 0.025 * br, 1 + 0.012 * br, 1 + 0.03 * br]},
                 "head": {"rotation": [-2 * br + sinw(ph, 2, 1, 0.1), sinw(ph, 8, 1, 0.3), sinw(ph, 4, 1, 0.6)]},
-                "jaw": {"rotation": [5 + 4 * max(0.0, sinw(ph, 1, 2, 0.1)) + sinw(ph, 1.5, 3), 0, 0]},
+                "jaw": {"rotation": [3.5 + 3.5 * br + sinw(ph, 1.2, 3), 0, 0]},
+                "lipU": {"rotation": [-2 - 2 * br - 9 * tw, 0, 0]},
+                "lipL": {"rotation": [1.5 + 1.5 * br, 0, 0]},
+                "tongue": {"rotation": [sinw(ph, 4, 2, 0.3), sinw(ph, 3, 1), 0]},
+                "lidU": {"rotation": [sinw(ph, 1.2, 4), 0, 0]},
                 "crown": {"rotation": [sinw(ph, 6, 1, 0.4), sinw(ph, 4, 1, 0.1), sinw(ph, 5, 1, 0.6)]},
-                "hair": {"rotation": [sinw(ph, 5, 1, 0.5), sinw(ph, 3, 1, 0.2), sinw(ph, 6, 1, 0.7)]},
+                "hair": {"rotation": [sinw(ph, 4, 1, 0.5), sinw(ph, 2, 1, 0.2), sinw(ph, 3, 1, 0.7)]},
                 "rightArm": {"rotation": [-1.5 * br, 0, sinw(ph, 2, 1, 0.3)]}, "leftArm": {"rotation": [-1.5 * br, 0, -sinw(ph, 2, 1, 0.3)]},
                 "rightFore": {"rotation": [sinw(ph, 2, 1, 0.2), 0, 0]}, "leftFore": {"rotation": [sinw(ph, 2, 1, 0.7), 0, 0]},
                 "rightFing": {"rotation": [sinw(ph, 10, 2), 0, 0]}, "leftFing": {"rotation": [sinw(ph, 10, 2, 0.5), 0, 0]},
                 "tail": {"rotation": [sinw(ph, 4, 1, 0.1), sinw(ph, 10), 0]},
                 "tail2": {"rotation": [sinw(ph, 8, 1, 0.3), sinw(ph, 20, 1, 0.25), 0]}}
 
-    def walk(ph):  # lumbering on: a deeper lean, the shoulders rolling, the long arms swinging, knuckles brushing
+    def walk(ph):  # lumbering on: a deeper lean, the shoulders rolling, the long arms swinging, the jaw hanging loose
         sw = sinw(ph, 1)
         return {"root": {"position": [0, 1.2 + 1.4 * abs(math.sin(2 * math.pi * ph)), 0]},
                 "body": {"rotation": [8 + sinw(ph, 2, 2), sinw(ph, 7), sinw(ph, 5)]},
                 "head": {"rotation": [-6 + sinw(ph, 3, 2), -sinw(ph, 7), -sinw(ph, 3)]},
-                "jaw": {"rotation": [8 + sinw(ph, 5, 2), 0, 0]},
+                "jaw": {"rotation": [7 + sinw(ph, 4, 2, 0.15), 0, 0]},
+                "lipU": {"rotation": [-4 + sinw(ph, 2, 2), 0, 0]}, "lipL": {"rotation": [3, 0, 0]},
+                "tongue": {"rotation": [sinw(ph, 5, 2, 0.4), 0, 0]},
                 "crown": {"rotation": [6 + sinw(ph, 6, 2, 0.2), 0, sinw(ph, 6)]},
-                "hair": {"rotation": [14 + sinw(ph, 6, 2, 0.2), 0, sinw(ph, 6, 1, 0.2)]},
+                "hair": {"rotation": [8 + sinw(ph, 4, 2, 0.2), 0, sinw(ph, 4, 1, 0.2)]},
                 "rightArm": {"rotation": [-26 * sw - 4, 0, 4]}, "leftArm": {"rotation": [26 * sw - 4, 0, -4]},
                 "rightFore": {"rotation": [-10 - 10 * max(0.0, sw), 0, 0]}, "leftFore": {"rotation": [-10 - 10 * max(0.0, -sw), 0, 0]},
                 "rightHand": {"rotation": [16 * sw, 0, 0]}, "leftHand": {"rotation": [-16 * sw, 0, 0]},
                 "rightFing": {"rotation": [12 + 10 * sw, 0, 0]}, "leftFing": {"rotation": [12 - 10 * sw, 0, 0]},
                 "tail": {"rotation": [10 + sinw(ph, 5), sinw(ph, 16), 0]},
                 "tail2": {"rotation": [14 + sinw(ph, 8, 1, 0.3), sinw(ph, 28, 1, 0.25), 0]}}
-    # atk1: the right claw reared high, the maw opening; then raked down and across, the jaw snapping shut
+    # atk1: a snarl as the right claw rears high, the maw opening; raked down and across - the jaw SNAPS shut (a bite)
     atk1 = anim(0.6, {
         "root": {"position": track([(0, Z), (0.18, [0, 3.0, 0], "out"), (0.3, [0, -0.6, -2.0], "in"), (0.6, Z)])},
         "rightArm": R((0, Z), (0.18, [-104, 14, 26], "out"), (0.3, [-40, -10, -22], "in"), (0.42, [-30, -12, -24]), (0.6, Z)),
@@ -646,13 +817,16 @@ def _rika_anims():
         "rightFing": R((0, Z), (0.18, [-30, 0, 0]), (0.3, [40, 0, 0], "in"), (0.6, Z)),
         "leftArm": R((0, Z), (0.18, [-12, 0, -10]), (0.3, [8, 0, -6]), (0.6, Z)),
         "body": R((0, Z), (0.18, [-12, 22, 6], "out"), (0.3, [14, -18, -4], "in"), (0.42, [12, -16, -3]), (0.6, Z)),
-        "head": R((0, Z), (0.18, [-10, -12, 0]), (0.3, [-2, 14, 0]), (0.6, Z)),
-        "jaw": R((0, [5, 0, 0]), (0.18, [34, 0, 0]), (0.27, [36, 0, 0]), (0.34, [2, 0, 0], "in"), (0.6, [5, 0, 0])),
+        "head": R((0, Z), (0.18, [-12, -12, 0]), (0.3, [4, 14, 0], "in"), (0.6, Z)),
+        "jaw": R((0, Z), (0.08, [6, 0, 0]), (0.2, [38, 0, 0], "out"), (0.26, [40, 0, 0]), (0.31, [-2, 0, 0], "in"), (0.36, [3, 0, 0]), (0.6, Z)),
+        "lipU": R((0, Z), (0.12, [-22, 0, 0], "out"), (0.26, [-26, 0, 0]), (0.34, [-8, 0, 0]), (0.6, Z)),
+        "lipL": R((0, Z), (0.12, [14, 0, 0], "out"), (0.26, [16, 0, 0]), (0.34, [4, 0, 0]), (0.6, Z)),
+        "tongue": R((0, Z), (0.2, [-14, 0, 0]), (0.3, [6, 0, 0]), (0.6, Z)),
         "crown": R((0, Z), (0.18, [-10, 0, 0]), (0.34, [12, 0, 0]), (0.6, Z)),
-        "hair": R((0, Z), (0.18, [-12, 0, 0]), (0.34, [16, 0, 0]), (0.6, Z)),
+        "hair": R((0, Z), (0.18, [-10, 0, 0]), (0.34, [12, 0, 0]), (0.6, Z)),
         "tail": R((0, Z), (0.3, [10, -20, 0]), (0.6, Z)),
     })
-    # atk2: the left claw swung out wide, then swept across in a backhand rake, the body twisting with it
+    # atk2: a wide grin as the left claw swings out, then a backhand rake across, the body twisting - and a bite
     atk2 = anim(0.6, {
         "root": {"position": track([(0, Z), (0.18, [0, 2.0, 0], "out"), (0.3, [0, -0.4, -1.6], "in"), (0.6, Z)])},
         "leftArm": R((0, Z), (0.18, [-46, 10, 72], "out"), (0.3, [-58, -10, -24], "in"), (0.42, [-54, -12, -28]), (0.6, Z)),
@@ -661,18 +835,28 @@ def _rika_anims():
         "leftFing": R((0, Z), (0.18, [-30, 0, 0]), (0.3, [40, 0, 0], "in"), (0.6, Z)),
         "rightArm": R((0, Z), (0.18, [-8, 0, 14]), (0.3, [-14, 0, 8]), (0.6, Z)),
         "body": R((0, Z), (0.18, [0, -26, -6], "out"), (0.3, [10, 26, 4], "in"), (0.42, [9, 22, 3]), (0.6, Z)),
-        "head": R((0, Z), (0.18, [-8, 14, 0]), (0.3, [-8, -14, 0]), (0.6, Z)),
-        "jaw": R((0, [5, 0, 0]), (0.18, [30, 0, 0]), (0.3, [6, 0, 0]), (0.6, [5, 0, 0])),
+        "head": R((0, Z), (0.18, [-8, 14, -6]), (0.3, [-4, -14, 4]), (0.6, Z)),
+        "jaw": R((0, Z), (0.16, [8, 0, 0]), (0.25, [30, 0, 0], "out"), (0.31, [0, 0, 0], "in"), (0.6, Z)),
+        "lipU": R((0, Z), (0.14, [-16, 0, 0], "out"), (0.3, [-20, 0, 0]), (0.6, Z)),
+        "lipL": R((0, Z), (0.14, [16, 0, 0], "out"), (0.3, [12, 0, 0]), (0.6, Z)),
         "crown": R((0, Z), (0.18, [0, 0, 12]), (0.3, [0, 0, -12]), (0.6, Z)),
-        "hair": R((0, Z), (0.18, [0, 0, 12]), (0.3, [0, 0, -14]), (0.6, Z)),
+        "hair": R((0, Z), (0.18, [0, 0, 10]), (0.3, [0, 0, -12]), (0.6, Z)),
         "tail": R((0, Z), (0.3, [8, 24, 0]), (0.6, Z)),
     })
-    # grab: both hands raised over her head, the maw gaping - then slammed down together onto the foe, clutching
+    # grab (pose 4): both hands raised over her head, the eye half open in a glare, the maw gaping, the tongue lolling -
+    # then slammed down together onto the foe, the jaw clamping shut
     grab = anim(0.9, {
         "root": {"position": track([(0, Z), (0.3, [0, 4.0, 1.5], "out"), (0.45, [0, -1.5, -4.0], "in"), (0.7, [0, -1.0, -3.5]), (0.9, Z)])},
         "body": R((0, Z), (0.3, [-22, 0, 0], "out"), (0.45, [22, 0, 0], "in"), (0.7, [18, 0, 0]), (0.9, Z)),
         "head": R((0, Z), (0.3, [-14, 0, 0]), (0.45, [-4, 0, 0]), (0.9, Z)),
-        "jaw": R((0, [5, 0, 0]), (0.3, [44, 0, 0], "out"), (0.5, [40, 0, 0]), (0.62, [4, 0, 0], "in"), (0.9, [5, 0, 0])),
+        "jaw": R((0, Z), (0.3, [46, 0, 0], "out"), (0.46, [44, 0, 0]), (0.56, [-2, 0, 0], "in"), (0.62, [3, 0, 0]), (0.9, Z)),
+        "lipU": R((0, Z), (0.25, [-26, 0, 0], "out"), (0.5, [-24, 0, 0]), (0.62, [-6, 0, 0]), (0.9, Z)),
+        "lipL": R((0, Z), (0.25, [18, 0, 0], "out"), (0.5, [16, 0, 0]), (0.62, [4, 0, 0]), (0.9, Z)),
+        "tongue": R((0, Z), (0.3, [-22, 0, 0], "out"), (0.5, [-18, 0, 0]), (0.62, Z)),
+        "lidU": R((0, Z), (0.22, [OPEN_U * 0.45, 0, 0], "out"), (0.7, [OPEN_U * 0.42, 0, 0]), (0.9, Z)),
+        "lidL": R((0, Z), (0.22, [OPEN_L * 0.4, 0, 0], "out"), (0.7, [OPEN_L * 0.38, 0, 0]), (0.9, Z)),
+        "iris": {"position": track([(0, Z), (0.3, P(0, 0.25)), (0.45, P(0, -0.5)), (0.9, Z)]),
+                 "scale": track([(0, 1.0), (0.3, 0.8), (0.9, 1.0)])},
         "rightArm": R((0, Z), (0.3, [-118, 0, -10], "out"), (0.45, [-30, 0, -12], "in"), (0.7, [-26, 0, -12]), (0.9, Z)),
         "leftArm": R((0, Z), (0.3, [-118, 0, 10], "out"), (0.45, [-30, 0, 12], "in"), (0.7, [-26, 0, 12]), (0.9, Z)),
         "rightFore": R((0, Z), (0.3, [-30, 0, 0]), (0.45, [-4, 0, 0], "in"), (0.9, Z)),
@@ -680,18 +864,28 @@ def _rika_anims():
         "rightFing": R((0, Z), (0.3, [-40, 0, 0]), (0.45, [10, 0, 0]), (0.55, [60, 0, 0]), (0.75, [60, 0, 0]), (0.9, Z)),
         "leftFing": R((0, Z), (0.3, [-40, 0, 0]), (0.45, [10, 0, 0]), (0.55, [60, 0, 0]), (0.75, [60, 0, 0]), (0.9, Z)),
         "crown": R((0, Z), (0.3, [-14, 0, 0]), (0.45, [16, 0, 0]), (0.9, Z)),
-        "hair": R((0, Z), (0.3, [-16, 0, 0]), (0.45, [20, 0, 0]), (0.9, Z)),
+        "hair": R((0, Z), (0.3, [-14, 0, 0]), (0.45, [16, 0, 0]), (0.9, Z)),
         "tail": R((0, Z), (0.3, [-10, 0, 0]), (0.45, [14, 0, 0]), (0.9, Z)),
     })
-    # special: the roar - she rears up, the head thrown back, the maw gaping wide, the arms flung out, shaking
+    # special (pose 3): the ROAR - the great eye snaps open (the lids roll back, the eye swells, the pupil shrinks to a
+    # point and trembles), she rears up, the head thrown back, the maw gaping its widest, the lips peeled off the gums,
+    # the tongue thrust out, the arms flung wide, shaking; then the eye slowly closes again
     shake = [(0.3 + 0.07 * i, 3 if i % 2 else -3) for i in range(1, 8)]
     special = anim(1.0, {
         "root": {"position": track([(0, Z), (0.3, [0, 5.0, 2.0], "out"), (0.8, [0, 5.0, 2.0]), (1.0, Z)])},
         "body": R((0, Z), (0.3, [-26, 0, 0], "out"), *[(t, [-28, 0, v]) for t, v in shake], (0.9, [-14, 0, 0]), (1.0, Z)),
         "head": R((0, Z), (0.3, [-22, 0, 0], "out"), *[(t, [-24, v * 1.6, 0]) for t, v in shake], (1.0, Z)),
-        "jaw": R((0, [5, 0, 0]), (0.3, [58, 0, 0], "out"), (0.85, [60, 0, 0]), (1.0, [5, 0, 0])),
+        "jaw": R((0, Z), (0.1, [10, 0, 0]), (0.32, [60, 0, 0], "out"), (0.82, [62, 0, 0]), (1.0, Z)),
+        "lipU": R((0, Z), (0.25, [-32, 0, 0], "out"), (0.82, [-30, 0, 0]), (1.0, Z)),
+        "lipL": R((0, Z), (0.25, [24, 0, 0], "out"), (0.82, [22, 0, 0]), (1.0, Z)),
+        "tongue": R((0, Z), (0.3, [-26, 0, 0], "out"), (0.5, [-20, 0, 6]), (0.65, [-24, 0, -6]), (0.85, [-20, 0, 0]), (1.0, Z)),
+        "lidU": R((0, Z), (0.06, [6, 0, 0]), (0.2, [OPEN_U * 1.04, 0, 0], "back"), (0.78, [OPEN_U, 0, 0]), (1.0, Z)),
+        "lidL": R((0, Z), (0.06, [-5, 0, 0]), (0.2, [OPEN_L * 1.04, 0, 0], "back"), (0.78, [OPEN_L, 0, 0]), (1.0, Z)),
+        "eye": {"scale": track([(0, 1.0), (0.2, 1.08, "out"), (0.4, 1.0), (1.0, 1.0)])},
+        "iris": {"scale": track([(0, 1.0), (0.2, 1.12, "out"), (0.35, 0.72), (0.8, 0.74), (1.0, 1.0)]),
+                 "position": track([(0, Z), (0.35, Z)] + [(0.35 + 0.06 * i, P(0.18 * (1 if i % 2 else -1), 0.1 * (1 if i % 3 else -1))) for i in range(1, 8)] + [(0.9, Z)])},
         "crown": R((0, Z), (0.3, [-22, 0, 0]), (0.45, [-18, 0, 8]), (0.6, [-22, 0, -8]), (0.75, [-18, 0, 6]), (1.0, Z)),
-        "hair": R((0, Z), (0.3, [-26, 0, 0]), (0.45, [-20, 0, 8]), (0.6, [-26, 0, -8]), (0.75, [-20, 0, 6]), (1.0, Z)),
+        "hair": R((0, Z), (0.3, [-20, 0, 0]), (0.45, [-16, 0, 6]), (0.6, [-20, 0, -6]), (0.75, [-16, 0, 4]), (1.0, Z)),
         "rightArm": R((0, Z), (0.3, [-40, 0, -70], "out"), (0.8, [-44, 0, -74]), (1.0, Z)),
         "leftArm": R((0, Z), (0.3, [-40, 0, 70], "out"), (0.8, [-44, 0, 74]), (1.0, Z)),
         "rightFore": R((0, Z), (0.3, [-30, 0, 0]), (0.8, [-34, 0, 0]), (1.0, Z)),
@@ -700,31 +894,44 @@ def _rika_anims():
         "tail": R((0, Z), (0.3, [-12, 0, 0]), (0.8, [-10, 0, 0]), (1.0, Z)),
         "tail2": R((0, Z), (0.3, [24, 0, 0]), (0.5, [24, 16, 0]), (0.7, [24, -16, 0]), (1.0, Z)),
     })
-    # appear: the pool spreads; her claws break out of the ground first, grip its rim, and she hauls herself up out
-    # of it - the bulb bowed, then lifting, the maw opening
+    # appear: the pool spreads; her claws break out of the ground first, grip its rim, and she hauls herself up out of
+    # it, the bulb bowed, then lifting. Once up, the great eye OPENS (an almond, then round), looks to one side, to the
+    # other, at you - she grins - and it slowly closes again
     D = -80 * U16
-    appear = anim(1.0, {
+    appear = anim(2.3, {
         "pool": {"scale": track([(0, 0.0), (0.15, 1.15, "out"), (0.25, 1.0), (0.8, 1.0), (1.0, 0.0, "in")])},
         "root": {"position": track([(0, [0, D, 0]), (0.1, [0, D, 0]), (0.32, [0, -54 * U16, 0], "out"), (0.45, [0, -50 * U16, 0]),
-                                    (0.85, [0, 2.0, 0], "out"), (1.0, [0, 0.8, 0])])},
+                                    (0.85, [0, 2.0, 0], "out"), (1.0, Z)])},
         "body": R((0, [18, 0, 0]), (0.45, [18, 0, 0]), (0.9, [-4, 0, 0]), (1.0, Z)),
-        "head": R((0, [24, 0, 0]), (0.55, [24, 0, 0]), (1.0, Z)),
-        "jaw": R((0, [5, 0, 0]), (0.7, [36, 0, 0]), (1.0, [5, 0, 0])),
+        "head": R((0, [24, 0, 0]), (0.55, [24, 0, 0]), (1.0, Z), (1.3, [-6, 0, 0]), (1.5, [-6, -12, 0]), (1.75, [-6, 12, 0]),
+                  (1.95, [-4, 0, 0]), (2.3, Z)),
+        "jaw": R((0, Z), (0.7, [30, 0, 0]), (1.0, Z), (1.95, [4, 0, 0]), (2.3, Z)),
+        "lipU": R((0, Z), (0.7, [-16, 0, 0]), (1.0, Z), (1.25, [-6, 0, 0]), (1.6, [-20, 0, 0]), (1.95, [-18, 0, 0]), (2.3, Z)),
+        "lipL": R((0, Z), (0.7, [10, 0, 0]), (1.0, Z), (1.6, [14, 0, 0]), (1.95, [12, 0, 0]), (2.3, Z)),
+        "lidU": R((0, Z), (1.0, Z), (1.12, [OPEN_U * 0.35, 0, 0], "out"), (1.32, [OPEN_U, 0, 0], "back"), (1.9, [OPEN_U, 0, 0]),
+                  (2.05, [OPEN_U * 0.5, 0, 0], "io"), (2.3, Z, "io")),
+        "lidL": R((0, Z), (1.0, Z), (1.12, [OPEN_L * 0.3, 0, 0], "out"), (1.32, [OPEN_L, 0, 0], "back"), (1.9, [OPEN_L, 0, 0]),
+                  (2.05, [OPEN_L * 0.5, 0, 0], "io"), (2.3, Z, "io")),
+        "eye": {"scale": track([(0, 1.0), (1.0, 1.0), (1.3, 1.06, "out"), (1.5, 1.0), (2.3, 1.0)])},
+        "iris": {"position": track([(0, Z), (1.35, Z), (1.5, P(1.05, 0.1)), (1.62, P(1.05, 0.1)), (1.77, P(-1.05, 0.1)),
+                                    (1.88, P(-1.05, 0.1)), (2.0, Z)]),
+                 "scale": track([(0, 1.0), (1.2, 1.15), (1.5, 0.9), (2.3, 1.0)])},
         "rightArm": R((0, [-168, 0, 14]), (0.32, [-168, 0, 14]), (0.5, [-110, 0, 34], "out"), (0.85, [-20, 0, 10]), (1.0, Z)),
         "leftArm": R((0, [-168, 0, -14]), (0.32, [-168, 0, -14]), (0.5, [-110, 0, -34], "out"), (0.85, [-20, 0, -10]), (1.0, Z)),
         "rightFore": R((0, [-10, 0, 0]), (0.5, [-30, 0, 0]), (1.0, Z)), "leftFore": R((0, [-10, 0, 0]), (0.5, [-30, 0, 0]), (1.0, Z)),
         "rightFing": R((0, [-40, 0, 0]), (0.3, [-40, 0, 0]), (0.45, [50, 0, 0]), (0.8, [40, 0, 0]), (1.0, Z)),
         "leftFing": R((0, [-40, 0, 0]), (0.3, [-40, 0, 0]), (0.45, [50, 0, 0]), (0.8, [40, 0, 0]), (1.0, Z)),
-        "crown": R((0, [30, 0, 0]), (0.6, [30, 0, 0]), (1.0, Z)),
-        "hair": R((0, [30, 0, 0]), (0.6, [30, 0, 0]), (1.0, Z)),
+        "crown": R((0, [30, 0, 0]), (0.6, [30, 0, 0]), (1.0, Z), (1.3, [-8, 0, 0]), (1.7, Z)),
+        "hair": R((0, [26, 0, 0]), (0.6, [26, 0, 0]), (1.0, Z)),
     })
-    # vanish: she sinks back into the pool, the claws reaching up last
+    # vanish: she sinks back into the pool, the maw falling open, the claws reaching up last
     vanish = anim(0.4, {
         "pool": {"scale": track([(0, 0.0), (0.08, 1.0, "out"), (0.36, 1.0), (0.4, 0.0)])},
-        "root": {"position": track([(0, [0, 0.8, 0]), (0.06, [0, 2.4, 0]), (0.38, [0, -80 * U16, 0], "in"), (0.4, [0, -80 * U16, 0])])},
+        "root": {"position": track([(0, Z), (0.06, [0, 1.6, 0]), (0.38, [0, -80 * U16, 0], "in"), (0.4, [0, -80 * U16, 0])])},
         "body": R((0, Z), (0.36, [22, 0, 0])),
         "head": R((0, Z), (0.36, [20, 0, 0])),
-        "jaw": R((0, [5, 0, 0]), (0.2, [30, 0, 0]), (0.36, [10, 0, 0])),
+        "jaw": R((0, Z), (0.2, [30, 0, 0]), (0.36, [10, 0, 0])),
+        "lipU": R((0, Z), (0.2, [-14, 0, 0]), (0.36, [-4, 0, 0])),
         "rightArm": R((0, Z), (0.36, [-160, 0, 16])), "leftArm": R((0, Z), (0.36, [-160, 0, -16])),
         "rightFing": R((0, Z), (0.36, [-40, 0, 0])), "leftFing": R((0, Z), (0.36, [-40, 0, 0])),
     })
