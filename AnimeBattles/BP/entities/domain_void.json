@@ -52,6 +52,9 @@
     "value": 1
    },
    "minecraft:fire_immune": true
+  },
+  "events": {
+   "minecraft:entity_spawned": {}
   }
  }
 }

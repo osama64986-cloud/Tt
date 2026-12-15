@@ -209,7 +209,8 @@ def bp_entity(ident, prop=True):
             "minecraft:damage_sensor": {"triggers": [{"cause": "all", "deals_damage": "no"}]},
             "minecraft:health": {"value": 1, "max": 1},
             "minecraft:knockback_resistance": {"value": 1},
-            "minecraft:fire_immune": True}}}
+            "minecraft:fire_immune": True},
+        "events": {"minecraft:entity_spawned": {}}}}
 
 
 def rp_entity(ident, name, anims, animate, blend_bones):

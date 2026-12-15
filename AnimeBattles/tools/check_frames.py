@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Frozen-frame check for the Ten Shadows: samples every animation a shikigami plays (idle, walk, appear, vanish and
+"""Frozen-frame check for the Ten Shadows and the domain entities (tools/domains.py: open, hold, collapse): samples every animation a shikigami plays (idle, walk, appear, vanish and
 each pose) at several times and reports any whose bone transforms come out identical in every sample (= frozen).
 
 Molang is evaluated with a small translator (anim_time / life_time = t, distance moved = t * 4, properties = 0).
@@ -16,6 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RP = os.path.join(ROOT, "RP")
 NAMES = ["divine_dog_white", "divine_dog_black", "divine_dog_totality", "nue", "toad", "great_serpent", "max_elephant",
          "rabbit_escape", "round_deer", "piercing_ox", "tiger_funeral"]
+DOMAINS = ["domain_void", "domain_shrine"]   # each of their stages must move
 
 
 def molang(expr, t):
@@ -80,6 +81,22 @@ def main():
         am = d["animations"]
         used = ["idle", "walk", "appear", "vanish"]
         for st in ctrls[am["pose"]]["states"].values():
+            used += st.get("animations", [])
+        row = []
+        for k in dict.fromkeys(used):
+            a = anims[am[k]]
+            L = a.get("animation_length") or 1.2
+            frames = [sample(a, L * i / 5) for i in range(6)]
+            distinct = len({tuple(f) for f in frames})
+            if distinct < 2:
+                frozen += 1
+            row.append(f"{k}:{distinct}/6{' FROZEN' if distinct < 2 else ''}")
+        print(f"{n:20s} " + "  ".join(row))
+    for n in DOMAINS:
+        d = json.load(open(os.path.join(RP, "entity", f"{n}.entity.json")))["minecraft:client_entity"]["description"]
+        am = d["animations"]
+        used = []
+        for st in ctrls[am["ctrl"]]["states"].values():
             used += st.get("animations", [])
         row = []
         for k in dict.fromkeys(used):

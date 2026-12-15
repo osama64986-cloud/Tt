@@ -205,3 +205,5 @@ entity.ab:fx2d_slash.name=Painted Slash
 entity.ab:fx2d_burst.name=Painted Impact
 entity.ab:fx2d_wave.name=Painted Shockwave
 entity.ab:fx2d_mark.name=Ground Mark
+entity.ab:domain_void.name=Unlimited Void
+entity.ab:domain_shrine.name=Malevolent Shrine

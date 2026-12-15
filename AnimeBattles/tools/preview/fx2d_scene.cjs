@@ -2,7 +2,7 @@
 // effects round it), each posed by its animations at a time with its properties (ab:skin picks the texture as the
 // render controller's array does). usage: node fx2d_scene.cjs <RP dir> <spec.json> <out.png>
 // spec: [{label, cam: [x, y, z], look: [x, y, z], objs: [{geo, tex, anims: [[name, t]], props, pos: [x, y, z] (blocks),
-//         yaw (degrees, 0 = facing -z), blend: true}]}]  (W, H, COLS env)
+//         yaw (degrees, 0 = facing -z), blend: true | blendBones: ["glow", "ring*"], unlit: true}]}]  (W, H, COLS env)
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
@@ -70,8 +70,10 @@ function buildModel(m, geo, tex) {
   const root = new Group();
   tex.magFilter = NearestFilter; tex.minFilter = NearestFilter; tex.colorSpace = SRGBColorSpace;
   const TW = geo.description.texture_width, TH = geo.description.texture_height;
-  const mat = m.blend ? new MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.02, depthWrite: false, side: DoubleSide })
-    : new MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: DoubleSide });
+  const blendMat = new MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.02, depthWrite: false, side: DoubleSide });
+  const solidMat = m.unlit ? new MeshBasicMaterial({ map: tex, alphaTest: 0.5, side: DoubleSide }) : new MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: DoubleSide });
+  // blendBones: the render controller's per-bone glow material (patterns with a trailing *), the rest solid
+  const isBlend = (name) => m.blend || (m.blendBones ?? []).some((pat) => (pat.endsWith("*") ? name.startsWith(pat.slice(0, -1)) : name === pat));
   const G = {}, piv = {};
   for (const b of geo.bones) piv[b.name] = [-b.pivot[0], b.pivot[1], b.pivot[2]];
   for (const b of geo.bones) {
@@ -86,7 +88,8 @@ function buildModel(m, geo, tex) {
       order.forEach((f, fi) => { const [x, y, w, h] = rr[f] ?? [0, 0, 0, 0];
         const u0 = x / TW, u1 = (x + w) / TW, vt = 1 - y / TH, vb = 1 - (y + h) / TH;
         [[u0, vt], [u1, vt], [u0, vb], [u1, vb]].forEach((q, k) => uv.setXY(fi * 4 + k, q[0], q[1])); });
-      const mesh = new Mesh(geom, mat);
+      const mesh = new Mesh(geom, isBlend(b.name) ? blendMat : solidMat);
+      if (isBlend(b.name)) mesh.renderOrder = 1;
       const from = [-(c.origin[0] + c.size[0]), c.origin[1], c.origin[2]];
       const center = [from[0] + c.size[0] / 2, from[1] + c.size[1] / 2, from[2] + c.size[2] / 2];
       const bp = piv[b.name];

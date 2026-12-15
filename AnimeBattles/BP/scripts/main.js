@@ -2898,7 +2898,7 @@ function slashVfx(dim, pos, dir, color, size, roll, skin) {
 // One of the Malevolent Shrine's cuts: Sukuna's approved rough pixel cut (fx2d skin "sukuna"), gone in 4 ticks.
 function shrineCut(dim, p) {
   const d = V.norm({ x: Math.random() - 0.5, y: (Math.random() - 0.5) * 0.4, z: Math.random() - 0.5 });
-  const v = slashVfx(dim, p, d, C.white, 1.2 + Math.random() * 0.6, undefined, FX2D_SKIN.sukuna);
+  const v = slashVfx(dim, p, d, C.white, 1.6 + Math.random() * 0.8, undefined, FX2D_SKIN.sukuna);
   later(4, () => killVfx(v));
 }
 function flyingSlash(src, t, o) {
