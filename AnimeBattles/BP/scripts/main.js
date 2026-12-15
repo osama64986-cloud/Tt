@@ -7556,7 +7556,7 @@ function comboStep(e, t, mv, last) {
         const sd = V.norm(V.sub(aim(t), aim(e)));
         for (const roll of CUT_ROLLS[mv.pose]?.(h) ?? [35]) {
           const sc = e.typeId === "ab:tanjiro" ? (formOf(e) ? C.fire : C.kameBlue) : (formOf(e) && (e.typeId === "ab:zoro" || e.typeId === "ab:ichigo") ? C.haki : color);
-          const v = slashVfx(t.dimension, aim(t), sd, sc, 1.0, roll);
+          const v = slashVfx(t.dimension, aim(t), sd, sc, 1.0, roll, e.typeId === "ab:tanjiro" ? undefined : CUT_SKIN[e.typeId]);  // each swordsman's own painted cut
           later(4, () => killVfx(v));
         }
       }
@@ -10409,3 +10409,10 @@ transform = function (e, s, to, label, color, extraSound) {  // eslint-disable-l
 };
 function dim0(e) { return e.dimension; }
 // ===== end v2.1 batch B =====
+
+// Every fighter who fights with a blade counts as a swordsman (blade locks, blade clashes); Denji cuts with the
+// chainsaws on his forearms once he is Chainsaw Man (and punches as a plain Devil Hunter).
+for (const id of ["rengoku", "giyu", "shinobu", "tengen", "mitsuri", "muichiro", "obanai", "sanemi", "kenpachi", "byakuya",
+  "aizen", "toji", "shanks", "aki", "kokushibo", "yoriichi", "rimuru_human", "rimuru_demon_lord", "jinwoo"]) if (FIGHTERS["ab:" + id]) SWORDSMEN.add("ab:" + id);
+const DENJI_SAWS = [["cut_r", "cut_l", "rising"], ["bladerush", "cleave"], ["cut_l", "cut_r", "sweep", "cut_x"], ["thrust", "cut_r", "cleave"]];
+COMBO_PICK["ab:denji"] = (e, s, t, list) => { const l = formOf(e) >= 1 ? DENJI_SAWS : list; return l[Math.floor(Math.random() * l.length)]; };
