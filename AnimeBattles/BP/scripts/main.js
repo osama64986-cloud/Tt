@@ -1704,9 +1704,9 @@ function buildDome(e, center, R, shell, star, ticks) {
   later(ticks, () => breakDome(e.id, true));
 }
 // A domain drawn by one effect entity (tools/domains.py: ab:domain_void, ab:domain_shrine) instead of blocks. It grows
-// out of the caster's hand sign, stays `ticks` (~22 s), and when it ends or is broken it falls apart (ab:dphase 1:
+// out of the caster's hand sign, stays DOMAIN_FX_TICKS (40 s), and when it ends or is broken it falls apart (ab:dphase 1:
 // the void shatters like glass, the shrine sinks away) and is removed. Purely visual: the gameplay stays in its loop.
-const DOMAIN_FX_TICKS = 440;
+const DOMAIN_FX_TICKS = 800;  // 40 s
 function domainFx(e, type, key, yaw) {
   const dim = e.dimension;
   breakDome(key, false);
@@ -2597,16 +2597,16 @@ const VEGETA = {
 // the stronger one holds and the other shatters.
 const activeDomains = new Map();
 function domainOpened(e) {
-  for (const [id, d] of activeDomains) if (now() > d.until || !alive(d.e)) activeDomains.delete(id);
+  for (const [id, d] of activeDomains) if (now() > d.until || !alive(d.e) || !(DOMES.has(id) || DOMES.has(`shrine${id}`))) activeDomains.delete(id);
   for (const d of activeDomains.values()) {
     const o = d.e;
     if (o !== e && teamOf(o) && teamOf(o) !== teamOf(e) && V.dist(o.location, e.location) < 40) {
-      activeDomains.set(e.id, { e, until: now() + 120 });
+      activeDomains.set(e.id, { e, until: now() + DOMAIN_FX_TICKS });
       domainClash(e, o);
       return;
     }
   }
-  activeDomains.set(e.id, { e, until: now() + 120 });
+  activeDomains.set(e.id, { e, until: now() + DOMAIN_FX_TICKS });
   counterDomain(e);
 }
 function counterDomain(e) {
@@ -2664,8 +2664,9 @@ function domain(e, s) {
   const team = teamOf(e);
   drawInside(e, center, R);
   cinematic(e, 40, 6);
-  domainFx(e, "ab:domain_void", e.id);  // the dome itself (tools/domains.py), ~22 s, shatters at the end
+  const vfx = domainFx(e, "ab:domain_void", e.id);  // the dome itself (tools/domains.py), 40 s, shatters at the end
   domainOpened(e);
+  if (vfx) domainField(e, s, e.id, center, { start: 120, r: R, pct: 1.0, burn: 160, void: true });
   every(4, 30, (i) => {
     if (!e.isValid || (state(e).domainBroken ?? 0) > now()) return false;
     if (i % 3 === 0) sphereFx(dim, center, R * 0.85, C.white, 8, 0.2, "orb", 0.6);
@@ -2673,7 +2674,7 @@ function domain(e, s) {
       let list = [];
       try { list = dim.getEntities({ location: center, maxDistance: R }); } catch (err) { /* ignore */ }
       for (const o of list) {
-        if (!canHit(e, team, o)) continue;
+        if (!canHit(e, team, o) || domainAdapt(e, e.id, o)) continue;
         const ratio = clamp(gojoPower / powerOf(o), 0.25, 1);
         const ticks = Math.round(24 * ratio);
         if (isFighter(o)) { const os = state(o); os.stunUntil = Math.max(os.stunUntil, now() + ticks); setPose(o, 0); }
@@ -2684,7 +2685,7 @@ function domain(e, s) {
         fx(dim, "orb", aim(o), C.white, 0.6, 0.6);
       }
     }
-    if (i === 29) {
+    if (i === 29 && !vfx) {
       s.burnoutUntil = now() + 160;
       announce(e, "§7Gojo: domain ended — §cburnout§7 (no techniques for 8s)");
     }
@@ -3301,7 +3302,7 @@ const SUKUNA = {
       const at = (r) => V.add(center, { x: (Math.random() - 0.5) * r * 1.6, y: Math.random() * 3 - 0.5, z: (Math.random() - 0.5) * r * 1.6 });
       const sureHit = (r) => {
         let list = []; try { list = dim.getEntities({ location: center, maxDistance: r }); } catch (err) { /* ignore */ }
-        for (const o of list) if (canHit(e, teamOf(e), o)) { deal(e, o, 5 * powerOf(e) / 100, true); fx(dim, "flash", aim(o), C.white, 1, 0.12); }
+        for (const o of list) if (canHit(e, teamOf(e), o) && !domainAdapt(e, key, o)) { deal(e, o, 5 * powerOf(e) / 100, true); fx(dim, "flash", aim(o), C.white, 1, 0.12); }
       };
       const stage = (r, last) => (i) => {
         if (!e.isValid || (state(e).domainBroken ?? 0) > now()) return false;
@@ -3311,7 +3312,7 @@ const SUKUNA = {
           if (Math.random() < 0.15) carve(dim, p, 1.2, 10);
         }
         if (i % 4 === 0) sureHit(r);
-        if (last && i === 39) s.burnoutUntil = now() + 140;
+        if (last && i === 39 && !fxv) s.burnoutUntil = now() + 140;
       };
       every(3, 40, stage(R, false));   // inside the barrier
       later(BARRIER, () => {
@@ -3326,8 +3327,9 @@ const SUKUNA = {
         }
         every(3, 40, stage(R_OPEN, true));   // the open domain
       });
-      // after the sure-hit window the shrine stands on to the end of the domain (~22 s): cuts keep flashing round it
+      // after the sure-hit window the shrine stands on to the end of the domain (40 s): cuts keep flashing round it
       // (cosmetic only; at most one every 6 ticks, each gone in 4 ticks)
+      if (fxv) domainField(e, s, key, center, { start: BARRIER + 120, r: R_OPEN, pct: 2.5, burn: 140 });
       if (fxv) later(BARRIER + 120, () => every(6, Math.floor((DOMAIN_FX_TICKS - BARRIER - 130) / 6), () => {
         if (!mine()) return false;
         shrineCut(dim, at(R_OPEN));
@@ -10520,3 +10522,74 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
     MEGUMI_MAHO.run(e, s, alive(t) ? t : e);
   });
 });
+
+// ------------------------------------------------------------------ Domains last 40 s; domain breakers (2.4.3)
+// After its sure-hit window (unchanged: same hits, same damage, Gojo's stun, Sukuna's open radius) a domain stays up
+// to DOMAIN_FX_TICKS as an active field: a light sure-hit every 1.5 s (Gojo 1%, Sukuna 2.5% of power), about +45% on
+// the old total over the whole 40 s; the caster's burnout comes when the domain ends (or is broken).
+const FIELD_EVERY = 30;
+function domainField(e, s, key, center, o) {
+  const rec = DOMES.get(key);
+  let done = false;
+  const end = () => {
+    if (done) return; done = true;
+    if (!e.isValid || (DOMES.has(key) && DOMES.get(key) !== rec)) return;   // recast: the new domain owns the burnout
+    s.burnoutUntil = Math.max(s.burnoutUntil ?? 0, now() + o.burn);
+    announce(e, `§7${FIGHTERS[e.typeId]?.name ?? "The caster"}: domain ended — §cburnout§7 (no techniques for ${Math.round(o.burn / 20)}s)`);
+  };
+  const live = () => !!rec && DOMES.get(key) === rec && rec.open && e.isValid && (state(e).domainBroken ?? 0) <= now();
+  later(DOMAIN_FX_TICKS + 2, end);   // the domain's own end (breakDome) at DOMAIN_FX_TICKS
+  later(o.start, () => {
+    if (!live()) { end(); return; }
+    const dim = e.dimension;
+    every(FIELD_EVERY, Math.floor((DOMAIN_FX_TICKS - o.start) / FIELD_EVERY), () => {
+      if (!live()) { end(); return false; }
+      let list = []; try { list = dim.getEntities({ location: center, maxDistance: o.r }); } catch (err) { /* ignore */ }
+      for (const t of list) {
+        if (!canHit(e, teamOf(e), t) || domainAdapt(e, key, t)) continue;
+        deal(e, t, o.pct * powerOf(e) / 100, true);
+        if (o.void) { slow(t, 14, 2); fx(dim, "orb", aim(t), C.white, 0.5, 0.5); } else shrineCut(dim, aim(t));
+      }
+    });
+  });
+}
+// Domain breakers: a fighter or creature that can break a domain from inside. Mahoraga adapts: each ~5 s that the
+// sure-hit keeps landing on it its wheel turns (the adaptation effect it already has); at `turns` turns the sure-hit no
+// longer touches it and it tears the domain apart. Add others here as { turns } or { cond(caster, breaker) }.
+const DOMAIN_BREAKERS = new Map([[CR.mahoraga, { turns: 3 }], ["ab:mahoraga_general", { turns: 3 }]]);
+const DOMAIN_TURN_TICKS = 100;
+const domainAdaptations = new Map();   // `${breaker.id}|${domain key}` -> { turns, at, rec }
+function domainAdapt(caster, key, o) {
+  const b = DOMAIN_BREAKERS.get(o.typeId);
+  if (!b || (b.cond && !b.cond(caster, o))) return false;
+  const id = `${o.id}|${key}`, rec = DOMES.get(key);
+  let a = domainAdaptations.get(id);
+  if (!a || a.rec !== rec) {   // a new domain (or a new cast of it): adaptation starts again
+    for (const [k, v] of domainAdaptations) if (!DOMES.has(k.slice(k.indexOf("|") + 1))) domainAdaptations.delete(k);
+    a = { turns: 0, at: now(), rec };
+    domainAdaptations.set(id, a);
+  }
+  if (a.turns >= b.turns) return true;
+  if (now() - a.at < DOMAIN_TURN_TICKS) return false;
+  a.turns++; a.at = now();
+  const p = PETS.get(o.id);
+  system.run(() => {
+    if (p) mahoragaTurn(p);
+    else if (o.isValid) { mahoragaWheel(o); setPose(o, 22); later(12, () => { if (o.isValid && state(o).pose === 22) setPose(o, 0); }); }
+    announce(o, `§6§l*clang* §7— the wheel turns: Mahoraga adapts to the domain (${a.turns}/${b.turns})`);
+  });
+  if (a.turns < b.turns) return false;
+  later(10, () => {   // fully adapted: it breaks the domain from inside
+    const rec = DOMES.get(key);
+    if (!rec || !caster.isValid) return;
+    const dim = caster.dimension;
+    state(caster).domainBroken = now() + 200;
+    const at = o.isValid ? V.up(o.location, 2) : V.up(caster.location, 2);
+    breakDome(key, true);
+    burst2d(dim, at, C.gold, 4, FX2D_SKIN.gold); ring2d(dim, at, C.gold, 8);
+    shake(dim, at, 0.7, 0.6); sound(dim, "random.anvil_land", at, 2, 0.5); sound(dim, "random.glass", at, 3, 0.4);
+    screenFade(dim, at, 40, 0.02, 0.05, 0.3, [255, 220, 120]);
+    announce(caster, "§6§lMahoraga has adapted — §c§lit breaks the domain!");
+  });
+  return true;
+}

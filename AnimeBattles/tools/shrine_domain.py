@@ -8,9 +8,9 @@
   end     (ab:dphase 1, ~22 s, or the domain broken) the shrine sinks into the ground and the pool drains.
 
 The shrine (v3) follows the anime's front view and the manga (docs: JJK wiki references): an open pavilion with no
-walls - four tall pillars glowing red-orange; the front opening is a giant mouth (big blunt upper teeth hanging under
+walls - four tall pillars glowing bright red; the front opening is a giant mouth (big blunt upper teeth hanging under
 the front beam along an arch, lower teeth rising from the floor, a black throat behind); one broad, low hip roof in
-teal tiles about 1.8x the pillar span, red-orange eaves sweeping up at the corners, a small upper gable with a round
+teal tiles about 1.8x the pillar span, bright red eaves sweeping up at the corners, a small upper gable with a round
 teal ornament; four bone-grey crescent horns on the roof curving up and in; all on a low, wide heap of ox skulls
 (long muzzles, curved horns), ribs and long bones, with dead black trees at its corners.
 
@@ -41,8 +41,8 @@ REG = {"sky": (0, 0, 256, 96), "pool": (0, 96, 128, 128), "cap": (128, 96, 64, 6
 SPRITES = ("glow", "crack", "cap", "gable")   # transparent round their picture (edge texels cleared)
 BLEND = ["pool", "glow", "cracks"]
 
-# the anime's colours (zoom_a.jpg): glowing red-orange pillars, teal roof tiles, pale grey teeth and horns, bluish bone
-PIL_HI, PIL_MID, PIL_LO = (255, 106, 42), (224, 64, 28), (90, 12, 8)
+# the colours: bright red pillars and eaves (the user's call over the anime's orange cast), teal roof tiles, pale grey teeth and horns, bluish bone
+PIL_HI, PIL_MID, PIL_LO = (255, 74, 80), (232, 32, 42), (156, 15, 22)   # bright light red, no orange
 TEAL, TEAL_D = (43, 79, 74), (29, 58, 56)
 BONE, BONE_S, BONE_D, SOCK = (214, 219, 224), (142, 151, 163), (96, 104, 116), (10, 10, 14)
 TOOTH, TOOTH_S = (216, 216, 208), (160, 160, 152)
@@ -138,7 +138,7 @@ def p_deck(w, h):
 
 
 def p_pillar(w, h):
-    """lacquer lit from within: a hot orange core down the middle, deep red at the edges"""
+    """lacquer lit from within: a bright light-red core down the middle, deeper red at the edges"""
     im, d = _pil(w, h)
     for x in range(w):
         t = abs(x / (w - 1) - 0.5) * 2
@@ -162,7 +162,7 @@ def p_lintel(w, h):
 
 
 def p_roof(w, h):
-    """teal tiles in rows of round-ended tiles, the eave edge (bottom strip) red-orange like the pillars"""
+    """teal tiles in rows of round-ended tiles, the eave edge (bottom strip) red like the pillars"""
     im, d = _pil(w, h, TEAL_D + (255,))
     for y in range(0, h - 6, 4):
         d.line([0, y, w, y], fill=(16, 34, 33, 255))
@@ -178,18 +178,18 @@ def p_roof(w, h):
 
 
 def p_eave(w, h):
-    """the broad lower roof's edge: red-orange, tile ends in a dark row along the top"""
+    """the broad lower roof's edge: bright red, tile ends in a dark row along the top"""
     im, d = _pil(w, h, PIL_MID + (255,))
     for x in range(0, w, 3):
-        d.rectangle([x, 0, x + 1, 3], fill=(60, 14, 10, 255))
+        d.rectangle([x, 0, x + 1, 3], fill=(96, 8, 14, 255))
     d.line([0, 5, w, 5], fill=PIL_HI + (255,))
     d.line([0, h - 2, w, h - 2], fill=PIL_LO + (255,))
     return im
 
 
 def p_trim(w, h):
-    """the bracket band under the eaves: orange blocks on dark"""
-    im, d = _pil(w, h, (40, 8, 6, 255))
+    """the bracket band under the eaves: red blocks on dark"""
+    im, d = _pil(w, h, (70, 6, 12, 255))
     for x in range(0, w, 4):
         d.rectangle([x, 3, x + 2, h - 4], fill=PIL_MID + (255,))
         d.line([x, 3, x + 2, 3], fill=PIL_HI + (255,))
@@ -197,7 +197,7 @@ def p_trim(w, h):
 
 
 def p_gable(w, h):
-    """the small upper gable's face: a dark teal triangle, orange edged"""
+    """the small upper gable's face: a dark teal triangle, red edged"""
     im, d = _pil(w, h)
     d.polygon([(0, h - 1), (w - 1, h - 1), (w // 2, 0)], fill=TEAL_D + (255,), outline=PIL_MID + (255,))
     d.line([(1, h - 2), (w // 2, 1), (w - 2, h - 2)], fill=PIL_HI + (255,))
@@ -464,7 +464,7 @@ def pavilion():
 
 
 def roof():
-    """one broad, low, heavy hip roof (about 1.8x the pillar span) in teal tiles, its red-orange eaves sweeping up at
+    """one broad, low, heavy hip roof (about 1.8x the pillar span) in teal tiles, its bright red eaves sweeping up at
     the corners, a bracket band under it; a small gable on top with a round teal ornament at the front"""
     Z = SH_Z
     out = []
