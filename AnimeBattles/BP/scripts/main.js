@@ -10802,7 +10802,8 @@ const YU = { love: { red: 0.81, green: 0.36, blue: 1.0 }, ce: { red: 0.85, green
   speech: { red: 0.95, green: 0.95, blue: 0.85 }, sky: { red: 0.55, green: 0.8, blue: 1.0 } };
 Object.assign(CR_LOOK, { [CR.rika]: [YU.love, 1.8], [CR.rikaArm]: [YU.love, 1.5] });
 PET_CAP["ab:yuta"] = 2;
-const RIKA_LIFE = 600;   // ticks Rika stays fully manifested (she can be called out again later)
+const RIKA_LIFE = 6000;  // ticks Rika stays fully manifested: 5 minutes, her canon limit (killed early, she is gone at once)
+const RIKA_REST = 600;   // ticks after she has gone before Yuta can call her out again
 // Rika's roar: everything near her is shaken and stunned for a moment
 function rikaRoar(p, t, m) {
   const v = p.v, dim = v.dimension, c = V.up(v.location, 3);
@@ -10817,8 +10818,25 @@ function rikaRoar(p, t, m) {
 }
 PET[CR.rika] = { life: RIKA_LIFE, speed: 0.34, reach: 3.8, gap: 14, slots: 2, col: YU.love, heavy: true, moves: [
   { pose: 1, hit: 6, len: 12, dmg: 11, w: 3 }, { pose: 2, hit: 6, len: 12, dmg: 10, w: 3 },
-  { pose: 3, hit: 9, len: 20, dmg: 7, w: 1, max: 8, cd: 220, run: rikaRoar }] };
+  { pose: 3, hit: 9, len: 20, dmg: 7, w: 1, max: 8, cd: 220, run: rikaRoar },
+  { pose: 4, hit: 9, len: 18, dmg: 14, w: 2, max: 5, cd: 160, run: rikaSlam }] };
 const rikaOut = (e) => petsOf(e, CR.rika).length > 0;
+// Rika's grab: both hands raised over her head, then slammed down together on the foe (tools/rika.py "grab", 0.45 s)
+function rikaSlam(p, t, m) {
+  later(m.hit, () => {
+    if (!petOk(p) || !alive(t)) return;
+    const v = p.v, dim = v.dimension;
+    const f = flatDir(v.location, t.location), at = V.add(v.location, V.mul(f, 3.2));
+    sound(dim, "random.explode", at, 0.7, 0.6); shake(dim, at, 0.4, 0.4);
+    mark2d(dim, at, "crack", 3.2); burst2d(dim, V.up(at, 0.6), YU.love, 2.8, FX2D_SKIN.love);
+    if (petDist(v, t) < m.max + 1 && petHit(p, t, m.dmg, { big: true })) { stunFor(t, 10); launch(v, t, 0.6); }
+  });
+}
+// how long until Rika may be called out again: never while she is out, and RIKA_REST after she has gone
+function rikaReady(e, s) {
+  if (rikaOut(e)) { s.rikaSeen = now(); return false; }
+  return now() - (s.rikaSeen ?? -RIKA_REST) >= RIKA_REST;
+}
 // Rika's arm reaching out of the ground behind him and coming down over his shoulder onto the foe
 function rikaArm(e, t, dmg) {
   if (!alive(t)) return;
@@ -11012,7 +11030,7 @@ const YUTA = {
         later(12, () => { if (e.isValid) setPose(e, 0); });
       } },
     { id: "rikafull", label: "Rika: Full Manifestation", cd: 900, cost: 300, min: 0, max: 30, weight: 7,
-      cond: (e) => formOf(e) === 1 && !rikaOut(e) && petRoom(e, 2, CR.rika),
+      cond: (e, s) => formOf(e) === 1 && rikaReady(e, s) && petRoom(e, 2, CR.rika),
       run(e, s, t) { summonRika(e, s, t); } },
     { id: "dontmove", label: "Cursed Speech: Don't Move", cd: 260, cost: 120, min: 0, max: 16, weight: 5, run(e, s, t) { cursedSpeech(e, s, t, "move"); } },
     { id: "crush", label: "Cursed Speech: Get Crushed", cd: 240, cost: 110, min: 0, max: 14, weight: 5, run(e, s, t) { cursedSpeech(e, s, t, Math.random() < 0.5 ? "crush" : "blast"); } },
@@ -11054,7 +11072,8 @@ function summonRika(e, s, t) {  // "Come out, Rika." - she pours up out of the g
   const dim = e.dimension;
   const f = alive(t) ? flatDir(e.location, t.location) : flatDir(e.location, V.add(e.location, e.getViewDirection()));
   const at = V.add(V.add(e.location, V.mul(sideOf(f), 2.6)), V.mul(f, -1.2));
-  const p = summonPet(e, CR.rika, at, alive(t) ? t.location : V.add(at, f), { life: RIKA_LIFE, wait: 18 });
+  const p = summonPet(e, CR.rika, at, alive(t) ? t.location : V.add(at, f), { life: RIKA_LIFE, wait: 20 });
+  s.rikaSeen = now();
   sound(dim, "mob.wither.spawn", at, 1, 0.8); sound(dim, "mob.ravager.roar", at, 1.5, 0.5);
   shake(dim, at, 0.5, 0.6); ring2d(dim, at, YU.love, 4, FX2D_SKIN.love);
   if (p && alive(t)) petOpen(p.v, t, 3, 18);
@@ -11080,8 +11099,8 @@ const _transformPrevYuta = transform;
 transform = function (e, s, to, label, color, extraSound) {  // eslint-disable-line no-func-assign
   const r = _transformPrevYuta(e, s, to, label, color, extraSound);
   if (e.typeId === "ab:yuta" && to === 1) later(20, () => {
-    if (!alive(e) || rikaOut(e) || !petRoom(e, 2, CR.rika)) return;
     const st = state(e);
+    if (!alive(e) || !rikaReady(e, st) || !petRoom(e, 2, CR.rika)) return;
     const t = nearestEnemy(e, teamOf(e), 40);
     summonRika(e, st, alive(t) ? t : e);
     st.cd.rikafull = now() + 900;
