@@ -103,10 +103,10 @@ def p_sword(wrap, guard):
                 c = None
                 dx = x - (w - 1) / 2
                 if y < 3:
-                    c = (60, 60, 70) if abs(dx) < 2 else None                          # kashira
+                    c = (206, 166, 72) if abs(dx) < 2 else None                          # kashira
                 elif y < 15:
                     if abs(dx) < 2.2:
-                        c = wrap if (x + y) % 4 else (150, 140, 120)                   # tsuka
+                        c = wrap if (abs(dx) + abs(y % 4 - 1.5)) > 1.6 else (36, 16, 20)                   # tsuka
                 elif y < 17:
                     c = guard if abs(dx) < 6 else None                                 # tsuba
                 elif y < 18:
@@ -115,7 +115,8 @@ def p_sword(wrap, guard):
                     half = 2.1 * (1 - (y - 18) / (h - 18) * 0.35)
                     if abs(dx + 0.3) <= half:
                         q = (dx + 0.3 + half) / (2 * half)
-                        c = (90, 92, 104) if q < 0.3 else (232, 236, 244) if q > 0.8 else (176, 180, 192)
+                        wave = 0.6 + 0.07 * math.sin(y * 0.9)            # the misty hamon above the edge (as Yuta's katana)
+                        c = (90, 92, 104) if q < 0.3 else (250, 252, 255) if q > 0.86 else (226, 232, 244) if q > wave else (170, 176, 190)
                 if c:
                     px[x, y] = c + (255,)
         return im
@@ -143,7 +144,7 @@ def texture(path):
     R = REG
     im = atlas({
         "sky": (R["sky"], p_sky), "floor": (R["floor"], p_floor), "cap": (R["cap"], p_cap), "seed": (R["seed"], p_seed),
-        "sword": (R["sword"], p_sword((30, 28, 36), (40, 38, 46))), "sword2": (R["sword2"], p_sword((70, 24, 30), (170, 140, 70))),
+        "sword": (R["sword"], p_sword((112, 26, 34), (206, 166, 72))), "sword2": (R["sword2"], p_sword((30, 28, 36), (206, 166, 72))),
         "ring": (R["ring"], p_ring(hexc("#fff2e6"), hexc("#ffb48a"), r0=0.86, width=0.03)),
         "crack": (R["crack"], p_crack(hexc("#ffffff"), hexc("#ff9a80"), seed=7, width=0.8)),
         "glow": (R["glow"], p_glow), "dust": (R["dust"], p_dust),

@@ -2,113 +2,247 @@
 (one giant arm that strikes from behind him: CR.rikaArm). Creatures of their own (constructs.CREATURES), built like
 Jinwoo's shadows (shadow_kit.Shade: a lit body and an unlit glow model on the same bones). Face -z.
 
-After the anime (JJK 0 / Culling Game): a hunched giant (~5 blocks) of pale grey-white skin with its ribs showing,
-no legs - the waist trails off into a long black smoky tail that floats over the ground; very long thin arms with
-long clawed fingers; a massive head hidden under a hood of thick white tendrils of hair, out of which a huge vertical
-mouth of jagged teeth grins; a row of small glowing eyes above it; the ring (Yuta's promise) on her left ring finger.
+After the anime (JJK 0 "Cursed Rika" key art, "Rika emerges", "full power unleashed"; Culling Game "Rika restrains
+Yuji"), not a thin skeleton: a hunched, HEAVY giant (~5 blocks) of pale white skin with a stippled grain and
+lavender-grey shading; broad muscular shoulders and a deep chest whose ribs run in pale ridges across the whole front
+down to the belly; no legs - below the ribs the body turns black and trails off into a long smoky tail that curls over
+the ground. Very long, thick arms (the hands rest near the ground when she hunches) ending in big hands with long
+bony fingers and dark claws; Yuta's ring on her left ring finger. The head: a big bulb of white, vertically ridged
+"petals" (like a garlic bulb / hood) with one large staring eye (white, red ring) at its front, a crown of thick
+white, dark-spotted tendrils curling out of its top and back; under the bulb a huge VERTICAL mouth - a long oval maw
+lined all round with long fangs, dark red inside, the pink tongue - hanging down over the chest; long black hair
+falls from under the bulb down her back.
 
 Animations and controllers go in files of their own (RP/animations/yuta_rika.animation.json,
-RP/animation_controllers/yuta_rika.animation_controllers.json): idle (floating, breathing), walk (gliding, leaning in,
-the tail whipping), atk1 (right claw raking down), atk2 (left claw backhand), special (the roar: head thrown back, jaw
-wide, arms flung out), appear (she pours up out of a black pool) and vanish."""
+RP/animation_controllers/yuta_rika.animation_controllers.json): idle (floating and drifting, breathing, the tendrils
+and tail swaying), walk (gliding, leaning in, the arms trailing), atk1 (right claw raised and raked down, the jaw
+snapping), atk2 (left claw backhand), special (the roar: she rears up, the maw gaping, arms flung wide, shaking),
+appear (she pours up out of a black pool) and vanish (she sinks back)."""
 import math
 
 import sculpt as S
 from models import _put
-from shadow_kit import (Shade, P, hline, vline, rim_bottom, streaks, FRONT, SIDES4, track, anim, sinw)
+from shadow_kit import (Shade, P, hline, vline, rim_bottom, rim_top, streaks, FRONT, SIDES4, track, anim, sinw)
 
-SK, SK2, SK3 = (226, 228, 234), (176, 178, 190), (96, 96, 110)       # pale skin, its shade, deep lines
-HAIR, HAIR2 = (236, 236, 240), (150, 150, 162)                       # the white tendrils, their dark streaks
-TAIL, TAIL2 = (22, 18, 26), (58, 52, 66)                             # the black smoky lower body
-MOUTH, TOOTH = (40, 8, 16), (244, 240, 228)
-EYE, EYE_C = (200, 40, 70), (255, 210, 220)
+SK, SK2, SK3 = (236, 235, 242), (170, 164, 190), (78, 70, 98)        # pale skin, its lavender shade, ink lines
+STIP = (222, 220, 232)                                              # the stippled grain of her skin
+HOOD, HOOD2 = (244, 244, 248), (150, 146, 170)                      # the bulb's petals, the dark gaps between them
+TEND, TEND2 = (232, 232, 238), (92, 86, 110)                        # the tendrils, their dark spots
+TAIL, TAIL2 = (20, 16, 26), (54, 46, 66)                            # the black smoky lower body
+MANE, MANE2 = (16, 14, 22), (44, 40, 60)                            # the long black hair
+MOUTH, MOUTH2, GUM = (56, 8, 18), (110, 22, 36), (170, 60, 80)
+TOOTH, TOOTH2, TONGUE = (248, 244, 232), (196, 188, 172), (214, 120, 140)
+CLAW = (44, 38, 52)
+EYE_W, EYE_R, EYE_P = (250, 248, 244), (214, 36, 52), (24, 8, 12)
 RING = (230, 236, 250)
 
 
-def ribs(col):
+def stipple(col=STIP, mod=9):
     def f(face, px, w, h, base):
-        if face == "north":
-            for fy in (0.25, 0.4, 0.55, 0.7):
-                for x in range(w):
-                    if abs(x - (w - 1) / 2) > w * 0.1:
-                        _put(px, w, h, x, int(h * (fy + 0.04 * abs(x - (w - 1) / 2) / max(1, w / 2))), col)
-    return f
-
-
-def teeth(rows=(0.0, 1.0)):
-    """the grin: a dark maw with a row of long jagged teeth along its top and its bottom"""
-    def f(face, px, w, h, base):
-        if face not in ("north", "east", "west"):
+        if face in ("up", "down"):
             return
         for y in range(h):
             for x in range(w):
-                _put(px, w, h, x, y, MOUTH)
-        for x in range(w):
-            k = (x % 3)
-            for y in range(int(h * 0.42) - (2 if k == 1 else 1 if k == 0 else 0)):
-                if k != 2:
-                    _put(px, w, h, x, y, TOOTH)
-            for y in range(h - int(h * 0.4) + (2 if k == 2 else 1 if k == 1 else 0), h):
-                if k != 0:
-                    _put(px, w, h, x, y, TOOTH)
+                if (x * 5 + y * 11) % mod == 0 and (x + y) % 3:
+                    _put(px, w, h, x, y, col)
     return f
 
 
-PIV = {"root": [0, 0, 0], "pool": [0, 0, 0], "tail": [0, 16, 0], "tail2": [0, 9, 3], "body": [0, 16, 0], "head": [0, 31, -3],
-       "jaw": [0, 33, -8], "hair": [0, 38, -2], "rightArm": [8, 29, -1], "leftArm": [-8, 29, -1], "rightFore": [9.5, 18, -2],
-       "leftFore": [-9.5, 18, -2], "rightHand": [10, 7, -3], "leftHand": [-10, 7, -3]}
+def ribs(n, faces=("north", "east", "west"), y0=0.1, y1=0.95, arch=0.14):
+    """her ribs: pale ridges arching across the front (a dark line under each, a light one over it), the sternum
+    between them; on the sides they slant down toward the back"""
+    def f(face, px, w, h, base):
+        if face not in faces:
+            return
+        for i in range(n):
+            fy = y0 + (y1 - y0) * i / max(1, n - 1)
+            for x in range(w):
+                dx = abs(x - (w - 1) / 2) / max(1, (w - 1) / 2)
+                if face == "north":
+                    if dx < 0.08:
+                        continue
+                    y = int(h * (fy - arch * (1 - dx) * 0.5 + arch * 0.5 * dx * dx))
+                else:
+                    y = int(h * fy + (x / max(1, w - 1) - 0.5) * (2 if face == "east" else -2) * h * 0.04)
+                _put(px, w, h, x, y, SK3)
+                _put(px, w, h, x, y - 1, SK)
+                _put(px, w, h, x, y + 1, SK2)
+        if face == "north":
+            for y in range(int(h * y0), int(h * y1)):
+                _put(px, w, h, int((w - 1) / 2), y, SK2)
+    return f
+
+
+def fade_dark(col=TAIL, start=0.5):
+    """the skin turning to black smoke toward the bottom (ragged)"""
+    def f(face, px, w, h, base):
+        if face in ("up",):
+            return
+        for y in range(h):
+            t = y / max(1, h - 1)
+            for x in range(w):
+                if t > start + 0.18 * math.sin(x * 1.7) * (1 - start):
+                    _put(px, w, h, x, y, col if (x + y) % 5 else TAIL2)
+    return f
+
+
+def maw(upper):
+    """the front of the huge vertical mouth, one half (upper: the bulb's half, its fangs pointing down; lower: the
+    jaw's half, fangs pointing up): pale lips with an ink rim round a long oval opening, long fangs all along the
+    rim, gums, then the dark red throat"""
+    def f(face, px, w, h, base):
+        if face != "north":
+            return
+        n = 7
+        for y in range(h):
+            v = (h - 0.5 - y) / h if upper else (y + 0.5) / h       # 0 at the lips' meeting line, 1 at the far end
+            for x in range(w):
+                u = (x + 0.5 - w / 2) / (w / 2)
+                r = math.sqrt((u / 0.78) ** 2 + (v / 0.96) ** 2)
+                if r >= 1.08:
+                    continue
+                if r >= 1.0:
+                    _put(px, w, h, x, y, SK3)
+                    continue
+                ang = math.atan2(v, u)                                  # 0..pi along the rim
+                k = (ang / math.pi * n) % 1.0
+                tooth = (0.52 if 0.25 < ang / math.pi < 0.75 else 0.44) * (1 - abs(2 * k - 1)) ** 0.9
+                if 1 - r < tooth:
+                    edge = 1 - r > tooth - 0.06 or abs(2 * k - 1) > 0.86
+                    _put(px, w, h, x, y, TOOTH2 if edge else TOOTH)
+                elif 1 - r < 0.1:
+                    _put(px, w, h, x, y, GUM)
+                else:
+                    _put(px, w, h, x, y, MOUTH2 if r > 0.62 else MOUTH)
+    return f
+
+
+def petal_lines(face, px, w, h, base):
+    """a petal of the bulb: an ink line down each edge, a soft shade along one side"""
+    if face in ("up", "down"):
+        return
+    for y in range(h):
+        _put(px, w, h, 0, y, HOOD2)
+        _put(px, w, h, w - 1, y, HOOD2)
+        _put(px, w, h, w - 2, y, (214, 212, 226))
+
+
+def spots(col, every=11):
+    def f(face, px, w, h, base):
+        for y in range(h):
+            for x in range(w):
+                if (x * 3 + y * 5) % every == 0 and (x // 2 + y // 3) % 2 == 0:
+                    _put(px, w, h, x, y, col)
+    return f
+
+
+PIV = {"root": [0, 0, 0], "pool": [0, 0, 0], "tail": [0, 15, 1], "tail2": [0, 6, 6], "body": [0, 15, 0], "head": [0, 31, -5],
+       "jaw": [0, 30.5, -9], "hair": [0, 40, -7], "rightArm": [10.5, 29.5, -1], "leftArm": [-10.5, 29.5, -1],
+       "rightFore": [13.5, 17.5, -3], "leftFore": [-13.5, 17.5, -3], "rightHand": [14, 6, -5.5], "leftHand": [-14, 6, -5.5]}
 PAR = {"pool": "root", "tail": "root", "tail2": "tail", "body": "root", "head": "body", "jaw": "head", "hair": "head",
        "rightArm": "body", "leftArm": "body", "rightFore": "rightArm", "leftFore": "leftArm", "rightHand": "rightFore", "leftHand": "leftFore"}
 
+SKIN = P(SK, stipple())
+SKIN_SH = P(SK2, stipple(SK3, 13))
 
-def _claws(k, bone, x, s_, ring=False):
-    """a long thin hand with five clawed fingers hanging down and forward"""
-    k.at(bone, [x, 6.0, -3.0], [3.2, 3.2, 2.0], P(SK, rim_bottom(SK2)))
-    for i in range(5):
-        fx = x + (i - 2) * 0.75 * s_
-        ln = 6.5 if i in (1, 2, 3) else 4.8
-        k.at(bone, [fx, 4.4 - ln / 2, -3.6 - i % 2 * 0.3], [0.55, ln, 0.6], P(SK2, rim_bottom(SK3)), rot=[-14, 0, (i - 2) * 6 * s_])
-        k.at(bone, [fx, 4.4 - ln - 0.6, -4.4], [0.45, 1.6, 0.45], P((40, 36, 44)), rot=[-40, 0, 0])            # the claw
-    if ring:
-        k.glow(bone, [x - 0.75 * s_ * -1, 1.6, -3.7], [0.9, 0.5, 0.9], RING, (255, 255, 255))
+
+def _hand(k, bone, w, s_, ring=False, scale=1.0, curl=1.0, up=False):
+    """a big bony hand: the palm, four long two-jointed fingers ending in dark claws, the thumb; `w` the wrist,
+    s_ = +1 right / -1 left. The fingers hang down (or point up, `up`) and curl forward (-z)."""
+    sy = 1 if up else -1
+    q = scale
+    palm = [w[0] + 0.2 * s_ * q, w[1] + sy * 2.2 * q, w[2] - 0.6 * q]
+    S.obox(k.m, bone, palm, [4.8 * q, 4.4 * q, 2.4 * q], SKIN, (0, sy, -0.15))
+    for i in range(4):
+        fx = palm[0] + (i - 1.5) * 1.15 * q * s_
+        spread = (i - 1.5) * 0.18 * s_
+        base = [fx, palm[1] + sy * 2.0 * q, palm[2] - 0.2 * q]
+        L1, L2 = (4.2 if i in (1, 2) else 3.6) * q, (3.6 if i in (1, 2) else 3.0) * q
+        d1 = S.norm([spread, sy, -0.35 * curl])
+        mid = S.add(base, S.mul(d1, L1))
+        S.obox(k.m, bone, S.add(base, S.mul(d1, L1 / 2)), [0.95 * q, L1 + 0.5 * q, 1.05 * q], SKIN, d1)
+        d2 = S.norm([spread * 1.3, sy, -1.1 * curl])
+        S.obox(k.m, bone, S.add(mid, S.mul(d2, L2 / 2)), [0.8 * q, L2 + 0.3 * q, 0.9 * q],
+               P(SK, stipple(), rim_bottom(CLAW, SIDES4, max(1, int(3 * q))) if not up else rim_top(CLAW, SIDES4, max(1, int(3 * q)))), d2)
+        if ring and i == 2:   # Yuta's ring on her left ring finger
+            k.glow(bone, S.add(base, S.mul(d1, 1.2 * q)), [1.35 * q, 0.6 * q, 1.45 * q], RING, (255, 255, 255))
+    tb = [palm[0] - 2.4 * q * s_, palm[1] - sy * 0.6 * q, palm[2] - 0.6 * q]          # the thumb, on the inner side
+    dt = S.norm([-0.45 * s_, sy, -0.8])
+    S.obox(k.m, bone, S.add(tb, S.mul(dt, 1.8 * q)), [1.0 * q, 3.8 * q, 1.1 * q], P(SK, stipple(), rim_bottom(CLAW, SIDES4, 2) if not up else rim_top(CLAW, SIDES4, 2)), dt)
 
 
 def _rika():
     k = Shade(PIV, PAR)
-    # ---- the tail: the black smoke the waist trails off into, down to the ground and back
-    S.curve_tube(k.m, "tail", [[0, 16, 0.5], [0, 11, 2.0], [0.6, 6, 3.5]], 4.6, 3.0, [P(TAIL, streaks(TAIL2, 4)), P(TAIL2)], n=2)
-    S.curve_tube(k.m, "tail2", [[0.6, 7, 3.5], [-0.8, 3, 6.5], [0.4, 1.2, 10.5], [1.6, 1.0, 13]], 2.8, 0.5, [P(TAIL), P(TAIL2)], n=2)
-    # ---- the body: a hunched, starved torso, ribs showing, the shoulders broad and bony
-    k.box("body", [-5.0, 15.0, -3.2], [10.0, 6.0, 6.0], P(SK, rim_bottom(TAIL2), hline(0.3, SK2)))      # the waist, going dark
-    k.box("body", [-6.5, 20.5, -4.0], [13.0, 9.0, 7.5], P(SK, ribs(SK3), vline(0.5, SK2, FRONT, 0.1, 0.9)))
-    k.box("body", [-8.0, 27.0, -3.6], [16.0, 3.4, 6.6], P(SK, hline(0.6, SK2)))                         # the shoulders
-    k.at("body", [0, 28.0, 3.0], [2.4, 3.0, 1.6], P(SK2))                                              # the spine's knobs
-    k.at("body", [0, 24.0, 3.6], [2.0, 2.6, 1.2], P(SK2))
-    # ---- the head: massive, pushed forward, the huge mouth grinning out of a hood of white tendrils
-    k.box("head", [-5.5, 33.0, -9.5], [11.0, 9.5, 10.0], P(SK, hline(0.92, SK2)))                         # the skull
-    k.box("head", [-4.8, 32.6, -9.9], [9.6, 4.2, 0.8], P(MOUTH, teeth()))                                 # the upper teeth
-    k.box("jaw", [-4.6, 29.0, -9.6], [9.2, 4.0, 8.0], P(SK, rim_bottom(SK2)))                              # the jaw
-    k.box("jaw", [-4.3, 31.6, -10.0], [8.6, 2.2, 0.8], P(MOUTH, teeth()))                                  # the lower teeth
-    for i, (x, y) in enumerate(((-3.2, 39.6), (-1.6, 40.4), (0.0, 40.0), (1.6, 40.4), (3.2, 39.6), (-2.4, 38.4), (2.4, 38.4))):
-        k.glow("head", [x, y, -9.75], [0.8, 0.6, 0.3], EYE, EYE_C)                                       # the many small eyes
-    hp = P(HAIR, streaks(HAIR2, 3))
-    for i in range(7):  # the hood of thick tendrils falling back and down over the shoulders
-        a = (i - 3) / 3.0
-        S.curve_tube(k.m, "hair", [[a * 5.0, 42.6, -7.0], [a * 7.0, 43.5, -1.5], [a * 8.0, 37.0, 3.0], [a * 9.0, 29.0, 4.5]],
-                     1.1, 0.4, [hp, P(HAIR2)], n=2)
-    for i in range(4):  # tendrils hanging down the sides of the face like a curtain
-        s_ = 1 if i % 2 else -1
-        x = s_ * (5.4 + (i // 2) * 0.6)
-        S.curve_tube(k.m, "hair", [[x, 42.0, -9.0 + i * 0.6], [x * 1.1, 37.0, -9.5 + i * 0.5], [x * 1.15, 31.0, -8.0 + i * 0.5]],
-                     0.8, 0.35, [hp, P(HAIR2)], n=2)
-    k.box("hair", [-5.8, 41.6, -10.0], [11.6, 2.2, 9.5], hp)                                              # its crown
-    # ---- the arms: very long and thin, bony elbows, hands hanging past the waist
+    # ---- the tail: below the ribs she turns to black smoke that curls back over the ground
+    S.curve_tube(k.m, "tail", [[0, 15.5, 0.8], [0, 10.5, 2.4], [0.4, 6.5, 5.6]], 4.6, 3.2, [P(TAIL, streaks(TAIL2, 4)), P(TAIL2)],
+                 n=2, spins=(0, 45))
+    S.curve_tube(k.m, "tail2", [[0.4, 6.5, 5.6], [-1.2, 3.4, 9.5], [0.8, 2.0, 13.5], [3.0, 3.4, 16.5]], 3.0, 0.5,
+                 [P(TAIL), P(TAIL2, streaks(TAIL, 3))], n=1, spins=(0, 45))
+    for i, (x, y, z) in enumerate(((3.6, 11, 2), (-3.4, 10, 3), (2.0, 6, 8.5))):   # torn wisps of smoke
+        S.obox(k.m, "tail" if i < 2 else "tail2", [x, y, z], [1.6, 4.6, 1.6], P(TAIL2), (x * 0.15, 1, 0.3), 45)
+    # ---- the torso: heavy and hunched, the deep ribbed chest pushed forward, broad muscular shoulders
+    S.obox(k.m, "body", [0, 16.5, 0.6], [9.5, 4.5, 6.8], P(SK, stipple(), fade_dark(TAIL, 0.35)), (0, 1, 0))          # the waist
+    S.obox(k.m, "body", [0, 20.2, -0.2], [12.0, 5.4, 8.0], P(SK, stipple(), ribs(3, y0=0.15, y1=0.8, arch=0.1)), (0, 1, -0.12))  # the belly
+    S.obox(k.m, "body", [0, 25.6, -1.6], [17.0, 7.8, 9.8], P(SK, stipple(), ribs(4, y0=0.12, y1=0.9)), (0, 1, -0.3))      # the ribcage
+    S.obox(k.m, "body", [0, 28.6, -4.6], [14.5, 3.4, 3.0], P(SK, stipple(), rim_bottom(SK3)), (0, 1, -0.3))             # the pectorals
+    for s_ in (1, -1):  # the shoulders: big rounded deltoids (two boxes turned 45 apart)
+        for sp in (0, 45):
+            S.obox(k.m, "body", [s_ * 9.6, 29.6, -1.4], [6.8, 6.4, 6.8], SKIN if sp == 0 else SKIN_SH, (s_ * 0.35, 1, 0), sp)
+    S.obox(k.m, "body", [0, 30.8, 1.4], [13.0, 4.0, 7.2], SKIN_SH, (0, 1, 0.5))                                   # the hunched back
+    for i, y in enumerate((29.4, 25.6, 21.8)):  # the spine's knobs
+        S.obox(k.m, "body", [0, y, 3.9 - i * 0.6], [2.2, 2.4, 1.8], P(SK2), (0, 1, 0.2), 45)
+    S.obox(k.m, "body", [0, 31.0, -4.0], [6.4, 5.6, 6.0], SKIN_SH, (0, 0.6, -1))                                  # the neck, thrust forward
+    # ---- the head: the ridged bulb, its one great eye, the tendrils, and the long vertical maw under it
+    hc = [0, 39.4, -9.6]
+    S.obox(k.m, "head", hc, [10.0, 10.0, 10.0], P(HOOD, streaks(HOOD2, 4)))                                       # the bulb's core
+    for i in range(7):  # the petals: vertical ridged slabs round its front and sides, leaning in at the top
+        a = math.radians((i - 3) * 27)
+        n_ = [math.sin(a), 0, -math.cos(a)]
+        c = S.add(hc, [n_[0] * 5.0, -0.2, n_[2] * 5.0])
+        S.obox(k.m, "head", c, [3.0, 10.0, 1.6], P(HOOD, petal_lines), S.norm([-n_[0] * 0.22, 1, -n_[2] * 0.22]), 0, [math.cos(a), 0, math.sin(a)])
+    for sp in (0, 45):  # the crown of the bulb
+        S.obox(k.m, "head", [0, 44.6, -9.6], [7.6, 1.8, 7.6], P(HOOD, streaks(HOOD2, 3)), (0, 1, 0), sp)
+    k.glow("head", [0, 40.6, -15.35], [4.6, 4.0, 0.4], EYE_W)                                                    # the eye: the white,
+    k.glow("head", [0, 40.6, -15.6], [2.8, 2.8, 0.4], EYE_R, (240, 90, 90))                                     # the red ring,
+    k.glow("head", [0, 40.6, -15.85], [1.2, 1.4, 0.3], EYE_P)                                                   # the pupil
+    hp = P(TEND, spots(TEND2), rim_bottom(TEND2))
+    for i in range(8):  # the tendrils: thick, white, spotted, curling out of the top and back of the bulb
+        a = math.radians(-160 + i * 320 / 7)
+        dx, dz = math.sin(a), -math.cos(a)
+        b0 = [dx * 3.2, 43.8, -9.6 + dz * 3.2]
+        out = 7.0 + (i % 2) * 1.6
+        S.curve_tube(k.m, "hair", [b0, [dx * 6.0, 47.0 - (i % 2), -9.6 + dz * 6.0], [dx * out, 45.4, -9.6 + dz * out],
+                                   [dx * (out + 1.4), 41.8 - (i % 3), -9.6 + dz * (out + 1.4)]],
+                     1.35, 0.8, [hp], n=1, spins=(45,), knuckles=True)
+    mp = P(MANE, streaks(MANE2, 3))
+    for i in range(5):  # the long black hair falling from under the bulb down her back
+        x = (i - 2) * 2.6
+        S.curve_tube(k.m, "head", [[x, 36.0, -5.0], [x * 1.3, 31.0, 1.0], [x * 1.5, 22.0, 4.2 + (i % 2)], [x * 1.6, 14.0, 5.6]],
+                     1.4, 0.7, [mp], n=1, flat=0.35, width=[1, 0, 0])
+    # the maw, upper half (on the bulb): its front plate with the fangs, the cheeks, the throat behind
+    S.obox(k.m, "head", [0, 32.6, -14.6], [10.0, 5.6, 1.0], P(SK, maw(True)))
+    k.m.cubes[-1]["hires"] = 2
+    S.obox(k.m, "head", [0, 32.6, -11.8], [8.0, 5.4, 5.4], P(MOUTH))
+    for s_ in (1, -1):
+        S.obox(k.m, "head", [s_ * 5.0, 32.6, -12.0], [1.6, 6.2, 5.6], SKIN_SH, (0, 1, 0), s_ * 8)
+    # lower half (the jaw): its fangs, the cheeks, the throat and the tongue
+    S.obox(k.m, "jaw", [0, 26.8, -14.0], [9.2, 6.6, 1.0], P(SK, maw(False)))
+    k.m.cubes[-1]["hires"] = 2
+    S.obox(k.m, "jaw", [0, 27.2, -11.4], [7.6, 6.2, 5.0], P(MOUTH))
+    S.obox(k.m, "jaw", [0, 25.8, -12.4], [4.4, 1.2, 3.6], P(TONGUE, rim_bottom(MOUTH2)))
+    for s_ in (1, -1):
+        S.obox(k.m, "jaw", [s_ * 4.7, 27.0, -11.6], [1.5, 6.8, 5.0], SKIN_SH, (0, 1, 0), -s_ * 8)
+    S.obox(k.m, "jaw", [0, 23.4, -11.8], [7.4, 1.6, 4.6], SKIN_SH)                                                 # the chin
+    # ---- the arms: very long and thick, muscled, the elbows out; big clawed hands near the ground
     for s_, arm, fore, hand in ((1, "rightArm", "rightFore", "rightHand"), (-1, "leftArm", "leftFore", "leftHand")):
-        k.at(arm, [s_ * 8.6, 23.5, -1.4], [2.6, 11.5, 2.6], P(SK, vline(0.5, SK2, SIDES4, 0.0, 1.0)), rot=[0, 0, s_ * 6])
-        k.at(fore, [s_ * 9.8, 18.0, -2.0], [2.4, 2.4, 2.4], P(SK2))                                       # the elbow
-        k.at(fore, [s_ * 9.9, 12.4, -2.4], [2.0, 11.5, 2.0], P(SK, vline(0.3, SK2, SIDES4, 0.0, 1.0)))
-        _claws(k, hand, s_ * 10.0, s_, ring=(s_ == -1))
-    k.pool(9)
+        sh, el, wr = PIV[arm], PIV[fore], PIV[hand]
+        S.tube(k.m, arm, [[sh[0], sh[1] - 1.0, sh[2]], el], [3.2, 2.6], [SKIN], spins=(0, 45))
+        S.obox(k.m, arm, S.add(S.mul(S.add(sh, el), 0.5), [s_ * 0.4, 0.5, -1.4]), [3.8, 6.4, 2.6], SKIN_SH, S.sub(sh, el))   # the biceps
+        S.obox(k.m, fore, el, [4.4, 3.6, 4.4], SKIN_SH, (0, 1, 0), 45)                                             # the elbow
+        S.tube(k.m, fore, [el, wr], [2.9, 2.0], [SKIN], spins=(0, 45))
+        S.obox(k.m, fore, S.add(S.mul(S.add(el, wr), 0.5), [s_ * 0.6, 2.4, -0.8]), [3.0, 6.0, 2.6], SKIN, S.sub(el, wr))   # forearm muscle
+        _hand(k, hand, wr, s_, ring=(s_ == -1))
+    k.pool(10)
     return k
 
 
@@ -121,26 +255,26 @@ def rika_glow():
 
 
 # ------------------------------------------------------------------ the partial manifestation: one giant arm
-ARM_PIV = {"root": [0, 0, 0], "pool": [0, 0, 0], "arm": [0, 2, 0], "fore": [0, 16, 0], "hand": [0, 30, 0]}
+ARM_PIV = {"root": [0, 0, 0], "pool": [0, 0, 0], "arm": [0, 2, 0], "fore": [0, 17, 0], "hand": [0, 31, -1]}
 ARM_PAR = {"pool": "root", "arm": "root", "fore": "arm", "hand": "fore"}
 
 
 def _rika_arm():
-    """Rika's arm reaching up out of the black pool behind Yuta: a long pale forearm with its clawed hand, the ring
-    on her finger. It rises straight up (y up), the hand at the top."""
+    """Rika's arm tearing up out of the black pool behind Yuta: black smoke at its root, a thick muscled pale upper arm,
+    the elbow, the long forearm and her big clawed hand, the fingers hooked forward, the ring on her finger. It rises
+    straight up (y up), the hand at the top."""
     k = Shade(ARM_PIV, ARM_PAR)
-    k.at("arm", [0, 9.0, 0], [4.4, 15.0, 4.4], P(SK, vline(0.5, SK2, SIDES4, 0.0, 1.0)))
-    S.curve_tube(k.m, "arm", [[0, 0.5, 0], [0, 3.0, 0.4]], 5.0, 3.0, [P(TAIL), P(TAIL2)], n=2)               # smoke at its root
-    k.at("fore", [0, 16.0, 0], [4.6, 4.6, 4.6], P(SK2))
-    k.at("fore", [0, 23.0, 0], [3.8, 13.0, 3.8], P(SK, vline(0.3, SK2, SIDES4, 0.0, 1.0)))
-    k.at("hand", [0, 31.0, 0], [6.0, 4.0, 3.4], P(SK, rim_bottom(SK2)))
-    for i in range(5):
-        fx = (i - 2) * 1.25
-        ln = 9.0 if i in (1, 2, 3) else 6.5
-        k.at("hand", [fx, 33.0 + ln / 2, -0.4 - (i % 2) * 0.3], [0.9, ln, 1.0], P(SK2, rim_bottom(SK3)), rot=[-12, 0, (i - 2) * -7])
-        k.at("hand", [fx * 1.2, 33.4 + ln, -1.8], [0.7, 2.4, 0.7], P((40, 36, 44)), rot=[-50, 0, 0])
-    k.glow("hand", [-1.25, 35.0, -1.1], [1.4, 0.8, 1.4], RING, (255, 255, 255))
-    k.pool(5)
+    S.curve_tube(k.m, "arm", [[0, 0.2, 0], [0.4, 3.0, 0.3], [0, 6.0, 0]], 5.6, 3.6, [P(TAIL, streaks(TAIL2, 4)), P(TAIL2)], n=1, spins=(0, 45))
+    for i, a in enumerate((0, 120, 240)):  # torn wisps of smoke round it
+        r = math.radians(a)
+        S.obox(k.m, "arm", [math.cos(r) * 4.0, 2.4, math.sin(r) * 4.0], [1.6, 4.4, 1.6], P(TAIL2), (math.cos(r) * 0.4, 1, math.sin(r) * 0.4), 45)
+    S.tube(k.m, "arm", [[0, 4.0, 0], [0, 17.0, 0]], [3.6, 3.0], [P(SK, stipple(), fade_dark(TAIL, 0.82))], spins=(0, 45))
+    S.obox(k.m, "arm", [0, 11.0, -1.8], [4.6, 7.4, 3.0], SKIN_SH)                                                  # the biceps
+    S.obox(k.m, "fore", [0, 17.0, 0], [5.4, 4.2, 5.4], SKIN_SH, (0, 1, 0), 45)                                    # the elbow
+    S.tube(k.m, "fore", [[0, 17.0, 0], [0, 30.0, -1]], [3.3, 2.4], [SKIN], spins=(0, 45))
+    S.obox(k.m, "fore", [0, 21.0, -1.4], [3.8, 6.6, 3.0], SKIN)                                                    # forearm muscle
+    _hand(k, "hand", [0, 30.6, -1], 1, ring=True, scale=1.35, curl=1.3, up=True)
+    k.pool(6)
     return k
 
 
@@ -169,95 +303,118 @@ Z = [0, 0, 0]
 
 
 def _rika_anims():
-    """Timed to her brain in main.js (PET[CR.rika]): atk1 / atk2 land at 0.3 s (tick 6), the roar peaks at 0.45 s."""
-    def idle(ph):
-        return {"root": {"position": [0, 1.2 + sinw(ph, 1.0), 0]},
-                "body": {"rotation": [14 + sinw(ph, 2), sinw(ph, 3, 1, 0.2), 0]},
-                "head": {"rotation": [-10 + sinw(ph, 3, 1, 0.1), sinw(ph, 8, 1, 0.3), sinw(ph, 3)]},
-                "jaw": {"rotation": [6 + sinw(ph, 5, 2), 0, 0]},
-                "hair": {"rotation": [sinw(ph, 3, 1, 0.4), 0, sinw(ph, 2, 1, 0.6)]},
-                "rightArm": {"rotation": [-8 + sinw(ph, 5), 0, 8 + sinw(ph, 3)]}, "leftArm": {"rotation": [-8 - sinw(ph, 5), 0, -8 - sinw(ph, 3)]},
-                "rightFore": {"rotation": [-18 + sinw(ph, 6, 1, 0.2), 0, 0]}, "leftFore": {"rotation": [-18 - sinw(ph, 6, 1, 0.2), 0, 0]},
-                "rightHand": {"rotation": [sinw(ph, 8, 2), 0, 0]}, "leftHand": {"rotation": [-sinw(ph, 8, 2), 0, 0]},
-                "tail": {"rotation": [sinw(ph, 4, 1, 0.1), sinw(ph, 10), 0]}, "tail2": {"rotation": [sinw(ph, 8, 1, 0.3), sinw(ph, 18, 1, 0.25), 0]}}
+    """Timed to her brain in main.js (PET[CR.rika]): atk1 / atk2 land at 0.3 s (tick 6), the roar peaks at 0.45 s.
+    Rest pose = the model as built (hunched, the hands near the ground); everything below is relative to it."""
+    def idle(ph):  # floating and drifting a little, the chest heaving, the tendrils and the tail swaying
+        return {"root": {"position": [sinw(ph, 1.2, 1, 0.25), 1.6 + sinw(ph, 1.4), 0]},
+                "body": {"rotation": [10 + sinw(ph, 2.5), sinw(ph, 4, 1, 0.2), sinw(ph, 2.5, 1, 0.25)],
+                         "scale": [1 + sinw(ph, 0.02, 2), 1 + sinw(ph, 0.015, 2), 1 + sinw(ph, 0.02, 2)]},
+                "head": {"rotation": [-8 + sinw(ph, 3, 1, 0.1), sinw(ph, 9, 1, 0.3), sinw(ph, 4, 1, 0.6)]},
+                "jaw": {"rotation": [4 + max(0.0, sinw(ph, 8, 2)), 0, 0]},
+                "hair": {"rotation": [sinw(ph, 5, 1, 0.4), sinw(ph, 4, 1, 0.1), sinw(ph, 4, 1, 0.6)]},
+                "rightArm": {"rotation": [-12 + sinw(ph, 5), 0, 6 + sinw(ph, 3, 1, 0.3)]},
+                "leftArm": {"rotation": [-12 + sinw(ph, 5, 1, 0.5), 0, -6 - sinw(ph, 3, 1, 0.3)]},
+                "rightFore": {"rotation": [-16 + sinw(ph, 6, 1, 0.2), 0, 0]}, "leftFore": {"rotation": [-16 + sinw(ph, 6, 1, 0.7), 0, 0]},
+                "rightHand": {"rotation": [10 + sinw(ph, 10, 2), 0, 0]}, "leftHand": {"rotation": [10 + sinw(ph, 10, 2, 0.5), 0, 0]},
+                "tail": {"rotation": [sinw(ph, 5, 1, 0.1), sinw(ph, 12), 0]},
+                "tail2": {"rotation": [sinw(ph, 10, 1, 0.3), sinw(ph, 22, 1, 0.25), 0]}}
 
-    def walk(ph):  # gliding forward, leaning into it, the arms trailing, the tail whipping
-        return {"root": {"position": [0, 1.8 + sinw(ph, 0.8, 2), 0]},
-                "body": {"rotation": [30 + sinw(ph, 3, 2), sinw(ph, 6), 0]},
-                "head": {"rotation": [-24 + sinw(ph, 3, 2), -sinw(ph, 6), 0]},
+    def walk(ph):  # gliding forward, leaning into it, the long arms trailing and swinging, the tail whipping
+        return {"root": {"position": [0, 2.4 + sinw(ph, 1.0, 2), 0]},
+                "body": {"rotation": [26 + sinw(ph, 3, 2), sinw(ph, 6), sinw(ph, 3)]},
+                "head": {"rotation": [-20 + sinw(ph, 3, 2), -sinw(ph, 6), 0]},
                 "jaw": {"rotation": [10 + sinw(ph, 6, 2), 0, 0]},
-                "hair": {"rotation": [16 + sinw(ph, 5, 2), 0, 0]},
-                "rightArm": {"rotation": [30 + sinw(ph, 18), 0, 12]}, "leftArm": {"rotation": [30 - sinw(ph, 18), 0, -12]},
-                "rightFore": {"rotation": [-24 + sinw(ph, 10, 1, 0.25), 0, 0]}, "leftFore": {"rotation": [-24 - sinw(ph, 10, 1, 0.25), 0, 0]},
-                "tail": {"rotation": [18 + sinw(ph, 6), sinw(ph, 16), 0]}, "tail2": {"rotation": [24 + sinw(ph, 10, 1, 0.3), sinw(ph, 30, 1, 0.25), 0]}}
-    # atk1: the right claw raised high and raked down across the enemy
+                "hair": {"rotation": [18 + sinw(ph, 6, 2), 0, sinw(ph, 5)]},
+                "rightArm": {"rotation": [22 + sinw(ph, 22), 0, 10]}, "leftArm": {"rotation": [22 - sinw(ph, 22), 0, -10]},
+                "rightFore": {"rotation": [-30 + sinw(ph, 12, 1, 0.25), 0, 0]}, "leftFore": {"rotation": [-30 - sinw(ph, 12, 1, 0.25), 0, 0]},
+                "rightHand": {"rotation": [20, 0, 0]}, "leftHand": {"rotation": [20, 0, 0]},
+                "tail": {"rotation": [20 + sinw(ph, 6), sinw(ph, 18), 0]},
+                "tail2": {"rotation": [26 + sinw(ph, 10, 1, 0.3), sinw(ph, 32, 1, 0.25), 0]}}
+    # atk1: the right claw reared high over her head (the maw opening), then raked down across the enemy, the jaw
+    # snapping shut on the blow, the whole body following through
     atk1 = anim(0.6, {
-        "rightArm": R((0, Z), (0.18, [-170, -10, 30], "out"), (0.3, [-30, 20, -10], "in"), (0.42, [-24, 20, -12]), (0.6, Z)),
-        "rightFore": R((0, Z), (0.18, [-50, 0, 0]), (0.3, [-6, 0, 0], "in"), (0.6, Z)),
-        "rightHand": R((0, Z), (0.18, [-30, 0, 0]), (0.3, [30, 0, 0], "in"), (0.6, Z)),
-        "body": R((0, Z), (0.18, [-4, 20, 0], "out"), (0.3, [26, -18, 0], "in"), (0.42, [22, -14, 0]), (0.6, Z)),
-        "head": R((0, Z), (0.18, [-16, -10, 0]), (0.3, [-4, 12, 0]), (0.6, Z)),
-        "jaw": R((0, Z), (0.18, [26, 0, 0]), (0.3, [8, 0, 0]), (0.6, Z)),
-        "tail": R((0, Z), (0.3, [10, -20, 0]), (0.6, Z)),
+        "root": {"position": track([(0, Z), (0.18, [0, 3.0, 0], "out"), (0.3, [0, 0.4, 0], "in"), (0.6, Z)])},
+        "rightArm": R((0, Z), (0.18, [-140, 0, 30], "out"), (0.3, [-45, 0, -12], "in"), (0.42, [-38, 0, -14]), (0.6, Z)),
+        "rightFore": R((0, Z), (0.18, [-50, 0, 0]), (0.3, [-12, 0, 0], "in"), (0.6, Z)),
+        "rightHand": R((0, Z), (0.18, [-40, 0, 0]), (0.3, [40, 0, 0], "in"), (0.6, Z)),
+        "leftArm": R((0, Z), (0.18, [-20, 0, -18]), (0.3, [10, 0, -8]), (0.6, Z)),
+        "body": R((0, Z), (0.18, [-8, 22, 6], "out"), (0.3, [26, -20, -4], "in"), (0.42, [24, -16, -3]), (0.6, Z)),
+        "head": R((0, Z), (0.18, [-14, -12, 0]), (0.3, [-6, 14, 0]), (0.6, Z)),
+        "jaw": R((0, Z), (0.18, [30, 0, 0]), (0.28, [32, 0, 0]), (0.34, [0, 0, 0], "in"), (0.6, Z)),
+        "hair": R((0, Z), (0.18, [-12, 0, 0]), (0.34, [16, 0, 0]), (0.6, Z)),
+        "tail": R((0, Z), (0.3, [12, -22, 0]), (0.6, Z)),
     })
-    # atk2: the left claw swept in a wide backhand
+    # atk2: the left arm flung out wide, then swept across in a backhand, the body twisting with it
     atk2 = anim(0.6, {
-        "leftArm": R((0, Z), (0.18, [-70, 40, -70], "out"), (0.3, [-80, -50, 10], "in"), (0.42, [-76, -54, 12]), (0.6, Z)),
-        "leftFore": R((0, Z), (0.18, [-40, 0, 0]), (0.3, [-8, 0, 0], "in"), (0.6, Z)),
-        "leftHand": R((0, Z), (0.18, [-20, 0, 0]), (0.3, [20, 0, 0], "in"), (0.6, Z)),
-        "body": R((0, Z), (0.18, [8, -26, 0], "out"), (0.3, [16, 24, 0], "in"), (0.42, [14, 20, 0]), (0.6, Z)),
-        "head": R((0, Z), (0.18, [-8, 14, 0]), (0.3, [-12, -12, 0]), (0.6, Z)),
-        "jaw": R((0, Z), (0.18, [30, 0, 0]), (0.3, [10, 0, 0]), (0.6, Z)),
-        "tail": R((0, Z), (0.3, [10, 24, 0]), (0.6, Z)),
+        "leftArm": R((0, Z), (0.18, [-30, 0, -85], "out"), (0.3, [-88, 0, 10], "in"), (0.42, [-84, 0, 16]), (0.6, Z)),
+        "leftFore": R((0, Z), (0.18, [-30, 0, 0]), (0.3, [-6, 0, 0], "in"), (0.6, Z)),
+        "leftHand": R((0, Z), (0.18, [-20, 0, 0]), (0.3, [24, 0, 0], "in"), (0.6, Z)),
+        "rightArm": R((0, Z), (0.18, [-10, 0, 20]), (0.3, [-20, 0, 10]), (0.6, Z)),
+        "body": R((0, Z), (0.18, [6, -28, -6], "out"), (0.3, [18, 28, 4], "in"), (0.42, [16, 24, 3]), (0.6, Z)),
+        "head": R((0, Z), (0.18, [-10, 14, 0]), (0.3, [-12, -14, 0]), (0.6, Z)),
+        "jaw": R((0, Z), (0.18, [26, 0, 0]), (0.3, [8, 0, 0]), (0.6, Z)),
+        "hair": R((0, Z), (0.18, [0, 0, 12]), (0.3, [0, 0, -14]), (0.6, Z)),
+        "tail": R((0, Z), (0.3, [10, 26, 0]), (0.6, Z)),
     })
-    # special: the roar - she rears up, head thrown back, the jaw dropped wide, the long arms flung out, shaking
+    # special: the roar - she rears up, the head thrown back, the great maw gaping, the arms flung wide, shaking
+    shake = [(0.3 + 0.07 * i, [0, 0, 3 if i % 2 else -3]) for i in range(1, 8)]
     special = anim(1.0, {
-        "root": {"position": track([(0, Z), (0.3, [0, 3.0, 0], "out"), (0.8, [0, 3.0, 0]), (1.0, Z)])},
-        "body": R((0, Z), (0.3, [-22, 0, 0], "out"), (0.45, [-26, 0, 2]), (0.55, [-24, 0, -2]), (0.65, [-26, 0, 2]), (0.8, [-22, 0, 0]), (1.0, Z)),
-        "head": R((0, Z), (0.3, [-34, 0, 0], "out"), (0.45, [-38, 4, 0]), (0.6, [-36, -4, 0]), (0.8, [-34, 0, 0]), (1.0, Z)),
-        "jaw": R((0, Z), (0.3, [52, 0, 0], "out"), (0.8, [52, 0, 0]), (1.0, Z)),
-        "hair": R((0, Z), (0.3, [-20, 0, 0]), (0.45, [-14, 0, 6]), (0.6, [-20, 0, -6]), (1.0, Z)),
-        "rightArm": R((0, Z), (0.3, [-40, 0, 80], "out"), (0.8, [-44, 0, 84]), (1.0, Z)),
-        "leftArm": R((0, Z), (0.3, [-40, 0, -80], "out"), (0.8, [-44, 0, -84]), (1.0, Z)),
-        "rightFore": R((0, Z), (0.3, [-30, 0, 0]), (0.8, [-34, 0, 0]), (1.0, Z)),
-        "leftFore": R((0, Z), (0.3, [-30, 0, 0]), (0.8, [-34, 0, 0]), (1.0, Z)),
-        "tail": R((0, Z), (0.3, [-16, 0, 0]), (0.8, [-14, 0, 0]), (1.0, Z)),
-        "tail2": R((0, Z), (0.3, [30, 0, 0]), (0.5, [30, 14, 0]), (0.7, [30, -14, 0]), (1.0, Z)),
+        "root": {"position": track([(0, Z), (0.3, [0, 4.0, 0], "out"), (0.8, [0, 4.0, 0]), (1.0, Z)])},
+        "body": R((0, Z), (0.3, [-16, 0, 0], "out"), *[(t, [-18, 0, v[2]]) for t, v in shake], (0.9, [-10, 0, 0]), (1.0, Z)),
+        "head": R((0, Z), (0.3, [-26, 0, 0], "out"), *[(t, [-30, v[2] * 1.4, 0]) for t, v in shake], (1.0, Z)),
+        "jaw": {"rotation": track([(0, Z), (0.3, [48, 0, 0], "out"), (0.85, [50, 0, 0]), (1.0, Z)]),
+                "position": track([(0, Z), (0.3, [0, -3.0, -1.0], "out"), (0.85, [0, -3.0, -1.0]), (1.0, Z)])},
+        "hair": R((0, Z), (0.3, [-24, 0, 0]), (0.45, [-18, 0, 8]), (0.6, [-24, 0, -8]), (0.75, [-18, 0, 6]), (1.0, Z)),
+        "rightArm": R((0, Z), (0.3, [-40, 0, 72], "out"), (0.8, [-44, 0, 76]), (1.0, Z)),
+        "leftArm": R((0, Z), (0.3, [-40, 0, -72], "out"), (0.8, [-44, 0, -76]), (1.0, Z)),
+        "rightFore": R((0, Z), (0.3, [-34, 0, 0]), (0.8, [-38, 0, 0]), (1.0, Z)),
+        "leftFore": R((0, Z), (0.3, [-34, 0, 0]), (0.8, [-38, 0, 0]), (1.0, Z)),
+        "rightHand": R((0, Z), (0.3, [-30, 0, 0]), (1.0, Z)), "leftHand": R((0, Z), (0.3, [-30, 0, 0]), (1.0, Z)),
+        "tail": R((0, Z), (0.3, [-14, 0, 0]), (0.8, [-12, 0, 0]), (1.0, Z)),
+        "tail2": R((0, Z), (0.3, [28, 0, 0]), (0.5, [28, 16, 0]), (0.7, [28, -16, 0]), (1.0, Z)),
     })
+    # appear: the pool spreads and she pours up out of it - the arms first, hooking over its rim, then the bulb,
+    # bowed, rising and lifting to look, the maw opening
     appear = anim(0.9, {
         "pool": {"scale": track([(0, 0.0), (0.2, 1.1, "out"), (0.3, 1.0), (0.7, 1.0), (0.9, 0.0, "in")])},
-        "root": {"position": track([(0, [0, -40, 0]), (0.1, [0, -40, 0]), (0.75, [0, 2.0, 0], "out"), (0.9, [0, 1.2, 0])])},
-        "body": R((0, [40, 0, 0]), (0.35, [40, 0, 0]), (0.85, [14, 0, 0])),
-        "head": R((0, [30, 0, 0]), (0.5, [30, 0, 0]), (0.9, [-10, 0, 0])),
-        "jaw": R((0, Z), (0.6, [40, 0, 0]), (0.9, [6, 0, 0])),
+        "root": {"position": track([(0, [0, -88, 0]), (0.08, [0, -88, 0]), (0.72, [0, 3.0, 0], "out"), (0.9, [0, 1.6, 0])])},
+        "body": R((0, [30, 0, 0]), (0.4, [30, 0, 0]), (0.85, [10, 0, 0])),
+        "head": R((0, [20, 0, 0]), (0.45, [20, 0, 0]), (0.9, [-8, 0, 0])),
+        "jaw": R((0, Z), (0.55, [34, 0, 0]), (0.9, [4, 0, 0])),
+        "rightArm": R((0, [-150, 0, 20]), (0.35, [-150, 0, 20]), (0.65, [-30, 0, 30], "out"), (0.9, [-12, 0, 6])),
+        "leftArm": R((0, [-150, 0, -20]), (0.35, [-150, 0, -20]), (0.65, [-30, 0, -30], "out"), (0.9, [-12, 0, -6])),
+        "hair": R((0, [30, 0, 0]), (0.6, [30, 0, 0]), (0.9, Z)),
     })
+    # vanish: she sinks back into the pool, the arms reaching up last
     vanish = anim(0.5, {
         "pool": {"scale": track([(0, 0.0), (0.1, 1.0, "out"), (0.45, 1.0), (0.5, 0.0)])},
-        "root": {"position": track([(0, [0, 1.2, 0]), (0.08, [0, 2.0, 0]), (0.45, [0, -40, 0], "in"), (0.5, [0, -40, 0])])},
-        "body": R((0, Z), (0.45, [30, 0, 0])),
+        "root": {"position": track([(0, [0, 1.6, 0]), (0.08, [0, 3.0, 0]), (0.45, [0, -88, 0], "in"), (0.5, [0, -88, 0])])},
+        "body": R((0, Z), (0.45, [26, 0, 0])),
+        "head": R((0, Z), (0.45, [18, 0, 0])),
+        "rightArm": R((0, Z), (0.45, [-150, 0, 16])), "leftArm": R((0, Z), (0.45, [-150, 0, -16])),
     })
     return {"idle": anim(None, _cyc(3.0, idle), True), "walk": anim(None, _cyc(1.2, walk), True), "atk1": atk1, "atk2": atk2,
             "special": special, "appear": appear, "vanish": vanish}
 
 
 def _arm_anims():
-    """The arm: it rises out of the pool behind Yuta (0.3 s), sways, then pose 1 - drawn back and brought down over
-    his shoulder onto the enemy (the blow lands at 0.3 s, tick 6)."""
+    """The arm: it tears up out of the pool behind Yuta (0.3 s), sways, the fingers flexing; pose 1 - drawn back,
+    then brought down over his shoulder onto the enemy (the blow lands at 0.3 s, tick 6), the claws raking."""
     def idle(ph):
-        return {"arm": {"rotation": [sinw(ph, 4), 0, sinw(ph, 3, 1, 0.2)]}, "fore": {"rotation": [-10 + sinw(ph, 5, 1, 0.3), 0, 0]},
-                "hand": {"rotation": [sinw(ph, 8, 2), 0, 0]}}
+        return {"arm": {"rotation": [sinw(ph, 5), 0, sinw(ph, 4, 1, 0.2)]}, "fore": {"rotation": [-12 + sinw(ph, 6, 1, 0.3), 0, 0]},
+                "hand": {"rotation": [8 + sinw(ph, 10, 2), 0, 0]}}
     atk1 = anim(0.6, {
-        "arm": R((0, Z), (0.15, [-24, 0, 0], "out"), (0.3, [100, 0, 0], "in"), (0.45, [96, 0, 0]), (0.6, [60, 0, 0])),
-        "fore": R((0, Z), (0.15, [-30, 0, 0]), (0.3, [20, 0, 0], "in"), (0.6, [10, 0, 0])),
-        "hand": R((0, Z), (0.15, [30, 0, 0]), (0.3, [-40, 0, 0], "in"), (0.6, [-20, 0, 0])),
+        "arm": R((0, Z), (0.15, [-22, 0, 6], "out"), (0.3, [62, 0, 0], "in"), (0.45, [58, 0, 0]), (0.6, [40, 0, 0])),
+        "fore": R((0, Z), (0.15, [-34, 0, 0]), (0.3, [18, 0, 0], "in"), (0.6, [10, 0, 0])),
+        "hand": R((0, Z), (0.15, [-30, 0, 0]), (0.3, [40, 0, 0], "in"), (0.45, [52, 0, 0]), (0.6, [30, 0, 0])),
     })
     appear = anim(0.35, {
         "pool": {"scale": track([(0, 0.0), (0.12, 1.1, "out"), (0.35, 1.0)])},
-        "root": {"position": track([(0, [0, -36, 0]), (0.3, [0, 0, 0], "out"), (0.35, Z)])},
+        "root": {"position": track([(0, [0, -70, 0]), (0.3, [0, 0, 0], "out"), (0.35, Z)])},
         "hand": R((0, [50, 0, 0]), (0.35, Z)),
     })
     vanish = anim(0.4, {
-        "root": {"position": track([(0, Z), (0.4, [0, -36, 0], "in")])},
+        "root": {"position": track([(0, Z), (0.4, [0, -70, 0], "in")])},
         "pool": {"scale": track([(0, 1.0), (0.35, 1.0), (0.4, 0.0)])},
     })
     return {"idle": anim(None, _cyc(2.0, idle), True), "atk1": atk1, "appear": appear, "vanish": vanish}

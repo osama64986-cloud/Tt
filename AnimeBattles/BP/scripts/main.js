@@ -10845,8 +10845,14 @@ function cursedSpeech(e, s, t, word) {
   busy(s, 16); face(e, aim(t)); setPose(e, POSE.HANDSIGN); setExpr(e, 1, 14);
   announce(e, word === "move" ? "§e§l「Don't move.」 §7— Cursed Speech" : word === "crush" ? "§e§l「Get crushed.」 §7— Cursed Speech" : "§e§l「Blast away!」 §7— Cursed Speech");
   sound(dim, "mob.warden.sonic_boom", e.location, 1.2, 1.5); sound(dim, "mob.evocation_illager.cast_spell", e.location, 1, 0.6);
-  const head = V.up(e.location, 1.6);
-  for (let k = 1; k <= 3; k++) later(k * 2, () => fx2d(dim, "ab:fx2d_wave", V.add(head, V.mul(flatDir(e.location, t.location), k * 1.8)), FX2D_SKIN.white, 1.2 + k * 0.6, 8));
+  // the word leaves his mouth as rings of sound - upright crescents rolling out toward the target, growing - and a
+  // ring spreads on the ground under him
+  const f0 = flatDir(e.location, t.location), mouth = V.add(V.up(e.location, 1.5), V.mul(f0, 0.5));
+  fx(dim, "shock_v", mouth, YU.speech, 0.8, 0.25); ring2d(dim, e.location, YU.speech, 1.6, FX2D_SKIN.white);
+  for (let k = 0; k < 5; k++) later(1 + k, () => {
+    const v = slashVfx(dim, V.add(mouth, V.mul(f0, 0.6 + k * 1.1)), f0, YU.speech, 0.7 + k * 0.45, 90, FX2D_SKIN.white);
+    later(5, () => killVfx(v));
+  });
   later(4, () => {
     if (!alive(t) || !e.isValid) return;
     const ratio = clamp(powerOf(e) / powerOf(t), 0.3, 1.3);   // the stronger the target, the less the word binds (and the more it costs)
@@ -10910,6 +10916,8 @@ function yutaHeal(e, s) {  // Reverse Cursed Technique: himself, and every ally 
   const dim = e.dimension;
   const h = health(e);
   if (h) h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + 150));
+  ring2d(dim, e.location, C.heal, 2.6); burst2d(dim, V.up(e.location, 1.2), C.heal, 1.4);   // positive energy welling up
+  later(4, () => { if (e.isValid) ring2d(dim, e.location, C.heal, 1.8); });
   fx(dim, "aura", e.location, C.heal, 1, 0.8, { count: 25 * fxLevel(), speed: 2 });
   sound(dim, "random.levelup", e.location, 1, 1.3);
   let list = []; try { list = dim.getEntities({ location: e.location, maxDistance: 12, families: ["anime_fighter"] }); } catch (err) { /* ignore */ }
@@ -11011,6 +11019,7 @@ const YUTA = {
     { id: "granite", label: "Granite Blast", cd: 360, cost: 240, min: 4, max: 40, weight: 5,
       run(e, s, t) {
         announce(e, "§b§lGranite Blast §7— Ryu Ishigori's output");
+        ring2d(e.dimension, e.location, YU.granite, 2.4, FX2D_SKIN.bigbang); later(14, () => { if (e.isValid) mark2d(e.dimension, e.location, "crack", 2.4); });
         yutaBeam(e, s, t, { charge: 14, pose: POSE.GB_KAME, fire: POSE.GB_KAME_FIRE, color: YU.granite, skin: FX2D_SKIN.bigbang, orb: 2.2, width: 3.0,
           length: 44, dmg: 90, carve: 2, blast: 4 });
       } },
@@ -11020,7 +11029,17 @@ const YUTA = {
       run(e, s, t) {
         const dim = e.dimension;
         ["§d§o...I love you, Rika.", "§d§o...lend me your strength.", "§d§lPure Love!"].forEach((txt, i) => later(i * 12, () => { if (e.isValid) announce(e, txt); }));
-        for (const p of petsOf(e, CR.rika)) { petFace(p, t.location); creaturePose(p.v, 3); p.busyUntil = now() + 40; }   // she roars with him
+        // Rika rises behind him and roars with him (out already: she comes round behind him; if not: she manifests for the shot)
+        const fb = flatDir(e.location, alive(t) ? t.location : V.add(e.location, e.getViewDirection()));
+        const behind = V.add(e.location, V.mul(fb, -2.4));
+        const rk = petsOf(e, CR.rika);
+        for (const p of rk) {
+          try { p.v.teleport(behind, { facingLocation: V.add(behind, V.mul(fb, 10)) }); } catch (err) { /* ignore */ }
+          if (alive(t)) petFace(p, t.location);
+          creaturePose(p.v, 3); p.busyUntil = now() + 44;
+        }
+        if (!rk.length) summonCreature(e, CR.rika, t, { at: behind, life: 50, pose: 3, poseAt: 16 });
+        ring2d(dim, behind, YU.love, 3.4, FX2D_SKIN.love);
         sound(dim, "mob.wither.spawn", e.location, 1, 0.7);
         yutaBeam(e, s, t, { charge: 30, pose: POSE.GB_KAME, fire: POSE.GB_KAME_FIRE, color: YU.love, skin: FX2D_SKIN.love, orb: 3.6, width: 5.0,
           length: 60, dmg: 250, carve: 3, blast: 5, pitch: 0.45 });
