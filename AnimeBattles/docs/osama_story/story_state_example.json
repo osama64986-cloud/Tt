@@ -1,0 +1,38 @@
+{
+  "comment_state": "Saved per player as JSON in the dynamic property osama:state. Example only; strict JSON.",
+  "state": {
+    "version": 1,
+    "chapter": 2,
+    "step": "ch2_rooftops_fight",
+    "checkpoint": { "x": 40012.5, "y": 241, "z": 40130.5, "dim": "overworld" },
+    "unlocked": ["normal_thunder", "barrier", "black_thunder"],
+    "forms": 1,
+    "echoes": ["ch1"],
+    "ending": null,
+    "settings": { "fx": 1, "third_person": true, "aura": true, "training_hud": false }
+  },
+  "comment_chapter": "Shape of one chapter's step list (scripts/story/chapters/ch2.js holds the same data as a JS array).",
+  "chapter": {
+    "id": 2,
+    "title": "osama.ch2.title",
+    "fog": "osama:night_city",
+    "music": "record.otherside",
+    "structures": [
+      { "id": "osama:ch2_roofs_a", "at": [40000, 230, 40100] },
+      { "id": "osama:ch2_roofs_b", "at": [40048, 230, 40100] },
+      { "id": "osama:ch2_station", "at": [40096, 230, 40100] }
+    ],
+    "steps": [
+      { "id": "ch2_intro", "type": "cutscene", "shots": "ch2_intro", "skip": "sneak" },
+      { "id": "ch2_talk_zaid", "type": "talk", "npc": "osama:zaid", "scene": "osama_ch2_01" },
+      { "id": "ch2_follow", "type": "goal", "area": { "min": [40040, 235, 40095], "max": [40050, 250, 40110] }, "checkpoint": true },
+      { "id": "ch2_rooftops_fight", "type": "fight", "waves": [["osama:husk", 4], ["osama:husk", 3, "osama:husk_caster", 2]], "checkpoint": true },
+      { "id": "ch2_boss", "type": "fight", "boss": "osama:ghurab", "phases": [
+        { "scripted_until_hero_hp": 0.3, "then": "ch2_awaken" },
+        { "unlock": "black_thunder" }
+      ] },
+      { "id": "ch2_awaken", "type": "cutscene", "shots": "ch2_black_thunder_awakens" },
+      { "id": "ch2_end", "type": "unlock", "abilities": ["black_thunder"], "next": 3 }
+    ]
+  }
+}
