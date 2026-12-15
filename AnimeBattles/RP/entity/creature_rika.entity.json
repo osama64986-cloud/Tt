@@ -21,6 +21,7 @@
     "walk": "animation.ab.rika.walk",
     "atk1": "animation.ab.rika.atk1",
     "atk2": "animation.ab.rika.atk2",
+    "grab": "animation.ab.rika.grab",
     "special": "animation.ab.rika.special",
     "life": "controller.animation.ab.rika.life",
     "pose": "controller.animation.ab.rika.pose"
