@@ -6,11 +6,11 @@
     "identifier": "geometry.ab.rika_glow",
     "texture_width": 128,
     "texture_height": 128,
-    "visible_bounds_width": 9.5,
-    "visible_bounds_height": 9.5,
+    "visible_bounds_width": 9.6,
+    "visible_bounds_height": 9.6,
     "visible_bounds_offset": [
      0,
-     2.64,
+     2.76,
      0
     ]
    },
@@ -1418,17 +1418,80 @@
      "name": "jaw",
      "pivot": [
       0.0,
-      64.1547,
-      -23.5547
+      61.5611,
+      -19.1427
      ],
      "parent": "head"
+    },
+    {
+     "name": "lipU",
+     "pivot": [
+      0.0,
+      64.0503,
+      -32.9602
+     ],
+     "parent": "head"
+    },
+    {
+     "name": "lipL",
+     "pivot": [
+      0.0,
+      50.064,
+      -29.5146
+     ],
+     "parent": "jaw"
+    },
+    {
+     "name": "tongue",
+     "pivot": [
+      0.0,
+      55.7106,
+      -22.2789
+     ],
+     "parent": "jaw"
+    },
+    {
+     "name": "eye",
+     "pivot": [
+      0.0,
+      71.5885,
+      -33.8814
+     ],
+     "parent": "head"
+    },
+    {
+     "name": "iris",
+     "pivot": [
+      0.0,
+      70.4282,
+      -39.1553
+     ],
+     "parent": "eye"
+    },
+    {
+     "name": "lidU",
+     "pivot": [
+      0.0,
+      71.5885,
+      -33.8814
+     ],
+     "parent": "eye"
+    },
+    {
+     "name": "lidL",
+     "pivot": [
+      0.0,
+      71.5885,
+      -33.8814
+     ],
+     "parent": "eye"
     },
     {
      "name": "crown",
      "pivot": [
       0.0,
-      75.56,
-      -29.552
+      84.3653,
+      -28.5829
      ],
      "parent": "head"
     },
@@ -1436,8 +1499,8 @@
      "name": "hair",
      "pivot": [
       0.0,
-      68.072,
-      -16.24
+      70.4774,
+      -16.3124
      ],
      "parent": "head"
     },
@@ -1515,9 +1578,9 @@
      "cubes": [
       {
        "origin": [
-        24.6906,
-        3.6702,
-        -32.2254
+        24.8472,
+        3.8772,
+        -32.0238
        ],
        "size": [
         3.6,
