@@ -37,7 +37,8 @@ IG_T = (16, 10, 14)                                                  # blackened
 IG_R, IG_R2, IG_RL = (172, 26, 40), (112, 14, 26), (226, 70, 76)     # crimson: plume, cape, trims
 IG_EYE, IG_CORE = SH_EYE, SH_CORE
 IG_STEEL, IG_STEEL2 = (122, 116, 140), (196, 192, 214)
-IG_GOLD, IG_GOLD2 = (150, 112, 52), (204, 166, 92)                       # the sword's red-and-gold hilt
+IG_GOLD, IG_GOLD2 = (150, 112, 52), (204, 166, 92)
+IG_RED_BLADE, IG_EDGE = (74, 10, 20), (236, 44, 56)                     # his blood-red/black longsword
 
 
 def _igris():
@@ -125,18 +126,25 @@ def _igris():
         k.box("cape", [x0, 27.0 - L, 3.8], [2.8, L, 0.8], CP(rim_bottom(dark(IG_R2, 0.6), ("north", "south"))))
     for s_ in (1, -1):  # the clasps
         k.at("cape", [s_ * 4.6, 32.0, 3.6], [1.6, 1.6, 0.8], P(IG_STEEL))
-    # ---- the sword: a long knightly blade, nearly his height - crimson grip through the fist, gold pommel and a long gold
-    # crossguard with a red stone, a steel blade with a fuller
+    # ---- his own sword (2.6): the Blood-Red Commander's great longsword, nearly his height - a crimson-wrapped grip
+    # through the fist, a black pommel set with a red stone, a wide black crossguard edged in crimson with downswept
+    # ends, and a long straight blood-red/black blade: black core, deep-red flats, a crimson fuller and bright red edges
+    # (the edges and the fuller glow faintly in the dark)
     sw = "sword"
-    k.at(sw, [7.8, 17.2, 0.4], [1.0, 1.0, 5.4], P(IG_R2, streaks(IG_B, 2)))
-    k.at(sw, [7.8, 17.2, 3.5], [1.6, 1.6, 1.4], P(IG_GOLD, rim_top(IG_GOLD2)))
-    k.at(sw, [7.8, 17.2, -2.7], [1.2, 6.2, 1.0], P(IG_GOLD, rim_top(IG_GOLD2)))
+    k.at(sw, [7.8, 17.2, 0.6], [1.1, 1.1, 5.8], P(IG_R2, streaks(IG_T, 2)))                             # the grip
+    k.at(sw, [7.8, 17.2, 3.9], [1.8, 1.8, 1.6], P(IG_T, rim_top(IG_R)))                                 # the pommel
+    k.glow(sw, [7.8, 17.2, 4.75], [0.9, 0.9, 0.2], IG_RL)                                               # its red stone
+    k.at(sw, [7.8, 17.2, -2.7], [1.4, 8.0, 1.2], P(IG_T, rim_top(IG_R), rim_bottom(IG_R)))              # the crossguard
     for s_ in (1, -1):
-        k.at(sw, [7.8, 17.2 + s_ * 3.3, -2.9], [1.3, 1.0, 1.3], P(IG_GOLD2))                            # its flared ends
-    k.at(sw, [7.8, 17.2, -2.7], [1.4, 1.4, 1.4], P(IG_R))                                                # guard's red stone
-    blade = P(IG_STEEL, rim_top(IG_STEEL2, ("east", "west", "up")), hline(0.5, (78, 72, 96), ("east", "west")))
-    k.at(sw, [7.8, 17.2, -16.6], [0.6, 2.2, 26.8], blade)
-    k.at(sw, [7.8, 17.2, -30.4], [0.6, 1.6, 1.6], blade, rot=[45, 0, 0])
+        k.at(sw, [7.8, 17.2 + s_ * 4.2, -2.3], [1.5, 1.2, 1.6], P(IG_R, rim_top(IG_RL)), rot=[s_ * 30, 0, 0])   # its swept ends
+    k.at(sw, [7.8, 17.2, -2.7], [1.7, 1.7, 1.7], P(IG_R, rim_top(IG_RL)))                               # the guard's stone
+    blade = P(IG_RED_BLADE, rim_top(IG_R, ("east", "west", "up")), rim_bottom(IG_R, ("east", "west")), hline(0.5, IG_T, ("east", "west")))
+    k.at(sw, [7.8, 17.2, -18.0], [0.9, 3.0, 29.0], blade)                                              # the blade, wide and long
+    k.at(sw, [7.8, 17.2, -18.0], [1.1, 0.7, 28.0], P(IG_T))                                            # its black core ridge
+    k.at(sw, [7.8, 17.2, -32.6], [0.9, 2.1, 2.1], blade, rot=[45, 0, 0])                                # the point
+    for s_ in (1, -1):
+        k.glow(sw, [7.8, 17.2 + s_ * 1.45, -18.2], [0.95, 0.2, 27.6], IG_EDGE)                          # the glowing red edges
+    k.glow(sw, [7.8, 17.2, -14.0], [1.15, 0.25, 18.0], IG_R)                                           # the fuller
     k.pool(15.0)
     return k
 

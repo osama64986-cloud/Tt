@@ -74,14 +74,14 @@ def _jinwoo_eyes(F):  # Hunter: cool dark grey irises
 
 
 @mark("monarch_eyes")
-def _monarch_eyes(F):  # the Shadow Monarch: the irises glow violet, a pale core, faint light spilling at the corners
+def _monarch_eyes(F):  # the Shadow Monarch: the irises glow blue-violet, a pale core, faint light spilling at the corners
     if not F.open:
         return
     for y in range(18, 21):
         for x in range(8, 13):
-            F.both(x, y, (150, 80, 255) if x in (8, 12) else (210, 170, 255))
-    F.both(10, 19, (250, 240, 255))
-    F.both(13, 18, (120, 60, 220)); F.both(14, 17, (90, 40, 180))
+            F.both(x, y, (110, 100, 255) if x in (8, 12) else (176, 180, 255))
+    F.both(10, 19, (240, 244, 255))
+    F.both(13, 18, (110, 80, 230)); F.both(14, 17, (80, 60, 190))
 
 
 @mark("eren_eyes")
@@ -385,19 +385,24 @@ def rimuru_demon_lord(m, form):
 JW_HAIR = (22, 22, 30)
 
 
+@M.smooth_hair
 def jinwoo_hair(m, longer=False):
-    """Messy short black hair: spiky bangs over the brow, tufts flaring out at the sides and back."""
+    """Black hair of medium length as in the 2024 anime: a full fringe of straight locks falling over the forehead to
+    the brows, parted a little off-centre and swept toward his left; locks down over the ears; a full back reaching the
+    nape; a little lift at the crown. `longer` (Shadow Monarch): the locks a touch longer."""
     hp = M.hair_paint(JW_HAIR)
-    shell(m, JW_HAIR, hairline=30.6, sideburn=True, teeth=0.9)
-    for x, tilt in ((-2.8, -0.35), (-1.2, -0.12), (0.4, 0.08), (2.2, 0.3)):
-        m.strand([x, 31.8, -4.2], [tilt, -1, -0.35], 3.4 if not longer else 4.2, 2.2, hp, bone="hair", thick=0.7)
-    for s_ in (1, -1):
-        for k, (y, z) in enumerate(((30.6, -2.0), (30.0, 0.6), (30.8, 2.6))):
-            m.strand([s_ * 4.2, y, z], [s_ * 0.8, -0.6 - 0.1 * k, 0.3], 3.0 + 0.3 * k, 2.2, hp, bone="hair", thick=0.6)
-    for x, z in ((-2.2, -1.4), (0.2, -1.8), (2.4, -1.2), (-1.4, 1.6), (1.6, 1.6), (0.0, 3.0)):
-        m.strand([x, 31.8, z], [x * 0.45, 0.35, z * 0.4 + (0.45 if z > 0 else -0.1)], 2.8, 2.8, hp, bone="hair", thick=0.7, bend=(0, -0.3, 0))
-    for x in (-2.0, 0.0, 2.0):
-        m.strand([x, 29.6, 4.1], [x * 0.15, -1, 0.4], 3.0 if not longer else 4.0, 2.4, hp, bone="hair", thick=0.6)
+    shell(m, JW_HAIR, hairline=30.2, sideburn=True, teeth=0.5, back_to=24.8)
+    k = 0.5 if longer else 0.0
+    for x, tilt, ln in ((-3.2, -0.34, 3.2), (-1.9, -0.22, 3.9), (-0.6, -0.12, 4.2), (0.7, 0.02, 3.9), (2.0, 0.16, 3.5), (3.3, 0.3, 3.0)):
+        m.strand([x, 32.0, -4.3], [tilt, -1, -0.3], ln + k, 2.4, hp, bone="hair", thick=0.7)
+    for s_ in (1, -1):  # locks over the ears, then sweeping back
+        m.strand([s_ * 4.3, 31.0, -2.4], [s_ * 0.12, -1, -0.05], 4.4 + k, 2.4, hp, bone="hair", thick=0.6)
+        m.strand([s_ * 4.3, 31.0, -0.2], [s_ * 0.18, -1, 0.15], 4.8 + k, 2.6, hp, bone="hair", thick=0.6)
+        m.strand([s_ * 4.1, 31.0, 2.2], [s_ * 0.3, -1, 0.35], 4.6 + k, 2.6, hp, bone="hair", thick=0.6)
+    for x, z in ((-1.8, -1.2), (1.4, -0.8), (-0.2, 1.2), (2.2, 2.2), (-2.4, 2.4)):  # the crown
+        m.strand([x, 32.0, z], [x * 0.3, 0.45, z * 0.25 + 0.4], 2.4, 2.6, hp, bone="hair", thick=0.7, bend=(0, -0.3, 0.1))
+    for x in (-2.6, -0.9, 0.9, 2.6):  # the back, down to the nape
+        m.strand([x, 30.6, 4.3], [x * 0.08, -1, 0.22], 5.2 + k, 2.6, hp, bone="hair", thick=0.6)
 
 
 def dagger_shape(blade, edge, spine, grip, guard, curve=0.0, jag=False):
@@ -422,45 +427,70 @@ def dagger_shape(blade, edge, spine, grip, guard, curve=0.0, jag=False):
 
 
 KASAKA = dagger_shape((200, 206, 214), (250, 252, 255), (90, 60, 120), (60, 30, 40), (150, 120, 60), curve=0.12)
+KNIGHT_KILLER = dagger_shape((120, 126, 140), (226, 232, 244), (54, 56, 68), (34, 30, 38), (70, 70, 84))
+# Kamish's Wrath: the twin daggers forged from the dragon Kamish's fangs - black blades, a faint blue-violet edge
+KAMISH = dagger_shape((36, 34, 48), (150, 140, 255), (12, 10, 18), (24, 20, 28), (110, 104, 130), curve=0.08)
 DEMON_KING = dagger_shape((40, 36, 48), (200, 60, 70), (14, 12, 18), (30, 26, 32), (90, 30, 40), jag=True)
 
 
-def daggers(m):
-    M.flat_blade(m, "rightArm", (6, 12.2, -1.2), (0, 0.1, -1), 2.6, 6.4, 2.4, KASAKA, grip=0.6)
-    M.flat_blade(m, "leftArm", (-6, 12.2, -1.2), (0, 0.1, -1), 2.6, 7.0, 2.4, DEMON_KING, grip=0.6)
+def daggers(m, mon=False):
+    """Hunter: Kasaka's Venom Fang (right) and the Knight Killer (left). Shadow Monarch: the twin Kamish's Wrath."""
+    r, l = (KAMISH, KAMISH) if mon else (KASAKA, KNIGHT_KILLER)
+    M.flat_blade(m, "rightArm", (6, 12.2, -1.2), (0, 0.1, -1), 2.6, 7.6, 2.6, r, grip=0.6)
+    M.flat_blade(m, "leftArm", (-6, 12.2, -1.2), (0, 0.1, -1), 2.6, 7.6, 2.6, l, grip=0.6)
 
 
 M.FACE32.update({
     "jinwoo": dict(eye="narrow", brow="angled", mouth="neutral", marks=["jinwoo_eyes"]),
-    "jinwoo_monarch": dict(eye="narrow", brow="sharp", mouth="corner", marks=["monarch_eyes"]),
+    "jinwoo_monarch": dict(eye="narrow", brow="sharp", mouth="neutral", marks=["monarch_eyes"]),
 })
+JW_SKIN = (240, 212, 190)  # fair skin, as in the anime
+
+
+def coat_tails(m, col, trim, top, bottom):
+    """An open long coat below the waist: a back panel and two side panels hanging from the body (the front stays
+    open, so the legs walk free)."""
+    paint = layered(col, [region((0, 0.95, 1, 1), trim)])
+    m.box("body", [-4.5, bottom, 2.0], [9.0, top - bottom, 0.5], paint)
+    for s_ in (1, -1):
+        m.box("body", [s_ * 4.3 - 0.25, bottom + 1.0, -1.6], [0.5, top - bottom - 1.0, 3.6], paint)
 
 
 @fighter_b("jinwoo", ["hunter", "monarch"])
 def jinwoo(m, form):
-    """Sung Jinwoo. Hunter: messy black hair, cool grey eyes, the black zip-up jacket with its hood down, dark trousers
-    and boots; Kasaka's Venom Fang in his right hand, the Demon King's Dagger in his left. Shadow Monarch: violet glowing
-    eyes, black plate armour edged in violet over a long black coat, gauntlets and greaves."""
+    """Sung Jinwoo (2024 anime). Hunter: medium black hair with a fringe over the brow, dark grey eyes, fair skin; the
+    black hooded coat (hood down, high collar) open over a dark grey shirt, black trousers and boots; Kasaka's Venom
+    Fang and the Knight Killer. Shadow Monarch: blue-violet glowing eyes, black plate edged in violet under the long
+    black hooded coat, the twin Kamish's Wrath."""
     mon = form == "monarch"
-    head = head_paint(JW_HAIR, (70, 74, 92), True, "jinwoo_monarch" if mon else "jinwoo")
+    head = skin_swap(head_paint(JW_HAIR, (70, 74, 92), True, "jinwoo_monarch" if mon else "jinwoo"), JW_SKIN)
+    boots = (16, 14, 18)
     if not mon:
-        jk = (28, 28, 34)
+        jk, inner = (34, 34, 44), (62, 64, 76)
 
-        def zip_(face, px, w, h, base):
-            if face == "north":
-                for y in range(h):
-                    _put(px, w, h, w // 2, y, (120, 120, 132))
-                for y in range(int(h * 0.3), int(h * 0.42)):
-                    _put(px, w, h, int(w * 0.25), y, (60, 60, 70)); _put(px, w, h, int(w * 0.75), y, (60, 60, 70))
-        torso = layered(jk, [zip_, region((0, 0.9, 1, 1), (40, 40, 48))])
-        arm = layered(jk, [region((0, 0.86, 1, 0.92), (50, 50, 58)), region((0, 0.92, 1, 1), M.SKIN)])
-        leg = layered((40, 42, 52), [region((0, 0.8, 1, 1), (22, 20, 24))])
+        def front(face, px, w, h, base):  # the coat open in a V over the grey shirt, its edges, two pockets
+            if face != "north":
+                return
+            for y in range(h):
+                half = max(1, int(w * (0.2 - 0.12 * y / h)))
+                for x in range(w // 2 - half, w // 2 + half):
+                    _put(px, w, h, x, y, inner if y < h * 0.86 else (20, 20, 24))
+                for x in (w // 2 - half - 1, w // 2 + half):
+                    _put(px, w, h, x, y, (64, 64, 76))
+            for x0 in (int(w * 0.08), int(w * 0.7)):
+                for x in range(x0, x0 + max(2, w // 5)):
+                    _put(px, w, h, x, int(h * 0.68), (50, 50, 60))
+        torso = layered(jk, [front, region((0, 0.86, 1, 0.94), (16, 16, 20))])
+        arm = layered(jk, [region((0, 0.84, 1, 0.92), (44, 44, 54)), region((0, 0.92, 1, 1), JW_SKIN)])
+        leg = layered((20, 20, 26), [region((0, 0.74, 1, 1), boots), region((0, 0.74, 1, 0.78), (40, 40, 48))])
         base_body(m, torso, arm, leg, head)
-        m.box("body", [-3.6, 20.4, 2.0], [7.2, 3.8, 1.4], layered(jk, [region((0, 0, 1, 0.2), (44, 44, 52))]))   # the hood, down
-        m.box("body", [-2.8, 22.4, -2.6], [5.6, 2.0, 5.2], layered(jk, []))                                      # the high collar
+        m.box("body", [-3.8, 20.2, 2.0], [7.6, 3.6, 1.6], layered(jk, [region((0, 0, 1, 0.25), (40, 40, 50))]))   # the hood, down
+        for s_ in (1, -1):                                                                                       # the high collar, open at the front
+            m.box("body", [s_ * 2.6 - 1.4 if s_ > 0 else -4.0, 22.2, -2.6], [2.8 if s_ > 0 else 2.8, 2.2, 5.0], layered(jk, [region((0, 0, 1, 0.15), (40, 40, 50))]))
+        coat_tails(m, jk, (58, 58, 72), 12.0, 4.0)
         jinwoo_hair(m)
     else:
-        arm_c, plate, rim = (18, 16, 24), (36, 32, 46), (150, 90, 255)
+        arm_c, plate, rim = (18, 16, 24), (36, 32, 46), (140, 100, 255)
 
         def chest(face, px, w, h, base):
             if face == "north":
@@ -472,21 +502,24 @@ def jinwoo(m, form):
                         _put(px, w, h, x, y, dark(plate, 0.6))
                 for y in range(int(h * 0.36), h):
                     _put(px, w, h, w // 2, y, dark(plate, 0.6))
+                for y in range(h):  # the coat's open edges either side of the plate
+                    for x in list(range(0, max(1, w // 8))) + list(range(w - max(1, w // 8), w)):
+                        _put(px, w, h, x, y, (14, 12, 20))
             if face == "south":
                 for y in range(h):
                     _put(px, w, h, w // 2, y, dark(plate, 0.6))
         torso = layered(plate, [chest, region((0, 0.88, 1, 1), (24, 20, 30))])
-        arm = layered(arm_c, [region((0, 0.55, 1, 0.6), rim), region((0, 0.6, 1, 1), plate)])
+        arm = layered((14, 12, 20), [region((0, 0.6, 1, 0.64), rim), region((0, 0.64, 1, 1), plate)])
         leg = layered(arm_c, [region((0, 0.55, 1, 1), plate), region((0, 0.55, 1, 0.58), rim)])
         base_body(m, torso, arm, leg, head)
-        both_arms(m, [3.6, 19.6, -2.6], [5.0, 4.8, 5.2], layered(plate, [region((0, 0.85, 1, 1), rim)]))          # pauldrons
-        coat = layered((14, 12, 20), [region((0, 0.94, 1, 1), (90, 50, 160))])
-        m.box("body", [-4.6, 3.0, 2.1], [9.2, 21.2, 0.5], coat)                                                    # the long coat behind
-        for s_ in (1, -1):
-            m.box("body", [s_ * 4.35 - 0.25, 3.0, -2.2], [0.5, 9.0, 4.4], coat)
+        both_arms(m, [3.6, 19.8, -2.5], [4.8, 4.4, 5.0], layered(plate, [region((0, 0.85, 1, 1), rim)]))          # pauldrons
+        coat = layered((14, 12, 20), [region((0, 0.94, 1, 1), (90, 60, 170))])
+        coat_tails(m, (24, 22, 32), (110, 80, 210), 12.0, 1.0)                                                    # the long coat, to the ankles
+        m.box("body", [-4.4, 12.0, 2.0], [8.8, 12.0, 0.5], coat)                                                  # its back over the plate
+        m.box("body", [-3.8, 19.8, 2.4], [7.6, 4.0, 1.8], layered((14, 12, 20), [region((0, 0, 1, 0.25), (30, 26, 40))]))   # the hood, down
         m.box("body", [-2.8, 22.4, -2.7], [5.6, 2.2, 5.4], layered(plate, [region((0, 0, 1, 0.2), rim)]))          # the gorget
         jinwoo_hair(m, longer=True)
-    daggers(m)
+    daggers(m, mon)
 
 
 # ==================================================================================
