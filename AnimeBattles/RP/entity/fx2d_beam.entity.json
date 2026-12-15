@@ -32,7 +32,8 @@
     "s22": "textures/entity/fx2d/fx2d_beam/sukuna",
     "s23": "textures/entity/fx2d/fx2d_beam/yuji",
     "s24": "textures/entity/fx2d/fx2d_beam/ofa",
-    "s25": "textures/entity/fx2d/fx2d_beam/pink"
+    "s25": "textures/entity/fx2d/fx2d_beam/pink",
+    "s26": "textures/entity/fx2d/fx2d_beam/hollow"
    },
    "geometry": {
     "default": "geometry.ab.fx2d_beam"

@@ -32,7 +32,8 @@
     "s22": "textures/entity/fx2d/fx2d_burst/sukuna",
     "s23": "textures/entity/fx2d/fx2d_burst/yuji",
     "s24": "textures/entity/fx2d/fx2d_burst/ofa",
-    "s25": "textures/entity/fx2d/fx2d_burst/pink"
+    "s25": "textures/entity/fx2d/fx2d_burst/pink",
+    "s26": "textures/entity/fx2d/fx2d_burst/hollow"
    },
    "geometry": {
     "default": "geometry.ab.fx2d_burst"

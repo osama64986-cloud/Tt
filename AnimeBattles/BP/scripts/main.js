@@ -146,11 +146,11 @@ function fadeVfx(v, from, ticks = 5) {
 // Skins: 0..16 = the colour slots above, then the named looks. Painted body colours (for colours that have no slot).
 const FX2D_SKIN = { kame: 0, galick: 1, flash: 2, bigbang: 3, red: 4, blue: 5, purple: 6, hakai: 7, rasen: 8, gold: 9, white: 10,
   fire: 11, blood: 12, dark: 13, nika: 14, death: 15, zoro: 16, bolt: 17, water: 18, wind: 19, thunder: 20, sun: 21, sukuna: 22,
-  yuji: 23, ofa: 24, pink: 25 };
+  yuji: 23, ofa: 24, pink: 25, hollow: 26 };
 const FX2D_BODY = [[89, 191, 255], [191, 77, 255], [255, 242, 102], [153, 217, 255], [255, 31, 31], [38, 115, 255], [179, 51, 255],
   [115, 13, 153], [120, 200, 255], [255, 217, 51], [217, 224, 255], [255, 115, 20], [191, 5, 20], [20, 4, 10], [255, 247, 217],
   [230, 77, 217], [140, 242, 140], [166, 224, 255], [89, 184, 255], [153, 255, 179], [255, 220, 40], [255, 128, 31], null, null,
-  [115, 255, 140], [255, 158, 209]];
+  [115, 255, 140], [255, 158, 209], null];
 const skinCache = new Map();
 function skinOf(color, slot) {
   if (slot !== undefined) return slot;
@@ -169,7 +169,7 @@ const CUT_SKIN = { "ab:sukuna": FX2D_SKIN.sukuna, "ab:yuji_final": FX2D_SKIN.yuj
 const cutSkin = (src, color) => { try { return CUT_SKIN[src?.typeId] ?? skinOf(color); } catch (e) { return skinOf(color); } };
 const FX2D_CAP = 64;   // live effect entities at most: past it, only the cosmetic ones (bursts, rings, marks) are skipped
 const MARK_CAP = 14;
-const MARK = { crack: 0, crater: 1, scorch: 2, gash: 3, splat: 4 };
+const MARK = { crack: 0, crater: 1, scorch: 2, gash: 3, splat: 4, trench: 5 };
 const marks = [];
 function fx2d(dim, type, loc, skin, size, life, o = {}) {
   if (vfxAlive.size >= FX2D_CAP || fxLevel() < 1 && Math.random() < 0.4) return undefined;
@@ -1918,7 +1918,7 @@ function projectile(src, start, dir, o) {
   const team = teamOf(src);
   const sub = Math.max(1, Math.ceil(o.speed));
   // the giant balls (Spirit Bomb, Hollow Purple, Supernova) stay big, but never big enough to swallow the arena
-  const bsz = Math.min(o.size, 5) * (o.size >= 0.7 ? 0.62 : 0.8);
+  const bsz = o.fxSize ?? Math.min(o.size, 5) * (o.size >= 0.7 ? 0.62 : 0.8);  // fxSize: how big it is drawn (no effect on the fight)
   const ball = o.size >= 0.3 ? spawnVfx(dim, 1, start, { slot: o.slot, color: o.color, skin: o.skin, size: bsz, life: 400 }) : undefined;
   const breaks = !!o.carve && breaksArena(src);
   // a big ball from a fighter can meet an enemy ball or beam head-on (a clash), or be answered by the target's own move
@@ -1936,7 +1936,7 @@ function projectile(src, start, dir, o) {
         if (o.trail && i === 0) fx(dim, "orb", pos, o.color, o.size * 0.4, 0.35);
         if (o.pierce) {
           hitArea(src, pos, o.radius, o.dmg, hit, { knock: 0.6 });
-          if (breaks) carve(dim, pos, o.carve, 90, carvePower(src));
+          if (breaks) { carve(dim, pos, o.carve, 90, carvePower(src)); if (i === 0 && Math.floor(travelled) % 3 === 0) mark2d(dim, V.up(pos, -1), "trench", clamp(o.carve * 0.7, 1, 4), (Math.atan2(-dir.x, dir.z) * 180) / Math.PI + 90); }
           else if (o.carve && Math.floor(travelled) % 5 === 0 && i === 0) mark2d(dim, pos, "gash", 1 + o.size * 0.5, 0);
         } else {
           let list = [];
@@ -2765,7 +2765,7 @@ const GOJO = {
           const { pos, dir } = handPos(e, tt);
           sound(dim, "mob.warden.sonic_boom", pos, 3, 0.5);
           shake(dim, pos, 0.7, 0.7);
-          projectile(e, pos, dir, { speed: 0.8, maxDist: 70, radius: 4.5, size: 9, color: C.purple, core: C.white, slot: 6,
+          projectile(e, pos, dir, { speed: 0.8, maxDist: 70, radius: 4.5, size: 9, color: C.purple, core: C.white, skin: FX2D_SKIN.hollow, fxSize: 7.5,
             pierce: true, carve: 5, dmg: 380 * powerOf(e) / 100 });
           later(14, () => { if (e.isValid) setPose(e, 0); });
         });
@@ -2780,8 +2780,8 @@ const GOJO = {
         later(32, () => { if (e.isValid) setPose(e, POSE.PURPLE_JOIN); });  // the hands swing together, then one sends it
         announce(e, "§5§lHollow Technique: Purple");
         sound(dim, "beacon.activate", e.location, 2, 0.5);
-        const bb = spawnVfx(dim, 1, e.location, { slot: 5, size: 0.7, life: 50 });
-        const rb = spawnVfx(dim, 1, e.location, { slot: 4, size: 0.7, life: 50 });
+        const bb = spawnVfx(dim, 1, e.location, { slot: 5, size: 1.1, life: 50 });  // the painted Blue in one hand
+        const rb = spawnVfx(dim, 1, e.location, { slot: 4, size: 1.1, life: 50 });  // the painted Red in the other
         every(2, 17, (i) => {
           if (!e.isValid) { killVfx(bb); killVfx(rb); return false; }
           const tt0 = alive(t) ? t : e;
@@ -2794,7 +2794,7 @@ const GOJO = {
           const k = 1 - i / 16;
           fx(dim, "orb", V.add(pos, V.mul(side, 1.6 * k)), C.blue, 0.9, 0.15);
           fx(dim, "orb", V.add(pos, V.mul(side, -1.6 * k)), C.red, 0.9, 0.15);
-          if (i === 16) { fx(dim, "orb", pos, C.purple, 2.5, 0.4); burst(dim, pos, C.purple, 30, 3, 0.5, 0.5); }
+          if (i === 16) { burst2d(dim, pos, C.purple, 3, FX2D_SKIN.hollow); burst(dim, pos, C.purple, 12, 3, 0.5, 0.5); }  // they meet
         });
         later(36, () => {
           if (!e.isValid) return;
@@ -2802,7 +2802,7 @@ const GOJO = {
           const { pos, dir } = handPos(e, tt);
           const f = formOf(e);
           sound(dim, "mob.warden.sonic_boom", pos, 2, 0.7);
-          projectile(e, pos, dir, { speed: 0.9, maxDist: 60, radius: 2.2 + f, size: 4 + f * 1.5, color: C.purple, core: C.white, slot: 6,
+          projectile(e, pos, dir, { speed: 0.9, maxDist: 60, radius: 2.2 + f, size: 4 + f * 1.5, color: C.purple, core: C.white, skin: FX2D_SKIN.hollow, fxSize: 4.6 + f * 1.2,
             pierce: true, carve: 2.5 + f, dmg: 220 * powerOf(e) / 100 });
           later(10, () => setPose(e, 0));
         });

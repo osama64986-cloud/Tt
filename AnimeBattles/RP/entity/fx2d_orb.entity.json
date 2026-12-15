@@ -32,7 +32,8 @@
     "s22": "textures/entity/fx2d/fx2d_orb/sukuna",
     "s23": "textures/entity/fx2d/fx2d_orb/yuji",
     "s24": "textures/entity/fx2d/fx2d_orb/ofa",
-    "s25": "textures/entity/fx2d/fx2d_orb/pink"
+    "s25": "textures/entity/fx2d/fx2d_orb/pink",
+    "s26": "textures/entity/fx2d/fx2d_orb/hollow"
    },
    "geometry": {
     "default": "geometry.ab.fx2d_orb"

@@ -59,9 +59,10 @@ SKINS = [
     ("yuji", (8, 8, 8), (255, 255, 255), (255, 255, 255)),           # 23 Final Yuji's cut (approved clean look)
     ("ofa", (20, 140, 50), (115, 255, 140), (240, 255, 240)),        # 24 One For All green lightning
     ("pink", (180, 40, 120), (255, 158, 209), (255, 240, 250)),      # 25 petals / Mitsuri / Hisoka
+    ("hollow", (70, 0, 140), (179, 51, 255), (245, 230, 255)),       # 26 Hollow Purple's own painting (approved look)
 ]
 SKIN_IDS = {name: i for i, (name, *_) in enumerate(SKINS)}
-MARKS = ["crack", "crater", "scorch", "gash", "splat"]
+MARKS = ["crack", "crater", "scorch", "gash", "splat", "trench"]
 SS = 4
 
 
@@ -96,8 +97,42 @@ def _mix(a, b, t):
 
 
 # ------------------------------------------------------------------ paintings
+def hollow_pic(n=64):
+    """Hollow Purple as the approved sheet paints it (docs/redo/sheet_purple.png): a glossy violet sphere, darker
+    swirling lines inside, a bright white-lilac heart, a hard white rim, thin white lightning crackling over it, and a
+    soft violet halo round it."""
+    rnd = random.Random(26)
+    N = n * SS
+
+    def f(r, ang):
+        col = _mix((120, 30, 220), (205, 140, 255), (0.8 - r) / 0.6)
+        col = _mix(col, (250, 240, 255), (0.3 - r) / 0.25)
+        col = [np.where((r > 0.72) & (r <= 0.8), 255.0, col[i]) for i in range(3)]          # the white rim
+        col = [np.where(r > 0.8, (150, 70, 255)[i], col[i]) for i in range(3)]
+        a = np.where(r <= 0.8, 255, np.clip((1.0 - r) / 0.2, 0, 1) ** 1.5 * 200)
+        return col + [a]
+    img = _radial(N, f)
+    d = ImageDraw.Draw(img)
+    c, R = N / 2, N / 2 * 0.72
+    for k in range(5):   # the swirl inside: dark violet and lilac strokes curling into the heart
+        a0 = k * 2 * math.pi / 5 + rnd.uniform(-0.2, 0.2)
+        pts = [(c + math.cos(a0 + t * 3.0) * R * (0.95 - 0.8 * t), c + math.sin(a0 + t * 3.0) * R * (0.95 - 0.8 * t)) for t in np.linspace(0, 1, 24)]
+        d.line(pts, fill=(80, 10, 160, 255) if k % 2 else (235, 210, 255, 255), width=int(SS * 1.8), joint="curve")
+    for k in range(5):   # thin white lightning over the surface and out past the rim
+        a0 = rnd.uniform(0, 6.28)
+        pts, rr = [(c + math.cos(a0) * R * 0.2, c + math.sin(a0) * R * 0.2)], R * 0.2
+        for j in range(7):
+            rr += R * 0.17
+            aa = a0 + rnd.uniform(-0.35, 0.35)
+            pts.append((c + math.cos(aa) * rr, c + math.sin(aa) * rr))
+        d.line(pts, fill=(255, 255, 255, 255), width=max(1, int(SS * 0.8)))
+    return _down(img, n, n)
+
+
 def orb_pic(skin, n=64):
     name, rim, body, core = SKINS[skin]
+    if name == "hollow":
+        return hollow_pic(n)
     rnd = random.Random(skin * 7 + 1)
 
     def f(r, ang):
@@ -312,6 +347,15 @@ def mark_pic(kind, n=64):
         for k in range(8):
             x = c * rnd.uniform(0.3, 1.7)
             crack(x, c, rnd.choice([-1, 1]) * math.pi / 2 + rnd.uniform(-0.6, 0.6), c * rnd.uniform(0.15, 0.32), SS * 1.4, 0)
+    elif kind == "trench":   # what Hollow Purple tears out of the ground: a deep furrow along x, violet-burnt edges
+        top = [(c * 0.04 + k * c * 1.92 / 24, c - c * 0.32 * math.sin(math.pi * (0.15 + 0.7 * k / 24)) - rnd.uniform(0, SS * 2)) for k in range(25)]
+        bot = [(c * 0.04 + k * c * 1.92 / 24, c + c * 0.32 * math.sin(math.pi * (0.15 + 0.7 * k / 24)) + rnd.uniform(0, SS * 2)) for k in range(24, -1, -1)]
+        d.polygon(top + bot, fill=(90, 40, 150, 200))
+        inner = [(x, c + (y - c) * 0.72) for x, y in top + bot]
+        d.polygon(inner, fill=(14, 8, 20, 250))
+        for k in range(10):
+            x = c * rnd.uniform(0.15, 1.85)
+            crack(x, c + rnd.choice([-1, 1]) * c * 0.3, rnd.choice([-1, 1]) * math.pi / 2 + rnd.uniform(-0.5, 0.5), c * rnd.uniform(0.15, 0.3), SS * 1.4, 0)
     elif kind == "splat":
         BL, BM = (90, 0, 8), (175, 8, 22)
         d.ellipse([c - c * 0.4, c - c * 0.36, c + c * 0.42, c + c * 0.4], fill=BL + (240,))
@@ -330,14 +374,15 @@ def mark_pic(kind, n=64):
 U = 16
 
 
-def _cross(g, bone, size, r, n=5):
+def _cross(g, bone, size, r, n=5, flat=True):
     """A picture on crossed planes through the bone's origin: upright facing z, x, the two diagonals, and flat."""
     g.plane(bone, (0, 0, 0), (size, size), r, "z")
     g.plane(bone, (0, 0, 0), (size, size), r, "x")
     if n >= 5:
         g.plane(bone, (0, 0, 0), (size, size), r, "z", rot=(0, 45, 0), pivot=(0, 0, 0))
         g.plane(bone, (0, 0, 0), (size, size), r, "z", rot=(0, -45, 0), pivot=(0, 0, 0))
-    g.plane(bone, (0, 0, 0), (size, size), r, "y")
+    if flat:
+        g.plane(bone, (0, 0, 0), (size, size), r, "y")
 
 
 def type_orb():
@@ -346,10 +391,10 @@ def type_orb():
     g = Geo("fx2d_orb", at)
     g.bone("root", parent=None)
     g.bone("spin")
-    _cross(g, g.bones[-1], U, r)
+    _cross(g, g.bones[-1], U, r, flat=False)   # upright only: a flat disc through a ball reads as a planet's ring
     sz = P("size")
     anim = {"root": {"scale": [sz] * 3},
-            "spin": {"rotation": [f"math.sin({LT} * 200.0) * 20.0", f"{LT} * 240.0", 0],
+            "spin": {"rotation": [0, f"{LT} * 240.0", 0],
                      "scale": [f"1.0 + math.sin({LT} * 1400.0) * 0.05"] * 3}}
     return g, {"animation.ab.fx2d_orb.spin": {"loop": True, "bones": anim}}, (8, 8, [0, 0, 0]), lambda s: orb_pic(s), (64, 64)
 
@@ -434,6 +479,7 @@ def type_slash():
     b = g.bone("blade")
     g.plane(b, (0, 0, -1), (2 * U, U / 2), blade, "y")     # flat on the cut, the edge leading (-z)
     g.plane(b, (0, 0, 0), (2 * U, U / 2), blade, "z")      # upright, seen from the front and the back
+    g.plane(b, (0, 0, 2), (1.4 * U, U / 3), blade, "x")     # edge-on from the side: a streak of the blade along its flight
     a = g.bone("after")
     g.plane(a, (0, 0, 5), (1.85 * U, U / 2.2), after, "y")
     g.plane(a, (0, 0, 10), (1.65 * U, U / 2.5), after, "y")
@@ -493,6 +539,10 @@ def build(RP, BP):
         keys = skins_of(name)
         for k, pic in zip(keys, pics):
             pic.save(os.path.join(tdir, f"{k}.png"))
+        for bone in g.bones:   # one picture on crossed planes: every face of a plane names the same rect (an
+            for c in bone.get("cubes", []):   # identical uv on purpose; the edge-on faces have no area)
+                r = next(iter(c["uv"].values()))
+                c["uv"] = {f: dict(r) for f in ("north", "south", "east", "west", "up", "down")}
         with open(os.path.join(RP, "models", "entity", f"{name}.geo.json"), "w") as f:
             json.dump(g.json(bounds), f, indent=1)
         an_all.update(anims)

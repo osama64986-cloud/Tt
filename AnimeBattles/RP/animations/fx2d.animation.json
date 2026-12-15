@@ -66,7 +66,7 @@
     },
     "spin": {
      "rotation": [
-      "math.sin(query.life_time * 200.0) * 20.0",
+      0,
       "query.life_time * 240.0",
       0
      ],
