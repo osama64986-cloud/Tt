@@ -38,14 +38,16 @@ IG_R, IG_R2, IG_RL = (172, 26, 40), (112, 14, 26), (226, 70, 76)     # crimson: 
 IG_EYE, IG_CORE = SH_EYE, SH_CORE
 IG_STEEL, IG_STEEL2 = (122, 116, 140), (196, 192, 214)
 IG_GOLD, IG_GOLD2 = (150, 112, 52), (204, 166, 92)
-IG_RED_BLADE, IG_EDGE = (74, 10, 20), (236, 44, 56)                     # his blood-red/black longsword
+IG_BLADE, IG_BLADE_L = (38, 36, 50), (64, 61, 82)                        # his greatsword: dark slate blade, lighter bevel
+IG_GRIP, IG_GRIP2 = (86, 82, 116), (50, 48, 70)                          # slate-blue wrapped grip
+IG_CAPE, IG_CAPE2, IG_CAPE_L = (30, 28, 38), (18, 16, 24), (48, 44, 58)  # the black tattered cape
 
 
 def _igris():
     """Igris, the Blood-Red Commander, as Jinwoo's shadow: a tall, slender knight (2.7 blocks) in close-fitting black
     plate with crimson trims - a closed great helm with a keel down the visor and two violet eyes burning in the
-    slit, a long crimson horse-hair plume streaming back from its crest, layered pointed pauldrons, a tattered crimson
-    cape from the shoulders to the ankles, and a long knightly sword held in the right fist (the grip runs through
+    slit, a long crimson horse-hair plume streaming back from its crest, layered pointed pauldrons, a tattered black
+    cape from the shoulders to the ankles, and a broad guardless greatsword held in the right fist (the grip runs through
     it). Arms and legs bend at the elbow and knee. Faces -z."""
     piv = {"root": [0, 0, 0], "pool": [0, 0, 0], "body": [0, 21, 0], "head": [0, 34.6, 0], "plume": [0, 42.6, 2.4],
            "cape": [0, 33.4, 3.8], "rightArm": [7.6, 31.6, 0], "leftArm": [-7.6, 31.6, 0], "rightFore": [7.8, 25.2, 0],
@@ -119,32 +121,51 @@ def _igris():
         w = 3.6 - 2.2 * (i / (len(pts) - 1)) ** 1.5
         S.obox(k.m, "plume", S.mul(S.add(a, b), 0.5), [w, S.length(S.sub(b, a)) + 0.8, w * 0.8],
                P(IG_R if i % 2 == 0 else mix(IG_R, IG_R2, 0.4), streaks(IG_R2, 3), streaks(IG_RL, 4, offset=1)), S.sub(b, a))
-    # ---- the cape: hangs from under the pauldrons to the ankles, its hem torn into strips of different lengths
-    CP = lambda *d: P(IG_R2, streaks(dark(IG_R2, 0.7), 4, ("north", "south")), *d)
-    k.box("cape", [-5.6, 27.0, 3.8], [11.2, 6.6, 0.8], CP(rim_top(IG_R)))
+    # ---- the cape (2.6.1): black and tattered, as in the anime (the render of the Blood-Red Commander and every shot of
+    # him as Jinwoo's shadow) - only the plume is crimson. Hangs from under the pauldrons to the ankles, its hem torn into
+    # strips of different lengths
+    CP = lambda *d: P(IG_CAPE, streaks(IG_CAPE2, 4, ("north", "south")), *d)
+    k.box("cape", [-5.6, 27.0, 3.8], [11.2, 6.6, 0.8], CP(rim_top(IG_CAPE_L)))
     for i, (x0, L) in enumerate(((-5.6, 18.0), (-2.8, 21.0), (0.0, 19.5), (2.8, 22.0))):   # to the calves
-        k.box("cape", [x0, 27.0 - L, 3.8], [2.8, L, 0.8], CP(rim_bottom(dark(IG_R2, 0.6), ("north", "south"))))
+        k.box("cape", [x0, 27.0 - L, 3.8], [2.8, L, 0.8], CP(rim_bottom(IG_CAPE2, ("north", "south"))))
     for s_ in (1, -1):  # the clasps
         k.at("cape", [s_ * 4.6, 32.0, 3.6], [1.6, 1.6, 0.8], P(IG_STEEL))
-    # ---- his own sword (2.6): the Blood-Red Commander's great longsword, nearly his height - a crimson-wrapped grip
-    # through the fist, a black pommel set with a red stone, a wide black crossguard edged in crimson with downswept
-    # ends, and a long straight blood-red/black blade: black core, deep-red flats, a crimson fuller and bright red edges
-    # (the edges and the fuller glow faintly in the dark)
-    sw = "sword"
-    k.at(sw, [7.8, 17.2, 0.6], [1.1, 1.1, 5.8], P(IG_R2, streaks(IG_T, 2)))                             # the grip
-    k.at(sw, [7.8, 17.2, 3.9], [1.8, 1.8, 1.6], P(IG_T, rim_top(IG_R)))                                 # the pommel
-    k.glow(sw, [7.8, 17.2, 4.75], [0.9, 0.9, 0.2], IG_RL)                                               # its red stone
-    k.at(sw, [7.8, 17.2, -2.7], [1.4, 8.0, 1.2], P(IG_T, rim_top(IG_R), rim_bottom(IG_R)))              # the crossguard
+    # ---- his sword (2.6.1), after the anime's render of Igris the Blood-Red: a broad, straight, guardless greatsword
+    # about two-thirds his height - a flat dark slate-black blade with a squared shoulder, a gold band down each edge
+    # that runs into a sharp angled point and a gold dagger-shaped inlay down the middle from the hilt; no crossguard,
+    # only a gold collar where the slate-blue wrapped grip meets the blade, and a gold pommel with a spike finial.
+    # The grip runs through the right fist (sword bone pivot), the blade points along -z.
+    sw, cx, cy = "sword", 7.8, 17.2
+    k.at(sw, [cx, cy, 0.8], [1.0, 1.0, 6.2], P(IG_GRIP, streaks(IG_GRIP2, 2)))                          # the wrapped grip
+    k.at(sw, [cx, cy, -2.6], [1.5, 1.7, 0.9], P(IG_GOLD, rim_top(IG_GOLD2)))                            # gold collar
+    k.at(sw, [cx, cy, 4.3], [1.5, 1.5, 1.0], P(IG_GOLD, rim_bottom(IG_GOLD2)))                          # gold pommel
+    k.at(sw, [cx, cy, 5.3], [1.0, 1.0, 1.2], P(IG_GOLD2))                                              # its finial
+    k.at(sw, [cx, cy, 6.0], [0.7, 0.7, 0.7], P(IG_GOLD2), rot=[45, 0, 0])                              # the spike tip
+    Z0, Z1, ZP = -3.1, -26.6, -32.4           # shoulder, where the point starts, the tip
+    W0, W1 = 5.6, 4.6                          # blade width at the shoulder and above the point
+    core = lambda *d: P(IG_BLADE, hline(0.0, IG_BLADE_L, ("east", "west"), thick=2), *d)
+    zm = (Z0 + Z1) / 2
+    k.at(sw, [cx, cy, (Z0 + zm) / 2], [0.8, W0 - 0.9, Z0 - zm + 0.2], core(rim_top(IG_BLADE_L, ("north",))))   # upper flat
+    k.at(sw, [cx, cy, (zm + Z1) / 2], [0.8, (W0 + W1) / 2 - 0.9, zm - Z1 + 0.2], core())                     # lower flat
+    PL = Z1 - ZP
+    for f0, f1, wd in ((0.0, 0.36, W1 - 1.5), (0.36, 0.66, W1 - 2.7), (0.66, 0.88, 1.0)):  # the point, stepped in
+        z0, z1 = Z1 - f0 * PL, Z1 - f1 * PL
+        k.at(sw, [cx, cy, (z0 + z1) / 2], [0.8, wd, z0 - z1 + 0.1], P(IG_BLADE))
+    tilt = math.degrees(math.atan2((W0 - W1) / 2, Z0 - Z1))
+    L = math.hypot(Z0 - Z1, (W0 - W1) / 2)
+    pl = math.hypot(ZP - Z1, W1 / 2)
+    pa = math.degrees(math.atan2(W1 / 2, Z1 - ZP))
     for s_ in (1, -1):
-        k.at(sw, [7.8, 17.2 + s_ * 4.2, -2.3], [1.5, 1.2, 1.6], P(IG_R, rim_top(IG_RL)), rot=[s_ * 30, 0, 0])   # its swept ends
-    k.at(sw, [7.8, 17.2, -2.7], [1.7, 1.7, 1.7], P(IG_R, rim_top(IG_RL)))                               # the guard's stone
-    blade = P(IG_RED_BLADE, rim_top(IG_R, ("east", "west", "up")), rim_bottom(IG_R, ("east", "west")), hline(0.5, IG_T, ("east", "west")))
-    k.at(sw, [7.8, 17.2, -18.0], [0.9, 3.0, 29.0], blade)                                              # the blade, wide and long
-    k.at(sw, [7.8, 17.2, -18.0], [1.1, 0.7, 28.0], P(IG_T))                                            # its black core ridge
-    k.at(sw, [7.8, 17.2, -32.6], [0.9, 2.1, 2.1], blade, rot=[45, 0, 0])                                # the point
-    for s_ in (1, -1):
-        k.glow(sw, [7.8, 17.2 + s_ * 1.45, -18.2], [0.95, 0.2, 27.6], IG_EDGE)                          # the glowing red edges
-    k.glow(sw, [7.8, 17.2, -14.0], [1.15, 0.25, 18.0], IG_R)                                           # the fuller
+        # the gold edge bands: down each side of the blade (tapering in), then in to the point
+        k.at(sw, [cx, cy + s_ * (W0 + W1) / 4 - s_ * 0.3, (Z0 + Z1) / 2], [1.0, 0.6, L], P(IG_GOLD, hline(0.5, IG_GOLD2, ("east", "west"))),
+             rot=[-s_ * tilt, 0, 0])
+        k.at(sw, [cx, cy + s_ * (W1 / 4 - 0.15), (Z1 + ZP) / 2], [1.0, 0.6, pl], P(IG_GOLD, hline(0.5, IG_GOLD2, ("east", "west"))),
+             rot=[-s_ * pa, 0, 0])
+    k.at(sw, [cx, cy, Z0 - 0.3], [1.0, W0, 0.6], P(IG_BLADE_L))                                         # the squared shoulder
+    # the gold inlay: a narrow dagger shape from the collar down the middle of the blade
+    k.at(sw, [cx, cy, Z0 - 1.4], [0.95, 1.2, 2.2], P(IG_GOLD, rim_top(IG_GOLD2)))
+    k.at(sw, [cx, cy, Z0 - 3.4], [0.95, 0.7, 2.0], P(IG_GOLD))
+    k.at(sw, [cx, cy, Z0 - 5.0], [0.95, 0.35, 1.4], P(IG_GOLD))
     k.pool(15.0)
     return k
 
@@ -184,7 +205,8 @@ def _igris_anims():
     def idle(ph):
         return {"body": {"rotation": [sinw(ph, 1.2), 0, 0], "position": [0, sinw(ph, 0.25, 2), 0]},
                 "head": {"rotation": [sinw(ph, 2, 1, 0.1), sinw(ph, 6, 1, 0.3), 0]},
-                "rightArm": {"rotation": [sinw(ph, 2), 0, 2]}, "rightFore": {"rotation": [-14, 0, 0]},
+                "rightArm": {"rotation": [sinw(ph, 2), 0, 6]}, "rightFore": {"rotation": [-14, 0, 0]},
+                "sword": {"rotation": [6, 0, -6]},   # the greatsword's point rests near the ground before him, as in the anime
                 "leftArm": {"rotation": [-sinw(ph, 2), 0, -3]}, "leftFore": {"rotation": [-10 + sinw(ph, 2), 0, 0]},
                 "cape": {"rotation": [5 + sinw(ph, 2, 2), 0, sinw(ph, 1.5)]},
                 "plume": {"rotation": [sinw(ph, 4, 1, 0.2), sinw(ph, 4, 1, 0.5), 0]}}
