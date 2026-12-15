@@ -10256,14 +10256,14 @@ const JINWOO = {
         later(3, () => { if (e.isValid && alive(t)) { setPose(e, POSE.JW_X); deal(e, t, 16 * powerOf(e) / 100); burst(dim, aim(t), V21.shadow, 12, 3, 0.4, 0.4); } });
         later(10, () => { if (e.isValid) setPose(e, 0); });
       } },
-    { id: "arise", label: "ARISE", cd: 560, cost: 260, min: 0, max: 30, weight: 7, cond: (e) => petRoom(e, 2),
+    { id: "arise", label: "ARISE", cd: 560, cost: 260, min: 0, max: 30, weight: 7, cond: (e) => petRoom(e, 2) || (G(1)(e) && !petsOf(e, CR.tank).length),  // the Monarch can always raise Tank
       run(e, s, t) {  // ARISE: shadow knights climb out of the ground behind him and fight on at his side — the Monarch's army
         busy(s, 20); setPose(e, POSE.JW_ARISE); announce(e, "§5§l...ARISE.");
         if (!alive(t)) return;
         const mon = formOf(e) === 1, dir = flatDir(e.location, t.location), side = { x: -dir.z, y: 0, z: dir.x };
         const room = (PET_CAP[e.typeId] ?? 6) - petSlotsUsed(e);
-        const tank = mon && room >= 3 && !petsOf(e, CR.tank).length;
-        const n = Math.min(mon ? 4 : 3, room - (tank ? 1 : 0));
+        const tank = mon && !petsOf(e, CR.tank).length;  // Tank never waits for a free slot (the soldiers last long now)
+        const n = Math.max(0, Math.min(mon ? 4 : 3, room));
         for (let k = 0; k < n; k++) {
           const off = (k - (n - 1) / 2) * 2.2;
           const at = V.add(V.add(e.location, V.mul(dir, -1.5)), V.mul(side, off));
@@ -10416,3 +10416,27 @@ for (const id of ["rengoku", "giyu", "shinobu", "tengen", "mitsuri", "muichiro",
   "aizen", "toji", "shanks", "aki", "kokushibo", "yoriichi", "rimuru_human", "rimuru_demon_lord", "jinwoo"]) if (FIGHTERS["ab:" + id]) SWORDSMEN.add("ab:" + id);
 const DENJI_SAWS = [["cut_r", "cut_l", "rising"], ["bladerush", "cleave"], ["cut_l", "cut_r", "sweep", "cut_x"], ["thrust", "cut_r", "cleave"]];
 COMBO_PICK["ab:denji"] = (e, s, t, list) => { const l = formOf(e) >= 1 ? DENJI_SAWS : list; return l[Math.floor(Math.random() * l.length)]; };
+// Jinwoo's named shadows (Igris, Beru, Tank) never wait for a slot behind the long-lived soldiers: one of each at most.
+const ELITE_SHADOWS = [CR.igris, CR.beru, CR.tank];
+const _petRoomPrev = petRoom;
+petRoom = function (owner, slots = 1, type) {  // eslint-disable-line no-func-assign
+  if (owner?.typeId === "ab:jinwoo" && type && ELITE_SHADOWS.includes(type)) return !petsOf(owner, type).length;
+  return _petRoomPrev(owner, slots, type);
+};
+// Megumi's last resort, as in the anime: once his health falls to 30% Mahoraga is summoned, whatever his cursed
+// energy or his other shikigami (once per fight; Mahoraga makes the others step aside).
+const MEGUMI_MAHO = MEGUMI.abilities.find((a) => a.id === "mahoraga");
+world.beforeEvents.entityHurt.subscribe((ev) => {
+  const e = ev.hurtEntity;
+  if (e?.typeId !== "ab:megumi" || !MEGUMI_MAHO) return;
+  const src = ev.damageSource?.damagingEntity;
+  later(1, () => {
+    if (!alive(e)) return;
+    const s = state(e);
+    if (s.mahoForced || hpPct(e) > 0.3 || petsOf(e, CR.mahoraga).length) return;
+    s.mahoForced = true;
+    const t = alive(src) ? (PETS.get(src.id)?.owner ?? src) : src;
+    s.cd.mahoraga = now() + MEGUMI_MAHO.cd; (s.lastUsed ??= {}).mahoraga = now();
+    MEGUMI_MAHO.run(e, s, alive(t) ? t : e);
+  });
+});
