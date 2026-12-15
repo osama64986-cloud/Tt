@@ -11274,3 +11274,61 @@ MITSURI.abilities.push(breath("heatpangs", "Fourth Form: Heat Pangs", N22.love, 
 // ---------------- Mahito: Black Flash (he landed it in Shibuya)
 MAHITO.abilities.push({ ...yujiCommon(0.2), weight: 3 });
 // ===== end rb-jinwoo2 =====
+// ===== rb-verify: canon check of every ability (docs/rebuild/verify/VERIFY.md) =====
+// Each fix below corrects an ability that had the wrong name, the wrong owner, the wrong form, or was not canon.
+// Damage, cooldown and weight stay on each fighter's own scale (no power change).
+const RV = G;  // the form test (named apart so tools/check_script.py reads each fighter's own block only)
+const RVC = { sokatsui: { red: 0.35, green: 0.62, blue: 1 }, creciente: { red: 0.56, green: 0.2, blue: 0.86 }, hands: { red: 0.66, green: 0.78, blue: 0.86 } };
+function rvSet(F, id, patch) { const a = F.abilities.find((x) => x.id === id); if (a) Object.assign(a, patch); return a; }
+function rvSwap(F, id, ab) { const i = F.abilities.findIndex((x) => x.id === id); if (i >= 0) F.abilities[i] = ab; else F.abilities.push(ab); }
+function rvDrop(F, id) { const i = F.abilities.findIndex((x) => x.id === id); if (i >= 0) F.abilities.splice(i, 1); }
+
+// Vegeta: Final Shine Attack is a Super Saiyan technique (Dragon Ball GT, vs Super 17), not a Super Saiyan Blue one.
+rvSwap(VEGETA, "finalshine", SIG.beam("finalshine", "Final Shine Attack", { cond: RV(1), say: "§a§lFinal Shine Attack!", color: RBA.finalShine, aura: C.gold, width: 2.2, dmg: 110, charge: 12, cd: 520, cost: 340, weight: 3, pose: 4 }));
+// Zoro: Three Thousand Worlds has been his signature since Enies Lobby, long before King of Hell.
+rvSet(ZORO, "sanzen", { cond: undefined });
+// Ulquiorra: Luz de la Luna comes with his first Resurreccion; Lanza del Relampago only in Segunda Etapa.
+rvSet(ULQUIORRA, "luz", { cond: RV(1, 2) });
+rvSet(ULQUIORRA, "lanza", { cond: RV(2) });
+// Kaido: "Thunder Bagua" already IS Raimei Hakke. The Hybrid-form version is Daiitoku Raimei Hakke: the club swing,
+// then a second, heavier one as he bulks up (two blows, same total damage as before). Ragnaraku is Kosanze Ragnaraku,
+// a Human-Beast (Hybrid) form attack.
+rvSwap(KAIDO, "raimei", SIG.strike("raimei", "Daiitoku Raimei Hakke", { say: "§5§lDaiitoku... §4§lRaimei Hakke!", color: C.haki, blast: true, hits: 2, dmg: 24, finisher: 42, launch: 2.2, cd: 200, cost: 120, weight: 5, poses: [POSE.LEAP_CLEAVE, POSE.CLEAVE], cond: RV(1) }));
+rvSet(KAIDO, "ragnaraku", { label: "Kosanze Ragnaraku", cond: RV(1) });
+// Tanjiro: Dead Calm is Giyu's own Eleventh Form; Tanjiro never used it. His Fifth Form instead: Blessed Rain After the
+// Drought, the painless single cut he gave the Mother Spider.
+rvSwap(TANJIRO, "calm", SIG.strike("blessedrain", "Fifth Form: Blessed Rain After the Drought", { say: "§b§lWater Breathing, Fifth Form: Blessed Rain After the Drought §7— a cut without pain", color: C.kameBlue, blade: true, hits: 1, dmg: 20, cd: 300, cost: 120, weight: 3, size: 1.8, roll: 90, poses: [POSE.SWEEP], cond: RV(0) }));
+// Mitsuri: Love Breathing has no shown Fourth Form ("Heat Pangs" was invented); her whip move already announces her
+// Sixth Form, so it carries that name.
+rvDrop(MITSURI, "heatpangs");
+rvSet(MITSURI, "whipsword", { label: "Sixth Form: Cat-Legged Winds of Love" });
+// Aizen: Hado #88 was cast AT him (by Tessai), never by him. His own: Hado #33 Sokatsui, a blast of blue fire.
+rvSwap(AIZEN, "hado88", SIG.beam("sokatsui", "Hado #33: Sokatsui", { say: "§b§lHado #33: Sokatsui.", color: RVC.sokatsui, width: 2.6, dmg: 70, charge: 10, cd: 480, cost: 280, weight: 4, pose: 4 }));
+// Ichigo: the Getsuga fused with a Cero is Cero Creciente (a violet Gran Rey Cero joined to a Getsuga Tensho); he fired
+// it with his Hollow powers in the final arc, so True Bankai as well.
+rvSwap(ICHIGO, "cerogetsuga", SIG.slash("cerogetsuga", "Cero Creciente", { cond: RV(3, 4, 6), say: "§5§lCero Creciente! §7— a Getsuga Tensho fused with a Gran Rey Cero", color: RVC.creciente, count: 1, dmg: 60, size: 3.2, cd: 320, cost: 220 }));
+// Itachi: his Water Release is the Water Dragon Bullet (the Water Shark is Kisame's / Kakashi's). His Susanoo has no
+// bow: its weapons are the Totsuka Blade, the Yata Mirror and the Yasaka Magatama (all three already in his kit), so the
+// duplicate "Susanoo Arrow" goes. Same for Kakashi, whose Susanoo throws Kamui Shuriken (already in his kit).
+rvSwap(ITACHI, "watershark", SIG.ball("watershark", "Water Dragon Bullet", { say: "§9§lWater Style: Water Dragon Bullet", color: C.kameBlue, count: 1, size: 1.8, dmg: 26, speed: 1.6, cd: 200, cost: 100, charge: 8 }));
+rvDrop(ITACHI, "arrow");
+rvDrop(KAKASHI, "arrow");
+// Sasuke (war): his "Susanoo Arrow" announced Yasaka Magatama; it is his bow and arrow.
+rvSwap(SASUKE_WAR, "arrow", SAS.arrow({ say: "§5§lSusanoo: Arrow!", dmg: 70 }));
+// Mahito: his Domain Expansion, Self-Embodiment of Perfection - a cavern of hands; inside it his touch cannot miss.
+MAHITO.abilities.push(((b) => ({ ...b, run(e, s, t) {
+  b.run(e, s, t);
+  const c = e.location, dim = e.dimension;
+  ring2d(dim, c, RVC.hands, 9); later(3, () => ring2d(dim, c, C.ce, 7));
+  every(4, 12, (i) => {
+    if (!e.isValid) return false;
+    for (let k = 0; k < 6 * fxLevel(); k++) {
+      const a = Math.random() * Math.PI * 2, r = 2 + Math.random() * 6;
+      fx(dim, "orb_solid", V.add(c, { x: Math.cos(a) * r, y: 0.2 + Math.random() * 3, z: Math.sin(a) * r }), RVC.hands, 0.6, 0.7);
+    }
+    if (i % 4 === 3 && alive(t) && V.dist(t.location, c) < 10) {  // the sure hit: Idle Transfiguration on the soul
+      deal(e, t, 8 * powerOf(e) / 100, true); slow(t, 30, 2); burst2d(t.dimension, aim(t), C.ce, 1.8);
+    }
+  });
+} }))(SIG.wave("domain", "Domain Expansion: Self-Embodiment of Perfection", { say: "§7§lDomain Expansion: §b§lSelf-Embodiment of Perfection", color: C.ce, radius: 7, dmg: 26, cd: 900, cost: 400, weight: 4, cond: (e, s, c) => c.hp < 0.75 })));
+// ===== end rb-verify =====
