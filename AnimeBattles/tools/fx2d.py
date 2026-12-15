@@ -60,6 +60,7 @@ SKINS = [
     ("ofa", (20, 140, 50), (115, 255, 140), (240, 255, 240)),        # 24 One For All green lightning
     ("pink", (180, 40, 120), (255, 158, 209), (255, 240, 250)),      # 25 petals / Mitsuri / Hisoka
     ("hollow", (70, 0, 140), (179, 51, 255), (245, 230, 255)),       # 26 Hollow Purple's own painting (approved look)
+    ("piercing", (90, 0, 8), (191, 5, 20), (255, 154, 154)),         # 27 Piercing Blood: pixel blood beam, spear tip (approved)
 ]
 SKIN_IDS = {name: i for i, (name, *_) in enumerate(SKINS)}
 MARKS = ["crack", "crater", "scorch", "gash", "splat", "trench"]
@@ -152,7 +153,7 @@ def orb_pic(skin, n=64):
         a0 = k * math.pi / 2 + rnd.uniform(-0.2, 0.2)
         pts = [(c + math.cos(a0 + t * 2.4) * R * (0.15 + 0.8 * t), c + math.sin(a0 + t * 2.4) * R * (0.15 + 0.8 * t)) for t in np.linspace(0, 1, 18)]
         d.line(pts, fill=core + (235,), width=int(SS * 1.6), joint="curve")
-    if not swirl and name not in ("blood",):
+    if not swirl and name not in ("blood", "piercing"):
         for k in range(10):
             a0 = k * math.pi / 5 + rnd.uniform(-0.15, 0.15)
             p0 = (c + math.cos(a0) * R * 0.9, c + math.sin(a0) * R * 0.9)
@@ -167,12 +168,44 @@ def orb_pic(skin, n=64):
                 rr += R * 0.16
                 pts.append((c + math.cos(a0 + rnd.uniform(-0.4, 0.4)) * rr, c + math.sin(a0 + rnd.uniform(-0.4, 0.4)) * rr))
             d.line(pts, fill=(255, 255, 255, 255), width=int(SS * 0.9))
-    if name == "blood":   # the approved pixel blood: a hard highlight and drips
+    if name in ("blood", "piercing"):   # the approved pixel blood: a hard highlight and drips
         d.rectangle([c - R * 0.45, c - R * 0.5, c - R * 0.2, c - R * 0.3], fill=(255, 154, 154, 255))
         for k in range(5):
             x = c + rnd.uniform(-0.6, 0.6) * R
             d.line([(x, c + R * 0.6), (x, c + R * (0.85 + rnd.uniform(0, 0.35)))], fill=rim + (255,), width=int(SS * 2.2))
-    return _down(img, n, n, pixel=name in ("blood",))
+    return _down(img, n, n, pixel=name in ("blood", "piercing"))
+
+
+def blood_strip(w=64, h=32):
+    """Piercing Blood's shaft (docs/redo/blood_tex.png): hard pixel bands, dark edge / blood / pink core, dark flecks."""
+    rnd = random.Random(27)
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    bands = [(0, 32, (90, 0, 8)), (3, 29, (150, 0, 14)), (6, 26, (191, 5, 20)), (10, 22, (230, 40, 50)), (13, 19, (255, 154, 154))]
+    for y0, y1, col in bands:
+        d.rectangle([0, y0, w - 1, y1 - 1], fill=col + (255,))
+    for k in range(10):   # dark flecks and pale glints running along the flow (wrapping, so the strip tiles)
+        y = rnd.choice([4, 5, 8, 9, 23, 24, 27]) if k % 3 else rnd.choice([12, 20])
+        x0, L = rnd.randrange(w), rnd.randrange(5, 14)
+        col = (255, 200, 200) if k % 3 == 0 else (60, 0, 6)
+        for off in (0, -w):
+            d.line([(x0 + off, y), (x0 + off + L, y)], fill=col + (255,))
+    return img
+
+
+def spear_tip_pic(n=32):
+    """Piercing Blood's spear tip: a stepped pixel diamond (stretched along the beam by the animation; its back half
+    sits inside the shaft, so only the point shows past the end)."""
+    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    c = n / 2
+    for half, col in ((c, (90, 0, 8)), (c * 0.78, (191, 5, 20)), (c * 0.5, (255, 154, 154)), (c * 0.2, (255, 235, 235))):
+        for y in range(n):   # a stepped diamond (|dx| + |dy| < half), the same both ways so every crossed plane agrees
+            dy = abs(y + 0.5 - c)
+            w = int(half - dy)
+            if w > 0:
+                d.line([(c - w, y), (c + w - 1, y)], fill=col + (255,))
+    return img
 
 
 def star_pic(skin, n=64):
@@ -454,18 +487,23 @@ def type_beam():
     hd = g.bone("head")
     _cross(g, hd, 13, head)
     sz, ln = P("size"), P("len")
+    sp = f"({P('skin')} == 27 ? 1.0 : 0.0)"
     pulse = f"{sz} * (1.0 + math.sin({LT} * 2200.0) * 0.08)"
     anim = {"root": {"rotation": [P("pitch"), 0, 0]},
             "shaft": {"scale": [pulse, pulse, f"math.max({ln}, 0.01)"], "rotation": [0, 0, f"{LT} * 200.0"]},
             "muzzle": {"scale": [f"{sz} * (1.5 + math.sin({LT} * 1800.0) * 0.15)"] * 3, "rotation": [0, f"{LT} * 400.0", 0]},
-            "head": {"position": [0, 0, f"-{ln} * {U}.0"], "scale": [f"{sz} * (1.25 + math.sin({LT} * 1500.0) * 0.1)"] * 3,
-                     "rotation": [f"{LT} * 300.0", 0, 0]}}
+            # Piercing Blood (skin 27): the head is a spear tip, long along the beam, that does not tumble
+            "head": {"position": [0, 0, f"-{ln} * {U}.0 - {sp} * {sz} * 3.0"],
+                     "scale": [f"{sz} * (1.25 + math.sin({LT} * 1500.0) * 0.1) * (1.0 - {sp} * 0.3)"] * 2
+                     + [f"{sz} * (1.25 + math.sin({LT} * 1500.0) * 0.1) * (1.0 + {sp} * 1.8)"],
+                     "rotation": [f"{LT} * 300.0 * (1.0 - {sp})", 0, f"{LT} * 200.0 * {sp}"]}}
 
     def paint(s):
         img = Image.new("RGBA", (64, 64))
-        img.paste(beam_strip(s), (0, 0))
+        spear = SKINS[s][0] == "piercing"
+        img.paste(blood_strip() if spear else beam_strip(s), (0, 0))
         img.paste(star_pic(s, 32), (0, 32))
-        img.paste(orb_pic(s, 32), (32, 32))
+        img.paste(spear_tip_pic(32) if spear else orb_pic(s, 32), (32, 32))
         return img
     return g, {"animation.ab.fx2d_beam.flow": {"loop": True, "bones": anim}}, (128, 128, [0, 0, 0]), paint, (64, 64)
 

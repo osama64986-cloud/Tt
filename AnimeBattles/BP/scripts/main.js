@@ -146,11 +146,11 @@ function fadeVfx(v, from, ticks = 5) {
 // Skins: 0..16 = the colour slots above, then the named looks. Painted body colours (for colours that have no slot).
 const FX2D_SKIN = { kame: 0, galick: 1, flash: 2, bigbang: 3, red: 4, blue: 5, purple: 6, hakai: 7, rasen: 8, gold: 9, white: 10,
   fire: 11, blood: 12, dark: 13, nika: 14, death: 15, zoro: 16, bolt: 17, water: 18, wind: 19, thunder: 20, sun: 21, sukuna: 22,
-  yuji: 23, ofa: 24, pink: 25, hollow: 26 };
+  yuji: 23, ofa: 24, pink: 25, hollow: 26, piercing: 27 };
 const FX2D_BODY = [[89, 191, 255], [191, 77, 255], [255, 242, 102], [153, 217, 255], [255, 31, 31], [38, 115, 255], [179, 51, 255],
   [115, 13, 153], [120, 200, 255], [255, 217, 51], [217, 224, 255], [255, 115, 20], [191, 5, 20], [20, 4, 10], [255, 247, 217],
   [230, 77, 217], [140, 242, 140], [166, 224, 255], [89, 184, 255], [153, 255, 179], [255, 220, 40], [255, 128, 31], null, null,
-  [115, 255, 140], [255, 158, 209], null];
+  [115, 255, 140], [255, 158, 209], null, null];
 const skinCache = new Map();
 function skinOf(color, slot) {
   if (slot !== undefined) return slot;
@@ -3044,11 +3044,29 @@ const YUJI = {
 const YUJI_FINAL = {
   name: "Itadori", color: "§c", energy: 1200, regen: 22, energyName: "§dCE",
   dodge: () => 0.12,
-  forms: [{ label: "Modulo (2086)", power: 138, aura: C.blood }],
+  // Modulo: above Gojo (100/115) and Sukuna's True Form (145) with no contest; still under the top of the ladder
+  // (Naruto's Six Paths / Baryon, Ichigo's True Bankai, the Saiyans' transformed forms)
+  forms: [{ label: "Modulo (2086)", power: 190, aura: C.blood }],
   thresholds: [], formSound: [null],
   abilities: [
     SIG.rush("flowingred", "Flowing Red Scale", { say: "§c§lFlowing Red Scale! §7— his blood races", color: C.blood, dmg: 10, finisher: 34, hits: 5, poses: [5, 7, 6, 8, 9] }),
-    SIG.ball("bloodmeteor", "Blood Meteorite", { say: "§4§lBlood Meteorite!", color: C.blood, count: 4, size: 1.0, dmg: 14, spread: 1.5, cd: 260 }),divergent, yujiCommon(0.6), {
+    divergent, yujiCommon(0.6), {
+    id: "bloodmeteor", label: "Blood Meteorite", cd: 260, cost: 140, min: 3, max: 30, weight: 3,
+    run(e, s, t) {  // his blood hardened into one dense ball in his hand, then thrown hard
+      busy(s, 18); face(e, aim(t)); announce(e, "§4§lBlood Meteorite!");
+      chargeOrb(e, t, 8, C.blood, 0.3, 0.9, 2);
+      later(9, () => {
+        if (!e.isValid) return;
+        setPose(e, 4);
+        const { pos, dir } = handPos(e, alive(t) ? t : e);
+        sound(e.dimension, "mob.blaze.shoot", pos, 1.2, 0.7);
+        projectile(e, pos, dir, { speed: 2.4, maxDist: 32, radius: 1.0, size: 1.0, color: C.blood, skin: FX2D_SKIN.blood, solid: true,
+          explode: { radius: 1.6, dmg: 48 * powerOf(e) / 100, color: C.blood, knock: 1.8 },
+          onEnd: (p) => mark2d(e.dimension, p, "splat", 1.4) });
+        later(8, () => setPose(e, 0));
+      });
+    },
+  }, {
     id: "bf7", label: "Black Flash x7", cd: 700, cost: 400, min: 0, max: 10, weight: 5,
     run(e, s, t) {
       busy(s, 30); announce(e, "§0§l§kX§r §4§lBlack Flash x7 §0§l§kX");
@@ -3068,7 +3086,7 @@ const YUJI_FINAL = {
     id: "dismantle", label: "Dismantle", cd: 120, cost: 120, min: 3, max: 24, weight: 4, technique: true,
     run(e, s, t) {
       busy(s, 14); setPose(e, POSE.FLICK_R); announce(e, "§c§lDismantle");
-      every(3, 3, (i) => { if (!alive(t) || !e.isValid) return false; face(e, aim(t)); flyingSlash(e, t, { color: C.white, dmg: 16 * powerOf(e) / 100, range: 22, roll: 20 + i * 70, carve: true }); });
+      every(3, 3, (i) => { if (!alive(t) || !e.isValid) return false; face(e, aim(t)); flyingSlash(e, t, { color: C.white, skin: FX2D_SKIN.yuji, size: 1.0, dmg: 16 * powerOf(e) / 100, range: 22, roll: 20 + i * 70, carve: true }); });
       later(12, () => setPose(e, 0));
     },
   }, {
@@ -3084,27 +3102,35 @@ const YUJI_FINAL = {
     run(e, s, t) {
       busy(s, 22); face(e, aim(t)); announce(e, "§4§lPiercing Blood");
       chargeOrb(e, t, 10, C.blood, 0.2, 0.6, 2);
-      later(10, () => { if (!e.isValid) return; setPose(e, 1); beam(e, alive(t) ? t : e, { color: C.blood, width: 0.35, length: 40, dmg: 55 * powerOf(e) / 100, ticks: 3, blast: 1.2, pitch: 1.6 }); later(8, () => setPose(e, 0)); });
+      later(10, () => { if (!e.isValid) return; setPose(e, 1); beam(e, alive(t) ? t : e, { color: C.blood, skin: FX2D_SKIN.piercing, width: 0.5, length: 40, dmg: 55 * powerOf(e) / 100, ticks: 3, blast: 1.2, pitch: 1.6 }); later(8, () => setPose(e, 0)); });
     },
   }, {
-    id: "supernova", label: "Supernova", cd: 300, cost: 180, min: 3, max: 18, weight: 3,
-    run(e, s, t) {
-      busy(s, 20); setPose(e, 3); announce(e, "§4§lSupernova");
+    id: "supernova", label: "Supernova", cd: 300, cost: 180, min: 0, max: 14, weight: 3,
+    run(e, s, t) {  // blood compressed into orbs round him, then burst: a spray of small blood pellets in every direction
+      busy(s, 22); setPose(e, 3); announce(e, "§4§lSupernova");
       const dim = e.dimension;
-      const orbs = [0, 1, 2, 3, 4].map((k) => spawnVfx(dim, 1, V.up(e.location, 2.5), { slot: 12, size: 0.35, life: 40 }));
+      const orbs = [0, 1, 2, 3, 4].map(() => spawnVfx(dim, 1, V.up(e.location, 2.5), { skin: FX2D_SKIN.blood, size: 0.35, life: 40 }));
       every(1, 12, (i) => orbs.forEach((o, k) => {
         const a = k * 1.256 + i * 0.4;
-        try { if (o && o.isValid) o.teleport(V.add(V.up(e.location, 2.2), { x: Math.cos(a) * 1.4, y: Math.sin(a * 2) * 0.3, z: Math.sin(a) * 1.4 })); } catch (err) { /* ignore */ }
+        try { if (o && o.isValid) o.teleport(V.add(V.up(e.location, 1.6), { x: Math.cos(a) * 1.2, y: Math.sin(a * 2) * 0.3, z: Math.sin(a) * 1.2 })); } catch (err) { /* ignore */ }
       }));
       later(12, () => {
-        orbs.forEach(killVfx); setPose(e, 4);
-        for (let k = 0; k < 5; k++) later(k * 2, () => {
-          if (!e.isValid) return;
-          const tt = alive(t) ? t : e; const { pos, dir } = handPos(e, tt);
-          projectile(e, V.add(pos, { x: (Math.random() - 0.5), y: Math.random() * 0.6, z: (Math.random() - 0.5) }), dir,
-            { speed: 1.4, maxDist: 24, radius: 0.9, size: 0.7, color: C.blood, slot: 12, explode: { radius: 2, dmg: 14 * powerOf(e) / 100, color: C.blood, knock: 0.8 } });
-        });
-        later(12, () => setPose(e, 0));
+        orbs.forEach(killVfx);
+        if (!e.isValid) return;
+        setPose(e, 4);
+        const c = V.up(e.location, 1.0), pw = powerOf(e) / 100;  // chest height: a pellet reaches a body (hit radius 1.2)
+        sound(dim, "mob.slime.big", c, 1.4, 0.6);
+        const shot = (dir) => projectile(e, V.add(c, V.mul(dir, 0.6)), dir,
+          { speed: 1.3, maxDist: 14, radius: 1.2, size: 0.32, color: C.blood, skin: FX2D_SKIN.blood, pierce: true, dmg: 9 * pw });
+        for (let k = 0; k < 14; k++) {  // all round him, like buckshot
+          const a = (k / 14) * Math.PI * 2 + Math.random() * 0.2, y = (Math.random() - 0.4) * 0.5;
+          shot(V.norm({ x: Math.cos(a), y, z: Math.sin(a) }));
+        }
+        if (alive(t)) {  // the densest part of the spray at whoever is in front of him
+          const d0 = V.norm(V.sub(aim(t), c));
+          for (let k = 0; k < 6; k++) shot(V.norm(V.add(d0, { x: (Math.random() - 0.5) * 0.25, y: (Math.random() - 0.5) * 0.15, z: (Math.random() - 0.5) * 0.25 })));
+        }
+        later(10, () => setPose(e, 0));
       });
     },
   }, {
@@ -7566,7 +7592,7 @@ function comboStep(e, t, mv, last) {
   face(e, aim(t));
   setPose(e, mv.pose);
   const pw = powerOf(e) / 100;
-  const color = HIT_COLOR[e.typeId] ?? C.white;
+  const color = mv.sword && e.typeId === "ab:yuji_final" ? C.white : (HIT_COLOR[e.typeId] ?? C.white);  // Final Yuji's cut: black and white, no red
   const hits = mv.hits ?? 1;
   for (let h = 0; h < hits; h++) {
     later(h * 2 + (mv.at ?? 1), () => {  // mv.at: a heavier wind-up lands later (Mahoraga)

@@ -33,7 +33,8 @@
     "s23": "textures/entity/fx2d/fx2d_slash/yuji",
     "s24": "textures/entity/fx2d/fx2d_slash/ofa",
     "s25": "textures/entity/fx2d/fx2d_slash/pink",
-    "s26": "textures/entity/fx2d/fx2d_slash/hollow"
+    "s26": "textures/entity/fx2d/fx2d_slash/hollow",
+    "s27": "textures/entity/fx2d/fx2d_slash/piercing"
    },
    "geometry": {
     "default": "geometry.ab.fx2d_slash"

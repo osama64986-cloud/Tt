@@ -39,17 +39,17 @@
      "position": [
       0,
       0,
-      "-query.property('ab:len') * 16.0"
+      "-query.property('ab:len') * 16.0 - (query.property('ab:skin') == 27 ? 1.0 : 0.0) * query.property('ab:size') * 3.0"
      ],
      "scale": [
-      "query.property('ab:size') * (1.25 + math.sin(query.life_time * 1500.0) * 0.1)",
-      "query.property('ab:size') * (1.25 + math.sin(query.life_time * 1500.0) * 0.1)",
-      "query.property('ab:size') * (1.25 + math.sin(query.life_time * 1500.0) * 0.1)"
+      "query.property('ab:size') * (1.25 + math.sin(query.life_time * 1500.0) * 0.1) * (1.0 - (query.property('ab:skin') == 27 ? 1.0 : 0.0) * 0.3)",
+      "query.property('ab:size') * (1.25 + math.sin(query.life_time * 1500.0) * 0.1) * (1.0 - (query.property('ab:skin') == 27 ? 1.0 : 0.0) * 0.3)",
+      "query.property('ab:size') * (1.25 + math.sin(query.life_time * 1500.0) * 0.1) * (1.0 + (query.property('ab:skin') == 27 ? 1.0 : 0.0) * 1.8)"
      ],
      "rotation": [
-      "query.life_time * 300.0",
+      "query.life_time * 300.0 * (1.0 - (query.property('ab:skin') == 27 ? 1.0 : 0.0))",
       0,
-      0
+      "query.life_time * 200.0 * (query.property('ab:skin') == 27 ? 1.0 : 0.0)"
      ]
     }
    }
