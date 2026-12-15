@@ -10850,7 +10850,7 @@ function cursedSpeech(e, s, t, word) {
   const f0 = flatDir(e.location, t.location), mouth = V.add(V.up(e.location, 1.5), V.mul(f0, 0.5));
   fx(dim, "shock_v", mouth, YU.speech, 0.8, 0.25); ring2d(dim, e.location, YU.speech, 1.6, FX2D_SKIN.white);
   for (let k = 0; k < 5; k++) later(1 + k, () => {
-    const v = slashVfx(dim, V.add(mouth, V.mul(f0, 0.6 + k * 1.1)), f0, YU.speech, 0.7 + k * 0.45, 90, FX2D_SKIN.white);
+    const v = slashVfx(dim, V.add(mouth, V.mul(f0, 0.6 + k * 1.1)), f0, YU.speech, 0.5 + k * 0.32, 90, FX2D_SKIN.white);
     later(5, () => killVfx(v));
   });
   later(4, () => {
