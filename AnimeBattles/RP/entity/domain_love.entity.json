@@ -1,0 +1,32 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:domain_love",
+   "materials": {
+    "default": "entity_alphatest",
+    "glow": "entity_alphablend"
+   },
+   "textures": {
+    "default": "textures/entity/vfx/domain_love"
+   },
+   "geometry": {
+    "default": "geometry.ab.domain_love"
+   },
+   "animations": {
+    "open": "animation.ab.domain_love.open",
+    "hold": "animation.ab.domain_love.hold",
+    "collapse": "animation.ab.domain_love.collapse",
+    "ctrl": "controller.animation.ab.domain_love"
+   },
+   "scripts": {
+    "animate": [
+     "ctrl"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.domain_love"
+   ]
+  }
+ }
+}

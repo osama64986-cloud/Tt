@@ -1,0 +1,29 @@
+{
+ "format_version": "1.10.0",
+ "render_controllers": {
+  "controller.render.ab.domain_love": {
+   "geometry": "Geometry.default",
+   "textures": [
+    "Texture.default"
+   ],
+   "materials": [
+    {
+     "*": "Material.default"
+    },
+    {
+     "rings": "Material.glow"
+    },
+    {
+     "glows": "Material.glow"
+    },
+    {
+     "cracks": "Material.glow"
+    },
+    {
+     "dust": "Material.glow"
+    }
+   ],
+   "ignore_lighting": true
+  }
+ }
+}

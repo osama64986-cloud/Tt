@@ -1,0 +1,46 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:rika",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/rika",
+    "glow": "textures/entity/creature/rika_glow"
+   },
+   "geometry": {
+    "default": "geometry.ab.rika",
+    "glow": "geometry.ab.rika_glow"
+   },
+   "animations": {
+    "appear": "animation.ab.rika.appear",
+    "vanish": "animation.ab.rika.vanish",
+    "idle": "animation.ab.rika.idle",
+    "walk": "animation.ab.rika.walk",
+    "atk1": "animation.ab.rika.atk1",
+    "atk2": "animation.ab.rika.atk2",
+    "special": "animation.ab.rika.special",
+    "life": "controller.animation.ab.rika.life",
+    "pose": "controller.animation.ab.rika.pose"
+   },
+   "scripts": {
+    "animate": [
+     {
+      "idle": "!query.property('ab:move')"
+     },
+     "life",
+     {
+      "walk": "query.property('ab:move')"
+     },
+     "pose"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.rika",
+    "controller.render.ab.rika_glow"
+   ]
+  }
+ }
+}

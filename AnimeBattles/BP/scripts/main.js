@@ -19,7 +19,8 @@ const CR = { crow: "ab:crow", hound: "ab:ninja_hound", dogBlack: "ab:divine_dog_
   mahoraga: "ab:mahoraga", infant: "ab:muzan_infant", dragon: "ab:kaido_dragon", guanyin: "ab:guanyin", foxDevil: "ab:fox_devil",
   nue: "ab:nue", serpent: "ab:great_serpent", toad: "ab:toad", elephant: "ab:max_elephant", rabbit: "ab:rabbit_escape", deer: "ab:round_deer",
   ox: "ab:piercing_ox", tigerFuneral: "ab:tiger_funeral",  // Megumi's Ten Shadows
-  igris: "ab:igris", beru: "ab:beru", tank: "ab:tank", shadowSoldier: "ab:shadow_soldier", wallTitan: "ab:wall_titan" };  // v2.1 batch B: Jinwoo's shadows
+  igris: "ab:igris", beru: "ab:beru", tank: "ab:tank", shadowSoldier: "ab:shadow_soldier", wallTitan: "ab:wall_titan",  // v2.1 batch B: Jinwoo's shadows
+  rika: "ab:rika", rikaArm: "ab:rika_arm" };  // Yuta Okkotsu's Rika (full / partial manifestation)
 // The Ten Shadows' flat 2D effects (tools/shiki_fx.py): Max Elephant's water jet and the splash waves where it lands,
 // Nue's pink lightning, Round Deer's healing glow — entity types of their own, drawn at full size from the start.
 const FXE = { jet: "ab:fx_water_jet", wave: "ab:fx_water_wave", bolts: "ab:fx_nue_bolts", heal: "ab:fx_heal_glow" };
@@ -10789,3 +10790,296 @@ EREN.abilities.push({ id: "warhammer", label: "War Hammer: Hardened Spikes", cd:
 // The big ones break the arena like the other huge techniques.
 for (const [k, ids] of [["ab:vegeta", ["finalexplosion"]], ["ab:gohan", ["fatherson"]], ["ab:gogeta", ["meteorexplosion"]]]) ARENA_BREAK[k] = [...(ARENA_BREAK[k] ?? []), ...ids];
 // ===== end rb-abilities =====
+// ===== Yuta Okkotsu =====  (tools/chars_yuta.py, tools/rika.py, tools/love_domain.py)
+// The special-grade sorcerer bound to Rika: a cursed-energy katana, Rika's arm striking from behind him, Rika fully
+// manifested at his side for a while, the techniques he copies through her (Inumaki's Cursed Speech, Ishigori's Granite
+// Blast, Uro's Sky Manipulation), Reverse Cursed Technique (himself and his allies), Pure Love - the beam he fires
+// together with Rika - and his domain, Authentic Mutual Love (a field of swords, each holding a copied technique).
+IGNORE_TYPES.add("ab:domain_love");
+FX2D_SKIN.love = 28;                 // tools/fx2d.py SKINS[28]: Pure Love / Rika's black-violet cursed energy
+FX2D_BODY[28] = [206, 92, 255];
+const YU = { love: { red: 0.81, green: 0.36, blue: 1.0 }, ce: { red: 0.85, green: 0.9, blue: 1.0 }, granite: { red: 0.6, green: 0.8, blue: 1.0 },
+  speech: { red: 0.95, green: 0.95, blue: 0.85 }, sky: { red: 0.55, green: 0.8, blue: 1.0 } };
+Object.assign(CR_LOOK, { [CR.rika]: [YU.love, 1.8], [CR.rikaArm]: [YU.love, 1.5] });
+PET_CAP["ab:yuta"] = 2;
+const RIKA_LIFE = 600;   // ticks Rika stays fully manifested (she can be called out again later)
+// Rika's roar: everything near her is shaken and stunned for a moment
+function rikaRoar(p, t, m) {
+  const v = p.v, dim = v.dimension, c = V.up(v.location, 3);
+  later(m.hit, () => {
+    if (!petOk(p)) return;
+    sound(dim, "mob.ravager.roar", c, 2, 0.6); sound(dim, "mob.warden.roar", c, 1, 0.8);
+    ring2d(dim, v.location, YU.love, 7, FX2D_SKIN.love); shake(dim, c, 0.5, 0.5);
+    fx(dim, "shock_v", c, YU.love, 7, 0.35);
+    let list = []; try { list = dim.getEntities({ location: c, maxDistance: 7 }); } catch (err) { /* ignore */ }
+    for (const o of list) if (p.owner.isValid && canHit(p.owner, p.team, o)) { petHit(p, o, m.dmg); stunFor(o, 16); }
+  });
+}
+PET[CR.rika] = { life: RIKA_LIFE, speed: 0.34, reach: 3.8, gap: 14, slots: 2, col: YU.love, heavy: true, moves: [
+  { pose: 1, hit: 6, len: 12, dmg: 11, w: 3 }, { pose: 2, hit: 6, len: 12, dmg: 10, w: 3 },
+  { pose: 3, hit: 9, len: 20, dmg: 7, w: 1, max: 8, cd: 220, run: rikaRoar }] };
+const rikaOut = (e) => petsOf(e, CR.rika).length > 0;
+// Rika's arm reaching out of the ground behind him and coming down over his shoulder onto the foe
+function rikaArm(e, t, dmg) {
+  if (!alive(t)) return;
+  const dim = e.dimension;
+  const back = V.mul(flatDir(e.location, t.location), -1.6);
+  const at = V.add(e.location, back);
+  const v = summonCreature(e, CR.rikaArm, t, { at, life: 22, pose: 1, poseAt: 8 });
+  if (!v) return;
+  sound(dim, "mob.wither.ambient", at, 0.8, 1.4);
+  later(14, () => {
+    if (!alive(t) || !e.isValid) return;
+    if (V.dist(t.location, e.location) < 9) {
+      deal(e, t, dmg); launch(e, t, 1.1);
+      const c = aim(t);
+      burst2d(dim, c, YU.love, 2.6, FX2D_SKIN.love); mark2d(dim, t.location, "crack", 2.2);
+      fx(dim, "streak", c, YU.love, 1.6, 0.35, { count: 12, speed: 9 });
+      sound(dim, "ab.impact", c, 1, 0.7);
+    }
+  });
+}
+// Cursed Speech (copied from Toge Inumaki): every word is an order. The megaphone of Rika's mouth carries it.
+function cursedSpeech(e, s, t, word) {
+  const dim = e.dimension;
+  busy(s, 16); face(e, aim(t)); setPose(e, POSE.HANDSIGN); setExpr(e, 1, 14);
+  announce(e, word === "move" ? "§e§l「Don't move.」 §7— Cursed Speech" : word === "crush" ? "§e§l「Get crushed.」 §7— Cursed Speech" : "§e§l「Blast away!」 §7— Cursed Speech");
+  sound(dim, "mob.warden.sonic_boom", e.location, 1.2, 1.5); sound(dim, "mob.evocation_illager.cast_spell", e.location, 1, 0.6);
+  const head = V.up(e.location, 1.6);
+  for (let k = 1; k <= 3; k++) later(k * 2, () => fx2d(dim, "ab:fx2d_wave", V.add(head, V.mul(flatDir(e.location, t.location), k * 1.8)), FX2D_SKIN.white, 1.2 + k * 0.6, 8));
+  later(4, () => {
+    if (!alive(t) || !e.isValid) return;
+    const ratio = clamp(powerOf(e) / powerOf(t), 0.3, 1.3);   // the stronger the target, the less the word binds (and the more it costs)
+    if (word === "move") {
+      stunFor(t, Math.round(34 * ratio)); slow(t, Math.round(34 * ratio), 255);
+      fx(dim, "shock_v", aim(t), YU.speech, 3, 0.3); ring2d(dim, t.location, YU.speech, 2.2, FX2D_SKIN.white);
+    } else if (word === "crush") {
+      deal(e, t, 26 * powerOf(e) / 100);
+      try { t.applyKnockback({ x: 0, z: 0 }, lowLift(-1.4)); } catch (err) { /* ignore */ }
+      mark2d(dim, t.location, "crater", 2.4); ring2d(dim, t.location, YU.speech, 3, FX2D_SKIN.white); burst2d(dim, aim(t), YU.speech, 2.2, FX2D_SKIN.white);
+      shake(dim, t.location, 0.4, 0.3);
+    } else {
+      deal(e, t, 20 * powerOf(e) / 100); launch(e, t, 1.4);
+      burst2d(dim, aim(t), YU.speech, 2.6, FX2D_SKIN.white); fx(dim, "streak", aim(t), C.white, 1.6, 0.3, { count: 14, speed: 12 });
+    }
+    s.energy = Math.max(0, s.energy - Math.round(40 / ratio));   // a strong target makes the throat pay (Inumaki's cough syrup)
+  });
+  later(14, () => { if (e.isValid) setPose(e, 0); });
+}
+// A big copied beam: Granite Blast (Ryu Ishigori) or Pure Love (with Rika). Only these two break the arena.
+function yutaBeam(e, s, t, o) {
+  const dim = e.dimension;
+  busy(s, o.charge + 18); face(e, aim(t)); setPose(e, o.pose); slow(e, o.charge + 8, 6);
+  chargeOrb(e, t, o.charge, o.color, 0.4, o.orb, o.pose);
+  every(3, Math.ceil(o.charge / 3), () => { if (e.isValid) fx(dim, "aura", e.location, o.color, 1.6, 0.6, { count: 10 * fxLevel(), speed: 2.5 }); });
+  later(o.charge, () => {
+    if (!e.isValid) return;
+    if (o.fire) setPose(e, o.fire);
+    shake(dim, e.location, 0.5, 0.5);
+    beam(e, alive(t) ? t : e, { color: o.color, skin: o.skin, width: o.width, length: o.length, dmg: o.dmg * powerOf(e) / 100, carve: o.carve, blast: o.blast,
+      ticks: 8, sound: "mob.warden.sonic_boom", pitch: o.pitch ?? 0.6 });
+    later(16, () => { if (e.isValid) setPose(e, 0); });
+  });
+}
+// Sky Manipulation (copied from Takako Uro): the sky behind him folds over like a sheet - blows slide off it, and
+// then it snaps back across the foe.
+function skyFold(e, s, t) {
+  const dim = e.dimension;
+  busy(s, 10); setPose(e, POSE.PALM); announce(e, "§b§lSky Manipulation §7— the sky folds like a sheet");
+  s.skyUntil = now() + 46;
+  sound(dim, "item.elytra.flying", e.location, 1, 1.4); sound(dim, "random.glass", e.location, 0.6, 0.5);
+  const f = flatDir(e.location, alive(t) ? t.location : V.add(e.location, e.getViewDirection()));
+  every(3, 12, (i) => {
+    if (!e.isValid) return false;
+    const side = sideOf(f), y = 1 + (i % 4) * 0.8;
+    const p = V.add(V.add(e.location, V.mul(f, 1.6)), V.add(V.mul(side, Math.sin(i * 0.9) * 1.8), { x: 0, y, z: 0 }));
+    const v = slashVfx(dim, p, V.norm({ x: side.x, y: 0.3, z: side.z }), YU.sky, 2.6, 90 + i * 22, FX2D_SKIN.bigbang);
+    later(5, () => killVfx(v));
+  });
+  later(10, () => { if (e.isValid) setPose(e, 0); });
+  later(40, () => {  // the fold snaps back across the foe
+    if (!e.isValid || !alive(t) || V.dist(t.location, e.location) > 12) return;
+    const v = slashVfx(dim, aim(t), V.norm(V.sub(aim(t), V.up(e.location, 1))), YU.sky, 3.4, 0, FX2D_SKIN.bigbang);
+    later(6, () => killVfx(v));
+    deal(e, t, 22 * powerOf(e) / 100); launch(e, t, 1.3);
+    burst2d(dim, aim(t), YU.sky, 2.4, FX2D_SKIN.bigbang); sound(dim, "mob.warden.sonic_boom", t.location, 0.8, 1.8);
+  });
+}
+function yutaHeal(e, s) {  // Reverse Cursed Technique: himself, and every ally of his team close by
+  busy(s, 12); setPose(e, POSE.POWERUP); announce(e, "§a§lReverse Cursed Technique §7— output: positive energy");
+  const dim = e.dimension;
+  const h = health(e);
+  if (h) h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + 150));
+  fx(dim, "aura", e.location, C.heal, 1, 0.8, { count: 25 * fxLevel(), speed: 2 });
+  sound(dim, "random.levelup", e.location, 1, 1.3);
+  let list = []; try { list = dim.getEntities({ location: e.location, maxDistance: 12, families: ["anime_fighter"] }); } catch (err) { /* ignore */ }
+  for (const o of list) {
+    if (o.id === e.id || !alive(o) || !teamOf(o) || teamOf(o) !== teamOf(e)) continue;
+    const oh = health(o);
+    if (oh) oh.setCurrentValue(Math.min(oh.effectiveMax, oh.currentValue + 80));
+    fx(dim, "aura", o.location, C.heal, 0.8, 0.6, { count: 12 * fxLevel(), speed: 1.5 });
+  }
+  later(12, () => { if (e.isValid) setPose(e, 0); });
+}
+// Domain Expansion: Authentic Mutual Love. The painted domain (tools/love_domain.py) through the same plumbing as the
+// Unlimited Void (domainFx / breakDome / DOMAIN_FX_TICKS, domain clashes). Sure hit: he draws a sword from the field,
+// and the technique it holds strikes - a cut, Cursed Speech, a Granite Blast, Rika's claw.
+function loveDomain(e, s) {
+  const dim = e.dimension, center = V.up(e.location, 1), R = 14;
+  busy(s, 24); setPose(e, POSE.VOID); slow(e, 20, 8);
+  announce(e, "§d§lDomain Expansion: §f§lAuthentic Mutual Love");
+  sound(dim, "mob.warden.sonic_boom", center, 2, 0.5); sound(dim, "mob.wither.ambient", center, 1, 0.6);
+  later(20, () => { if (e.isValid) setPose(e, 0); });
+  drawInside(e, center, R);
+  cinematic(e, 40, 6);
+  const fxv = domainFx(e, "ab:domain_love", e.id, e.getRotation().y);
+  const mine = () => { const rec = DOMES.get(e.id); return !!rec && rec.fx === fxv && !!fxv && fxv.isValid; };
+  domainOpened(e);
+  const team = teamOf(e);
+  const strike = (o, k) => {
+    const c = aim(o);
+    if (k === 0) {  // a sword's cut
+      const v = slashVfx(dim, c, V.norm({ x: Math.random() - 0.5, y: (Math.random() - 0.5) * 0.5, z: Math.random() - 0.5 }), YU.love, 1.8, Math.random() * 360, FX2D_SKIN.love);
+      later(5, () => killVfx(v));
+      deal(e, o, 7 * powerOf(e) / 100, true);
+    } else if (k === 1) {  // "Don't move."
+      if (isFighter(o)) stunFor(o, 14);
+      slow(o, 14, 255); ring2d(dim, o.location, YU.speech, 2, FX2D_SKIN.white);
+      deal(e, o, 4 * powerOf(e) / 100, true);
+    } else if (k === 2) {  // a Granite Blast from a sword in the field
+      const from = V.add(center, { x: (Math.random() - 0.5) * 16, y: 1.5, z: (Math.random() - 0.5) * 16 });
+      const v = spawnVfx(dim, 0, from, { skin: FX2D_SKIN.bigbang, size: 0.9, dir: V.norm(V.sub(c, from)), life: 12 });
+      vset(v, "ab:len", V.dist(from, c)); later(6, () => fadeVfx(v, 0.9 * VFX_SCALE, 4));
+      deal(e, o, 9 * powerOf(e) / 100, true); burst2d(dim, c, YU.granite, 1.8, FX2D_SKIN.bigbang);
+    } else {  // Rika's claw out of the ground
+      deal(e, o, 8 * powerOf(e) / 100, true); burst2d(dim, c, YU.love, 2.2, FX2D_SKIN.love);
+      fx(dim, "streak", c, YU.love, 1.4, 0.3, { count: 8, speed: 8 });
+    }
+  };
+  every(8, 25, (i) => {
+    if (!e.isValid || (state(e).domainBroken ?? 0) > now()) return false;
+    let list = [];
+    try { list = dim.getEntities({ location: center, maxDistance: R }); } catch (err) { /* ignore */ }
+    for (const o of list) if (canHit(e, team, o)) strike(o, i % 4);
+    if (i % 3 === 0) sound(dim, "item.trident.return", center, 1, 0.7 + Math.random() * 0.4);
+    if (i === 24) { s.burnoutUntil = now() + 140; announce(e, "§7Yuta: the domain's sure hit is spent"); }
+  });
+  // after the sure-hit window the field stands on to the end of the domain: now and then a sword glints (cosmetic)
+  if (fxv) later(210, () => every(12, Math.max(1, Math.floor((DOMAIN_FX_TICKS - 220) / 12)), () => {
+    if (!mine()) return false;
+    burst2d(dim, V.add(center, { x: (Math.random() - 0.5) * 20, y: 1.2, z: (Math.random() - 0.5) * 20 }), YU.love, 0.8, FX2D_SKIN.love);
+  }));
+}
+
+const YUTA = {
+  name: "Yuta", color: "§f", energy: 1600, regen: 28, energyName: "§dCE",
+  dodge: (e, s) => (now() < (s?.skyUntil ?? 0) ? 0.85 : 0.14),
+  forms: [{ label: "Okkotsu", power: 95 }, { label: "Rika: Full Manifestation", power: 108, aura: YU.love }],
+  thresholds: [0.62], transformCd: 140, formSound: [null, "mob.wither.spawn"],
+  abilities: [
+    SIG.strike("cesword", "Cursed Energy Katana", { say: "§f§lKatana — §7cursed energy poured into the blade", color: YU.love, blade: true, hits: 4, dmg: 8, finisher: 16,
+      poses: [POSE.CUT, POSE.RISING, 28, POSE.CLEAVE], cd: 120, cost: 60, weight: 7 }),
+    { id: "iaido", label: "Iaido Dash", cd: 160, cost: 70, min: 2, max: 16, weight: 6,
+      run(e, s, t) {  // one step and he is past the foe; the cut opens behind him
+        busy(s, 14); announce(e, "§f§l...");
+        if (!alive(t)) return;
+        const dim = e.dimension, from = { ...e.location };
+        setPose(e, POSE.RM_IAIDO); afterimage(e);
+        const through = V.add(t.location, V.mul(flatDir(from, t.location), 2.2));
+        try { e.teleport(through, { facingLocation: t.location }); } catch (err) { /* ignore */ }
+        for (let k = 0; k <= 6; k++) fx(dim, "orb", V.up(V.add(from, V.mul(V.sub(through, from), k / 6)), 1), YU.ce, 0.3, 0.2);
+        later(4, () => {
+          if (!alive(t)) return;
+          const v = slashVfx(dim, aim(t), flatDir(from, through), YU.love, 2.4, 10, FX2D_SKIN.love); later(6, () => killVfx(v));
+          deal(e, t, 26 * powerOf(e) / 100); burst2d(dim, aim(t), YU.love, 2.2, FX2D_SKIN.love);
+          mark2d(dim, t.location, "gash", 2, (Math.atan2(-(through.x - from.x), through.z - from.z) * 180) / Math.PI + 90);
+          sound(dim, "ab.whoosh", aim(t), 1, 1.2);
+        });
+        later(12, () => { if (e.isValid) setPose(e, 0); });
+      } },
+    { id: "rikaarm", label: "Rika: Partial Manifestation", cd: 180, cost: 90, min: 0, max: 8, weight: 7,
+      run(e, s, t) {
+        busy(s, 14); setPose(e, POSE.CUT); announce(e, "§d§lRika! §7— her arm tears out of the ground behind him");
+        rikaArm(e, t, 24 * powerOf(e) / 100);
+        later(12, () => { if (e.isValid) setPose(e, 0); });
+      } },
+    { id: "rikafull", label: "Rika: Full Manifestation", cd: 900, cost: 300, min: 0, max: 30, weight: 7,
+      cond: (e) => formOf(e) === 1 && !rikaOut(e) && petRoom(e, 2, CR.rika),
+      run(e, s, t) { summonRika(e, s, t); } },
+    { id: "dontmove", label: "Cursed Speech: Don't Move", cd: 260, cost: 120, min: 0, max: 16, weight: 5, run(e, s, t) { cursedSpeech(e, s, t, "move"); } },
+    { id: "crush", label: "Cursed Speech: Get Crushed", cd: 240, cost: 110, min: 0, max: 14, weight: 5, run(e, s, t) { cursedSpeech(e, s, t, Math.random() < 0.5 ? "crush" : "blast"); } },
+    { id: "granite", label: "Granite Blast", cd: 360, cost: 240, min: 4, max: 40, weight: 5,
+      run(e, s, t) {
+        announce(e, "§b§lGranite Blast §7— Ryu Ishigori's output");
+        yutaBeam(e, s, t, { charge: 14, pose: POSE.GB_KAME, fire: POSE.GB_KAME_FIRE, color: YU.granite, skin: FX2D_SKIN.bigbang, orb: 2.2, width: 3.0,
+          length: 44, dmg: 90, carve: 2, blast: 4 });
+      } },
+    { id: "sky", label: "Sky Manipulation", cd: 300, cost: 120, min: 0, max: 10, weight: 4, run(e, s, t) { skyFold(e, s, t); } },
+    { id: "purelove", label: "Pure Love", cd: 1200, cost: 520, min: 4, max: 50, weight: 7,
+      cond: (e, s, c) => formOf(e) === 1 || c.hp < 0.45,
+      run(e, s, t) {
+        const dim = e.dimension;
+        ["§d§o...I love you, Rika.", "§d§o...lend me your strength.", "§d§lPure Love!"].forEach((txt, i) => later(i * 12, () => { if (e.isValid) announce(e, txt); }));
+        for (const p of petsOf(e, CR.rika)) { petFace(p, t.location); creaturePose(p.v, 3); p.busyUntil = now() + 40; }   // she roars with him
+        sound(dim, "mob.wither.spawn", e.location, 1, 0.7);
+        yutaBeam(e, s, t, { charge: 30, pose: POSE.GB_KAME, fire: POSE.GB_KAME_FIRE, color: YU.love, skin: FX2D_SKIN.love, orb: 3.6, width: 5.0,
+          length: 60, dmg: 250, carve: 3, blast: 5, pitch: 0.45 });
+      } },
+    { id: "rct", label: "Reverse Cursed Technique", cd: 420, cost: 200, min: 0, max: 64, weight: 5,
+      cond: (e, s, c) => c.hp < 0.7, run(e, s) { yutaHeal(e, s); } },
+    { id: "domain", label: "Domain Expansion", cd: 1800, cost: 800, min: 0, max: 13, weight: 6, run: (e, s) => loveDomain(e, s) },
+  ],
+};
+function summonRika(e, s, t) {  // "Come out, Rika." - she pours up out of the ground beside him and fights on
+  busy(s, 18); setPose(e, POSE.POWERUP); announce(e, "§d§lCome on out, Rika. §7— the Queen of Curses");
+  const dim = e.dimension;
+  const f = alive(t) ? flatDir(e.location, t.location) : flatDir(e.location, V.add(e.location, e.getViewDirection()));
+  const at = V.add(V.add(e.location, V.mul(sideOf(f), 2.6)), V.mul(f, -1.2));
+  const p = summonPet(e, CR.rika, at, alive(t) ? t.location : V.add(at, f), { life: RIKA_LIFE, wait: 18 });
+  sound(dim, "mob.wither.spawn", at, 1, 0.8); sound(dim, "mob.ravager.roar", at, 1.5, 0.5);
+  shake(dim, at, 0.5, 0.6); ring2d(dim, at, YU.love, 4, FX2D_SKIN.love);
+  if (p && alive(t)) petOpen(p.v, t, 3, 18);
+  later(16, () => { if (e.isValid) setPose(e, 0); });
+}
+FIGHTERS["ab:yuta"] = YUTA;
+V21B_EGGS.push("ab:yuta_spawn_egg");
+IQ["ab:yuta"] = 8;
+CALM.add("ab:yuta");
+SWORDSMEN.add("ab:yuta");
+CUT_SKIN["ab:yuta"] = FX2D_SKIN.love;
+ARENA_BREAK["ab:yuta"] = ["purelove", "granite"];
+TRANSFORM_LINES["ab:yuta"] = [null, "§d§l(the ring on his finger glows) §7— Rika, fully manifested"];
+COMBOS["ab:yuta"] = [["cut_r", "rising", "cut_r", "cleave"], ["thrust", "cut_r", "sweep"], ["blink", "cut_r", "cut_r", "rising"]];
+POSE_STYLE["ab:yuta"] = { 19: POSE.RM_IAIDO, 28: POSE.RM_KESA, 37: POSE.RM_KESA };
+HIT_COLOR["ab:yuta"] = YU.love;
+VICTORY["ab:yuta"] = 0;
+ENTRANCE["ab:yuta"] = 21;
+ENTRANCE_LINES["ab:yuta"] = "§f§lI'm Okkotsu Yuta. ...Let's go, Rika. §7— Yuta Okkotsu";
+for (const x of ["yuji", "yuji_final", "sukuna", "megumi", "gojo"]) { RIVALS.add(`ab:yuta|ab:${x}`); RIVALS.add(`ab:${x}|ab:yuta`); }
+// when Rika manifests fully (the Rika form), she is called out at once
+const _transformPrevYuta = transform;
+transform = function (e, s, to, label, color, extraSound) {  // eslint-disable-line no-func-assign
+  const r = _transformPrevYuta(e, s, to, label, color, extraSound);
+  if (e.typeId === "ab:yuta" && to === 1) later(20, () => {
+    if (!alive(e) || rikaOut(e) || !petRoom(e, 2, CR.rika)) return;
+    const st = state(e);
+    const t = nearestEnemy(e, teamOf(e), 40);
+    summonRika(e, st, alive(t) ? t : e);
+    st.cd.rikafull = now() + 900;
+  });
+  return r;
+};
+// another domain opened near him: Yuta answers with his own (a domain clash)
+const _counterDomainPrevYuta = counterDomain;
+counterDomain = function (e) {  // eslint-disable-line no-func-assign
+  let list = [];
+  try { list = e.dimension.getEntities({ location: e.location, maxDistance: 30, families: ["anime_fighter"] }); } catch (err) { return _counterDomainPrevYuta(e); }
+  for (const o of list) {
+    if (o.typeId !== "ab:yuta" || !alive(o) || !teamOf(o) || teamOf(o) === teamOf(e)) continue;
+    const os = state(o);
+    if (now() < os.busyUntil || Math.random() > 0.6 || os.energy < 400 || now() < (os.burnoutUntil ?? 0)) continue;
+    os.energy -= 400; later(4, () => { if (alive(o)) loveDomain(o, os); }); return;
+  }
+  return _counterDomainPrevYuta(e);
+};
+// ===== end Yuta Okkotsu =====

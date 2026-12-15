@@ -14,7 +14,7 @@ import combat_anims as ca
 from combat_anims import P, G, N, strike, looped, mirrored, tremble, breathe, SMEAR, WIDE, READY1H, READY2H
 
 BASE = 100
-FIGHTERS = ["gogeta", "jiren", "goku_black", "saitama", "rimuru_human", "rimuru_demon_lord", "jinwoo", "eren",
+FIGHTERS = ["gogeta", "jiren", "goku_black", "saitama", "rimuru_human", "rimuru_demon_lord", "jinwoo", "eren", "yuta",
             "yoriichi", "kokushibo", "whitebeard"]
 CTRL = "controller.animation.ab.pose21"
 Q = "query.property('ab:pose')"

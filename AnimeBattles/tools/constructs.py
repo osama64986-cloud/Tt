@@ -508,6 +508,9 @@ OWN_FILE = {n: "jinwoo_shadows" for n in summons_v21b.OWN_FILE}  # creature -> i
 # Megumi's Ten Shadows, redesigned (ten_shadows.py): own models, idle / walk / attack animations, the shadow pool
 import ten_shadows  # noqa: E402
 CREATURES.update(ten_shadows.CREATURES)
+import rika  # noqa: E402  (Yuta Okkotsu's Rika: her full and partial manifestation, files of their own)
+CREATURES.update(rika.CREATURES)
+OWN_FILE.update({n: "yuta_rika" for n in rika.OWN_FILE})
 VANISH = 8   # ab:pose of a creature shrinking away before it is removed
 # Companions: creatures that stay and fight beside their summoner (main.js PET). name -> health. They can be hurt
 # (by the other team only: main.js cancels friendly fire) and die; the rest of the creatures are effects that take no
@@ -518,6 +521,7 @@ COMPANIONS = {
     "round_deer": 150, "piercing_ox": 170, "tiger_funeral": 150, "mahoraga": 1000,
     "great_serpent": 160, "max_elephant": 240, "rabbit_escape": 12,  # the technique-like ones: a few seconds each
     "igris": 300, "beru": 280, "tank": 340, "shadow_soldier": 80,
+    "rika": 900,
 }
 PET_IMMUNE = ("fall", "suffocation", "drowning", "fire", "fire_tick", "lava", "magma", "freezing", "fly_into_wall", "contact")
 

@@ -388,6 +388,7 @@ FIGHTERS.update({
              "egg": ("#4a6a40", "#b08858"), "form_scale": [1.0, 2.1, 2.7]},  # Attack Titan exactly Kaido's height (same skeleton, same scale); Founding Titan ~1.3x Kaido
 })
 # ===== end v2.1 batch B =====
+FIGHTERS["yuta"] = {"hp": 1000, "forms": [(19, 0.42), (23, 0.43)], "tex": ["base", "rika"], "geo": ["base", "rika"], "egg": ("#f0f2f6", "#2a2236")}  # Yuta Okkotsu
 
 TEAM_FILTER = {
     "any_of": [
@@ -1371,6 +1372,7 @@ if __name__ == "__main__":
     fx2d.build(RP, BP)
     import domains  # Unlimited Void and Malevolent Shrine as single effect entities, in files of their own
     domains.build(RP, BP)
+    import love_domain; love_domain.build(RP, BP)  # Yuta Okkotsu: Authentic Mutual Love (files of its own)
     build_icons()
     build_egg_icons()
     validate_json()

@@ -1,0 +1,38 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:rika_arm",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/rika_arm",
+    "glow": "textures/entity/creature/rika_arm_glow"
+   },
+   "geometry": {
+    "default": "geometry.ab.rika_arm",
+    "glow": "geometry.ab.rika_arm_glow"
+   },
+   "animations": {
+    "appear": "animation.ab.rika_arm.appear",
+    "vanish": "animation.ab.rika_arm.vanish",
+    "idle": "animation.ab.rika_arm.idle",
+    "atk1": "animation.ab.rika_arm.atk1",
+    "life": "controller.animation.ab.rika_arm.life",
+    "pose": "controller.animation.ab.rika_arm.pose"
+   },
+   "scripts": {
+    "animate": [
+     "idle",
+     "life",
+     "pose"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.rika_arm",
+    "controller.render.ab.rika_arm_glow"
+   ]
+  }
+ }
+}
