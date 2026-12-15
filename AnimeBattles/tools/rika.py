@@ -305,11 +305,13 @@ def _arm(k, arm, fore, hand, fing, sh, el, wr, pd, s_, q=1.0, ring=False, delt=T
 
 def _head(k):
     # the core of the bulb (seen between the lobes as their shade) and the throat in the opening
-    S.obox(k.m, "head", S.add(H, S.mul(F, -3.2)), [11.4, 11.4, 10.0], skin(0.35, 0.02, ink=False, seed=70), F, 0, X)
-    S.obox(k.m, "head", S.add(H, S.mul(F, -3.2)), [11.0, 11.0, 10.0], skin(0.35, 0.02, ink=False, seed=71), F, 45, X)
+    S.obox(k.m, "head", S.add(H, S.mul(F, -3.6)), [11.4, 9.2, 11.4], skin(0.35, 0.02, ink=False, seed=70), F, 0, X)
+    S.obox(k.m, "head", S.add(H, S.mul(F, -3.6)), [11.0, 9.2, 11.0], skin(0.35, 0.02, ink=False, seed=71), F, 45, X)
     for bone, sg in (("head", 1), ("jaw", -1)):   # the throat: a dark red back wall, rounded to the opening
         S.obox(k.m, bone, S.add(M, S.add(S.mul(F, -2.4), S.mul(U, sg * MB * 0.36))), [2 * MA * 0.74, MB * 0.74, 0.8], plain(THROAT, THROAT2, 4), U, 0, X)
         S.obox(k.m, bone, S.add(M, S.add(S.mul(F, -2.5), S.mul(U, sg * MB * 0.48))), [2 * MA * 0.42, MB * 0.96, 0.8], plain(THROAT, THROAT2, 4), U, 0, X)
+    # the deep throat behind the hinge, seen when the jaw drops
+    S.obox(k.m, "head", S.add(M, S.add(S.mul(F, -3.0), S.mul(U, -MB * 0.3))), [2 * MA * 0.8, MB * 1.3, 0.6], plain(THROAT, (30, 4, 10), 3), U, 0, X)
     # the gums: pink-red walls round the inside of the opening (upper on the head, lower on the jaw)
     S.obox(k.m, "head", S.add(M, S.add(S.mul(F, -1.0), S.mul(U, MB - 0.9))), [2 * MA * 0.55, 1.4, 2.8], plain(GUM, THROAT2, 5), F, 0, X)
     for s_ in (1, -1):
