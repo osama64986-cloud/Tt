@@ -84,6 +84,10 @@
       "Texture.ssb_shout",
       "Texture.ssb_hurt",
       "Texture.ssb_blink",
+      "Texture.ssbe",
+      "Texture.ssbe_shout",
+      "Texture.ssbe_hurt",
+      "Texture.ssbe_blink",
       "Texture.ue",
       "Texture.ue_shout",
       "Texture.ue_hurt",
@@ -97,6 +101,7 @@
       "Geometry.ssj2",
       "Geometry.ssg",
       "Geometry.ssb",
+      "Geometry.ssbe",
       "Geometry.ue"
      ]
     }
@@ -3377,6 +3382,45 @@
      "Array.geos": [
       "Geometry.base",
       "Geometry.rika"
+     ]
+    }
+   },
+   "geometry": "Array.geos[query.property('ab:form')]",
+   "materials": [
+    {
+     "*": "Material.default"
+    },
+    {
+     "shroud*": "Material.shroud"
+    }
+   ],
+   "textures": [
+    "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
+   ]
+  },
+  "controller.render.ab.kestrel": {
+   "arrays": {
+    "textures": {
+     "Array.skins": [
+      "Texture.base",
+      "Texture.base_shout",
+      "Texture.base_hurt",
+      "Texture.base_blink",
+      "Texture.unsealed",
+      "Texture.unsealed_shout",
+      "Texture.unsealed_hurt",
+      "Texture.unsealed_blink",
+      "Texture.flight",
+      "Texture.flight_shout",
+      "Texture.flight_hurt",
+      "Texture.flight_blink"
+     ]
+    },
+    "geometries": {
+     "Array.geos": [
+      "Geometry.base",
+      "Geometry.unsealed",
+      "Geometry.flight"
      ]
     }
    },

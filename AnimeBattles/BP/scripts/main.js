@@ -12630,3 +12630,269 @@ SAITAMA.abilities.push({ id: "sneeze", label: "Serious Sneeze", cd: 900, cost: 3
     later(26, () => { if (e.isValid) setPose(e, 0); });
   } });
 // ==== AUDIT-A end ====
+// ==== W4 begin ====  Dragon Ball balance (docs/PLAN_NEXT.md section 6): the form cap, power numbers, Vegeta's Super
+// Saiyan Blue Evolution, Jiren's full power, and Kestrel (an original Dragon Ball-tier fighter of this add-on)
+// ---------------- the form cap
+// Against anyone outside Dragon Ball (Rimuru excepted) the Dragon Ball fighters stop at the Super Saiyan God tier:
+// Goku and Vegeta at Super Saiyan God, Gohan at Ultimate (no Beast), Gogeta at Super Saiyan (no Blue), Broly at Super
+// Saiyan (no Legendary Full Power), Frieza at Golden (no Black), Goku Black before Rose, Jiren before Full Power.
+// Against Dragon Ball fighters and against Rimuru they use every form they have. Beerus, Whis, Piccolo and Cell keep
+// all their forms (Beerus and Whis are no transformers in that sense; Orange Piccolo and Cell never pass that tier).
+// globalThis.AB_FORM_CAP(e, t) -> the highest form index e may use against t (99: no cap). The cap follows the
+// current target; a fighter left above it (its Dragon Ball rival fell, a new opponent stepped in) powers down to it.
+const W4G = G;  // the form test (named apart so tools/check_script.py reads each fighter's own block only)
+const W4_DB = new Set(["ab:goku", "ab:vegeta", "ab:gohan", "ab:gogeta", "ab:broly", "ab:frieza", "ab:goku_black", "ab:jiren",
+  "ab:beerus", "ab:whis", "ab:piccolo", "ab:cell", "ab:kestrel"]);
+const W4_FULL_VS = new Set(["ab:rimuru_slime", "ab:rimuru_human", "ab:rimuru_demon_lord"]);  // DB fighters go all out against Rimuru
+const W4_CAP = { "ab:goku": 4, "ab:vegeta": 3, "ab:gohan": 3, "ab:gogeta": 1, "ab:broly": 2, "ab:frieza": 1, "ab:goku_black": 0,
+  "ab:jiren": 0, "ab:kestrel": 1 };
+// who a target really is: a shadow clone or a summoned companion counts as the fighter it belongs to
+function w4Principal(t) {
+  if (!t || !t.isValid) return undefined;
+  if (isFighter(t)) {
+    const ow = state(t).owner;
+    if (ow) { try { const o = world.getEntity(ow); if (o && o.isValid) return o; } catch (err) { /* ignore */ } }
+    return t;
+  }
+  const p = isPet(t) ? PETS.get(t.id) : undefined;
+  if (p) { try { const o = world.getEntity(p.ownerId); if (o && o.isValid) return o; } catch (err) { /* ignore */ } }
+  return t;
+}
+const w4Unlocks = (t) => !!t && (W4_DB.has(t.typeId) || W4_FULL_VS.has(t.typeId));
+globalThis.AB_FORM_CAP = (e, t) => {
+  const cap = e ? W4_CAP[e.typeId] : undefined;
+  if (cap === undefined) return 99;
+  const p = w4Principal(t);
+  if (!p || !isFighter(p)) return 99;   // no opponent, or a player / plain mob: the cap is about the other fighters
+  return w4Unlocks(p) ? 99 : cap;
+};
+const w4CapOf = (e, t) => { try { return globalThis.AB_FORM_CAP?.(e, t) ?? 99; } catch (err) { return 99; } };
+// any enemy fighter close by that unlocks the full forms (a Dragon Ball rival or Rimuru still in the fight)
+function w4UnlockNear(e) {
+  const team = teamOf(e);
+  if (!team) return false;
+  let list = [];
+  try { list = e.dimension.getEntities({ location: e.location, maxDistance: 48, tags: [enemyOf(team)] }); } catch (err) { return false; }
+  return list.some((o) => o.id !== e.id && alive(o) && w4Unlocks(w4Principal(o)));
+}
+// Powering down to the cap: the aura of the higher form fades, the hair/colour goes back, no scream, no crater.
+function w4PowerDown(e, s, to) {
+  const def = FIGHTERS[e.typeId], dim = e.dimension, from = formOf(e);
+  const c = def.forms[to]?.aura ?? C.white;
+  try { e.triggerEvent(`ab:form_${to}`); } catch (err) { warn("w4down", err); return; }
+  s.formSince = now(); s.nextTransform = now() + (def.transformCd ?? 160); s.transformUntil = now() + 10;
+  if (def.ego !== undefined && from === def.ego) s.ego = 0;   // Ultra Ego / Broly's rage: gone with the form
+  s.kaiokenUntil = 0;
+  fx(dim, "aura", e.location, def.forms[from]?.aura ?? C.white, 1.0, 0.5, { count: 8 * fxLevel(), speed: 0.6 });
+  fx(dim, "shock", V.up(e.location, 0.1), c, 4, 0.4);
+  sound(dim, "beacon.deactivate", e.location, 0.8, 1.0);
+}
+// tryTransform: never a step above the cap; a fighter above it (for long enough) comes back down to it
+const w4TryTransform = tryTransform;
+tryTransform = function (e, s, target, tick, defensive = false, stunned = false) {  // eslint-disable-line no-func-assign
+  const def = FIGHTERS[e.typeId];
+  if (def && W4_CAP[e.typeId] !== undefined && !(isBoss(e))) {
+    const cap = w4CapOf(e, target), form = formOf(e);
+    if (form > cap) {
+      // above the cap against this target: wait about two seconds (a Dragon Ball rival may only be a step away),
+      // then, with no Dragon Ball fighter or Rimuru left in the fight nearby, power down to the cap
+      s.w4OverSince ??= tick;
+      if (tick - s.w4OverSince >= 40 && tick >= s.busyUntil && !inClash(e) && !s.cloneUntil && !w4UnlockNear(e)) {
+        s.w4OverSince = undefined;
+        w4PowerDown(e, s, Math.max(0, cap));
+        return true;
+      }
+      return false;
+    }
+    s.w4OverSince = undefined;
+    const next = def.nextForm ? def.nextForm(form) : form + 1;
+    if (next > cap) return false;
+    // Between Dragon Ball rivals (and against Rimuru): far behind the opponent's CURRENT form (1.25x or more), the climb
+    // is quick - each form still flares and is seen for a moment (~1.5 s) - instead of a five-second duel in every form
+    // while the stronger one beats it down (base Goku facing Jiren's 480 died before his Super Saiyan God)
+    if (w4Unlocks(w4Principal(target)) && alive(target) && next < def.forms.length && !s.cloneUntil && !inClash(e) &&
+        tick >= s.transformUntil && s.busyUntil - tick <= 4 && tick - s.combatSince > 20 &&
+        tick - (s.formSince ?? s.combatSince) >= 30 && powerOf(target) >= 1.25 * powerOf(e)) {
+      s.wantFormAt = undefined; s.formSince = tick;
+      const nf = def.forms[next];
+      transform(e, s, next, nf.label, nf.aura ?? C.white, def.formSound?.[next]);
+      return true;
+    }
+  }
+  return w4TryTransform(e, s, target, tick, defensive, stunned);
+};
+// transform itself refuses a climb above the cap against the nearest enemy (other paths: a W3 power reveal, scripted
+// climbs); the boss of a boss fight is exempt (boss mode is its own challenge)
+const w4Transform = transform;
+transform = function (e, s, to, label, color, extraSound) {  // eslint-disable-line no-func-assign
+  if (e && e.isValid && W4_CAP[e.typeId] !== undefined && to > formOf(e) && !isBoss(e)) {
+    const team = teamOf(e);
+    const t = team ? nearestEnemy(e, team, 48) : undefined;
+    if (to > w4CapOf(e, t)) return;
+  }
+  return w4Transform(e, s, to, label, color, extraSound);
+};
+// ---------------- power numbers (the Dragon Ball rules)
+// Inside Dragon Ball the order stays: Jiren's Full Power (870) is under Ultra Ego Vegeta (960, up to +10% ego) and
+// Ultra Instinct Goku (1100); Beerus (3400) and Whis stay far above everyone. Capped forms still beat every fighter
+// outside Dragon Ball (the strongest there: Baryon Naruto 290, Ten-Tails Madara 260; Rimuru does not count), so the two
+// Dragon Ball fighters whose capped form sat at that level get more: Goku Black's base (300, a tie with Baryon Naruto)
+// and Cell (his Super Perfect form was 290). Goku Black in base form fought Super Saiyan Blue Goku evenly (Future Trunks
+// arc): 440 keeps his Rose (630) at about Blue.
+GOKU.forms[6].power = 1100;
+JIREN.forms[1].power = 870;
+GOKU_BLACK.forms[0].power = 440;
+for (const [i, p] of [[0, 200], [1, 270], [2, 340], [3, 400]]) if (CELL.forms[i]) CELL.forms[i].power = p;
+potentialCache.clear();
+
+// ---------------- Vegeta: Super Saiyan Blue Evolution (Tournament of Power): between Blue and Ultra Ego (index 5;
+// Ultra Ego moves to 6). Darker, deeper blue hair, a deep-blue aura crackling with electricity.
+C.ssbe = { red: 0.1, green: 0.3, blue: 0.94 };      // the deep royal blue of the Evolution aura
+C.ssbeBolt = { red: 0.62, green: 0.86, blue: 1 };   // the pale-blue sparks running through it
+SLOT.set(C.ssbe, 5);
+if (VEGETA.forms[5]?.label !== "Super Saiyan Blue Evolution") {
+  VEGETA.forms.splice(5, 0, { label: "Super Saiyan Blue Evolution", power: 760, aura: C.ssbe });
+  VEGETA.thresholds = [0.88, 0.75, 0.6, 0.45, 0.38, 0.3];
+  VEGETA.formSound.splice(5, 0, "beacon.power");
+  TRANSFORM_LINES["ab:vegeta"].splice(5, 0, "§9§lI'm going past my limits... §1§lSuper Saiyan Blue Evolution! §7— lightning in a deep-blue aura");
+  VEGETA.ego = 6;   // the ego that grows with every blow he takes belongs to Ultra Ego (now index 6)
+  // every check of a form index in his kit, moved with the new form: Ultra Ego techniques 5 -> 6; Dirty Fireworks (any
+  // Super Saiyan form, Ultra Ego too) and Forced Spirit Fission (Blue) take the Evolution as well; the >= 4 checks
+  // (Blue and up: Final Galick Cannon, Galaxy Breaker, Final Impact, Gamma Burst Flash) already cover it
+  const vf = (id, cond) => { const a = VEGETA.abilities.find((x) => x.id === id); if (a) a.cond = cond; };
+  vf("egorush", W4G(6)); vf("hakai", W4G(6)); vf("dirtyfireworks", W4G(1, 2, 3, 4, 5, 6)); vf("spiritfission", W4G(4, 5));
+}
+VEGETA.forms[6].power = 960;
+potentialCache.clear();
+// Final Flash at full power (the Evolution's signature in the Tournament of Power, against Toppo's destruction energy):
+// a longer charge, arms thrown wide in a storm of blue sparks, then the widest yellow-white beam he has
+VEGETA.abilities.push({ id: "finalflashmax", label: "Final Flash (Full Power)", cd: 700, cost: 480, min: 6, max: 50, weight: 6, cond: W4G(5),
+  run(e, s, t) {
+    busy(s, 80); face(e, aim(t)); setPose(e, 27); announce(e, "§9§lThis is my full power... §e§lFINAL...");
+    const dim = e.dimension;
+    sound(dim, "beacon.activate", e.location, 2, 0.6);
+    chargeOrb(e, t, 52, C.flash, 0.5, 2.6, 27);
+    every(4, 12, (i) => {
+      if (!e.isValid) return false;
+      burst2d(dim, V.up(e.location, 1.1), i % 2 ? C.ssbe : C.ssbeBolt, 1.6 + i * 0.12);
+      if (i % 3 === 0) ring2d(dim, e.location, C.ssbe, 2.5 + i * 0.4);
+      saiyanLightning(e, C.ssbeBolt); saiyanLightning(e, C.ssbe);
+    });
+    later(38, () => { if (e.isValid) setPose(e, POSE.FF_FIRE); });
+    later(52, () => {
+      if (!e.isValid) return;
+      if (alive(t)) face(e, aim(t));
+      announce(e, "§e§lFLAAASH!!");
+      shake(dim, e.location, 0.8, 0.8);
+      fx(dim, "flash", V.up(e.location, 1.2), C.white, 5, 0.3);
+      beam(e, alive(t) ? t : e, { color: C.flash, width: 4.0, length: 52, dmg: 190 * powerOf(e) / 100, carve: 3, blast: 7, ticks: 12, pitch: 0.5 });
+      later(28, () => setPose(e, 0));
+    });
+  } });
+
+// ---------------- auras: the Evolution's electricity, and Jiren's full-power aura
+// Jiren at full power: a real red energy aura (the ab:aura wisps every fighter's aura is made of), thick and burning
+// right round his body every tick, with a red glow licking up from the ground, not a colour painted on the model.
+C.jirenAura = { red: 0.93, green: 0.11, blue: 0.09 };   // the red-orange of his aura in the anime
+C.jirenCore = { red: 1, green: 0.42, blue: 0.24 };      // its brighter heart
+const w4Aura = aura;
+aura = function (e, s, def) {  // eslint-disable-line no-func-assign
+  w4Aura(e, s, def);
+  const fNow = formOf(e);
+  if (e.typeId === "ab:vegeta" && fNow === 5) {
+    if (Math.random() < 0.55) fx(e.dimension, "aura", e.location, C.ssbe, 1.0, 0.5, { count: 2, speed: 1.2 });
+    if (Math.random() < 0.5) saiyanLightning(e, C.ssbeBolt);
+  }
+  if (e.typeId === "ab:jiren" && fNow === 1) {
+    fx(e.dimension, "aura", e.location, C.jirenAura, 1.25, 0.6, { count: 3, speed: 1.4 });
+    if (Math.random() < 0.5) fx(e.dimension, "aura", e.location, C.jirenCore, 0.9, 0.45, { count: 2, speed: 1.0 });
+    if (Math.random() < 0.18) fx(e.dimension, "streak", V.up(e.location, 0.2), C.jirenAura, 0.9, 0.35, { count: 3, speed: 2 });
+  }
+};
+// ---------------- Kestrel, "the Last Marksman" (an original fighter of this add-on; tools/w4_db.py): the last of a
+// people of sharpshooters. He keeps his distance and fires ki bullets from his fingertips; his hawk-lens (a golden
+// monocle over his left eye) reads a target's ki from across the arena. Dragon Ball power tier: base about base
+// Goku/Vegeta's level of fight, Lens Unsealed at the Super Saiyan God tier (his cap against non-Dragon Ball fighters),
+// Last Flight above it (only against Dragon Ball fighters and Rimuru).
+C.kestrel = { red: 0.16, green: 0.86, blue: 0.78 };   // his teal ki
+C.kestrelLens = { red: 1, green: 0.77, blue: 0.19 };   // the lens' gold glare
+SLOT.set(C.kestrel, 16);
+const KESTREL = {
+  name: "Kestrel", color: "§3", energy: 1400, regen: 24, energyName: "§3KI",
+  dodge: (e) => [0.14, 0.17, 0.2][formOf(e)] ?? 0.14,
+  forms: [{ label: "Marksman", power: 300 }, { label: "Lens Unsealed", power: 470, aura: C.kestrel },
+    { label: "Last Flight", power: 760, aura: { red: 0.7, green: 1, blue: 0.95 } }],
+  thresholds: [0.8, 0.45], transformCd: 120, formSound: [null, "beacon.power", "mob.wither.spawn"],
+  abilities: [
+    { id: "hawkshot", label: "Hawk-Lens Shot", cd: 200, cost: 140, min: 8, max: 60, weight: 7,
+      run(e, s, t) {  // he stands still, the lens glints gold on the target, then one needle of ki from his fingertip
+        busy(s, 24); face(e, aim(t)); setPose(e, POSE.FINGER); announce(e, "§3§lLocked on.");
+        const dim = e.dimension;
+        fx(dim, "flash", V.up(e.location, 1.7), C.kestrelLens, 0.8, 0.2);
+        if (alive(t)) { ring2d(dim, t.location, C.kestrelLens, 1.4); burst2d(dim, aim(t), C.kestrelLens, 0.7); }
+        later(12, () => {
+          if (!e.isValid) return;
+          if (alive(t)) face(e, aim(t));
+          const f = formOf(e);
+          beam(e, alive(t) ? t : e, { color: C.kestrel, width: 0.45 + 0.15 * f, length: 62, dmg: 70 * powerOf(e) / 100, carve: 0, blast: 1.6, ticks: 3, pitch: 1.8 });
+          later(10, () => { if (e.isValid) setPose(e, 0); });
+        });
+      } },
+    { id: "rapidfire", label: "Rapid Ki Bullets", cd: 110, cost: 70, min: 3, max: 40, weight: 6,
+      run(e, s, t) {  // finger-gun bullets, one after the other, too fast to count
+        busy(s, 22); setPose(e, POSE.VOLLEY); announce(e, "§3§lRapid fire!");
+        every(2, 9, () => {
+          if (!alive(t) || !e.isValid) return false;
+          face(e, aim(t));
+          const { pos, dir } = handPos(e, t);
+          projectile(e, pos, V.norm(V.add(dir, { x: (Math.random() - 0.5) * 0.08, y: (Math.random() - 0.5) * 0.06, z: (Math.random() - 0.5) * 0.08 })),
+            { speed: 2.4, maxDist: 44, radius: 0.8, size: 0.35, color: C.kestrel, core: C.white, explode: { radius: 1.0, dmg: 6 * powerOf(e) / 100, color: C.kestrel, knock: 0.3 } });
+          sound(e.dimension, "mob.blaze.shoot", pos, 0.4, 2);
+        });
+        later(22, () => { if (e.isValid) setPose(e, 0); });
+      } },
+    { id: "fallback", label: "Fall Back and Fire", cd: 160, cost: 60, min: 0, max: 5, weight: 6,
+      run(e, s, t) {  // too close for a marksman: a burst at the feet, a leap back, a shot before he lands
+        busy(s, 16); announce(e, "§3§lToo close.");
+        const dim = e.dimension;
+        burst2d(dim, V.up(e.location, 0.3), C.kestrel, 1.6); ring2d(dim, e.location, C.kestrel, 2.5);
+        hitArea(e, V.up(e.location, 0.8), 2.5, 10 * powerOf(e) / 100, new Set(), { knock: 1.6, lift: 0.3 });
+        if (alive(t)) { const away = V.norm({ x: e.location.x - t.location.x, y: 0, z: e.location.z - t.location.z }); try { e.applyImpulse({ x: away.x * 1.6, y: 0.5, z: away.z * 1.6 }); } catch (err) { /* ignore */ } }
+        later(8, () => {
+          if (!e.isValid || !alive(t)) return;
+          face(e, aim(t)); setPose(e, POSE.FINGER);
+          const { pos, dir } = handPos(e, t);
+          projectile(e, pos, dir, { speed: 2.2, maxDist: 40, radius: 1, size: 0.6, color: C.kestrel, core: C.white, explode: { radius: 1.6, dmg: 16 * powerOf(e) / 100, color: C.kestrel, knock: 1 } });
+          later(8, () => { if (e.isValid) setPose(e, 0); });
+        });
+      } },
+    SIG.ball("scatter", "Scatter Volley", { say: "§3§lNowhere to hide.", color: C.kestrel, count: 8, size: 0.6, dmg: 9, spread: 5, homing: true, speed: 1.6, charge: 8, cd: 260, cost: 160, pose: POSE.VOLLEY }),
+    SIG.beam("lensburst", "Lens Burst Cannon", { cond: W4G(1, 2), say: "§6§lThe lens sees everything... §3§lFIRE!", color: C.kestrel, aura: C.kestrel, width: 1.8, dmg: 110, charge: 14, cd: 420, cost: 300, pose: POSE.FINGER, fire: POSE.FINGER }),
+    { id: "lastshot", label: "Last Flight: Final Bullet", cd: 700, cost: 420, min: 6, max: 60, weight: 6, cond: W4G(2),
+      run(e, s, t) {  // all that is left of his people's ki in one bullet: a long aim, a gold reticle, then the shot
+        busy(s, 44); face(e, aim(t)); setPose(e, POSE.FINGER); announce(e, "§f§lFor all of them... §3§lFINAL BULLET.");
+        const dim = e.dimension;
+        sound(dim, "beacon.activate", e.location, 1.5, 1.4);
+        every(4, 7, (i) => { if (alive(t)) ring2d(dim, t.location, C.kestrelLens, 3 - i * 0.35); if (e.isValid) burst2d(dim, V.up(e.location, 1.6), C.kestrel, 0.6 + i * 0.12); });
+        later(30, () => {
+          if (!e.isValid) return;
+          if (alive(t)) face(e, aim(t));
+          shake(dim, e.location, 0.5, 0.4);
+          beam(e, alive(t) ? t : e, { color: C.kestrel, width: 1.3, length: 64, dmg: 170 * powerOf(e) / 100, carve: 2, blast: 5, ticks: 4, pitch: 1.5 });
+          later(12, () => { if (e.isValid) setPose(e, 0); });
+        });
+      } },
+    SIG.rush("talonrush", "Talon Rush", { cond: W4G(2), say: "§b§lLast Flight!", color: C.kestrel, hits: 6, dmg: 8, finisher: 30, cd: 240, cost: 160, poses: [5, 6, 9, 5, 6, 10] }),
+  ],
+};
+FIGHTERS["ab:kestrel"] = KESTREL;
+V21B_EGGS.push("ab:kestrel_spawn_egg");
+IQ["ab:kestrel"] = 8;
+TRANSFORM_LINES["ab:kestrel"] = [null, "§6§l(the hawk-lens burns gold) §3§lLens... unsealed.", "§f§lThis is the last flight of my people. §7— every drop of his ki burns at once"];
+COMBOS["ab:kestrel"] = [["jab_l", "jab_r", "kick_r"], ["jab_r", "kick_l", "rush"], ["kick_r", "jab_l", "upper"]];
+HIT_COLOR["ab:kestrel"] = C.kestrel;
+VICTORY["ab:kestrel"] = 0;
+ENTRANCE["ab:kestrel"] = 21;
+ENTRANCE_LINES["ab:kestrel"] = "§3§lI never miss twice. §7— Kestrel, the Last Marksman";
+KI_CHARGERS.add("ab:kestrel");
+// ==== W4 end ====

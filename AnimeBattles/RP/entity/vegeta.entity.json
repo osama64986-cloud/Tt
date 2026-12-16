@@ -28,6 +28,10 @@
     "ssb_shout": "textures/entity/vegeta/ssb_shout",
     "ssb_hurt": "textures/entity/vegeta/ssb_hurt",
     "ssb_blink": "textures/entity/vegeta/ssb_blink",
+    "ssbe": "textures/entity/vegeta/ssbe",
+    "ssbe_shout": "textures/entity/vegeta/ssbe_shout",
+    "ssbe_hurt": "textures/entity/vegeta/ssbe_hurt",
+    "ssbe_blink": "textures/entity/vegeta/ssbe_blink",
     "ue": "textures/entity/vegeta/ue",
     "ue_shout": "textures/entity/vegeta/ue_shout",
     "ue_hurt": "textures/entity/vegeta/ue_hurt",
@@ -39,6 +43,7 @@
     "ssj2": "geometry.ab.vegeta_ssj2",
     "ssg": "geometry.ab.vegeta_ssg",
     "ssb": "geometry.ab.vegeta_ssb",
+    "ssbe": "geometry.ab.vegeta_ssbe",
     "ue": "geometry.ab.vegeta_ue"
    },
    "animations": {

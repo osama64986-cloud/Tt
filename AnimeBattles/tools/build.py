@@ -952,6 +952,7 @@ CHAR_ANIMS.update({
 })
 # ===== end v2.1 batch B =====
 import audit_a; audit_a.patch(FIGHTERS, CHAR_ANIMS)  # AUDIT-A: new forms (Kaido's dragon, ...) and look fixes
+import w4_db; w4_db.patch(FIGHTERS, CHAR_ANIMS)  # W4: Vegeta's Blue Evolution, Jiren's torn suit, Beerus/Whis detail, Kestrel
 
 def client_entity(name, cfg):
     textures = {}
