@@ -35,7 +35,19 @@
     "s25": "textures/entity/fx2d/fx2d_beam/pink",
     "s26": "textures/entity/fx2d/fx2d_beam/hollow",
     "s27": "textures/entity/fx2d/fx2d_beam/piercing",
-    "s28": "textures/entity/fx2d/fx2d_beam/love"
+    "s28": "textures/entity/fx2d/fx2d_beam/love",
+    "s29": "textures/entity/fx2d/fx2d_beam/amaterasu",
+    "s30": "textures/entity/fx2d/fx2d_beam/blaze",
+    "s31": "textures/entity/fx2d/fx2d_beam/kamui",
+    "s32": "textures/entity/fx2d/fx2d_beam/shinra",
+    "s33": "textures/entity/fx2d/fx2d_beam/quake",
+    "s34": "textures/entity/fx2d/fx2d_beam/hakibolt",
+    "s35": "textures/entity/fx2d/fx2d_beam/dust",
+    "s36": "textures/entity/fx2d/fx2d_beam/ice",
+    "s37": "textures/entity/fx2d/fx2d_beam/whip",
+    "s38": "textures/entity/fx2d/fx2d_beam/chain",
+    "s39": "textures/entity/fx2d/fx2d_beam/wood",
+    "s40": "textures/entity/fx2d/fx2d_beam/bloodfire"
    },
    "geometry": {
     "default": "geometry.ab.fx2d_beam"
