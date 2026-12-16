@@ -212,3 +212,5 @@ item.spawn_egg.entity.ab:yuta.name=Spawn Yuta Okkotsu
 entity.ab:rika.name=Rika
 entity.ab:rika_arm.name=Rika (Partial Manifestation)
 entity.ab:domain_love.name=Authentic Mutual Love
+entity.ab:kestrel.name=Kestrel
+item.spawn_egg.entity.ab:kestrel.name=Spawn Kestrel

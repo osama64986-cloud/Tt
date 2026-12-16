@@ -265,6 +265,9 @@
   },
   "ab_egg_yuta": {
    "textures": "textures/items/egg_yuta"
+  },
+  "ab_egg_kestrel": {
+   "textures": "textures/items/egg_kestrel"
   }
  }
 }
