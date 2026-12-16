@@ -757,7 +757,7 @@ def _cyc(length, fn):
 
 R = lambda *k: {"rotation": track(list(k))}  # noqa: E731
 Z = [0, 0, 0]
-U16 = 1.8   # animation positions are in the scaled geometry's units: model units x size
+U16 = 1.45   # animation positions are in the scaled geometry's units: model units x size
 
 
 def _rika_anims():
@@ -954,7 +954,7 @@ def _arm_anims():
 
 OWN_FILE = ("rika", "rika_arm")   # their animations / controllers: RP/animations/yuta_rika.animation.json (own files)
 CREATURES = {
-    "rika": dict(fn=rika, glow_fn=rika_glow, size=1.8, loops=["idle"], anims=_rika_anims(),
+    "rika": dict(fn=rika, glow_fn=rika_glow, size=1.45, loops=["idle"], anims=_rika_anims(),
                  poses={1: "atk1", 2: "atk2", 3: "special", 4: "grab"}, walk="walk", label="Rika"),
     "rika_arm": dict(fn=rika_arm, glow_fn=rika_arm_glow, size=1.5, loops=["idle"], anims=_arm_anims(), poses={1: "atk1"},
                      label="Rika (Partial Manifestation)"),
