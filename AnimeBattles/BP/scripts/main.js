@@ -13576,15 +13576,11 @@ function hitSpark(dim, kind, at, hitDir, o = {}) {
   if (hfxLive.size >= HFX_CAP) { for (const [id, v] of hfxLive) { if (!v.isValid) hfxLive.delete(id); } if (hfxLive.size >= HFX_CAP) return undefined; }
   if (kind !== "bf" && fxLevel() < 1 && Math.random() < 0.35) return undefined;
   const h = V.norm(hitDir && V.len(hitDir) > 0.01 ? hitDir : { x: 0, y: 0, z: 1 });
-  const eye = hfxViewer(dim, at);
-  let dir = eye ? V.sub(eye, at) : V.mul(h, -1);
-  if (V.len(dir) < 0.05) dir = V.mul(h, -1);
-  dir = V.norm(dir);
-  // on the body, a little toward the nearest player so the body it lands on does not hide it; the sprite itself is a
-  // billboard turned to each client's own camera (tools/hitfx.py), only its roll comes from here
-  // (more when the viewer is on the far side of the target from the blow, so the body never covers it)
-  const hh = Math.hypot(h.x, h.z) > 0.01 ? (dir.x * h.x + dir.z * h.z) / Math.hypot(h.x, h.z) : 0;
-  const pos = V.add(at, V.mul(dir, (0.3 + 0.45 * Math.max(0, hh)) * (o.depth ?? 1) * Math.sqrt(o.size ?? 1)));
+  // on the struck face of the body, where the blow landed (the side facing the attacker), never moved toward a viewer:
+  // someone standing behind the target does not see it, the body hides it, as it should. The sprite itself is a
+  // billboard turned to each client's own camera (tools/hitfx.py); only its roll comes from here.
+  const dir = V.mul(h, -1);
+  const pos = V.add(at, V.mul(dir, 0.3 * (o.depth ?? 1) * Math.sqrt(o.size ?? 1)));
   let roll = Math.random() * 360;
   if (HFX_AIMED.has(kind)) {  // the blow projected on the picture plane: screen right r, screen up u
     const hz = Math.hypot(dir.x, dir.z);
@@ -13806,7 +13802,7 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
 // land it, except Yuji at Modulo (2086), who lands it at will once every 10 seconds. The chance is per attempt: the
 // finisher of a combo string 2.5%, any other melee blow 0.6%, the Black Flash technique itself 5%; after a Black
 // Flash the fighter is "in the zone" for 10 s and the chances double. Never twice within 3 s (Modulo: 10 s).
-const W1_BF = new Set(["ab:yuji", "ab:yuji_final", "ab:sukuna", "ab:mahito", "ab:gojo"]);
+const W1_BF = new Set(["ab:yuji", "ab:yuji_final"]);  // the user's rule: only Yuji lands Black Flash
 const W1_BF_CHANCE = { combo: 0.025, hit: 0.006, ability: 0.05 };
 const W1_BF_MODULO = 200, W1_BF_GAP = 60, W1_BF_ZONE = 200;
 for (const k of Object.keys(BLACK_FLASH)) BLACK_FLASH[k] = 0;  // the old per-combo rolls: replaced below
@@ -13990,3 +13986,9 @@ function w1Combos() {
   }
 }
 system.run(w1Combos);  // after MOVES-C's rewrite (queued before this one)
+// ==== LEAD begin ====  the user's rule: Black Flash belongs to Yuji alone (Gojo, Sukuna and Mahito lose their Black Flash moves)
+for (const id of ["ab:gojo", "ab:sukuna", "ab:mahito"]) {
+  const def = FIGHTERS[id];
+  if (def && Array.isArray(def.abilities)) def.abilities = def.abilities.filter((a) => a.id !== "blackflash" && a.id !== "gojobf");
+}
+// ==== LEAD end ====
