@@ -1,0 +1,76 @@
+# 2D audit (2.8.1): abilities that spawn no 2D effect
+
+Every ability was force-run in every form, with no teams set, so no melee or ambient effects were counted. Out of 1609 runs, 1222 showed a 2D effect. 185 unique abilities showed none; creatures they spawn are in [brackets].
+
+Many of these are fine without 2D: teleports, heals and regen, buffs, domains (own entity) and summons (own creature). The attacks among them still need 2D: Black Flash, Amaterasu, Kamui, Hakai, Shinra Tensei, Tanjiro's Water/Sun forms, Rengoku's 1st and 9th forms, the Hashira forms listed, Whitebeard's quakes, Luffy's Gigant/Kong Organ, and so on.
+
+- goku: dragonthrow, afterimage, solarflare, it, kaioken
+- vegeta: dash
+- gojo: domain[domain_void], rct, tp
+- yuji: divergent, blackflash
+- yuji_final: divergent, blackflash, bf7, rct, domain
+- sukuna: blackflash, rct, mahoraga[mahoraga], ox[piercing_ox], rounddeer[round_deer], rabbits[rabbit_escape]
+- luffy: conqueror, kongorgan, cannonball, bellybounce, rubber, gigant
+- zoro: kokujo
+- frieza: telekinesis
+- naruto_kid: clones, rendan, roar
+- naruto_teen: clones, v2roar, rengan, rendan2, kumite
+- naruto_war: clones, rendan2, yang
+- naruto_adult: clones, rendan2, kumite, baryon, baryonrush
+- tanjiro_demon: roar, bite, headbutt, regen, sunrush
+- muzan: brambles, predator, blood, regen, maw, infant[muzan_infant]
+- madara: deepforest, uchihareturn, regen, tsukuyomi
+- sasuke_kid: lion
+- sasuke: nagashi, genjutsu, amaterasu
+- sasuke_war: nagashi, amaterasu
+- sasuke_adult: amaterasu, genjutsu
+- ichigo: regen, barehand
+- tanjiro: nezuko, ripple, basin, headbutt, bluesky, sunflower, halo, bones
+- itachi: crows[crow], genjutsu, tsukuyomi, amaterasu, yata
+- kakashi: hounds[ninja_hound], kamui
+- deku: detroit[ofa_fist], blackwhip, dangersense
+- killua: yoyo[yoyo], heart, thunderbolt
+- denji: chainwhip, blood
+- rengoku: unknowing, tiger[flame_tiger], ninth
+- gon: adultrock[nen_fist]
+- akaza: regen, afterglow
+- megumi: dogs[divine_dog_black,divine_dog_white], toad[toad], serpent[great_serpent], ox[piercing_ox], tigerfuneral[tiger_funeral], rabbits[rabbit_escape], rounddeer[round_deer], mahoraga[mahoraga], wellabyss[toad]
+- aizen: kurohitsugi, danku, regen
+- power: regen
+- makima: bang, kneel, dominate, regen
+- allmight: detroit[ofa_fist], uss[ofa_fist]
+- todoroki: icewall
+- hisoka: bungee
+- kurapika: chainjail, regen, judgment, stealchain
+- beerus: hakai
+- whis: barrier, lighttravel, restore
+- giyu: deadcalm
+- shinobu: beesting
+- tengen: score
+- muichiro: obscuring
+- piccolo: regen, multiform
+- cell: regen, solarflare
+- toji: invspear
+- mahito: idletrans, regen, blackflash
+- shanks: shankshaki
+- pain: shinra, bansho
+- kenpachi: barehand
+- ulquiorra: regen
+- shigaraki: decay
+- netero: guanyin[guanyin]
+- meruem: kingspeed, en, synthesis, gungi, absorb, regen
+- mahoraga_general: wheelturn
+- aki: fox[fox_devil], curse, future
+- gogeta: itflick
+- jiren: glare, meditate, barrier
+- goku_black: teleport
+- saitama: sidehops, tableflip
+- yoriichi: deadcalm
+- kokushibo: regen, deadcalm
+- whitebeard: quakepunch, seaquake, wbhaki
+- rimuru_slime: predator, spark
+- rimuru_human: blacklightning, predator
+- rimuru_demon_lord: beelzebuth, raphael, storm, dlpredator
+- jinwoo: authority, exchange, arise[shadow_soldier,tank], beru[beru]
+- eren: napeseal, rumbling[wall_titan]
+- 
