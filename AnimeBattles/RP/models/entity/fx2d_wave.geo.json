@@ -6,8 +6,8 @@
     "identifier": "geometry.ab.fx2d_wave",
     "texture_width": 64,
     "texture_height": 64,
-    "visible_bounds_width": 16,
-    "visible_bounds_height": 4,
+    "visible_bounds_width": 32,
+    "visible_bounds_height": 6,
     "visible_bounds_offset": [
      0,
      0,
@@ -43,46 +43,6 @@
         32
        ],
        "uv": {
-        "north": {
-         "uv": [
-          0,
-          0
-         ],
-         "uv_size": [
-          64,
-          64
-         ]
-        },
-        "south": {
-         "uv": [
-          0,
-          0
-         ],
-         "uv_size": [
-          64,
-          64
-         ]
-        },
-        "east": {
-         "uv": [
-          0,
-          0
-         ],
-         "uv_size": [
-          64,
-          64
-         ]
-        },
-        "west": {
-         "uv": [
-          0,
-          0
-         ],
-         "uv_size": [
-          64,
-          64
-         ]
-        },
         "up": {
          "uv": [
           0,
@@ -128,46 +88,6 @@
         32
        ],
        "uv": {
-        "north": {
-         "uv": [
-          0,
-          0
-         ],
-         "uv_size": [
-          64,
-          64
-         ]
-        },
-        "south": {
-         "uv": [
-          0,
-          0
-         ],
-         "uv_size": [
-          64,
-          64
-         ]
-        },
-        "east": {
-         "uv": [
-          0,
-          0
-         ],
-         "uv_size": [
-          64,
-          64
-         ]
-        },
-        "west": {
-         "uv": [
-          0,
-          0
-         ],
-         "uv_size": [
-          64,
-          64
-         ]
-        },
         "up": {
          "uv": [
           0,

@@ -11356,3 +11356,70 @@ MAHITO.abilities.push(((b) => ({ ...b, run(e, s, t) {
 rvSwap(KILLUA, "narukami", SIG.rush("shippu", "Godspeed: Whirlwind", { say: "§b§lGodspeed — Whirlwind! §7— his body moves before he thinks", color: C.volt, hits: 4, dmg: 6, finisher: 26, poses: [6, 5, 9, 10], cd: 260, cost: 160, cond: RV(1) }));
 rvSwap(KILLUA, "lightpalm", SIG.wave("lightpalm", "Lightning Palm", { say: "§b§lLightning Palm! §7— Ikazuchi", color: C.volt, radius: 3.6, dmg: 26, cd: 150, cost: 70, pose: 5 }));
 // ===== end rb-verify =====
+// ==== MOVES-C begin ====  combat feel: 2D effects that show on phones, the charged heavy strike, two-handed grips, kicks
+// --- 1. The painted 2D effects (tools/fx2d.py) read only INT properties now. Every entity that shows in game (fighters,
+// creatures, Mahoraga, the domains) is drawn with entity_alphatest and driven by int/bool properties; the 2D effects were
+// the only things drawn with entity_alphablend AND scaled by FLOAT properties (ab:size / ab:len / ab:pitch / ab:roll),
+// like the old ab:summon that never showed either. Their client files now match the proven set: alpha test, int
+// properties in tenths of a block / whole degrees (ab:sz, ab:ln, ab:pt, ab:rl), a default size that draws without any
+// value from the script. The script below keeps its old names: vset(v, "ab:size", 1.2) still works everywhere.
+const FX2D_INT = { "ab:size": ["ab:sz", 10, 0, 400], "ab:len": ["ab:ln", 10, 0, 800], "ab:pitch": ["ab:pt", 1, -90, 90], "ab:roll": ["ab:rl", 1, -360, 360] };
+function fxProp(v, k, val) {  // throws like setProperty (callers catch)
+  const m = FX2D_INT[k];
+  if (m) { k = m[0]; val = Math.round(clamp(Number(val) * m[1], m[2], m[3])); if (!Number.isFinite(val)) val = m[0] === "ab:sz" ? 10 : 0; }
+  v.setProperty(k, val);
+}
+vset = function (v, k, val) { try { if (v && v.isValid) fxProp(v, k, val); } catch (e) { /* ignore */ } };  // eslint-disable-line no-func-assign
+spawnVfx = function (dim, kind, loc, o) {  // eslint-disable-line no-func-assign
+  try {
+    const v = dim.spawnEntity(FX2D_TYPE[kind] ?? FX2D_TYPE[1], loc);
+    const skin = o.skin ?? skinOf(o.color, o.slot);
+    const size = clamp((o.size ?? 1) * VFX_SCALE, 0, 40);
+    fxProp(v, "ab:skin", skin);
+    fxProp(v, "ab:size", size);
+    later(1, () => vset(v, "ab:skin", skin));  // a value set in the very tick an entity appears can be missed
+    if (o.dir) orientVfx(v, loc, o.dir);
+    vfxAlive.set(v.id, now() + (o.life ?? 200));
+    return v;
+  } catch (e) { warn("vfx", e); return undefined; }
+};
+orientVfx = function (v, loc, dir) {  // eslint-disable-line no-func-assign
+  const yaw = (Math.atan2(-dir.x, dir.z) * 180) / Math.PI;
+  const pitch = (-Math.asin(clamp(dir.y, -1, 1)) * 180) / Math.PI;
+  try { v.teleport(loc, { rotation: { x: 0, y: yaw } }); fxProp(v, "ab:pitch", clamp(pitch, -90, 90)); } catch (e) { /* ignore */ }
+};
+fx2d = function (dim, type, loc, skin, size, life, o = {}) {  // eslint-disable-line no-func-assign
+  if (vfxAlive.size >= FX2D_CAP || fxLevel() < 1 && Math.random() < 0.4) return undefined;
+  try {
+    const v = dim.spawnEntity(type, loc);
+    fxProp(v, "ab:skin", skin);
+    fxProp(v, "ab:size", clamp(size, 0, 40));
+    if (o.roll !== undefined) fxProp(v, "ab:roll", clamp(o.roll, -360, 360));
+    later(1, () => vset(v, "ab:skin", skin));
+    if (o.dir) { try { v.teleport(loc, { rotation: { x: 0, y: (Math.atan2(-o.dir.x, o.dir.z) * 180) / Math.PI } }); } catch (e) { /* ignore */ } }
+    vfxAlive.set(v.id, now() + life + 10);
+    later(life, () => killVfx(v));
+    return v;
+  } catch (e) { warn("fx2d", e); return undefined; }
+};
+// In-game check of the 2D effects: /scriptevent ab:fxtest  - one of every kind 4 blocks in front of you for 10 s
+// (a beam, a ball, a slash, an impact star, a shockwave ring, a ground crack), so you can see at once whether they draw.
+function fxTest(p) {
+  const dim = p.dimension, f = p.getViewDirection(), fwd = V.norm({ x: f.x, y: 0, z: f.z }), side = sideOf(fwd);
+  const at = (a, s, up) => V.add(V.add(V.up(p.location, up), V.mul(fwd, a)), V.mul(side, s));
+  const keep = (v) => { if (v) { vfxAlive.set(v.id, now() + 220); later(200, () => killVfx(v)); } };
+  const beam = spawnVfx(dim, 0, at(4, -3, 1.4), { skin: FX2D_SKIN.kame, size: 1, dir: fwd, life: 220 }); vset(beam, "ab:len", 6); keep(beam);
+  keep(spawnVfx(dim, 1, at(5, -1, 1.6), { skin: FX2D_SKIN.purple, size: 1.4, life: 220 }));
+  const sl = spawnVfx(dim, 2, at(5, 1, 1.4), { skin: FX2D_SKIN.water, size: 1.4, dir: fwd, life: 220 }); vset(sl, "ab:roll", 30); keep(sl);
+  keep(fx2d(dim, "ab:fx2d_mark", at(4, 3, 0.02), MARK.crater, 2.5, 200, { roll: 0 }));
+  every(10, 20, () => { if (p.isValid) { burst2d(dim, at(5, 3, 1.5), C.gold, 1.6); ring2d(dim, at(5, 0, 0), C.kameBlue, 3); } });
+  try { p.sendMessage("§e2D effects test: §fa beam (left), a purple ball, a blue slash, a gold impact star, a blue ring and a crater for 10 s."); } catch (e) { /* ignore */ }
+}
+system.afterEvents.scriptEventReceive.subscribe((ev) => {
+  try {
+    if (ev.id !== "ab:fxtest") return;
+    const p = ev.sourceEntity && ev.sourceEntity.typeId === "minecraft:player" ? ev.sourceEntity : world.getPlayers()[0];
+    if (p) fxTest(p);
+  } catch (err) { warn("fxtest", err); }
+});
+// ==== MOVES-C end ====
