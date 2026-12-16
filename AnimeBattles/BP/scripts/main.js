@@ -12836,7 +12836,7 @@ updateFighter = function (e, tick) {  // eslint-disable-line no-func-assign
 // Who wins: power first, then the weight of the move (its own damage before the power scaling), a little IQ, and very
 // little luck. Odds 1 / (1 + e^(-24 * ln(scoreA / scoreB))): a 3% edge wins 67%, 5% 77%, 10% 91%, 20% 99%.
 // Within 4% of each other the two attacks can cancel out (a draw): 55% at dead even, fading to 0 at 4%.
-const W3_CLASH = { K: 24, DRAW_GAP: 0.04, DRAW_MAX: 0.55, MOVE_EXP: 0.3, IQ: 0.01, REST: 150, MELEE_REST: 110 };
+const W3_CLASH = { K: 24, DRAW_GAP: 0.04, DRAW_MAX: 0.45, MOVE_EXP: 0.22, IQ: 0.01, REST: 150, MELEE_REST: 110 };
 function w3ClashScore(S) {
   const p = Math.max(1, powerOf(S.e));
   const w = Math.max(4, S.w8 ?? (S.dmg / (p / 100)));
@@ -13007,7 +13007,7 @@ startClash = function (A, B, opt = {}) {  // eslint-disable-line no-func-assign
   const W = Math.random() < pA ? A : B, L = W === A ? B : A;
   const sgn = W === A ? 1 : -1;  // the knot moves toward b when A wins
   const gap = w3ClashScore(A) / w3ClashScore(B);
-  LAST_CLASH = { at: now(), a: a.typeId, b: b.typeId, kind: `${A.kind}/${B.kind}`, sub, pA, gap: Math.round(gap * 1000) / 1000, winner: draw ? null : W.e.typeId, done: false };
+  LAST_CLASH = { at: now(), a: a.typeId, b: b.typeId, kind: `${A.kind}/${B.kind}`, sub, pA, gap: Math.round(gap * 1000) / 1000, pw: Math.round(powerOf(a) / Math.max(1, powerOf(b)) * 1000) / 1000, winner: draw ? null : W.e.typeId, done: false };
   CLASH_COUNT++;
   const rest = fist ? W3_CLASH.MELEE_REST : W3_CLASH.REST;
   for (const S of [A, B]) {
@@ -13229,10 +13229,10 @@ tryTransform = function (e, s, target, tick, defensive = false, stunned = false)
   } else if (R.mode === "even") {
     const hold = gate ? Math.max(120, W3_REVEAL.HOLD_EVEN) : W3_REVEAL.HOLD_EVEN;
     if (behindFor > 0 && behindFor >= (behindBy > 1.25 ? Math.min(30, wait(...W3_REVEAL.ANSWER_EVEN)) : wait(...W3_REVEAL.ANSWER_EVEN)) && inForm >= 40) {
-      go = true; urgent = behindBy > 1.25; why = "even: answers";
+      go = true; urgent = behindBy > 1.25 || behindFor > 100; why = "even: answers";
     }
     else if (inForm >= hold && hp < thr && tick >= s.nextTransform) { go = true; why = "even: pushed"; }
-    else if (inForm > 400 && tPower >= power * 0.95 && tick >= s.nextTransform) { go = true; why = "even: stalemate"; }
+    else if (inForm > 300 && tPower >= power * 0.95 && tick >= s.nextTransform) { go = true; why = "even: stalemate"; }
   } else {  // "over": the stronger side reveals only what it is pushed to
     const hold = gate ? 140 : W3_REVEAL.HOLD_OVER;
     const comfortable = power >= R.pTheirs * 1.2;
