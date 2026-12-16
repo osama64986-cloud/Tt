@@ -3276,6 +3276,7 @@ def meruem(m, form):
 M.FACE32.update({
     "aki": dict(eye="narrow", brow="flat", mouth="neutral", marks=["aki_eyes"]),
     "aki_future": dict(eye="narrow", brow="angled", mouth="neutral", marks=["aki_eyes", "future_eye"]),
+    "aki_gun": dict(eye="__none__", brow="none", mouth="none", marks=["gun_fiend_face"]),
     "reze": dict(eye="anime", brow="fine", mouth="smile", marks=["reze_eyes", "pink_lips"]),
     "reze_bomb": dict(eye="__none__", brow="none", mouth="none", marks=["bomb_head"]),
 })
@@ -3324,6 +3325,22 @@ def _bomb_head(F):  # the Bomb Devil's head: rough cast iron, narrow glowing sli
         F.put(x, 28, (20, 18, 22))
 
 
+@mark("gun_fiend_face")
+def _gun_fiend_face(F):  # the Gun Fiend: Aki's corpse, the eyes gone to black hollows weeping blood, the mouth hanging open
+    for x in (8, 9, 10, 11, 12):
+        for y in (18, 19, 20):
+            F.both(x, y, (14, 12, 16))
+    for y in range(21, 27):
+        F.both(10, y, (150, 20, 26))
+        if y % 2:
+            F.both(11, y, (120, 16, 22))
+    for x in range(13, 19):
+        for y in (25, 26, 27):
+            F.put(x, y, (24, 10, 12))
+    for x in range(13, 19):
+        F.put(x, 28, (110, 18, 24))
+
+
 @M.smooth_hair
 def aki_hair(m):
     """Black hair tied up in a small topknot at the back of his head, bangs falling to one side."""
@@ -3339,13 +3356,13 @@ def aki_hair(m):
     m.box("hair", [-0.9, 31.9, 2.3], [1.8, 0.7, 1.6], solid((70, 70, 82)))                         # its tie
 
 
-@fighter("aki", ["hunter", "future"])
+@fighter("aki", ["hunter", "future", "gunfiend"])
 def aki(m, form):
     """Aki Hayakawa, Public Safety Devil Hunter: black hair in a small topknot, dark blue eyes, a white dress shirt with
     the sleeves rolled, a black tie, black trousers and shoes; his katana. Future Devil: the devil living in his right
     eye makes it glow violet."""
-    fut = form == "future"
-    head = head_paint((24, 24, 30), (40, 60, 120), True, "aki_future" if fut else "aki")
+    fut, gun = form == "future", form == "gunfiend"
+    head = head_paint((24, 24, 30), (40, 60, 120), not gun, "aki_gun" if gun else ("aki_future" if fut else "aki"))
     shirt = (246, 246, 244)
 
     def tie(face, px, w, h, base):
@@ -3362,9 +3379,38 @@ def aki(m, form):
               layered((30, 30, 36), [region((0, 0.92, 1, 1), (16, 16, 20))]), head)
     m.box("body", [-4.4, 11.4, -2.5], [8.8, 1.0, 5.0], solid((20, 20, 24)))
     aki_hair(m)
+    if gun:
+        aki_gun_fiend(m)
+        return
     st = dict(wrap=(30, 30, 36), diamond=(150, 150, 160), metal=(60, 60, 66), blade=(206, 210, 222), edge=(246, 248, 255),
               spine=(110, 114, 126), tsuba=(40, 40, 46), tsuba_in=(140, 140, 150), tsuba_shape="square", curve=0.05)
     nichirin(m, st, length=13.0)
+
+
+def aki_gun_fiend(m):
+    """Gun Fiend (Chainsaw Man ch. 77-79): the Gun Devil wearing Aki's body. Gun barrels burst out of his skull in a
+    ragged crown and out of his open mouth; his right forearm has split into a bundle of barrels instead of a hand;
+    the white shirt is spattered with blood."""
+    steel, steel_d, bore = SC.swatch((58, 60, 66)), SC.swatch((38, 40, 46)), SC.swatch((12, 12, 14))
+    for k, (x, z, dx, dz, up, L) in enumerate(((-2.8, -1.0, -0.5, -0.6, 0.6, 5.0), (-1.0, -2.2, -0.15, -1.0, 0.45, 5.6),
+                                               (1.2, -2.0, 0.2, -1.0, 0.5, 5.2), (3.0, -0.6, 0.6, -0.5, 0.65, 4.6),
+                                               (-1.8, 1.6, -0.4, 0.3, 1.0, 4.2), (1.6, 1.8, 0.4, 0.4, 1.0, 4.4),
+                                               (0.0, 0.0, 0.0, -0.2, 1.0, 5.4))):
+        n = M.norm([dx, up, dz])
+        a = [x, 32.0, z]
+        b = [a[i] + n[i] * L for i in range(3)]
+        SC.tube(m, "head", [a, b], [0.75, 0.6], [steel if k % 2 else steel_d], knuckles=False)         # a barrel from the skull
+        SC.blob(m, "head", b, [0.8, 0.8, 0.8], bore, slices=2)                                       # its dark muzzle
+    SC.tube(m, "head", [[0.0, 25.6, -3.6], [0.0, 25.4, -7.6]], [0.65, 0.55], [steel], knuckles=False)  # the barrel out of his mouth
+    SC.blob(m, "head", [0.0, 25.4, -7.7], [0.65, 0.65, 0.65], bore, slices=2)
+    blood = SC.swatch((150, 20, 26))
+    for c, sz in (([-1.6, 20.2, -2.6], [1.6, 1.2, 0.2]), ([2.2, 17.4, -2.6], [1.0, 2.2, 0.2]), ([-0.6, 14.6, -2.6], [2.0, 0.8, 0.2])):
+        SC.box_at(m, "body", c, sz, blood)                                                          # blood on the shirt
+    for k, (ox, oz) in enumerate(((-0.8, -0.8), (0.8, -0.8), (-0.8, 0.8), (0.8, 0.8), (0.0, 0.0))):
+        a = [6.0 + ox, 13.0, oz - 0.2]
+        b = [6.0 + ox * 1.4, 7.6 - (k == 4) * 1.2, oz * 1.4 - 0.8]
+        SC.tube(m, "rightArm", [a, b], [0.55, 0.48], [steel if k % 2 else steel_d], knuckles=False)  # the hand become barrels
+        SC.blob(m, "rightArm", b, [0.55, 0.55, 0.55], bore, slices=2)
 
 
 @M.smooth_hair

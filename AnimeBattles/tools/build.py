@@ -359,7 +359,7 @@ FIGHTERS.update({
     "meruem": {"hp": 1000, "forms": [(28, 0.48), (34, 0.5)], "tex": ['king', 'awakened'], "geo": ['king', 'awakened'], "egg": ('#3a6a3a', '#d0d0a0')},
     "mahoraga_general": {"hp": 1000, "forms": [(30, 0.4)], "tex": ["base"], "geo": ["base"], "egg": ("#ececf0", "#d8a830"),
                          "creature_model": True},  # the shikigami's own model (summons.mahoraga), no cloth shroud
-    "aki": {"hp": 1000, "forms": [(16, 0.44), (19, 0.46)], "tex": ['hunter', 'future'], "geo": ['hunter', 'future'], "egg": ('#1a1a2a', '#e8e8e8')},
+    "aki": {"hp": 1000, "forms": [(16, 0.44), (19, 0.46), (24, 0.44)], "tex": ['hunter', 'future', 'gunfiend'], "geo": ['hunter', 'future', 'gunfiend'], "egg": ('#1a1a2a', '#e8e8e8')},
     "reze": {"hp": 1000, "forms": [(15, 0.46), (22, 0.48)], "tex": ['girl', 'bomb'], "geo": ['girl', 'bomb'], "egg": ('#3a2a4a', '#e05020')},
 })
 

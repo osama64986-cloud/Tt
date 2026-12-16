@@ -2859,13 +2859,18 @@
       "Texture.future",
       "Texture.future_shout",
       "Texture.future_hurt",
-      "Texture.future_blink"
+      "Texture.future_blink",
+      "Texture.gunfiend",
+      "Texture.gunfiend_shout",
+      "Texture.gunfiend_hurt",
+      "Texture.gunfiend_blink"
      ]
     },
     "geometries": {
      "Array.geos": [
       "Geometry.hunter",
-      "Geometry.future"
+      "Geometry.future",
+      "Geometry.gunfiend"
      ]
     }
    },

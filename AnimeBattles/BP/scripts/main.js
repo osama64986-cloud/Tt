@@ -11832,4 +11832,53 @@ JINWOO.abilities.push({ id: "stealth", label: "Stealth", cd: 280, cost: 100, min
     });
     later(16, () => { if (e.isValid) setPose(e, 0); });
   } });
+// Aki: Gun Fiend (Chainsaw Man ch. 77-79). After Aki dies the Gun Devil takes his body: barrels burst from his
+// skull, mouth and right hand. A third form at the end of his bar; the contracts and the katana stay with the living Aki.
+AKI.forms.push({ label: "Gun Fiend", power: 80, aura: RBB.gun });
+AKI.thresholds = [0.5, 0.2];
+AKI.formSound = [null, "mob.evocation_illager.prepare_attack", "mob.wither.spawn"];
+for (const a of AKI.abilities) if (["fox", "curse", "katana"].includes(a.id)) a.cond = RB(0, 1);
+AKI.abilities.push({ id: "gunbarrage", label: "Gun Fiend: Barrel Barrage", cd: 160, cost: 70, min: 3, max: 34, weight: 8, cond: RB(2),
+  run(e, s, t) {  // every barrel in his skull fires at once, over and over
+    busy(s, 22); face(e, aim(t)); setPose(e, POSE.FINGER); announce(e, "§7§lBANG BANG BANG BANG");
+    every(2, 10, (i) => {
+      if (!e.isValid || !alive(t)) return false;
+      face(e, aim(t));
+      const head = V.up(e.location, 2.1);
+      const dir = V.norm(V.add(V.sub(aim(t), head), { x: (Math.random() - 0.5) * 1.2, y: (Math.random() - 0.5) * 0.6, z: (Math.random() - 0.5) * 1.2 }));
+      projectile(e, head, dir, { speed: 3.4, maxDist: 36, radius: 0.7, size: 0.2, color: RBB.gun, target: t, explode: { radius: 1.0, dmg: 5 * powerOf(e) / 100, color: RBB.gun, knock: 0.2 } });
+      fx(e.dimension, "flash", head, RBB.gun, 0.9, 0.1);
+      if (i % 2 === 0) sound(e.dimension, "random.explode", head, 0.5, 1.8);
+    });
+    later(22, () => { if (e.isValid) setPose(e, 0); });
+  } });
+AKI.abilities.push({ id: "gunstorm", label: "Gun Fiend: Bullet Storm", cd: 420, cost: 160, min: 0, max: 14, weight: 5, cond: RB(2),
+  run(e, s, t) {  // he sprays the whole street: shots in every direction, the ground torn up around him
+    busy(s, 26); setPose(e, POSE.FINGER); announce(e, "§7§l(the barrels turn on everything around him)");
+    every(4, 5, (i) => {
+      if (!e.isValid) return false;
+      const head = V.up(e.location, 2.1);
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8 + i * 0.07) * Math.PI * 2;
+        projectile(e, head, V.norm({ x: Math.cos(a), y: -0.12, z: Math.sin(a) }), { speed: 3, maxDist: 16, radius: 0.8, size: 0.2, color: RBB.gun, explode: { radius: 1.2, dmg: 4 * powerOf(e) / 100, color: RBB.gun, knock: 0.3 } });
+      }
+      fx(e.dimension, "shock", e.location, RBB.gun, 4 + i, 0.3);
+      sound(e.dimension, "random.explode", head, 0.7, 1.5);
+      hitArea(e, e.location, 8, 7 * powerOf(e) / 100, new Set(), { knock: 0.5 });
+    });
+    later(26, () => { if (e.isValid) setPose(e, 0); });
+  } });
+AKI.abilities.push({ id: "gunarm", label: "Gun Fiend: Point-Blank Barrels", cd: 220, cost: 90, min: 0, max: 8, weight: 6, cond: RB(2),
+  run(e, s, t) {  // the barrels that were his hand pressed against the target, and fired
+    busy(s, 14); announce(e, "§7§lBANG.");
+    if (!teleportNear(e, t, false, 1.3) || !alive(t)) return;
+    face(e, aim(t)); setPose(e, POSE.THRUST);
+    later(5, () => {
+      if (!alive(t) || !e.isValid) return;
+      deal(e, t, 30 * powerOf(e) / 100);
+      explosion(e, aim(t), { radius: 2.2, dmg: 8 * powerOf(e) / 100, color: RBB.gun, knock: 1.0 });
+      fx(t.dimension, "flash", aim(t), RBB.gun, 2.2, 0.2); sound(t.dimension, "random.explode", t.location, 1, 1.4);
+    });
+    later(12, () => { if (e.isValid) setPose(e, 0); });
+  } });
 // ==== AUDIT-B end ====

@@ -15,11 +15,16 @@
     "future": "textures/entity/aki/future",
     "future_shout": "textures/entity/aki/future_shout",
     "future_hurt": "textures/entity/aki/future_hurt",
-    "future_blink": "textures/entity/aki/future_blink"
+    "future_blink": "textures/entity/aki/future_blink",
+    "gunfiend": "textures/entity/aki/gunfiend",
+    "gunfiend_shout": "textures/entity/aki/gunfiend_shout",
+    "gunfiend_hurt": "textures/entity/aki/gunfiend_hurt",
+    "gunfiend_blink": "textures/entity/aki/gunfiend_blink"
    },
    "geometry": {
     "hunter": "geometry.ab.aki_hunter",
-    "future": "geometry.ab.aki_future"
+    "future": "geometry.ab.aki_future",
+    "gunfiend": "geometry.ab.aki_gunfiend"
    },
    "animations": {
     "look": "animation.ab.look_at_target",
