@@ -12630,7 +12630,7 @@ SAITAMA.abilities.push({ id: "sneeze", label: "Serious Sneeze", cd: 900, cost: 3
     later(26, () => { if (e.isValid) setPose(e, 0); });
   } });
 // ==== AUDIT-A end ====
-// ==== W1 begin ====  hit sparks on every melee blow, new punch / kick combos, the Black Flash rule, Sanji
+// ==== W1 begin ====  hit sparks on every melee blow, new punch / kick combos, the Black Flash rule
 // --- 1. Hit sparks (tools/hitfx.py): one entity type per design (P1..P5, P-light, P-heavy, kicks K1..K4 front / side,
 // the Black Flash). Each draws like the proven 2D effects (entity_alphatest, int properties, a default that draws with
 // no value at all) and plays its own flipbook from query.life_time (one frame = one tick, 50 ms). The script puts it
@@ -12672,9 +12672,11 @@ function hitSpark(dim, kind, at, hitDir, o = {}) {
   let dir = eye ? V.sub(eye, at) : V.mul(h, -1);
   if (V.len(dir) < 0.05) dir = V.mul(h, -1);
   dir = V.norm(dir);
-  const pos = V.add(at, V.mul(dir, 0.55 * (o.depth ?? 1)));  // in front of the body it lands on (as the viewer sees it), so it is never hidden in it
-  const yaw = (Math.atan2(-dir.x, dir.z) * 180) / Math.PI;
-  const pitch = clamp((-Math.asin(clamp(dir.y, -1, 1)) * 180) / Math.PI, -85, 85);
+  // on the body, a little toward the nearest player so the body it lands on does not hide it; the sprite itself is a
+  // billboard turned to each client's own camera (tools/hitfx.py), only its roll comes from here
+  // (more when the viewer is on the far side of the target from the blow, so the body never covers it)
+  const hh = Math.hypot(h.x, h.z) > 0.01 ? (dir.x * h.x + dir.z * h.z) / Math.hypot(h.x, h.z) : 0;
+  const pos = V.add(at, V.mul(dir, (0.3 + 0.45 * Math.max(0, hh)) * (o.depth ?? 1) * Math.sqrt(o.size ?? 1)));
   let roll = Math.random() * 360;
   if (HFX_AIMED.has(kind)) {  // the blow projected on the picture plane: screen right r, screen up u
     const hz = Math.hypot(dir.x, dir.z);
@@ -12693,9 +12695,9 @@ function hitSpark(dim, kind, at, hitDir, o = {}) {
   const sz = Math.round(clamp((o.size ?? 1) * 10, 3, 400));
   try {
     const v = dim.spawnEntity(type, pos);
-    const put = () => { vset(v, "ab:skin", skin); vset(v, "ab:sz", sz); vset(v, "ab:pt", Math.round(pitch)); vset(v, "ab:rl", roll); };
+    const put = () => { vset(v, "ab:skin", skin); vset(v, "ab:sz", sz); vset(v, "ab:rl", roll); };
     put();
-    try { v.teleport(pos, { rotation: { x: 0, y: yaw } }); } catch (e) { /* ignore */ }
+    try { v.teleport(pos, { rotation: { x: 0, y: 0 } }); } catch (e) { /* ignore */ }
     later(1, put);  // a value set in the very tick an entity appears can be missed
     hfxLive.set(v.id, v);
     later(HFX_FRAMES[kind] + 3, () => { hfxLive.delete(v.id); try { if (v.isValid) v.remove(); } catch (e) { /* ignore */ } });
@@ -12713,7 +12715,7 @@ function hfxContact(e, t, y = 0.7, side = 0, lift = 0) {
   const right = { x: f.z, y: 0, z: -f.x };  // the attacker's right (he faces -f)
   const ts = hfxScale(t);
   const j = () => (Math.random() - 0.5) * 0.12 * ts;
-  const at = V.add(V.add(V.up(tl, top * y + j()), V.mul(f, 0.32 * ts)), V.mul(right, side * 0.16 * ts + j()));
+  const at = V.add(V.add(V.up(tl, top * y + j()), V.mul(f, 0.22 * ts)), V.mul(right, side * 0.08 * ts + j()));
   const hit = V.norm({ x: -f.x, y: lift * 0.9, z: -f.z });
   return { at, hit };
 }
@@ -12739,8 +12741,8 @@ const HIT_INFO = {
   212: { k: "bladeRush", y: 0.65 },
 };
 for (const p of [148, 149, 150, 151, 152, 153, 154, 155, 156, 162, 163]) HIT_INFO[p] = { k: "blade", y: 0.65 };
-const W1_KICKERS = new Set(["ab:sanji"]);  // fight with their legs only: every plain blow is a kick
-const W1_AIRKICK = new Set(["ab:deku", "ab:sanji"]);  // their kicks push the air (K3 rings now and then)
+const W1_KICKERS = new Set();  // fighters who fight with their legs only (every plain blow is a kick)
+const W1_AIRKICK = new Set(["ab:deku"]);  // their kicks push the air (K3 rings now and then)
 const hfxLastPunch = new Map(), hfxLastRush = new Map();
 function hfxKind(e, t, info, strong) {
   let k = info.k;
@@ -12991,3 +12993,92 @@ function w1BfAbilities() {
   }
 }
 w1BfAbilities();
+// --- 2. New combo strings (tools/w1_moves.py: ab:pose 230..244, their own controller controller.animation.ab.w1).
+// Each pose winds up, lands on the tick its blow is dealt (`at`), follows through and settles in the guard.
+Object.assign(POSE, { W1_STRAIGHT: 230, W1_HOOK: 231, W1_BODY: 232, W1_LAUNCH: 233, W1_HAMMER: 234, W1_SPINBACK: 235, W1_AXE: 236,
+  W1_SWEEP: 237, W1_KNEE: 238, W1_DOUBLE: 239, W1_LAUNCHKICK: 240, W1_AIRKICK: 241, W1_KNEE_2H: 242, W1_SPINBACK_2H: 243, W1_AXE_2H: 244 });
+for (let p = 230; p <= 244; p++) MELEE_POSES.add(p);
+Object.assign(MOVES, {
+  w1_straight: { pose: POSE.W1_STRAIGHT, t: 7, at: 2, dmg: 13, kb: 0.9, arc: "punch" },                         // power cross
+  w1_hook: { pose: POSE.W1_HOOK, t: 6, at: 2, dmg: 10, kb: 0.5, arc: "left" },                                   // lead hook
+  w1_body: { pose: POSE.W1_BODY, t: 6, at: 2, dmg: 10, kb: 0.3, arc: "punch" },                                  // body blow
+  w1_launch: { pose: POSE.W1_LAUNCH, t: 9, at: 3, dmg: 14, kb: 0.3, strong: true, arc: "up", w1air: 0.5 },      // jumping uppercut launcher
+  w1_hammer: { pose: POSE.W1_HAMMER, t: 10, at: 4, dmg: 18, kb: 0.4, lift: -0.6, strong: true, arc: "down", ground: true },  // air finisher
+  w1_spinback: { pose: POSE.W1_SPINBACK, t: 11, at: 4, dmg: 17, kb: 2.2, lift: 0.2, strong: true, arc: "front" },  // spinning back kick
+  w1_axe: { pose: POSE.W1_AXE, t: 11, at: 4, dmg: 18, kb: 0.4, lift: -0.6, strong: true, arc: "down", ground: true },  // axe kick
+  w1_sweep: { pose: POSE.W1_SWEEP, t: 9, at: 3, dmg: 11, kb: 0.6, arc: "right", w1trip: true },                // low spinning sweep
+  w1_knee: { pose: POSE.W1_KNEE, t: 8, at: 3, dmg: 13, kb: 0.5, lift: 0.2, arc: "up" },                         // rising knee
+  w1_double: { pose: POSE.W1_DOUBLE, t: 11, at: 3, hits: 2, dmg: 8, kb: 0.6, arc: "front" },                     // double kick
+  w1_launchkick: { pose: POSE.W1_LAUNCHKICK, t: 10, at: 3, dmg: 14, kb: 0.4, strong: true, arc: "up", w1air: 0.5 },  // crescent launcher
+  w1_airkick: { pose: POSE.W1_AIRKICK, t: 11, at: 4, dmg: 17, kb: 2.0, strong: true, arc: "down" },              // jumping drive-down kick
+  w1_knee_2h: { pose: POSE.W1_KNEE_2H, t: 8, at: 3, dmg: 13, kb: 0.5, lift: 0.2, arc: "up" },
+  w1_spinback_2h: { pose: POSE.W1_SPINBACK_2H, t: 11, at: 4, dmg: 17, kb: 2.2, lift: 0.2, strong: true, arc: "front" },
+  w1_axe_2h: { pose: POSE.W1_AXE_2H, t: 11, at: 4, dmg: 18, kb: 0.4, lift: -0.6, strong: true, arc: "down", ground: true },
+});
+Object.assign(HIT_INFO, {
+  230: { k: "punch", y: 0.78, s: 1 }, 231: { k: "punch", y: 0.8, s: -1 }, 232: { k: "punch", y: 0.5, s: -1 }, 233: { k: "p4", y: 0.8, s: 1, l: 1 },
+  234: { k: "p4", y: 0.88, s: 0, l: -1 }, 235: { k: "k2f", y: 0.6, s: 0 }, 236: { k: "k2f", y: 0.88, s: 1, l: -1 }, 237: { k: "k1f", y: 0.12, s: 1 },
+  238: { k: "k1s", y: 0.5, s: 1, l: 1 }, 239: { k: "double", y: 0.5, s: 1 }, 240: { k: "k2s", y: 0.62, s: 1, l: 1 }, 241: { k: "k4f", y: 0.8, s: 1, l: -1 },
+  242: { k: "k1s", y: 0.5, s: 1, l: 1 }, 243: { k: "k2f", y: 0.6, s: 0 }, 244: { k: "k2f", y: 0.88, s: 1, l: -1 },
+});
+// the double kick: a low front snap (K1) then the same leg high (K4 side), one spark each
+const hfxDouble = new Map();
+const _meleeSparkPrevW1 = meleeSpark;
+meleeSpark = function (e, t, o = {}) {  // eslint-disable-line no-func-assign
+  let info = o.info;
+  if (!info) { try { info = HIT_INFO[e.getProperty("ab:pose") ?? 0]; } catch (err) { info = undefined; } }
+  if (info?.k === "double") {
+    const second = now() - (hfxDouble.get(e.id) ?? -99) <= 4;
+    hfxDouble.set(e.id, second ? -99 : now());
+    return _meleeSparkPrevW1(e, t, { ...o, info: second ? { k: "k4s", y: 0.8, s: 1 } : { k: "k1f", y: 0.5, s: 1 } });
+  }
+  return _meleeSparkPrevW1(e, t, o);
+};
+// launchers pop the target up for the follow-up in the air; the sweep takes the legs out
+const _impactPrevW1b = impact;
+impact = function (e, t, strong, color, mv) {  // eslint-disable-line no-func-assign
+  _impactPrevW1b(e, t, strong, color, mv);
+  if (!mv || !alive(t) || isBoss(t)) return;
+  if (mv.w1air) later(1, () => { if (alive(t)) try { t.applyKnockback({ x: 0, z: 0 }, mv.w1air); } catch (err) { /* ignore */ } });
+  if (mv.w1trip && isFighter(t)) { const ts = state(t); ts.stunUntil = Math.max(ts.stunUntil, now() + 12); }
+};
+// The strings, by what each fighter fights with (MOVES-C categories). Puncher: jab-jab-straight, body blow into the
+// launcher and the air hammer, hook-straight into the spinning back kick, kick strings ending in a launcher;
+// kick fighters get more kicks. One-handed weapon users cut and kick (a free-hand hook / body blow only where the
+// character punches); dual wielders cut and kick; two-handed wielders never punch, they cut and kick.
+const W1_STRINGS = {
+  punch: [["jab_l", "jab_l", "w1_straight"], ["w1_body", "w1_launch", "w1_hammer"], ["jab_l", "w1_hook", "w1_body", "w1_knee"],
+    ["w1_hook", "w1_straight", "w1_spinback"]],
+  kick: [["kick_f", "w1_spinback", "w1_axe"], ["kick_r", "w1_sweep", "w1_launchkick"], ["w1_double", "w1_knee", "w1_airkick"],
+    ["w1_sweep", "w1_launchkick", "w1_airkick"]],
+  onePunch: [["cut_r", "w1_hook", "w1_spinback"], ["w1_body", "rising", "w1_axe"]],
+  one: [["cut_r", "w1_knee", "w1_launchkick"], ["cut_r", "w1_spinback", "rising"]],
+  dual: [["cut_r", "cut_l", "w1_spinback", "cut_x"], ["w1_knee", "cut_r", "w1_axe"]],
+  two: [["cut_r", "w1_knee_2h", "rising"], ["w1_spinback_2h", "cleave"], ["cut_r", "w1_axe_2h"]],
+};
+const W1_KICK_FOCUS = new Set(["ab:deku", "ab:akaza"]);
+const W1_NO_STRINGS = new Set(["ab:frieza", "ab:meruem"]);  // the tail fighters keep their own strings
+function w1Pick(list, n, seed) {
+  const out = [], pool = [...list];
+  let h = 0;
+  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  while (out.length < n && pool.length) { h = (h * 1103515245 + 12345) >>> 0; out.push(pool.splice(h % pool.length, 1)[0]); }
+  return out;
+}
+function w1Combos() {
+  for (const [id, list] of Object.entries(COMBOS)) {
+    if (MC_SKIP.has(id) || W1_NO_STRINGS.has(id) || !FIGHTERS[id] || !Array.isArray(list) || list.w1Done) continue;
+    if (typeof POSE_STYLE[id] === "function") continue;  // a style that changes with the form: its own strings only
+    const cat = mcCat(id);
+    let add;
+    if (cat === "fist") add = W1_KICK_FOCUS.has(id) ? [...w1Pick(W1_STRINGS.kick, 3, id), ...w1Pick(W1_STRINGS.punch, 1, id)]
+      : [...w1Pick(W1_STRINGS.punch, 2, id), ...w1Pick(W1_STRINGS.kick, 1, id)];
+    else if (cat === "one") add = MC_ONE[id] ? [...W1_STRINGS.onePunch, ...w1Pick(W1_STRINGS.one, 1, id)] : W1_STRINGS.one;
+    else if (cat === "dual") add = W1_STRINGS.dual;
+    else add = w1Pick(W1_STRINGS.two, 2, id);
+    const out = [...list, ...add.filter((s) => s.every((k) => MOVES[k])).map((s) => [...s])];
+    out.w1Done = true; out.mcDone = true;
+    COMBOS[id] = out;
+  }
+}
+system.run(w1Combos);  // after MOVES-C's rewrite (queued before this one)

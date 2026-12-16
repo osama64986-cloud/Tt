@@ -6,8 +6,8 @@
    "bones": {
     "root": {
      "rotation": [
-      "query.property('ab:pt')",
-      0,
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
       0
      ],
      "scale": [
@@ -72,8 +72,8 @@
    "bones": {
     "root": {
      "rotation": [
-      "query.property('ab:pt')",
-      0,
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
       0
      ],
      "scale": [
@@ -138,8 +138,8 @@
    "bones": {
     "root": {
      "rotation": [
-      "query.property('ab:pt')",
-      0,
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
       0
      ],
      "scale": [
@@ -204,8 +204,8 @@
    "bones": {
     "root": {
      "rotation": [
-      "query.property('ab:pt')",
-      0,
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
       0
      ],
      "scale": [
@@ -270,8 +270,8 @@
    "bones": {
     "root": {
      "rotation": [
-      "query.property('ab:pt')",
-      0,
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
       0
      ],
      "scale": [
@@ -343,8 +343,8 @@
    "bones": {
     "root": {
      "rotation": [
-      "query.property('ab:pt')",
-      0,
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
       0
      ],
      "scale": [
@@ -402,8 +402,8 @@
    "bones": {
     "root": {
      "rotation": [
-      "query.property('ab:pt')",
-      0,
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
       0
      ],
      "scale": [
@@ -475,8 +475,8 @@
    "bones": {
     "root": {
      "rotation": [
-      "query.property('ab:pt')",
-      0,
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
       0
      ],
      "scale": [
@@ -541,8 +541,8 @@
    "bones": {
     "root": {
      "rotation": [
-      "query.property('ab:pt')",
-      0,
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
       0
      ],
      "scale": [
@@ -607,8 +607,8 @@
    "bones": {
     "root": {
      "rotation": [
-      "query.property('ab:pt')",
-      0,
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
       0
      ],
      "scale": [
@@ -680,8 +680,8 @@
    "bones": {
     "root": {
      "rotation": [
-      "query.property('ab:pt')",
-      0,
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
       0
      ],
      "scale": [
@@ -753,8 +753,8 @@
    "bones": {
     "root": {
      "rotation": [
-      "query.property('ab:pt')",
-      0,
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
       0
      ],
      "scale": [
@@ -819,8 +819,8 @@
    "bones": {
     "root": {
      "rotation": [
-      "query.property('ab:pt')",
-      0,
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
       0
      ],
      "scale": [
@@ -885,8 +885,8 @@
    "bones": {
     "root": {
      "rotation": [
-      "query.property('ab:pt')",
-      0,
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
       0
      ],
      "scale": [
@@ -951,8 +951,8 @@
    "bones": {
     "root": {
      "rotation": [
-      "query.property('ab:pt')",
-      0,
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
       0
      ],
      "scale": [
@@ -1017,8 +1017,8 @@
    "bones": {
     "root": {
      "rotation": [
-      "query.property('ab:pt')",
-      0,
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
       0
      ],
      "scale": [

@@ -1,20 +1,17 @@
-"""W1 (rebuild round): hit sparks, new punch/kick combos, the Black Flash sprite and Sanji.
-Everything W1 adds lives in files of its own; tools/build.py only calls patch(), client() and build().
+"""W1 (rebuild round): hit sparks, new punch/kick combos and the Black Flash sprite.
+Everything W1 adds lives in files of its own; tools/build.py only calls client() and build().
 
-patch(FIGHTERS, CHAR_ANIMS) - adds Sanji to the fighter table and chains his model builder
-client(name, desc)          - wires the W1 combo pose controller (and Sanji's own) into a fighter's client entity
-build(RP, BP)               - writes the hit-spark entities (hitfx.py), the combo poses and Sanji's animations
+client(name, desc)  - wires the W1 combo pose controller into a fighter's client entity
+build(RP, BP)       - writes the hit-spark entities (hitfx.py) and the combo poses (w1_moves.py)
 """
 import hitfx
-
-
-def patch(FIGHTERS, CHAR_ANIMS):
-    pass
+import w1_moves
 
 
 def client(name, desc):
-    pass
+    w1_moves.client(name, desc)
 
 
 def build(RP, BP):
     hitfx.build(RP, BP)
+    w1_moves.build(RP)

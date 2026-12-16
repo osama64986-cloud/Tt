@@ -968,6 +968,7 @@ def client_entity(name, cfg):
     import anims_v21  # v2.1 fighters: their own poses, after the shared pose controller
     anims_v21.client(name, out["minecraft:client_entity"]["description"])
     import moves_c; moves_c.client(name, out["minecraft:client_entity"]["description"])  # MOVES-C: heavy strike, 2H grip, kicks
+    import w1; w1.client(name, out["minecraft:client_entity"]["description"])  # W1: punch / kick combo poses
     if name == "mahoraga_general":  # Mahoraga's own rig: its own walk, guard, blows, sword and pose controller
         import maho_anims
         maho_anims.client(out["minecraft:client_entity"]["description"])
@@ -1377,7 +1378,7 @@ if __name__ == "__main__":
     import moves_c; moves_c.build(RP)  # MOVES-C: heavy strike, two-handed grips, kicks (files of their own)
     import love_domain; love_domain.build(RP, BP)  # Yuta Okkotsu: Authentic Mutual Love (files of its own)
     audit_a.build(RP, BP)  # AUDIT-A: the new forms' own animations (a file of their own)
-    import w1; w1.build(RP, BP)  # W1: hit sparks, punch/kick combos, Black Flash sprite, Sanji (files of their own)
+    import w1; w1.build(RP, BP)  # W1: hit sparks, punch/kick combos, Black Flash sprite (files of their own)
     build_icons()
     build_egg_icons()
     validate_json()

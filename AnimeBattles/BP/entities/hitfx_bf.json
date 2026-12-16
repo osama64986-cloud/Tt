@@ -24,15 +24,6 @@
      "default": 10,
      "client_sync": true
     },
-    "ab:pt": {
-     "type": "int",
-     "range": [
-      -90,
-      90
-     ],
-     "default": 0,
-     "client_sync": true
-    },
     "ab:rl": {
      "type": "int",
      "range": [

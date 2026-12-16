@@ -212,7 +212,38 @@
     "rush_2h": "animation.ab.mc_rush_2h",
     "recover_rush_2h": "animation.ab.mc_recover_rush_2h",
     "shake": "animation.ab.mc_shake",
-    "mc_ctrl": "controller.animation.ab.moves_c"
+    "mc_ctrl": "controller.animation.ab.moves_c",
+    "w1_straight": "animation.ab.w1_straight",
+    "recover_w1_straight": "animation.ab.recover_w1_straight",
+    "w1_hook": "animation.ab.w1_hook",
+    "recover_w1_hook": "animation.ab.recover_w1_hook",
+    "w1_body": "animation.ab.w1_body",
+    "recover_w1_body": "animation.ab.recover_w1_body",
+    "w1_launch": "animation.ab.w1_launch",
+    "recover_w1_launch": "animation.ab.recover_w1_launch",
+    "w1_hammer": "animation.ab.w1_hammer",
+    "recover_w1_hammer": "animation.ab.recover_w1_hammer",
+    "w1_spinback": "animation.ab.w1_spinback",
+    "recover_w1_spinback": "animation.ab.recover_w1_spinback",
+    "w1_axe": "animation.ab.w1_axe",
+    "recover_w1_axe": "animation.ab.recover_w1_axe",
+    "w1_sweep": "animation.ab.w1_sweep",
+    "recover_w1_sweep": "animation.ab.recover_w1_sweep",
+    "w1_knee": "animation.ab.w1_knee",
+    "recover_w1_knee": "animation.ab.recover_w1_knee",
+    "w1_double": "animation.ab.w1_double",
+    "recover_w1_double": "animation.ab.recover_w1_double",
+    "w1_launchkick": "animation.ab.w1_launchkick",
+    "recover_w1_launchkick": "animation.ab.recover_w1_launchkick",
+    "w1_airkick": "animation.ab.w1_airkick",
+    "recover_w1_airkick": "animation.ab.recover_w1_airkick",
+    "w1_knee_2h": "animation.ab.w1_knee_2h",
+    "recover_w1_knee_2h": "animation.ab.recover_w1_knee_2h",
+    "w1_spinback_2h": "animation.ab.w1_spinback_2h",
+    "recover_w1_spinback_2h": "animation.ab.recover_w1_spinback_2h",
+    "w1_axe_2h": "animation.ab.w1_axe_2h",
+    "recover_w1_axe_2h": "animation.ab.recover_w1_axe_2h",
+    "w1_ctrl": "controller.animation.ab.w1"
    },
    "scripts": {
     "animate": [
@@ -235,7 +266,8 @@
      {
       "nrun": "query.modified_move_speed > 0.45 && query.property('ab:pose') == 0"
      },
-     "mc_ctrl"
+     "mc_ctrl",
+     "w1_ctrl"
     ]
    },
    "render_controllers": [

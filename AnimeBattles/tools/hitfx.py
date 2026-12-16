@@ -14,13 +14,13 @@ How they draw (the render setup the fx2d phone fix proved, tools/fx2d.py):
   * material entity_alphatest. The 60% opacity becomes an ordered 4x4 dither of fully opaque pixels (60% of them),
     so the sprite stays see-through like the design without needing a blended material.
   * INT properties only (ab:skin tint 0 white / 1 gold / 2 red / 3 purple / 4 blue; ab:sz size in tenths, default 10 =
-    the design size; ab:pt pitch and ab:rl roll in degrees). Every default draws the spark
+    the design size; ab:rl roll in degrees). Every default draws the spark
     correctly with no value from the script at all.
   * The flipbook is frame swapping: one flat plane per frame (two faces, the same cell of the strip), each shown only
     while math.floor(query.life_time * 20) is its frame (exactly 50 ms per frame, the design's timing, smooth at any
     render rate: life_time is the client's own clock). After the last frame every plane is hidden.
   * The plane's pivot is the design's contact anchor, so the script places the entity exactly on the fist / foot /
-    blade tip; it turns the entity to face the nearest player and rolls it (ab:rl) so the blast points along the hit
+    blade tip; the client turns it to its own camera (query.camera_rotation) and the script rolls it (ab:rl) so the blast points along the hit
     (no negative scale: a mirrored plane can be culled).
   * Generous visible bounds; a 1 s timer despawns the entity by itself if the script ever loses track of it.
 
@@ -263,7 +263,7 @@ def geometry(name):
     u = (ax + 1) / 2                         # anchor as a fraction of the cell from its left / top edge
     v = (ay + 1) / 2
     x0, y0 = round(-u * S, 4), round(-(1 - v) * S, 4)
-    # root: pitch + size, spin: roll in the picture plane (the script turns a directional spark's blast along the hit;
+    # root: camera billboard + size, spin: roll in the picture plane (the script turns a directional spark's blast along the hit;
     # no negative scale anywhere), flip: Black Flash's squash and stretch; the contact anchor sits on the shared pivot
     bones = [{"name": "root", "pivot": [0, 0, 0]}, {"name": "spin", "parent": "root", "pivot": [0, 0, 0]},
              {"name": "flip", "parent": "spin", "pivot": [0, 0, 0]}]
@@ -281,7 +281,10 @@ def animation(name):
     n = TYPES[name][1]
     fr = f"math.floor({LT} * 20.0)"
     sz = "(math.max(query.property('ab:sz'), 1) * 0.1)"
-    bones = {"root": {"rotation": ["query.property('ab:pt')", 0, 0], "scale": [sz] * 3},
+    # a true billboard, on every client: the root turns to that client's own camera (pitch, then yaw; the entity is
+    # spawned with yaw 0 and its body yaw is taken back out), so the spark is never seen edge-on or as a slanted sheet
+    face = ["-query.camera_rotation(0)", "query.camera_rotation(1) + 180.0 - query.body_y_rotation", 0]
+    bones = {"root": {"rotation": face, "scale": [sz] * 3},
              "spin": {"rotation": [0, 0, "query.property('ab:rl')"]}}
     if name == "bf":   # space bends at the impact: the sprite squashes and stretches against itself for the first frames
         wob = f"math.sin({LT} * 4300.0) * 0.16 * math.clamp(1.0 - {LT} / 0.25, 0.0, 1.0)"
@@ -296,7 +299,7 @@ def bp_entity(name):
     i = lambda lo, hi, dv: {"type": "int", "range": [lo, hi], "default": dv, "client_sync": True}   # noqa: E731
     return {"format_version": "1.21.60", "minecraft:entity": {
         "description": {"identifier": f"ab:hitfx_{name}", "is_spawnable": False, "is_summonable": True,
-                        "properties": {"ab:skin": i(0, len(TINTS) - 1, 0), "ab:sz": i(0, 400, 10), "ab:pt": i(-90, 90, 0),
+                        "properties": {"ab:skin": i(0, len(TINTS) - 1, 0), "ab:sz": i(0, 400, 10),
                                        "ab:rl": i(-360, 360, 0)}},
         "component_groups": {"ab:despawn": {"minecraft:instant_despawn": {}}},
         "components": {

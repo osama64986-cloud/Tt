@@ -23,7 +23,7 @@ for m in re.finditer(r"poses?:\s*\[([\d,\s]+)\]", js):
     used |= {int(x) for x in re.findall(r"\d+", m.group(1))}
 acs = {k: v for f in sorted(os.listdir("RP/animation_controllers")) for k, v in json.load(open(os.path.join("RP/animation_controllers", f)))["animation_controllers"].items()}  # every controller file (Mahoraga, MOVES-C have their own)
 handled = set()
-for st in [st for k in ("controller.animation.ab.pose", "controller.animation.ab.pose21", "controller.animation.ab.maho", "controller.animation.ab.moves_c") if k in acs for st in acs[k]["states"].values()]:  # pose21: the v2.1 fighters, maho: Mahoraga
+for st in [st for k in ("controller.animation.ab.pose", "controller.animation.ab.pose21", "controller.animation.ab.maho", "controller.animation.ab.moves_c", "controller.animation.ab.w1") if k in acs for st in acs[k]["states"].values()]:  # pose21: the v2.1 fighters, maho: Mahoraga
     for tr in st.get("transitions", []):
         for c in tr.values():
             handled |= {int(x) for x in re.findall(r"ab:pose'\)\s*==\s*(\d+)", c)}
