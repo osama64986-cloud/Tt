@@ -11552,16 +11552,39 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
 });
 KAIDO.dodge = (e, s) => (s && now() < (s.auDrunkUntil ?? 0) ? 0.3 : 0.04);
 for (const [k, ids] of [["ab:kaido", ["bolobreath", "kaendaiko"]]]) ARENA_BREAK[k] = [...(ARENA_BREAK[k] ?? []), ...ids];
+// ---------------- Cell: his first two forms come first (tools/audit_a.py): Imperfect Cell (as he hatched) and
+// Semi-Perfect Cell (17 absorbed), then Perfect (18 absorbed) and Super Perfect. His peak is unchanged; both early
+// forms carry the tail he drains people through (Tail Absorption).
+CELL.forms.splice(0, 0, { label: "Imperfect Cell", power: 150 }, { label: "Semi-Perfect Cell", power: 200, aura: C.ofa });
+CELL.thresholds = [0.85, 0.66, 0.4];
+CELL.formSound = [null, "mob.zombie.unfect", "beacon.power", "beacon.power"];
+aSet(CELL, "solarkame", { cond: AG(3) });
+aSet(CELL, "barrier", { cond: AG(2, 3) });  // the Perfect Barrier
+CELL.abilities.push({ id: "tailabsorb", label: "Tail Absorption", cd: 260, cost: 60, min: 0, max: 6, weight: 6, cond: AG(0, 1),
+  run(e, s, t) {  // the stinger drives in and drinks: the foe weakens, he grows
+    busy(s, 22); announce(e, "§a§lHe drives in the tail §7— Absorption");
+    if (!alive(t)) return;
+    teleportNear(e, t, true, 1.4); face(e, aim(t)); setPose(e, POSE.TAIL); stunFor(t, 18);
+    const dim = t.dimension;
+    every(3, 6, (i) => {
+      if (!e.isValid || !alive(t)) return false;
+      deal(e, t, 5 * powerOf(e) / 100, true);
+      fx(dim, "streak", aim(t), C.ofa, 1.2, 0.3, { count: 4, speed: 3 }); burst2d(dim, aim(t), C.ofa, 1.2);
+      const h = health(e); if (h) try { h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + h.effectiveMax * 0.015)); } catch (err) { /* ignore */ }
+    });
+    later(22, () => { if (e.isValid) setPose(e, 0); });
+  } });
+
 // ---------------- Cell: the Z Fighters' techniques his cells carry (the manga's list: Special Beam Cannon, Big Bang
 // Attack; the anime adds Galick Gun and Destructo Disc), Instant Transmission (learned from Goku's cells), and the
 // Semi-Perfect self-destruct, "Unforgivable!": he swells and blows up, and the core in his head regrows him as Super
-// Perfect Cell (only while still Perfect, once a fight). Not added: Masenko (Cell never uses it: Dragon Ball Wiki
-// technique list), Cell Juniors (would need their own creature model), the tail absorption (Imperfect/Semi-Perfect only).
+// Perfect Cell (only while Perfect, once a fight). Not added: Masenko (Cell never uses it: Dragon Ball Wiki
+// technique list), Cell Juniors (would need their own creature model).
 CELL.abilities.push(
   SIG.beam("cellsbc", "Special Beam Cannon", { say: "§e§lSpecial Beam Cannon! §7— Piccolo's technique", color: C.kiYellow, dmg: 46, width: 0.6, length: 48, charge: 12, cd: 340, cost: 170, pose: 25, fire: POSE.FINGER, weight: 3 }),
-  SIG.beam("cellgalick", "Galick Gun", { say: "§d§lGalick Gun! §7— Vegeta's technique", color: C.galick, dmg: 44, width: 1.4, charge: 12, cd: 320, cost: 170, pose: POSE.GALICK, fire: POSE.GALICK_FIRE, weight: 3 }),
+  SIG.beam("cellgalick", "Galick Gun", { say: "§d§lGalick Gun! §7— Vegeta's technique", color: C.galick, dmg: 44, width: 1.4, charge: 12, cd: 320, cost: 170, pose: POSE.GALICK, fire: POSE.GALICK_FIRE, weight: 3, cond: AG(2, 3) }),
   SIG.ball("cellbigbang", "Big Bang Attack", { say: "§b§lBig Bang Attack! §7— Vegeta's technique", color: C.bigBang, count: 1, size: 1.6, dmg: 42, speed: 1.3, radius: 4, cd: 320, cost: 170, charge: 8, pose: POSE.BIGBANG, weight: 3 }));
-CELL.abilities.push({ id: "celldisc", label: "Destructo Disc", cd: 280, cost: 120, min: 3, max: 30, weight: 3,
+CELL.abilities.push({ id: "celldisc", label: "Destructo Disc", cd: 280, cost: 120, min: 3, max: 30, weight: 3, cond: AG(2, 3),
   run(e, s, t) {  // a flat yellow disc spun up over his raised hand, then thrown
     busy(s, 20); setPose(e, POSE.FINGER_UP); announce(e, "§e§lDestructo Disc! §7— Krillin's technique");
     const dim = e.dimension, top = () => V.up(e.location, 3.0);
@@ -11576,7 +11599,7 @@ CELL.abilities.push({ id: "celldisc", label: "Destructo Disc", cd: 280, cost: 12
       later(10, () => { if (e.isValid) setPose(e, 0); });
     });
   } });
-CELL.abilities.push({ id: "cellit", label: "Instant Transmission", cd: 220, cost: 80, min: 4, max: 40, weight: 3,
+CELL.abilities.push({ id: "cellit", label: "Instant Transmission", cd: 220, cost: 80, min: 4, max: 40, weight: 3, cond: AG(2, 3),
   run(e, s, t) {  // two fingers to the brow, gone - and behind the foe with a blow
     busy(s, 14); setPose(e, 25); announce(e, "§a§lInstant Transmission");
     later(5, () => {
@@ -11589,7 +11612,7 @@ CELL.abilities.push({ id: "cellit", label: "Instant Transmission", cd: 220, cost
     later(14, () => { if (e.isValid) setPose(e, 0); });
   } });
 CELL.abilities.push({ id: "cellboom", label: "Self-Destruct", cd: 99999, cost: 0, min: 0, max: 12, weight: 9,
-  cond: (e, s, c) => formOf(e) === 0 && c.hp < 0.32 && !s.auCellBoom,
+  cond: (e, s, c) => AG(2)(e) && c.hp < 0.32 && !s.auCellBoom,
   run(e, s, t) {
     s.auCellBoom = true;
     busy(s, 50); setPose(e, POSE.POWERUP); setExpr(e, 1, 46); announce(e, "§a§lUnforgivable! §7— he swells up to blow the Earth away");
@@ -11607,8 +11630,8 @@ CELL.abilities.push({ id: "cellboom", label: "Self-Destruct", cd: 99999, cost: 0
       const h = health(e);  // the core survives: he regrows from it, stronger
       if (h) try { h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + h.effectiveMax * 0.3)); } catch (err) { /* ignore */ }
       later(6, () => {
-        if (!e.isValid || formOf(e) !== 0) return;
-        s.formSince = now(); transform(e, s, 1, CELL.forms[1].label, CELL.forms[1].aura, CELL.formSound[1]);
+        if (!e.isValid || formOf(e) !== 2) return;
+        s.formSince = now(); transform(e, s, 3, CELL.forms[3].label, CELL.forms[3].aura, CELL.formSound[3]);
         announce(e, "§6§lI'm back! §7— regrown from the core in his head");
       });
     });

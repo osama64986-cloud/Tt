@@ -2374,6 +2374,14 @@
    "arrays": {
     "textures": {
      "Array.skins": [
+      "Texture.imperfect",
+      "Texture.imperfect_shout",
+      "Texture.imperfect_hurt",
+      "Texture.imperfect_blink",
+      "Texture.semi",
+      "Texture.semi_shout",
+      "Texture.semi_hurt",
+      "Texture.semi_blink",
       "Texture.perfect",
       "Texture.perfect_shout",
       "Texture.perfect_hurt",
@@ -2386,6 +2394,8 @@
     },
     "geometries": {
      "Array.geos": [
+      "Geometry.imperfect",
+      "Geometry.semi",
       "Geometry.perfect",
       "Geometry.super"
      ]
