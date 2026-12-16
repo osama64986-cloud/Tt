@@ -2,7 +2,8 @@
 """Static checks on BP/scripts/main.js against the packs: poses used vs the RP pose controller and the BP ab:pose
 range, POSE.* names, creatures and construct moves vs their entities, sound ids, forms referenced by G()/formOf()== vs form counts.
 usage (from AnimeBattles/): python3 -I tools/check_script.py"""
-import json, re, glob
+import json
+import os, re, glob
 
 js = open("BP/scripts/main.js", encoding="utf-8").read()
 consts = {}
@@ -20,9 +21,9 @@ if style:
 used = {int(x) for x in re.findall(r"setPose\([^,()]+,\s*(\d+)\)", js)} | set(consts.values())
 for m in re.finditer(r"poses?:\s*\[([\d,\s]+)\]", js):
     used |= {int(x) for x in re.findall(r"\d+", m.group(1))}
-acs = json.load(open("RP/animation_controllers/ab.animation_controllers.json"))["animation_controllers"]
+acs = {k: v for f in sorted(os.listdir("RP/animation_controllers")) for k, v in json.load(open(os.path.join("RP/animation_controllers", f)))["animation_controllers"].items()}  # every controller file (Mahoraga, MOVES-C have their own)
 handled = set()
-for st in [st for k in ("controller.animation.ab.pose", "controller.animation.ab.pose21", "controller.animation.ab.maho") if k in acs for st in acs[k]["states"].values()]:  # pose21: the v2.1 fighters, maho: Mahoraga
+for st in [st for k in ("controller.animation.ab.pose", "controller.animation.ab.pose21", "controller.animation.ab.maho", "controller.animation.ab.moves_c") if k in acs for st in acs[k]["states"].values()]:  # pose21: the v2.1 fighters, maho: Mahoraga
     for tr in st.get("transitions", []):
         for c in tr.values():
             handled |= {int(x) for x in re.findall(r"ab:pose'\)\s*==\s*(\d+)", c)}

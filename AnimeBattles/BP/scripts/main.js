@@ -11422,4 +11422,125 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
     if (p) fxTest(p);
   } catch (err) { warn("fxtest", err); }
 });
+// --- 2-4. The charged heavy strike, two-handed weapon grips and kicks (tools/moves_c.py: ab:pose 200..212 and their
+// own client controller controller.animation.ab.moves_c; the two-handed wielders also get a guard with both hands on
+// the hilt). Every fighter is one of: a puncher, a one-handed weapon user (the free hand may punch where that fits
+// the character), a dual wielder, or a two-handed weapon wielder (never punches; may kick).
+Object.assign(POSE, { HEAVY_PUNCH: 200, HEAVY_1H: 201, HEAVY_2H: 202, KICK_FRONT: 203, KICK_SIDE: 204, KICK_FRONT_2H: 205,
+  KICK_SIDE_2H: 206, CUT_2H: 207, RISING_2H: 208, SWEEP_2H: 209, THRUST_2H: 210, CLEAVE_2H: 211, RUSH_2H: 212 });
+const MC_TWO = new Set(["ab:tanjiro", "ab:rengoku", "ab:yoriichi", "ab:yuta", "ab:kaido", "ab:gyomei", "ab:power"]);
+// one weapon in the right hand; the value says whether a punch with the free left hand fits the character
+const MC_ONE = { "ab:sasuke": true, "ab:sasuke_war": true, "ab:sasuke_adult": true, "ab:ichigo": true, "ab:toji": true, "ab:kenpachi": true,
+  "ab:whitebeard": true, "ab:sanemi": true, "ab:aizen": false, "ab:byakuya": false, "ab:giyu": false, "ab:shinobu": false, "ab:mitsuri": false,
+  "ab:muichiro": false, "ab:obanai": false, "ab:aki": false, "ab:kokushibo": false, "ab:rimuru_human": false, "ab:rimuru_demon_lord": false,
+  "ab:shanks": false };  // Shanks has no left arm
+const MC_DUAL = new Set(["ab:zoro", "ab:tengen", "ab:jinwoo"]);
+const MC_SKIP = new Set(["ab:mahoraga_general", "ab:rimuru_slime", "ab:eren", "ab:saitama"]);  // own rigs / own move sets
+const mcCat = (id) => (MC_TWO.has(id) ? "two" : id in MC_ONE ? "one" : MC_DUAL.has(id) ? "dual" : "fist");
+Object.assign(MOVES, {
+  kick_f: { pose: POSE.KICK_FRONT, t: 9, at: 3, dmg: 14, kb: 1.4, lift: 0.25, arc: "front" },                 // front kick
+  kick_s: { pose: POSE.KICK_SIDE, t: 10, at: 3, dmg: 17, kb: 2.1, lift: 0.2, strong: true, arc: "front" },    // side kick
+  heavy_p: { pose: POSE.HEAVY_PUNCH, t: 32, heavy: true, dmg: 34, kb: 3.0, lift: 0.45, arc: "punch" },         // charged punch
+  heavy_1h: { pose: POSE.HEAVY_1H, t: 32, heavy: true, dmg: 36, kb: 2.6, lift: 0.3, sword: true, arc: "down" },  // charged cut
+  heavy_2h: { pose: POSE.HEAVY_2H, t: 33, heavy: true, dmg: 40, kb: 2.0, lift: -0.4, sword: true, ground: true, arc: "down" },  // overhead
+});
+for (const k of ["KICK_FRONT", "KICK_SIDE", "KICK_FRONT_2H", "KICK_SIDE_2H", "CUT_2H", "RISING_2H", "SWEEP_2H", "THRUST_2H", "CLEAVE_2H", "RUSH_2H"]) MELEE_POSES.add(POSE[k]);
+// How the shared strikes read on a two-handed wielder: every blow is the weapon in both hands (or a kick).
+const MC_STYLE_TWO = { 5: POSE.CUT_2H, 6: POSE.CUT_2H, 1: POSE.CUT_2H, 19: POSE.CUT_2H, 28: POSE.CUT_2H, 11: POSE.RUSH_2H, 14: POSE.RUSH_2H, 44: POSE.RUSH_2H,
+  43: POSE.RISING_2H, 9: POSE.RISING_2H, 45: POSE.SWEEP_2H, 38: POSE.THRUST_2H, 41: POSE.THRUST_2H, 13: POSE.THRUST_2H, 37: POSE.CLEAVE_2H, 10: POSE.CLEAVE_2H,
+  7: POSE.KICK_FRONT_2H, 8: POSE.KICK_SIDE_2H, 12: POSE.KICK_SIDE_2H, [POSE.KICK_FRONT]: POSE.KICK_FRONT_2H, [POSE.KICK_SIDE]: POSE.KICK_SIDE_2H,
+  [POSE.HEAVY_PUNCH]: POSE.HEAVY_2H, [POSE.HEAVY_1H]: POSE.HEAVY_2H };
+// one-handed and dual: the sword hand never throws a punch (a left jab, or the blade, instead)
+const MC_STYLE_ONE = { 5: 6, 11: 44, 14: 44, 9: 43, [POSE.HEAVY_PUNCH]: POSE.HEAVY_1H };
+const MC_STYLE_DUAL = { 5: 19, 6: 28, 11: 44, 14: 44, 9: 43, [POSE.HEAVY_PUNCH]: POSE.HEAVY_1H };
+for (const id of Object.keys(FIGHTERS)) {
+  if (MC_SKIP.has(id) || typeof POSE_STYLE[id] === "function") continue;
+  const cat = mcCat(id), own = POSE_STYLE[id] ?? {};
+  if (cat === "two") POSE_STYLE[id] = id === "ab:yoriichi" ? { ...MC_STYLE_TWO, ...own } : { ...own, ...MC_STYLE_TWO, ...(id === "ab:kaido" ? { 9: POSE.CLEAVE_2H } : {}) };
+  else if (cat === "one") POSE_STYLE[id] = { ...MC_STYLE_ONE, ...own };
+  else if (cat === "dual") POSE_STYLE[id] = { ...MC_STYLE_DUAL, ...own };
+}
+// The combo strings, rewritten once every block has loaded: kicks become the new front / side kicks, the weapon users
+// lose the punches that do not fit them, and each fighter gains one string that ends in its charged heavy strike.
+function mcRewrite(id, list) {
+  const cat = mcCat(id), punch = MC_ONE[id];
+  const swap = {
+    two: { jab_r: "cut_r", jab_l: "kick_f", rush: "bladerush", upper: "rising", palm: "thrust", chop: "cut_r", axe: "cleave", kick: "kick_f", kick_r: "kick_s", kiburst: "cleave", spistol: "thrust", sgatling: "bladerush", swhip: "sweep" },
+    one: { jab_r: punch ? "jab_l" : "cut_r", jab_l: punch ? "jab_l" : "kick_f", rush: "bladerush", upper: "rising", palm: punch ? "palm" : "thrust", kick: "kick_f", kick_r: "kick_s" },
+    dual: { jab_r: "cut_r", jab_l: "cut_l", rush: "bladerush", upper: "rising", palm: "thrust", kick: "kick_f", kick_r: "kick_s" },
+    fist: { kick: "kick_f", kick_r: "kick_s" },
+  }[cat];
+  const out = list.map((seq) => seq.map((k) => (swap[k] && MOVES[swap[k]] ? swap[k] : k)));
+  const heavy = cat === "two" ? "heavy_2h" : cat === "fist" ? "heavy_p" : "heavy_1h";
+  if (!out.some((s) => s.includes(heavy))) {
+    const lead = out[0].filter((k) => MOVES[k] && !MOVES[k].tp).slice(0, 2);
+    out.push([...lead, cat === "fist" ? "kick_s" : "kick_f", heavy]);
+  }
+  return out;
+}
+function mcRewriteAll() {
+  for (const [id, list] of Object.entries(COMBOS)) {
+    if (MC_SKIP.has(id) || !FIGHTERS[id] || !Array.isArray(list) || !list.length || list.mcDone) continue;
+    try { const r = mcRewrite(id, list); r.mcDone = true; COMBOS[id] = r; } catch (e) { warn("combos " + id, e); }
+  }
+}
+system.run(mcRewriteAll);
+// The charged heavy strike: the arm (or the weapon) drawn back and held about 0.8 s while power gathers on the fist
+// or the blade, then one huge blow at 1.0 s. Damage scales with the fighter's current power, like every blow.
+function mcHandGlow(e, kind) {
+  const f = e.getViewDirection(), fwd = V.norm({ x: f.x, y: 0, z: f.z }), side = sideOf(fwd);
+  if (kind === "two") return [V.add(V.up(e.location, 2.7), V.mul(fwd, -0.4)), V.add(V.up(e.location, 3.2), V.mul(fwd, -1.2))];
+  if (kind === "one" || kind === "dual") return [V.add(V.add(V.up(e.location, 2.3), V.mul(side, 0.45)), V.mul(fwd, -0.3)),
+    V.add(V.add(V.up(e.location, 2.7), V.mul(side, 0.6)), V.mul(fwd, -1.1))];
+  return [V.add(V.add(V.up(e.location, 1.05), V.mul(side, 0.5)), V.mul(fwd, -0.45))];
+}
+function mcHeavy(e, t, mv, last) {
+  if (!e.isValid || !alive(t)) { if (e.isValid) setPose(e, 0); return; }
+  const dim = e.dimension, cat = mcCat(e.typeId), pw = powerOf(e) / 100;
+  const color = HIT_COLOR[e.typeId] ?? C.white;
+  face(e, aim(t)); setPose(e, mv.pose); setExpr(e, 1, 26);
+  slow(e, 20, 3);
+  sound(dim, "beacon.activate", e.location, 0.7, 1.7);
+  every(2, 9, (i) => {  // the glow gathering on the fist / along the blade while the blow is held back
+    if (!e.isValid) return false;
+    if (alive(t)) face(e, aim(t));
+    for (const p of mcHandGlow(e, cat)) {
+      fx(dim, "aura", p, color, 0.35 + i * 0.05, 0.3, { count: Math.ceil(5 * fxLevel()), speed: 0.4 });
+      fx(dim, "orb", p, i % 2 ? C.white : color, 0.25 + i * 0.03, 0.2);
+    }
+    if (i === 6) sound(dim, "random.anvil_use", e.location, 0.3, 1.9);
+  });
+  later(19, () => {  // step in so the blow reaches
+    if (!e.isValid || !alive(t)) return;
+    if (V.dist(e.location, t.location) > 2.4) {
+      afterimage(e);
+      const n = V.norm(V.sub(t.location, e.location));
+      try { e.tryTeleport(V.sub(t.location, V.mul({ x: n.x, y: 0, z: n.z }, 1.6)), { checkForBlocks: true, facingLocation: aim(t) }); } catch (err) { /* ignore */ }
+    }
+    face(e, aim(t));
+  });
+  later(20, () => {
+    if (!e.isValid || !alive(t)) return;
+    deal(e, t, mv.dmg * pw * (last ? 1.15 : 1));
+    const c = aim(t);
+    impact(e, t, true, color, { ground: true });
+    burst2d(t.dimension, c, color, 3.4);
+    later(2, () => burst2d(t.dimension, c, C.white, 2.2, FX2D_SKIN.white));
+    ring2d(t.dimension, t.location, color, 5);
+    if (mv.sword) {
+      const v = slashVfx(t.dimension, c, V.norm(V.sub(c, aim(e))), color, 2.2, cat === "two" ? 90 : 40, CUT_SKIN[e.typeId]);
+      later(6, () => killVfx(v));
+    }
+    shake(t.dimension, c, 0.4, 0.45);
+    sound(t.dimension, "random.explode", c, 0.7, 1.3);
+    const n = V.norm(V.sub(t.location, e.location));
+    try { t.applyKnockback({ x: n.x * mv.kb, z: n.z * mv.kb }, lowLift(Math.max(0, mv.lift))); } catch (err) { /* ignore */ }
+    if (isFighter(t)) { const ts = state(t); ts.stunUntil = Math.max(ts.stunUntil, now() + 10); }
+  });
+}
+const _comboStepPrevC = comboStep;
+comboStep = function (e, t, mv, last) {  // eslint-disable-line no-func-assign
+  if (mv?.heavy) return mcHeavy(e, t, mv, last);
+  return _comboStepPrevC(e, t, mv, last);
+};
 // ==== MOVES-C end ====

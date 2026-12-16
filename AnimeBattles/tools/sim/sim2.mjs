@@ -68,5 +68,6 @@ if (process.env.USED_OUT) {
   fs.writeFileSync(process.env.USED_OUT, JSON.stringify(out));
 }
 console.log("PROPERTY ERRORS (swallowed by the script):", JSON.stringify(stats.propErrors, null, 1));
+if (stats.poses) console.log("MOVES-C POSES (fighter:pose count):", JSON.stringify(stats.poses));
 console.log("SPAWNED:", JSON.stringify(Object.fromEntries(Object.entries(stats.spawned).map(([k, v]) => [k, v.length]))));
 { const sz = {}; for (const [k, v] of Object.entries(stats.spawned)) if (k.startsWith("ab:fx2d")) { const s = v.map((e) => e.props?.["ab:sz"]).filter((x) => x !== undefined); sz[k] = s.length ? [Math.min(...s), Math.max(...s), s.filter((x) => x === 10).length + "/" + s.length + " at default"] : "no ab:sz"; } console.log("FX2D ab:sz (min, max):", JSON.stringify(sz)); }

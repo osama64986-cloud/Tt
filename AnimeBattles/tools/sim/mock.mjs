@@ -166,6 +166,7 @@ export class Entity {
   }
   getProperty(k) { this.#check(); return this.props[k]; }
   setProperty(k, v) {
+    if (k === "ab:pose" && (v >= 200 || (process.env.TWO_IDS ?? "").split(",").includes(this.typeId.slice(3)))) { const t = (stats.poses ??= {}); const key = `${this.typeId.slice(3)}:${v}`; t[key] = (t[key] ?? 0) + 1; }  // MOVES-C poses
     try { this.#setProperty(k, v); } catch (e) {  // logged even when the script swallows it (try/catch ignore)
       const key = `${this.typeId} ${e.message}`.replace(/: [-\d.e]+$/, ": " + (typeof v === "number" ? Math.round(v * 100) / 100 : v));
       stats.propErrors[key] = (stats.propErrors[key] ?? 0) + 1;
