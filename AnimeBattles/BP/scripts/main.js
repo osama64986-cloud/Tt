@@ -13049,7 +13049,7 @@ startClash = function (A, B, opt = {}) {  // eslint-disable-line no-func-assign
   const floorY = Math.min(a.location.y, b.location.y);
   sound(dim, fist ? (blade ? "random.anvil_land" : "ab.impact") : "mob.wither.shoot", knot, 1.6, blade ? 1.4 : 0.6);
   fx(dim, "flash", knot, C.white, fist ? 2.2 : 3, 0.2); fx(dim, "shock_v", knot, C.white, fist ? 2.6 : 4, 0.3);
-  if (fist) burst2d(dim, knot, blade ? C.kiYellow : C.white, 1.6, blade ? undefined : FX2D_SKIN.white);
+  // the user (2.9.4): no 2D shapes when two fighters' blows clash (the clash itself stays)
   if (!fist && opt.cinema !== false && Math.random() < 0.75) cinematicAt(dim, knot, T + 16, 9, knot);
   const n = Math.ceil(T / 2), ph = Math.random() * 6;
   const close = 1 - Math.abs(2 * pA - 1);  // 1 = dead even: more back and forth
@@ -13105,11 +13105,6 @@ startClash = function (A, B, opt = {}) {  // eslint-disable-line no-func-assign
       if (fist) {  // sparks at the meeting point: steel on steel, or the shock of two blows
         fx(dim, "flash", knot, C.white, 1.1 + u, 0.12);
         fx(dim, "streak", knot, blade ? C.kiYellow : ca, 1 + u * 0.6, 0.28, { count: Math.ceil((blade ? 9 : 5) * fxLevel()), speed: blade ? 10 : 7 });
-        if (i % 2 === 0) burst2d(dim, knot, blade ? C.kiYellow : ca, 0.9 + u * 0.6, blade ? undefined : FX2D_SKIN.white);
-        if (blade && i % 3 === 1) {
-          const sd = V.norm(V.sub(hb, ha));
-          for (const roll of [45, -45]) { const sv = slashVfx(dim, knot, sd, C.white, 0.9, roll + (Math.random() - 0.5) * 20); later(3, () => killVfx(sv)); }
-        }
         if (i % 2 === 1) sound(dim, blade ? "random.anvil_land" : "ab.impact", knot, 0.5 + u * 0.4, blade ? 1.5 + Math.random() * 0.3 : 0.8 + u * 0.4);
         if (i % 3 === 0) shake(dim, knot, 0.1 + u * 0.15, 0.2);
         return;
@@ -13133,10 +13128,12 @@ startClash = function (A, B, opt = {}) {  // eslint-disable-line no-func-assign
       for (const v of vf) killVfx(v);
       killVfx(core);
       const big = fist ? 1 : 1.7;
-      burst2d(dim, knot, A.color, 3.2 * big); burst2d(dim, knot, B.color, 2.4 * big);
-      later(2, () => burst2d(dim, knot, C.white, 1.8 * big, FX2D_SKIN.white));
-      ring2d(dim, { x: knot.x, y: floorY, z: knot.z }, A.color, 5 * big); later(3, () => ring2d(dim, { x: knot.x, y: floorY, z: knot.z }, C.white, 3.4 * big, FX2D_SKIN.white));
-      mark2d(dim, { x: knot.x, y: floorY, z: knot.z }, fist ? "crack" : "crater", 1.6 * big);
+      if (!fist) {
+        burst2d(dim, knot, A.color, 3.2 * big); burst2d(dim, knot, B.color, 2.4 * big);
+        later(2, () => burst2d(dim, knot, C.white, 1.8 * big, FX2D_SKIN.white));
+        ring2d(dim, { x: knot.x, y: floorY, z: knot.z }, A.color, 5 * big); later(3, () => ring2d(dim, { x: knot.x, y: floorY, z: knot.z }, C.white, 3.4 * big, FX2D_SKIN.white));
+      }
+      if (!fist) mark2d(dim, { x: knot.x, y: floorY, z: knot.z }, fist ? "crack" : "crater", 1.6 * big);
       fx(dim, "flash", knot, C.white, 3.5 * big, 0.25); fx(dim, "shock", { x: knot.x, y: floorY + 0.1, z: knot.z }, C.white, 6 * big, 0.5);
       shake(dim, knot, 0.35 * big, 0.5); sound(dim, "random.explode", knot, 1.2 + 0.4 * big, fist ? 1.1 : 0.6);
       if (!fist) carve(dim, { x: knot.x, y: floorY - 0.5, z: knot.z }, 2.4, 40, Math.max(carvePower(a), carvePower(b)));
@@ -13164,8 +13161,6 @@ startClash = function (A, B, opt = {}) {  // eslint-disable-line no-func-assign
         const wl = wi === 0 ? limbA : limbB;
         face(w, aim(l)); setPose(w, wl === "blade" ? 28 : wl === "kick" ? POSE.KICK_SIDE : 6);
         impactFrame(w, l); deal(w, l, W.dmg * 1.2);
-        if (wl === "blade") { const sv = slashVfx(dim, aim(l), V.norm(V.sub(aim(l), aim(w))), W.color, 1.8, 35, cutSkin(w, W.color)); later(5, () => killVfx(sv)); }
-        burst2d(dim, aim(l), W.color, 2.2);
         fx(dim, "shock", l.location, W.color, 6, 0.5); burst(dim, aim(l), W.color, 24, 5, 0.45, 0.5);
         launch(w, l, 1.1);
       } else {
@@ -14536,7 +14531,8 @@ w2("aizen", "danku", { cast(e, s, t) {  // Danku: a clear pane of kido between h
 } });
 w2("jiren", "barrier", { cast(e) { const d = e.dimension; w2Disc(d, V.up(e.location, 1.1), e.getViewDirection(), W2S.red, 1.8, 34, 6); w2Ring(d, e.location, W2S.red, 2.4); } });
 w2("kenpachi", "barehand", { cast(e) { w2Halo(e.dimension, V.up(e.location, 0.06), W2S.gold, 1.6, 40); } });
-for (const [id, abs] of Object.entries(W2FX)) for (const [abId, fx] of Object.entries(abs)) w2Wrap(id, abId, fx);
+// the user (2.9.4): the per-technique 2D drawings above are not from the anime; they are switched off (kept here, unused)
+// for (const [id, abs] of Object.entries(W2FX)) for (const [abId, fx] of Object.entries(abs)) w2Wrap(id, abId, fx);
 if (W2_MISSING.length) warn("w2missing", W2_MISSING.join(", "));
 system.runInterval(() => {  // forget effects removed elsewhere (the TTL sweep) and finished techniques
   try {
