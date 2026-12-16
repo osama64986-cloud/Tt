@@ -12774,7 +12774,7 @@ function w3Pre(e, tick) {
   const def = FIGHTERS[e.typeId];
   if (!def || inCountdown()) return;
   const s = state(e);
-  if (s.cloneUntil || tick < s.busyUntil || tick < s.stunUntil || inClash(e) || tick < (s.w3ThinkAt ?? 0)) return;
+  if (s.cloneUntil || tick < s.busyUntil || tick < s.stunUntil || inClash(e) || tick < (s.w3ThinkAt ?? 0) || tick < (s.climbAt ?? 0)) return;
   const team = teamOf(e);
   if (!team || !e.isValid) return;
   const t = nearestEnemy(e, team, 40);
@@ -13001,7 +13001,7 @@ startClash = function (A, B, opt = {}) {  // eslint-disable-line no-func-assign
     const d = V.norm({ x: a.location.x - b.location.x, y: 0, z: a.location.z - b.location.z });
     try { a.tryTeleport(V.add(b.location, V.mul(d, blade ? 2.6 : 2.2)), { checkForBlocks: true, facingLocation: aim(b) }); } catch (err) { /* ignore */ }
   }
-  const T = opt.ticks ?? (fist ? 14 + Math.floor(Math.random() * 7) : 40 + Math.floor(Math.random() * 16));
+  const T = opt.ticks ?? (fist ? 14 + Math.floor(Math.random() * 7) : 34 + Math.floor(Math.random() * 12));
   const pA = clashOdds(A, B);
   const draw = Math.random() < w3DrawChance(A, B);
   const W = Math.random() < pA ? A : B, L = W === A ? B : A;
@@ -13187,7 +13187,7 @@ startClash = function (A, B, opt = {}) {  // eslint-disable-line no-func-assign
 //   least ~7 s), or after a long even stalemate. The answer of one side usually puts the other behind, which answers
 //   in turn later on, so the forms come out in alternation over the whole fight.
 // Every step goes one form at a time (designed branches through nextForm), never above AB_FORM_CAP.
-const W3_REVEAL = { EVEN: 1.12, BEHIND: 1.08, ALL_OUT: 0.2, HOLD_UNDER: 12, HOLD_GATE_UNDER: 50, HOLD_EVEN: 140, HOLD_OVER: 120, ANSWER_EVEN: [50, 90], ANSWER_OVER: [10, 30] };
+const W3_REVEAL = { EVEN: 1.12, BEHIND: 1.08, ALL_OUT: 0.2, HOLD_UNDER: 12, HOLD_GATE_UNDER: 50, HOLD_EVEN: 110, HOLD_OVER: 120, ANSWER_EVEN: [40, 70], ANSWER_OVER: [10, 30] };
 let W3_REVEAL_LOG = null;  // tests: an array to push { t, id, vs, mode, from, to, why } into
 function w3RevealMode(e, s, t, tick) {
   const key = t.id + ":" + (s.combatSince ?? 0);
@@ -13227,12 +13227,12 @@ tryTransform = function (e, s, target, tick, defensive = false, stunned = false)
     go = age > 20 && inForm >= hold;
     why = R.mode === "under" ? "weaker: all out early" : behindBy > 1.5 ? "far behind" : "all out";
   } else if (R.mode === "even") {
-    const hold = gate ? Math.max(140, W3_REVEAL.HOLD_EVEN) : W3_REVEAL.HOLD_EVEN;
+    const hold = gate ? Math.max(120, W3_REVEAL.HOLD_EVEN) : W3_REVEAL.HOLD_EVEN;
     if (behindFor > 0 && behindFor >= (behindBy > 1.25 ? Math.min(30, wait(...W3_REVEAL.ANSWER_EVEN)) : wait(...W3_REVEAL.ANSWER_EVEN)) && inForm >= 40) {
       go = true; urgent = behindBy > 1.25; why = "even: answers";
     }
     else if (inForm >= hold && hp < thr && tick >= s.nextTransform) { go = true; why = "even: pushed"; }
-    else if (inForm > 500 && tPower >= power * 0.95 && tick >= s.nextTransform) { go = true; why = "even: stalemate"; }
+    else if (inForm > 400 && tPower >= power * 0.95 && tick >= s.nextTransform) { go = true; why = "even: stalemate"; }
   } else {  // "over": the stronger side reveals only what it is pushed to
     const hold = gate ? 140 : W3_REVEAL.HOLD_OVER;
     const comfortable = power >= R.pTheirs * 1.2;
@@ -13247,7 +13247,14 @@ tryTransform = function (e, s, target, tick, defensive = false, stunned = false)
     if (go) why = "defensive";
   }
   if (stunned && !urgent) return false;
-  if (!go) { if (!defensive) s.wantFormAt = undefined; return false; }
+  if (!go) {
+    if (!defensive) s.wantFormAt = undefined;
+    // an answer due in a moment (overtaken, the beat before it almost over): no new technique in between
+    const due = R.wait === undefined ? undefined : R.mode === "over" && R.closeSince !== undefined && behindBy > 1 ? R.closeSince + R.wait
+      : R.mode === "even" && R.behindSince !== undefined ? R.behindSince + R.wait : undefined;
+    if (due !== undefined && due - tick <= 12 && due > tick) s.climbAt = due;
+    return false;
+  }
   const iq = iqOf(e);
   if (!defensive && !urgent && iq >= 5) {  // wait (a few seconds at most) for a safe moment
     const ts = isFighter(target) ? state(target) : undefined;
