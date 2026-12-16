@@ -13585,7 +13585,7 @@ function hitSpark(dim, kind, at, hitDir, o = {}) {
   // someone standing behind the target does not see it, the body hides it, as it should. The sprite itself is a
   // billboard turned to each client's own camera (tools/hitfx.py); only its roll comes from here.
   const dir = V.mul(h, -1);
-  const pos = V.add(at, V.mul(dir, 0.3 * (o.depth ?? 1) * Math.sqrt(o.size ?? 1)));
+  const pos = V.add(at, V.mul(dir, 0.12 * (o.depth ?? 1) * Math.sqrt(o.size ?? 1)));  // the user: on the body, not floating out
   let roll = Math.random() * 360;
   if (HFX_AIMED.has(kind)) {  // the blow projected on the picture plane: screen right r, screen up u
     const hz = Math.hypot(dir.x, dir.z);
@@ -13601,7 +13601,7 @@ function hitSpark(dim, kind, at, hitDir, o = {}) {
   }
   roll = Math.round(((roll % 360) + 540) % 360 - 180);
   const skin = kind === "bf" ? 0 : hfxTint(o.color);
-  const sz = Math.round(clamp((o.size ?? 1) * 10, 3, 400));
+  const sz = Math.round(clamp((o.size ?? 1) * 7, 3, 400));  // the user: a bit smaller (was x10)
   try {
     const v = dim.spawnEntity(type, pos);
     const put = () => { vset(v, "ab:skin", skin); vset(v, "ab:sz", sz); vset(v, "ab:rl", roll); };
