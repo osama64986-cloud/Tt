@@ -6,8 +6,8 @@
     "identifier": "geometry.ab.fx2d_orb",
     "texture_width": 64,
     "texture_height": 64,
-    "visible_bounds_width": 24,
-    "visible_bounds_height": 24,
+    "visible_bounds_width": 128,
+    "visible_bounds_height": 128,
     "visible_bounds_offset": [
      0,
      0,
@@ -16,12 +16,21 @@
    },
    "bones": [
     {
-     "name": "root",
+     "name": "fly",
      "pivot": [
       0,
       0,
       0
      ]
+    },
+    {
+     "name": "root",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "parent": "fly"
     },
     {
      "name": "spin",

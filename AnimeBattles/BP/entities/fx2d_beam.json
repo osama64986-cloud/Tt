@@ -10,7 +10,7 @@
      "type": "int",
      "range": [
       0,
-      28
+      40
      ],
      "default": 0,
      "client_sync": true
@@ -49,6 +49,51 @@
       360
      ],
      "default": 0,
+     "client_sync": true
+    },
+    "ab:mv": {
+     "type": "int",
+     "range": [
+      0,
+      1000
+     ],
+     "default": 0,
+     "client_sync": true
+    },
+    "ab:gr": {
+     "type": "int",
+     "range": [
+      0,
+      400
+     ],
+     "default": 0,
+     "client_sync": true
+    },
+    "ab:g0": {
+     "type": "int",
+     "range": [
+      0,
+      100
+     ],
+     "default": 15,
+     "client_sync": true
+    },
+    "ab:fo": {
+     "type": "int",
+     "range": [
+      0,
+      2400
+     ],
+     "default": 0,
+     "client_sync": true
+    },
+    "ab:fd": {
+     "type": "int",
+     "range": [
+      0,
+      200
+     ],
+     "default": 5,
      "client_sync": true
     }
    }

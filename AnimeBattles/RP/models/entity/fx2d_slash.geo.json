@@ -6,8 +6,8 @@
     "identifier": "geometry.ab.fx2d_slash",
     "texture_width": 128,
     "texture_height": 64,
-    "visible_bounds_width": 16,
-    "visible_bounds_height": 16,
+    "visible_bounds_width": 128,
+    "visible_bounds_height": 128,
     "visible_bounds_offset": [
      0,
      0,
@@ -16,12 +16,30 @@
    },
    "bones": [
     {
-     "name": "root",
+     "name": "fly",
      "pivot": [
       0,
       0,
       0
      ]
+    },
+    {
+     "name": "root",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "parent": "fly"
+    },
+    {
+     "name": "roll",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "parent": "root"
     },
     {
      "name": "blade",
@@ -134,7 +152,7 @@
        }
       }
      ],
-     "parent": "root"
+     "parent": "roll"
     },
     {
      "name": "after",
@@ -213,7 +231,7 @@
        }
       }
      ],
-     "parent": "root"
+     "parent": "roll"
     }
    ]
   }

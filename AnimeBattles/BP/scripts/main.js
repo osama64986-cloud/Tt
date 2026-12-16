@@ -1896,6 +1896,7 @@ function beam(src, target, o) {
   const up2 = V.norm({ x: dir.y * side.z - dir.z * side.y, y: dir.z * side.x - dir.x * side.z, z: dir.x * side.y - dir.y * side.x });
   const bsize = o.width * 0.85;
   const shaft = spawnVfx(dim, 0, start, { slot: o.slot, color: o.color, skin: o.skin, size: bsize, dir, life: 120 });
+  beamGrow(shaft, len, grow);  // W2: the client grows it to full length at the script's rate (no per-tick steps)
   const breaks = !!o.carve && breaksArena(src);
   fx(dim, "shock_v", start, o.color, o.width * 3, 0.4);
   const id = system.runInterval(() => {
@@ -1903,7 +1904,6 @@ function beam(src, target, o) {
       if (!src.isValid || ended) { system.clearRun(id); killVfx(shaft); return; }
       const prev = reach;
       reach = Math.min(len, reach + grow);
-      vset(shaft, "ab:len", reach);
       for (let s = prev; s <= reach; s += spacing) {
         const p = V.add(start, V.mul(dir, s));
         if (!griefing() && solidAt(dim, p)) { reach = s; ended = true; vset(shaft, "ab:len", reach); break; }
@@ -1946,6 +1946,7 @@ function projectile(src, start, dir, o) {
   // the giant balls (Spirit Bomb, Hollow Purple, Supernova) stay big, but never big enough to swallow the arena
   const bsz = o.fxSize ?? Math.min(o.size, 5) * (o.size >= 0.7 ? 0.62 : 0.8);  // fxSize: how big it is drawn (no effect on the fight)
   const ball = o.size >= 0.3 ? spawnVfx(dim, 1, start, { slot: o.slot, color: o.color, skin: o.skin, size: bsz, life: 400 }) : undefined;
+  if (ball && !o.homing) flyVfx(ball, start, dir, o.speed, o.maxDist);  // W2: it flies on the client, smoothly
   const breaks = !!o.carve && breaksArena(src);
   // a big ball from a fighter can meet an enemy ball or beam head-on (a clash), or be answered by the target's own move
   const entry = isFighter(src) && o.size >= 0.8 && team ? { src, team, pos, side: clashSide(src, "ball", { color: o.color, size: o.size, dmg: o.explode?.dmg ?? o.dmg, carve: o.explode?.carve ?? o.carve }),
@@ -1972,7 +1973,7 @@ function projectile(src, start, dir, o) {
         }
         if (travelled >= o.maxDist) { done = true; spent = true; }
       }
-      try { if (ball && ball.isValid) ball.teleport(pos); } catch (e) { /* ignore */ }
+      flyTo(ball, pos);  // W2: no teleport while it is where the client already draws it
       if (entry && !done && clashOn() && ballClashStep(entry, pos, travelled)) return;
       if (done) {
         system.clearRun(id);
@@ -1989,12 +1990,12 @@ function projectile(src, start, dir, o) {
 function chargeOrb(src, target, ticks, color, fromSize, toSize, pose) {
   setPose(src, pose);
   slow(src, ticks + 4, 6);
-  const ball = spawnVfx(src.dimension, 1, handPos(src, alive(target) ? target : src).pos, { color: color, size: fromSize * 0.5, life: ticks + 20 });
+  const ball = spawnVfx(src.dimension, 1, handPos(src, alive(target) ? target : src).pos, { color: color, size: toSize * 0.55 / VFX_SCALE, life: ticks + 20 });
+  growVfx(ball, ticks, fromSize / Math.max(0.01, toSize));  // W2: it swells on the client
   every(1, ticks, (i) => {
     if (!src.isValid) { killVfx(ball); return false; }
     const { pos } = handPos(src, alive(target) ? target : src);
-    try { if (ball && ball.isValid) ball.teleport(pos); } catch (e) { /* ignore */ }
-    vset(ball, "ab:size", (fromSize + (toSize - fromSize) * (i / ticks)) * 0.55);
+    try { if (ball && ball.isValid && V.dist(ball.location, pos) > 0.05) ball.teleport(pos); } catch (e) { /* ignore */ }
     if (i === ticks - 1) killVfx(ball);
   });
   every(2, Math.ceil(ticks / 2), (i) => {
@@ -2428,12 +2429,12 @@ const GOKU = {
         announce(e, "§b§lEveryone, lend me your energy!  §f(Spirit Bomb)");
         sound(e.dimension, "beacon.power", e.location, 2, 0.6);
         const ticks = 90;
-        const sb = spawnVfx(e.dimension, 1, V.up(e.location, 4.6), { slot: 8, size: 0.6, life: ticks + 10 });
+        const sb = spawnVfx(e.dimension, 1, V.up(e.location, 4.6), { slot: 8, size: 3.5 * 1.25 / VFX_SCALE, life: ticks + 10 });
+        growVfx(sb, ticks, 0.6 / 3.5); flyVfx(sb, V.up(e.location, 4.6), { x: 0, y: 1, z: 0 }, 2.9 / ticks, 2.9);  // W2: it rises and swells on the client
         every(1, ticks, (i) => {
           if (!e.isValid) { killVfx(sb); return false; }
           const r = 0.6 + (2.9 * i) / ticks;
-          try { if (sb && sb.isValid) sb.teleport(V.up(e.location, 4 + r)); } catch (err) { /* ignore */ }
-          vset(sb, "ab:size", r * 1.25);
+          flyTo(sb, V.up(e.location, 4 + r));  // W2
           if (i === ticks - 1) killVfx(sb);
         });
         every(3, ticks / 3, (i) => {
@@ -2909,19 +2910,20 @@ function flyingSlash(src, t, o) {
   const skin = o.skin ?? cutSkin(src, o.color);
   const size = o.size ?? 1.2;
   const v = slashVfx(dim, pos, dir, o.color, size, o.roll, skin);
+  flyVfx(v, pos, dir, 1.6, o.range ?? 20);  // W2
   const breaks = !!o.carve && breaksArena(src);
   let p = pos, d = 0;
   const hit = new Set();
   const steps = Math.ceil((o.range ?? 20) / 1.6);
   every(1, steps, (i) => {
     p = V.add(p, V.mul(dir, 1.6)); d += 1.6;
-    try { if (v && v.isValid) v.teleport(p); } catch (e) { /* ignore */ }
+    flyTo(v, p);  // W2
     const n0 = hit.size;
     hitArea(src, p, 1.3, o.dmg, hit, { knock: 0.3 });
     if (hit.size > n0) burst2d(dim, p, o.color, 0.9 + size * 0.3, skin === FX2D_SKIN.yuji ? FX2D_SKIN.white : skin);
     if (breaks) carve(dim, p, 1, 12);
     else if (o.carve && i % 3 === 1) mark2d(dim, V.up(p, -1), "gash", 0.7 + size * 0.25, (Math.atan2(-dir.x, dir.z) * 180) / Math.PI + 90);
-    if (solidAt(dim, p)) { burst2d(dim, p, o.color, 1 + size * 0.4, skin); fadeVfx(v, size * VFX_SCALE, 3); return false; }
+    if (solidAt(dim, p)) { burst2d(dim, p, o.color, 1 + size * 0.4, skin); flyStop(v); fadeVfx(v, size * VFX_SCALE, 3); return false; }
     if (d >= (o.range ?? 20)) { fadeVfx(v, size * VFX_SCALE, 4); return false; }
   });
   later(steps + 6, () => killVfx(v));
@@ -2931,7 +2933,7 @@ function slashMarks(e, t, color, n, dmg) {
   every(2, n, (i) => {
     if (!alive(t)) return false;
     const c = aim(t);
-    const v = slashVfx(t.dimension, c, V.norm({ x: Math.random() - 0.5, y: Math.random() - 0.5, z: Math.random() - 0.5 }), color, 0.9 + Math.random() * 0.5, i * 47, cutSkin(e, color));
+    const v = slashVfx(t.dimension, c, w2CutDir(e, c), color, 0.9 + Math.random() * 0.5, i * 47, cutSkin(e, color));  // W2: along the blow
     later(4, () => killVfx(v));
     deal(e, t, dmg);
     fx(t.dimension, "flash", c, color, 1.2, 0.15);
@@ -3505,7 +3507,7 @@ const ZORO = {
       run(e, s, t) {  // a rising slash that sets the cut ablaze
         busy(s, 16); announce(e, "§a§lOne Sword Style: §6§lFlying Dragon Blaze! §7— Hiryu Kaen");
         afterimage(e); teleportNear(e, t, false, 1.4); setPose(e, 9);
-        const v = slashVfx(e.dimension, aim(t), { x: 0, y: 1, z: 0 }, C.fire, 2, 90); later(5, () => killVfx(v));
+        const v = slashVfx(e.dimension, aim(t), w2Tilt(e, t, -40), C.fire, 2, 90); later(5, () => killVfx(v));  // W2: a rising cut along the blow
         deal(e, t, 30 * powerOf(e) / 100);
         try { t.applyKnockback({ x: 0, z: 0 }, lowLift(1.0)); } catch (err) { /* ignore */ }
         every(8, 6, () => { if (!alive(t)) return false; deal(e, t, 3 * powerOf(e) / 100); fx(t.dimension, "aura", t.location, C.fire, 1, 0.5, { count: 8, speed: 1.4 }); });
@@ -3676,8 +3678,9 @@ const FRIEZA = {
       run(e, s, t) {
         busy(s, 52); setPose(e, 23); slow(e, 44, 8); announce(e, "§6§lDeath Ball!");
         const dim = e.dimension;
-        const ball = spawnVfx(dim, 1, V.up(e.location, 3.4), { slot: 11, size: 0.3, life: 60 });
-        every(1, 40, (i) => { if (!e.isValid) { killVfx(ball); return false; } try { ball.teleport(V.up(e.location, 3.2 + i * 0.04)); } catch (err) { /* ignore */ } vset(ball, "ab:size", 0.3 + i * 0.09); });
+        const ball = spawnVfx(dim, 1, V.up(e.location, 3.2), { slot: 11, size: 3.81 / VFX_SCALE, life: 60 });
+        growVfx(ball, 40, 0.3 / 3.81); flyVfx(ball, V.up(e.location, 3.2), { x: 0, y: 1, z: 0 }, 0.04, 1.6);  // W2: rises and swells on the client
+        every(1, 40, (i) => { if (!e.isValid) { killVfx(ball); return false; } flyTo(ball, V.up(e.location, 3.2 + i * 0.04)); });
         later(40, () => {
           killVfx(ball);
           if (!e.isValid) return;
@@ -4671,7 +4674,7 @@ const ICHIGO = {
         every(3, 5, (i) => {
           if (!e.isValid) return false;
           ring(dim, V.up(e.location, 1), 3.6, C.white, 22, 0.4);
-          const v = slashVfx(dim, V.up(e.location, 1), { x: Math.cos(i * 1.3), y: 0, z: Math.sin(i * 1.3) }, C.kameBlue, 1.8, 90);
+          const v = slashVfx(dim, V.up(e.location, 1), { x: Math.cos(i * 1.3), y: 0, z: Math.sin(i * 1.3) }, C.kameBlue, 1.8, 0);  // W2: swung flat round him
           later(3, () => killVfx(v));
           if (i === 2) hitArea(e, V.up(e.location, 1), 4.2, 26 * powerOf(e) / 100, hit, { knock: 1.6, lift: 0.4 });
         });
@@ -4831,7 +4834,7 @@ const TANJIRO = {
       run(e, s, t) {
         busy(s, 14); announce(e, "§b§lSecond Form: Water Wheel!");
         afterimage(e); teleportNear(e, t, false, 1.5); setPose(e, POSE.VSPIN);
-        for (let k = 0; k < 4; k++) { const v = slashVfx(e.dimension, aim(t), { x: 0, y: 1, z: 0 }, C.kameBlue, 1.4, k * 45); later(5, () => killVfx(v)); }
+        w2Wheel(e.dimension, aim(t), w2Flat(e, t), FX2D_SKIN.water, 1.4, 4, true);  // W2: a vertical wheel along the blow
         deal(e, t, 24 * powerOf(e) / 100);
         try { t.applyKnockback({ x: 0, z: 0 }, lowLift(0.9)); } catch (err) { /* ignore */ }
         later(10, () => { if (e.isValid) setPose(e, 0); });
@@ -4944,7 +4947,7 @@ const TANJIRO = {
         busy(s, 14); announce(e, "§6§lHinokami Kagura: Fire Wheel!");
         if (alive(t)) { try { e.teleport(V.up(t.location, 2.6), { facingLocation: aim(t) }); } catch (err) { /* ignore */ } }
         setPose(e, POSE.VSPIN);
-        for (let k = 0; k < 4; k++) { const v = slashVfx(e.dimension, V.up(e.location, 1), { x: 1, y: 0, z: 0 }, C.fire, 1.6, k * 45); later(5, () => killVfx(v)); }
+        w2Wheel(e.dimension, V.up(e.location, 1), w2Flat(e, t), FX2D_SKIN.sun, 1.6, 4, true);  // W2
         later(4, () => {
           if (!e.isValid || !alive(t)) return;
           deal(e, t, 30 * powerOf(e) / 100);
@@ -4979,7 +4982,7 @@ const TANJIRO = {
       run(e, s, t) {
         busy(s, 14); announce(e, "§6§lSetting Sun Transformation!");
         afterimage(e); teleportNear(e, t, true, 1.4); setPose(e, 28);
-        const v = slashVfx(e.dimension, aim(t), { x: 0, y: -1, z: 0 }, C.fire, 2, 90); later(5, () => killVfx(v));
+        w2Wheel(e.dimension, aim(t), w2Flat(e, t), FX2D_SKIN.sun, 2, 4, false);  // W2: a flat spinning cut
         deal(e, t, 36 * powerOf(e) / 100);
         burst(e.dimension, aim(t), C.fire, 22, 4, 0.45, 0.5);
         later(8, () => { if (e.isValid) setPose(e, 0); });
@@ -4991,7 +4994,7 @@ const TANJIRO = {
         every(3, 12, (i) => {
           if (!alive(t) || !e.isValid) return false;
           afterimage(e); teleportNear(e, t, i % 2 === 0, 1.5); setPose(e, [19, 28, 24, 5, 19, 28, 10, 24, 19, 28, 5, 1][i]);
-          const v = slashVfx(dim, aim(t), V.norm({ x: Math.cos(i), y: Math.sin(i * 0.7), z: Math.sin(i) }), i % 3 ? C.fire : C.flash, 1.6, i * 30);
+          const v = slashVfx(dim, aim(t), w2CutDir(e, aim(t)), i % 3 ? C.fire : C.flash, 1.6, i * 30);  // W2: along the blow
           later(4, () => killVfx(v));
           deal(e, t, 8 * powerOf(e) / 100);
           if (i === 11) { explosion(e, aim(t), { radius: 3.5, dmg: 30 * powerOf(e) / 100, color: C.fire, knock: 2 }); setPose(e, 0); }
@@ -9458,10 +9461,11 @@ function moonSlash(src, t, o) {
   const dir = o.yaw ? V.norm(V.add(d0, V.mul(side, o.yaw))) : d0;
   const v = slashVfx(dim, pos, dir, o.color, o.size ?? 1.4, o.roll);
   const range = o.range ?? 22, n = Math.ceil(range / 1.6), hit = new Set();
+  flyVfx(v, pos, dir, 1.6, range);  // W2
   let p = pos;
   every(1, n, (i) => {
     p = V.add(p, V.mul(dir, 1.6));
-    try { if (v && v.isValid) v.teleport(p); } catch (err) { /* ignore */ }
+    flyTo(v, p);  // W2
     if (i % 2 === 0) {
       const c = V.add(p, { x: (Math.random() - 0.5) * 2.4, y: (Math.random() - 0.3) * 1.8, z: (Math.random() - 0.5) * 2.4 });
       for (let j = 0; j < 3; j++) {
@@ -11640,7 +11644,7 @@ SHINOBU.abilities.push({ id: "horsefly", label: "Dance of the Horsefly: Enticing
     every(2, 5, (i) => {
       if (!alive(t)) return false;
       const c = V.add(aim(t), { x: (Math.random() - 0.5) * 1.6, y: (Math.random() - 0.5) * 1.2, z: (Math.random() - 0.5) * 1.6 });
-      const v = slashVfx(dim, c, V.randSphere(), RBB.hfcut, 0.9, i * 70); later(3, () => killVfx(v));
+      const v = slashVfx(dim, c, w2CutDir(e, c), RBB.hfcut, 0.9, i * 70); later(3, () => killVfx(v));  // W2: along the thrust
       deal(e, t, 3 * powerOf(e) / 100, true);
     });
     later(16, () => { if (e.isValid) setPose(e, 0); });
@@ -11652,7 +11656,7 @@ SANEMI.abilities.push({ id: "risingdust", label: "Fourth Form: Rising Dust Storm
     busy(s, 14); setPose(e, POSE.RISING); announce(e, "§a§lWind Breathing, Fourth Form: Rising Dust Storm!");
     const dim = e.dimension;
     ring2d(dim, e.location, N22.wind, 4.5);
-    every(2, 4, (i) => { if (e.isValid) { const v = slashVfx(dim, V.up(e.location, 1 + i * 0.6), { x: 0, y: 1, z: 0 }, N22.wind, 2.2, i * 50, FX2D_SKIN.wind); later(3, () => killVfx(v)); } });
+    every(2, 4, (i) => { if (e.isValid) { const v = slashVfx(dim, V.up(e.location, 1 + i * 0.6), w2Tilt(e, t, -85), N22.wind, 2.2, i * 50, FX2D_SKIN.wind); later(3, () => killVfx(v)); } });
     hitArea(e, V.up(e.location, 1), 4.5, 18 * powerOf(e) / 100, new Set(), { knock: 0.6, lift: 1.2 });
     later(12, () => { if (e.isValid) setPose(e, 0); });
   } });
@@ -12105,11 +12109,12 @@ function aSlash(e, start, t, o) {
   const dim = e.dimension, goal = alive(t) ? aim(t) : V.add(start, V.mul(aFlat(e), 20));
   const dir = V.norm(V.sub(goal, start)), size = o.size ?? 1.6;
   const v = slashVfx(dim, start, dir, o.color, size, o.roll ?? 0, o.skin);
+  flyVfx(v, start, dir, 1.6, o.range ?? 24);  // W2
   const hit = new Set();
   let p = start, d = 0;
   every(1, Math.ceil((o.range ?? 24) / 1.6), () => {
     p = V.add(p, V.mul(dir, 1.6)); d += 1.6;
-    try { if (v && v.isValid) v.teleport(p); } catch (err) { /* ignore */ }
+    flyTo(v, p);  // W2
     const n0 = hit.size;
     hitArea(e, p, o.radius ?? 1.4, o.dmg, hit, { knock: 0.4 });
     if (hit.size > n0) burst2d(dim, p, o.color, 1 + size * 0.3, o.skin);
@@ -13992,3 +13997,553 @@ for (const id of ["ab:gojo", "ab:sukuna", "ab:mahito"]) {
   if (def && Array.isArray(def.abilities)) def.abilities = def.abilities.filter((a) => a.id !== "blackflash" && a.id !== "gojobf");
 }
 // ==== LEAD end ====
+// ==== W2 begin ====  2D effects of the abilities: every attack drawn in 2D (tools/fx2d.py), every 2D effect pointing
+// from the caster to the target and lying the right way, and smooth motion drawn by the client.
+// --- the W2 skins of tools/fx2d.py (SKINS[29..40]) and the Decay ground mark (MARKS[6])
+Object.assign(FX2D_SKIN, { amaterasu: 29, blaze: 30, kamui: 31, shinra: 32, quake: 33, hakibolt: 34, dust: 35, ice: 36, whip: 37,
+  chain: 38, wood: 39, bloodfire: 40 });
+MARK.decay = 6;
+// --- 1. Smooth motion. A flying 2D effect used to be teleported once per tick (choppy). Now the script spawns it, faces it
+// (yaw by rotation, ab:pt) and gives it a speed (ab:mv, hundredths of a block per tick) and a range (ab:ln): the client
+// moves it along its own facing every frame (fx2d.py fly bone). The script keeps its own position for the hits, exactly
+// as before; flyTo() is called where the teleport was: it does nothing while the effect is where the client draws it,
+// and falls back to placing it (speed 0) if the script's path leaves the straight line (homing, a push).
+// Growth (ab:gr, ab:g0) and the shrink at the end (ab:fo, ab:fd) are drawn by the client too.
+const W2_BORN = new Map(), W2_FLY = new Map();
+const W2STAT = { fly: 0, resync: 0, stop: 0, maxErr: 0 };
+{
+  const s0 = spawnVfx, f0 = fx2d, k0 = killVfx;
+  spawnVfx = function (dim, kind, loc, o) { const v = s0(dim, kind, loc, o); if (v) W2_BORN.set(v.id, now()); return v; };  // eslint-disable-line no-func-assign
+  fx2d = function (dim, type, loc, skin, size, life, o = {}) { const v = f0(dim, type, loc, skin, size, life, o); if (v) W2_BORN.set(v.id, now()); return v; };  // eslint-disable-line no-func-assign
+  killVfx = function (v) { try { if (v) { W2_BORN.delete(v.id); W2_FLY.delete(v.id); } } catch (e) { /* ignore */ } k0(v); };  // eslint-disable-line no-func-assign
+}
+const w2Age = (v) => { try { return now() - (W2_BORN.get(v.id) ?? now()); } catch (e) { return 0; } };
+function flyVfx(v, from, dir, perTick, maxDist) {
+  if (!v || !v.isValid) return;
+  const d = V.norm(dir), mv = Math.round(clamp(perTick * 100, 0, 1000));
+  const reach = maxDist && perTick > 0 ? Math.ceil(maxDist / perTick - 1e-6) * perTick : maxDist;  // the script ends on the step that passes it
+  const ln = reach && reach <= 80 ? reach : 0;
+  orientVfx(v, from, d);
+  vset(v, "ab:mv", mv); vset(v, "ab:len", ln);
+  later(1, () => { vset(v, "ab:mv", mv); vset(v, "ab:len", ln); });  // a value set in the tick it appears can be missed
+  W2_FLY.set(v.id, { from, d, per: mv / 100, max: ln || 1e9, t0: W2_BORN.get(v.id) ?? now() });
+  W2STAT.fly++;
+}
+function flyTo(v, p) {
+  if (!v || !v.isValid) return;
+  const f = W2_FLY.get(v.id);
+  if (f) {
+    const q = V.add(f.from, V.mul(f.d, Math.min(f.per * (now() - f.t0), f.max))), err = V.dist(q, p);
+    if (err < 0.35) { W2STAT.maxErr = Math.max(W2STAT.maxErr, err); return; }
+    const rel = V.sub(p, f.from), along = rel.x * f.d.x + rel.y * f.d.y + rel.z * f.d.z;
+    if (along >= 0 && along <= 80 && V.dist(rel, V.mul(f.d, along)) < 0.35 && along < V.dist(q, f.from)) {
+      f.max = along; vset(v, "ab:len", Math.max(0.1, along)); W2STAT.stop++; return;  // stopped short on its line (a hit): the client stops it there
+    }
+    W2_FLY.delete(v.id); vset(v, "ab:mv", 0); W2STAT.resync++;
+  }
+  try { v.teleport(p); } catch (e) { /* ignore */ }
+}
+function flyStop(v) {  // it broke on a wall: the client stops it where it is
+  try {
+    const f = v && W2_FLY.get(v.id);
+    if (!f) return;
+    const d = Math.max(0.1, Math.min(f.per * (now() - f.t0), f.max));
+    f.max = d; vset(v, "ab:len", d);
+  } catch (e) { /* ignore */ }
+}
+function beamGrow(v, len, perTick) {  // a beam's shaft grows on the client to `len` at `perTick` blocks a tick
+  if (!v) return;
+  const mv = Math.round(clamp(perTick * 100, 1, 1000));
+  vset(v, "ab:len", len); vset(v, "ab:mv", mv);
+  later(1, () => { vset(v, "ab:len", len); vset(v, "ab:mv", mv); });
+}
+function growVfx(v, ticks, from = 0.15) {  // it swells from `from` of its size to full size over `ticks`
+  if (!v) return;
+  const g0 = Math.round(clamp(from, 0, 1) * 100), gr = Math.round(clamp(ticks, 1, 400));
+  vset(v, "ab:gr", gr); vset(v, "ab:g0", g0);
+  later(1, () => { vset(v, "ab:gr", gr); vset(v, "ab:g0", g0); });
+}
+function w2FadeAt(v, at, fd = 5) {  // it shrinks away from `at` ticks of age, over `fd` ticks (drawn by the client)
+  if (!v) return v;
+  const fo = Math.round(clamp(at, 1, 2400)), d = Math.round(clamp(fd, 1, 200));
+  vset(v, "ab:fd", d); vset(v, "ab:fo", fo);
+  later(1, () => { vset(v, "ab:fd", d); vset(v, "ab:fo", fo); });
+  return v;
+}
+// the old stepped shrink (one size change per tick), drawn by the client now
+const w2Fade0 = fadeVfx;
+fadeVfx = function (v, from, ticks = 5) {  // eslint-disable-line no-func-assign
+  if (!v || !v.isValid) return;
+  if (!W2_BORN.has(v.id)) { w2Fade0(v, from, ticks); return; }  // its age is unknown: the old stepped shrink
+  w2FadeAt(v, Math.max(1, w2Age(v) - 1), ticks);  // the client sees it a tick late: its clock runs a tick behind
+  later(ticks, () => killVfx(v));
+};
+// --- 2. Direction helpers
+function w2CutDir(e, c) {  // a cut drawn on the target runs along the blow: from the caster's chest through the target
+  try { if (e && e.isValid) { const d = V.sub(c, V.up(e.location, 1.2)); if (V.len(d) > 0.05) return V.norm(d); } } catch (err) { /* ignore */ }
+  return V.norm({ x: Math.random() - 0.5, y: 0, z: Math.random() - 0.5 });
+}
+function w2Flat(e, t) {
+  try { if (alive(t) && e.isValid) { const d = { x: t.location.x - e.location.x, y: 0, z: t.location.z - e.location.z }; if (V.len(d) > 0.05) return V.norm(d); } } catch (err) { /* ignore */ }
+  try { const d = e.getViewDirection(); return V.norm({ x: d.x, y: 0, z: d.z }); } catch (err) { return { x: 0, y: 0, z: 1 }; }
+}
+function w2Tilt(e, t, deg) {  // the caster->target direction (flat), tilted: negative degrees up, positive down
+  const f = w2Flat(e, t), r = deg * Math.PI / 180;
+  return V.norm({ x: f.x * Math.cos(r), y: -Math.sin(r), z: f.z * Math.cos(r) });
+}
+// crescents round a point, each on the rim and lying along it: a vertical wheel in the plane of the blow
+// (Water Wheel, Fire Wheel: roll 90 turns each cut about its own line, then the pitch turns it round the wheel), or a flat one
+function w2Wheel(dim, c, fwd, skin, size, n, vertical, life = 5) {
+  if (!fwd || Math.hypot(fwd.x, fwd.z) < 0.5) fwd = { x: 0, y: 0, z: 1 };
+  const side = sideOf(fwd);
+  for (let k = 0; k < n; k++) {
+    const a = Math.PI / 4 + (k * 2 * Math.PI) / n;
+    const dir = vertical ? V.norm(V.add(V.add(V.mul(fwd, Math.cos(a)), { x: 0, y: Math.sin(a), z: 0 }), V.mul(fwd, 0.04)))
+      : V.norm(V.add(V.mul(fwd, Math.cos(a)), V.mul(side, Math.sin(a))));
+    const v = slashVfx(dim, V.add(c, V.mul(dir, size * 0.7)), dir, undefined, size, vertical ? 90 : 0, skin);  // round the rim: a ring of arcs
+    later(life, () => killVfx(v));
+  }
+}
+// --- 3. The 2D pieces the techniques are drawn with
+const W2S = FX2D_SKIN;
+const w2Near = (e, t) => { try { return V.add(aim(t), V.mul(V.norm(V.sub(aim(e), aim(t))), 0.45)); } catch (err) { return aim(t); } };
+function w2Star(dim, p, skin, size) { return fx2d(dim, "ab:fx2d_burst", p, skin, size * VFX_SCALE, 9); }
+function w2Ring(dim, p, skin, r) { ring2d(dim, p, undefined, r, skin); }
+function w2Mark(dim, p, kind, size, roll) { mark2d(dim, p, kind, size, roll); }
+// an upright disc at p facing along dir (a ripple, Kamui's twist, a sharingan ring), shrinking away at the end
+function w2Disc(dim, p, dir, skin, size, life, fd = 5) {
+  const v = fx2d(dim, "ab:fx2d_wave", p, skin, size, life, { dir });
+  if (v) { vset(v, "ab:pitch", 90); later(1, () => vset(v, "ab:pitch", 90)); w2FadeAt(v, life - fd, fd); }
+  return v;
+}
+// a flat ring held at p (a halo, a board of light), not snapped to the ground
+function w2Halo(dim, p, skin, size, life) { const v = fx2d(dim, "ab:fx2d_wave", p, skin, size, life); w2FadeAt(v, life - 4, 4); return v; }
+function w2Cut(dim, p, dir, skin, size, roll, life = 5) { const v = slashVfx(dim, p, dir, undefined, size, roll, skin); later(life, () => killVfx(v)); return v; }
+// a shaft from a to b (a thrust, a whip, a chain, a spike, a bolt) that shoots out in `grow` ticks, stays, shrinks away
+function w2Shaft(dim, a, b, skin, width, life, grow = 2) {
+  const L = V.dist(a, b);
+  if (L < 0.1) return undefined;
+  const v = spawnVfx(dim, 0, a, { skin, size: width, dir: V.norm(V.sub(b, a)), life: life + 10 });
+  beamGrow(v, Math.min(L, 80), L / Math.max(1, grow));
+  w2FadeAt(v, Math.max(1, life - 3), 3);
+  later(life, () => killVfx(v));
+  return v;
+}
+// a ball (a flame, a moon, a dome) at p that swells in and shrinks away at the end
+function w2Orb(dim, p, skin, size, life, grow = 4, from = 0.2) {
+  const v = spawnVfx(dim, 1, p, { skin, size, life: life + 10 });
+  growVfx(v, grow, from); w2FadeAt(v, Math.max(1, life - 5), 5);
+  later(life, () => killVfx(v));
+  return v;
+}
+// a small ball flying smoothly from p along dir (a mote of light, drained aura)
+function w2Mote(dim, p, dir, skin, size, speed, dist) {
+  const life = Math.ceil(dist / Math.max(0.05, speed)) + 1;
+  const v = spawnVfx(dim, 1, p, { skin, size, life: life + 10 });
+  flyVfx(v, p, dir, speed, dist); w2FadeAt(v, Math.max(1, life - 4), 4);
+  later(life, () => killVfx(v));
+  return v;
+}
+// effects that cling to a body (Amaterasu): they follow it (placed again only when it moves) and burn out at the end
+function w2Cling(dim, t, skin, offsets, size, ticks) {
+  const vs = offsets.map((o) => { const v = w2Orb(dim, V.add(t.location, o), skin, size * (0.8 + Math.random() * 0.4), ticks, 6, 0.3); return [v, o]; });
+  every(1, ticks, () => {
+    if (!alive(t)) { for (const [v] of vs) killVfx(v); return false; }
+    for (const [v, o] of vs) { const p = V.add(t.location, o); try { if (v && v.isValid && V.dist(v.location, p) > 0.04) v.teleport(p); } catch (err) { /* ignore */ } }
+  });
+}
+// --- 4. Every technique's 2D effect, hooked onto its ability: pre() before it runs (where the caster stood), cast()
+// right after, hit() each time it deals damage (from deal(); per target, once a tick) while the ability lasts.
+const W2_ON = new Map(), W2_WRAPPED = new WeakSet(), W2_MISSING = [];
+{
+  const d0 = deal;
+  deal = function (src, v, amount, sureHit = false) {  // eslint-disable-line no-func-assign
+    const r = d0(src, v, amount, sureHit);
+    try {
+      const on = src && W2_ON.get(src.id);
+      if (on && now() <= on.until && on.fx.hit && v && v.isValid) {
+        const k = `${now()}:${v.id}`;
+        if (!on.seen.has(k)) { on.seen.add(k); on.fx.hit(src, v, on.n++, on); }
+      }
+    } catch (err) { warn("w2hit", err); }
+    return r;
+  };
+}
+function w2Wrap(id, abId, fx) {
+  const ab = FIGHTERS[id]?.abilities.find((a) => a.id === abId);
+  if (!ab) { W2_MISSING.push(`${id} ${abId}`); return; }
+  if (W2_WRAPPED.has(ab)) return;
+  W2_WRAPPED.add(ab);
+  const run = ab.run;
+  ab.run = function (e, s, t, ...rest) {
+    let pre;
+    try { pre = fx.pre?.(e, s, t); } catch (err) { warn("w2pre", err); }
+    const on = fx.hit ? { fx, n: 0, seen: new Set(), until: now() + 1, pre } : undefined;
+    if (on) W2_ON.set(e.id, on);  // before run(): some techniques deal their blow inside it
+    const r = run.call(this, e, s, t, ...rest);
+    try {
+      if (on) on.until = Math.max(s?.busyUntil ?? 0, now()) + (fx.span ?? 4);
+      fx.cast?.(e, s, t, pre);
+    } catch (err) { warn("w2fx", err); }
+    return r;
+  };
+}
+const W2FX = {};
+const w2 = (ids, abId, fx) => { for (const id of ids.split(" ")) (W2FX[`ab:${id}`] ??= {})[abId] = fx; };
+const star = (skin, size) => (e, t) => w2Star(t.dimension, w2Near(e, t), skin, size);
+const aliveT = (t) => alive(t);
+// -- Dragon Ball
+w2("goku", "dragonthrow", { cast(e, s, t) { const d = e.dimension; for (const k of [1, 7]) later(k, () => { if (e.isValid) w2Ring(d, e.location, W2S.gold, 2.4); }); },
+  hit(e, t) { const d = t.dimension; w2Star(d, w2Near(e, t), W2S.gold, 2); w2Ring(d, t.location, W2S.gold, 2.5); w2Mark(d, t.location, "crack", 1.4); } });
+w2("goku", "afterimage", { pre(e) { return V.up(e.location, 1); }, cast(e, s, t, p) { if (p) w2Star(e.dimension, p, W2S.white, 1.2); }, hit: star(W2S.gold, 1.6) });
+const solar = { cast(e) {  // Taiyoken: a blinding white-gold flash from his face
+  const d = e.dimension, p = V.up(e.location, 1.8);
+  w2Star(d, p, W2S.white, 3.2); later(2, () => w2Star(d, p, W2S.gold, 2.4)); w2Ring(d, e.location, W2S.white, 6);
+} };
+w2("goku cell", "solarflare", solar);
+w2("goku", "it", { pre(e) { return V.up(e.location, 1); }, cast(e, s, t, p) { later(6, () => { if (p) w2Star(e.dimension, p, W2S.gold, 1); }); }, hit: star(W2S.gold, 1.1) });
+w2("goku", "kaioken", { cast(e) { const d = e.dimension; w2Star(d, V.up(e.location, 1), W2S.red, 2.4); w2Ring(d, e.location, W2S.red, 3); } });
+w2("vegeta", "dash", { hit: star(W2S.kame, 1.3) });
+w2("goku_black", "teleport", { hit(e, t) { w2Star(t.dimension, w2Near(e, t), W2S.pink, 1.8); } });
+w2("gogeta", "itflick", { hit(e, t) { w2Star(t.dimension, w2Near(e, t), W2S.kame, 1.8); w2Ring(t.dimension, t.location, W2S.kame, 2.2); } });
+w2("frieza", "telekinesis", { cast(e, s, t) {  // the psychic grip: a pink glow round the lifted body, then the slam
+  if (!aliveT(t)) return; const d = t.dimension;
+  const o = w2Orb(d, aim(t), W2S.death, 1.6, 14, 4, 0.3);
+  every(1, 13, () => { if (!o?.isValid || !alive(t)) return false; try { o.teleport(aim(t)); } catch (err) { return false; } });
+  w2Disc(d, aim(t), V.norm(V.sub(aim(t), aim(e))), W2S.death, 1.4, 10);
+}, hit(e, t) { const d = t.dimension; w2Star(d, aim(t), W2S.death, 2.4); w2Ring(d, t.location, W2S.death, 3); w2Mark(d, t.location, "crack", 1.6); } });
+w2("jiren", "glare", { cast(e, s, t) {  // Power Impact: the air in front of his stare detonates
+  later(4, () => { if (!alive(t) || !e.isValid) return; const d = t.dimension; w2Disc(d, aim(t), V.norm(V.sub(aim(t), aim(e))), W2S.red, 1.6, 6); w2Ring(d, t.location, W2S.red, 3); });
+}, hit: star(W2S.red, 2.6) });
+w2("jiren", "meditate", { span: 40, cast(e) { w2Halo(e.dimension, V.up(e.location, 0.06), W2S.red, 1.4, 40); }, hit(e, t) { w2Star(t.dimension, w2Near(e, t), W2S.red, 2.4); w2Ring(t.dimension, t.location, W2S.red, 2.6); } });
+// -- Jujutsu Kaisen
+const w2Divergent = { hit(e, t, i) {  // the fist, then the cursed energy arriving a beat late
+  const d = t.dimension;
+  if (i === 0) { w2Star(d, w2Near(e, t), W2S.blue, 1.3); return; }
+  w2Star(d, aim(t), W2S.blue, 2.2); w2Disc(d, aim(t), V.norm(V.sub(aim(t), aim(e))), W2S.blue, 1.6, 8);
+} };
+w2("yuji yuji_final", "divergent", w2Divergent);
+w2("toji", "invspear", { hit(e, t) {  // the spear thrust through: a silver line, and Infinity breaking like glass
+  const d = t.dimension, { pos, dir } = handPos(e, t);
+  w2Shaft(d, pos, V.add(aim(t), V.mul(dir, 1.2)), W2S.white, 0.3, 5, 1); w2Star(d, w2Near(e, t), W2S.quake, 1.4);
+} });
+w2("mahito", "idletrans", { hit(e, t) { const d = t.dimension; w2Star(d, w2Near(e, t), W2S.blue, 1.2); w2Disc(d, aim(t), V.norm(V.sub(aim(t), aim(e))), W2S.blue, 1.2, 10); } });
+// -- One Piece
+{
+  const c0 = conqueror;  // Conqueror's Haki (Luffy, Shanks, Whitebeard): black lightning with a red edge splitting the air
+  conqueror = function (e, s) {  // eslint-disable-line no-func-assign
+    const r = c0(e, s);
+    try {
+      const d = e.dimension, c = V.up(e.location, 1);
+      w2Star(d, c, W2S.hakibolt, 3.2); w2Ring(d, e.location, W2S.hakibolt, 9);
+      later(3, () => { if (e.isValid) w2Ring(d, e.location, W2S.dark, 12); });
+      every(2, 6, () => {
+        if (!e.isValid) return false;
+        const a = Math.random() * 6.283, r2 = 2 + Math.random() * 4;
+        w2Star(d, V.add(c, { x: Math.cos(a) * r2, y: Math.random() * 1.6, z: Math.sin(a) * r2 }), W2S.hakibolt, 1.4 + Math.random());
+      });
+      W2_ON.set(e.id, { fx: { hit: star(W2S.hakibolt, 1.4) }, n: 0, seen: new Set(), until: now() + 4 });
+    } catch (err) { warn("w2conq", err); }
+    return r;
+  };
+}
+w2("luffy", "kongorgan", { hit(e, t, i) {  // a barrage of giant black haki fists
+  const d = t.dimension; w2Star(d, w2Near(e, t), W2S.dark, 2.6);
+  if (i % 2) w2Ring(d, t.location, W2S.dark, 2.4);
+  if (i === 5) w2Mark(d, t.location, "crater", 2);
+} });
+w2("luffy", "cannonball", { cast(e) { const d = e.dimension; for (const k of [1, 9, 17]) later(k, () => { if (e.isValid) w2Ring(d, e.location, W2S.dark, 2 + k * 0.08); }); },
+  hit(e, t) { const d = t.dimension; w2Star(d, w2Near(e, t), W2S.dark, 3.5); later(2, () => w2Star(d, aim(t), W2S.white, 2)); w2Ring(d, t.location, W2S.dark, 5); w2Mark(d, t.location, "crater", 2.6); } });
+w2("luffy", "bellybounce", { cast(e) { later(14, () => { if (!e.isValid) return; const d = e.dimension, c = e.location;
+  w2Ring(d, c, W2S.dark, 4); later(2, () => w2Ring(d, c, W2S.nika, 6.5)); w2Star(d, V.up(c, 0.4), W2S.nika, 2.4); w2Mark(d, c, "crack", 2.5); }); } });
+w2("luffy", "rubber", { cast(e) { const d = e.dimension; w2Ring(d, e.location, W2S.nika, 12); later(3, () => { if (e.isValid) w2Ring(d, e.location, W2S.white, 8); }); w2Star(d, V.up(e.location, 0.4), W2S.nika, 2.6); },
+  hit(e, t) { w2Star(t.dimension, V.up(t.location, 0.6), W2S.nika, 1.3); } });
+w2("luffy", "gigant", { cast(e) { const d = e.dimension; w2Ring(d, e.location, W2S.nika, 7); w2Star(d, V.up(e.location, 2), W2S.nika, 3); later(2, () => { if (e.isValid) w2Star(d, V.up(e.location, 3.5), W2S.white, 2.4); }); } });
+w2("zoro", "kokujo", { cast(e) {  // Black Rope Dragon Twister: a tornado of black-haki and green cuts winding up round him
+  const d = e.dimension; w2Ring(d, e.location, W2S.dark, 5);
+  every(3, 6, (i) => {
+    if (!e.isValid) return false;
+    for (let k = 0; k < 2; k++) {
+      const a = i * 1.1 + k * Math.PI;
+      w2Cut(d, V.add(e.location, { x: Math.cos(a) * 2.2, y: 0.6 + i * 0.5, z: Math.sin(a) * 2.2 }), V.norm({ x: -Math.sin(a), y: 0.25, z: Math.cos(a) }), k ? W2S.dark : W2S.zoro, 1.6 + i * 0.15, 12, 4);
+    }
+  });
+} });
+const quakeAt = (e, t) => { const { pos, dir } = handPos(e, alive(t) ? t : e); const f = V.norm({ x: dir.x, y: 0, z: dir.z }); return { crack: V.add(pos, V.mul(f, 0.8)), f }; };
+w2("whitebeard", "quakepunch", { cast(e, s, t) {  // he punches the air: it cracks like glass, the shock tears forward
+  later(6, () => {
+    if (!e.isValid) return;
+    const d = e.dimension, { crack, f } = quakeAt(e, t);
+    w2Star(d, crack, W2S.quake, 3.2); w2Disc(d, crack, f, W2S.quake, 2.2, 8);
+    later(2, () => w2Star(d, crack, W2S.quake, 4.2));
+    every(2, 4, (i) => { const p = V.add(crack, V.mul(f, 2.7 + i * 3)); w2Star(d, p, W2S.quake, 2.4 + i * 0.4); w2Mark(d, V.up(p, -1), "crack", 1.6); });
+  });
+} });
+w2("whitebeard", "seaquake", { cast(e, s, t) {  // Kaishin: the quake rolls across the floor, cracking it
+  const d = e.dimension, start = e.location, f = w2Flat(e, t);
+  later(5, () => {
+    w2Star(d, V.up(start, 0.5), W2S.quake, 3);
+    every(2, 7, (i) => { const p = V.add(start, V.mul(f, 1.5 + i * 2.8)); w2Ring(d, p, W2S.quake, 2.2); w2Mark(d, p, "crack", 1.8); if (i % 2) w2Star(d, V.up(p, 0.6), W2S.quake, 1.8); });
+  });
+} });
+// -- Naruto
+const roarFx = (skin, r) => ({ cast(e) { const d = e.dimension; w2Star(d, V.up(e.location, 1.4), skin, 2.6); w2Ring(d, e.location, skin, r); w2Disc(d, V.up(e.location, 1.4), e.getViewDirection(), skin, 2, 7); } });
+w2("naruto_kid", "roar", roarFx(W2S.fire, 4.5));
+w2("naruto_teen", "v2roar", roarFx(W2S.blood, 5));
+w2("tanjiro_demon", "roar", roarFx(W2S.blood, 4.6));
+w2("naruto_kid", "rendan", { hit(e, t, i) { const d = t.dimension; w2Star(d, w2Near(e, t), W2S.white, i ? 2 : 1.4); if (i) { w2Ring(d, t.location, W2S.white, 3); w2Mark(d, t.location, "crack", 1.6); } } });
+const rasenBarrage = (big) => ({ hit(e, t) { const d = t.dimension; w2Orb(d, w2Near(e, t), W2S.rasen, big ? 1.8 : 1.2, 6, 2, 0.5); w2Star(d, aim(t), W2S.rasen, big ? 2.2 : 1.6); } });
+w2("naruto_teen", "rengan", rasenBarrage(true));
+w2("naruto_teen naruto_war naruto_adult", "rendan2", rasenBarrage(false));
+w2("naruto_teen naruto_adult", "kumite", { hit(e, t, i) { const d = t.dimension; w2Star(d, w2Near(e, t), W2S.gold, 1.1); if (i === 5) w2Ring(d, t.location, W2S.gold, 2.6); } });
+w2("naruto_adult", "baryon", { span: 60, hit(e, t, i) { const d = t.dimension;  // the blows, then the drained life burning away
+  if (i < 5) { w2Star(d, w2Near(e, t), W2S.blood, 1.6); return; }
+  w2Mote(d, aim(t), V.norm(V.sub(aim(e), aim(t))), W2S.blood, 0.4, 0.6, Math.min(6, V.dist(aim(e), aim(t)))); } });
+w2("naruto_adult", "baryonrush", { hit(e, t, i) { const d = t.dimension; w2Star(d, w2Near(e, t), W2S.blood, 1.6); if (i === 5) { w2Ring(d, t.location, W2S.blood, 3); w2Mark(d, t.location, "crack", 1.6); } } });
+w2("madara", "deepforest", { cast(e, s, t) {  // trees and thorned roots erupt round the target and close over it
+  if (!aliveT(t)) return; const d = e.dimension, c = t.location;
+  w2Ring(d, c, W2S.dust, 3); w2Mark(d, c, "crack", 2.4);
+  every(2, 5, (i) => {
+    for (let k = 0; k < 2; k++) {
+      const a = Math.random() * 6.283, r = 1.6 + Math.random() * 0.8, base = V.add(c, { x: Math.cos(a) * r, y: -0.2, z: Math.sin(a) * r });
+      w2Shaft(d, base, V.add(c, { x: Math.cos(a) * 0.4, y: 2.4 + Math.random(), z: Math.sin(a) * 0.4 }), W2S.wood, 0.45 + Math.random() * 0.2, 22 - i * 2, 2);
+    }
+  });
+} });
+w2("madara", "tsukuyomi", { cast(e) {  // the moon turns red over everything
+  const d = e.dimension; w2Orb(d, V.up(e.location, 14), W2S.red, 4, 40, 10, 0.2); w2Ring(d, e.location, W2S.red, 16);
+  later(4, () => { if (e.isValid) w2Ring(d, e.location, W2S.dark, 12); });
+}, hit(e, t) { w2Disc(t.dimension, V.up(t.location, 1.7), V.norm(V.sub(aim(t), aim(e))), W2S.red, 1, 12); } });
+w2("sasuke_kid", "lion", { hit(e, t, i) { const d = t.dimension; w2Star(d, w2Near(e, t), W2S.white, i === 2 ? 2 : 1.2); if (i === 2) { w2Ring(d, t.location, W2S.white, 3); w2Mark(d, t.location, "crack", 1.6); } } });
+const nagashi = { cast(e) {  // Chidori Current: lightning pours out of his whole body
+  const d = e.dimension, c = V.up(e.location, 1); w2Star(d, c, W2S.bolt, 2.6); w2Ring(d, e.location, W2S.bolt, 4);
+  for (let k = 0; k < 4; k++) { const a = k * 1.57 + 0.4; w2Star(d, V.add(c, { x: Math.cos(a) * 1.2, y: (k % 2) * 0.6, z: Math.sin(a) * 1.2 }), W2S.bolt, 1); }
+}, hit: star(W2S.bolt, 1.2) };
+w2("sasuke sasuke_war", "nagashi", nagashi);
+const genjutsu = (big) => ({ cast(e, s, t) {  // the Sharingan's red ring locks on: a red disc over the target's eyes
+  if (!aliveT(t)) return; const d = t.dimension, h = V.up(t.location, 1.7), f = V.norm(V.sub(h, V.up(e.location, 1.6)));
+  w2Disc(d, h, f, W2S.red, big ? 1.8 : 1.2, big ? 16 : 10); w2Star(d, h, W2S.red, big ? 2 : 1.4);
+  if (big) { w2Ring(d, t.location, W2S.red, 3.4); later(3, () => w2Ring(d, t.location, W2S.dark, 2.4)); }
+} });
+w2("sasuke sasuke_adult itachi", "genjutsu", genjutsu(false));
+w2("itachi", "tsukuyomi", genjutsu(true));
+const amaterasu = { cast(e, s, t) {  // black flames that cling to the body and never go out
+  if (!aliveT(t)) return; const d = t.dimension;
+  w2Star(d, aim(t), W2S.amaterasu, 1.8);
+  w2Cling(d, t, W2S.amaterasu, [{ x: 0.25, y: 0.5, z: 0 }, { x: -0.3, y: 1.1, z: 0.15 }, { x: 0.05, y: 1.6, z: -0.25 }], 1.1, 96);
+} };
+w2("sasuke sasuke_war sasuke_adult itachi", "amaterasu", amaterasu);
+w2("kakashi", "kamui", { cast(e, s, t) {  // space twists round the target into a spiral and tears it away
+  if (!aliveT(t)) return; const d = t.dimension, c = aim(t), f = V.norm(V.sub(c, aim(e)));
+  w2Disc(d, c, f, W2S.kamui, 1.5, 26, 10); w2Orb(d, c, W2S.kamui, 0.9, 24, 6, 0.4);
+  later(26, () => { if (alive(t)) { w2Star(d, aim(t), W2S.kamui, 2.2); w2Star(d, aim(t), W2S.white, 1.2); } });
+} });
+w2("pain", "shinra", { cast(e) {  // Almighty Push: a dome of force bursts out of him
+  const d = e.dimension, c = V.up(e.location, 1);
+  w2Orb(d, c, W2S.shinra, 7, 9, 5, 0.12);
+  w2Star(d, c, W2S.white, 2.6); w2Ring(d, e.location, W2S.shinra, 7); later(3, () => { if (e.isValid) w2Ring(d, e.location, W2S.dust, 8); });
+}, hit: star(W2S.white, 1.2) });
+w2("pain", "bansho", { pre(e, s, t) { return alive(t) ? aim(t) : undefined; }, cast(e, s, t, from) {  // Universal Pull: dragged in, onto a rod
+  if (!aliveT(t) || !from) return; const d = t.dimension;
+  w2Shaft(d, from, aim(t), W2S.white, 0.5, 4, 1); w2Disc(d, aim(t), V.norm(V.sub(aim(e), aim(t))), W2S.shinra, 1.6, 6);
+}, hit: star(W2S.dark, 1.4) });
+// -- Demon Slayer
+w2("tanjiro_demon", "bite", { hit(e, t) { const d = t.dimension; w2Star(d, w2Near(e, t), W2S.blood, 1.4); w2Mark(d, t.location, "splat", 1.2); } });
+const headbutt = { hit(e, t) { const d = t.dimension; w2Star(d, w2Near(e, t), W2S.gold, 1.6); w2Halo(d, V.up(t.location, 2.2), W2S.gold, 0.7, 14); } };
+w2("tanjiro_demon tanjiro", "headbutt", headbutt);
+w2("tanjiro_demon", "sunrush", { hit(e, t, i) { const d = t.dimension; w2Star(d, w2Near(e, t), W2S.sun, 1.4); w2Cut(d, aim(t), w2CutDir(e, aim(t)), W2S.sun, 1.4, i * 50, 4); } });
+w2("tanjiro", "nezuko", { cast(e) {  // Nezuko bursts out of the box: her blood explodes in pink flames
+  const d = e.dimension; w2Star(d, V.up(e.location, 1.6), W2S.bloodfire, 2.8); w2Ring(d, e.location, W2S.bloodfire, 4.5);
+}, span: 50, hit(e, t) { w2Orb(t.dimension, V.up(t.location, 0.9), W2S.bloodfire, 1, 8, 3, 0.3); } });
+w2("tanjiro", "ripple", { hit(e, t) {  // Drop Ripple Thrust: one point, and a ripple ring spreading round it
+  const d = t.dimension, { pos, dir } = handPos(e, t);
+  w2Shaft(d, pos, V.add(aim(t), V.mul(dir, 0.8)), W2S.water, 0.5, 5, 1); w2Disc(d, w2Near(e, t), dir, W2S.water, 1.4, 8);
+} });
+w2("tanjiro", "basin", { pre(e, s, t) { return w2Flat(e, t); }, hit(e, t, i, on) {  // Waterfall Basin: straight down from above
+  const d = t.dimension, f = on.pre ?? w2Flat(e, t);
+  w2Cut(d, aim(t), V.norm(V.add(V.mul(f, 0.3), { x: 0, y: -1, z: 0 })), W2S.water, 2.2, 90, 5);
+  w2Ring(d, t.location, W2S.water, 3); w2Star(d, aim(t), W2S.water, 1.6);
+} });
+w2("tanjiro", "bluesky", { cast(e, s, t) { const d = e.dimension; w2Wheel(d, V.up(e.location, 1), w2Flat(e, t), W2S.sun, 2.2, 4, false, 6); w2Ring(d, e.location, W2S.fire, 3.5); } });
+w2("tanjiro", "sunflower", { hit(e, t) { const d = t.dimension, { pos, dir } = handPos(e, t);
+  w2Shaft(d, pos, V.add(aim(t), V.mul(dir, 1.4)), W2S.sun, 0.7, 5, 1); w2Star(d, w2Near(e, t), W2S.sun, 2.2); } });
+w2("tanjiro", "halo", { hit(e, t, i) {  // Dragon Sun Halo Head Dance: the fire dragon coils round the target as he cuts
+  const d = t.dimension, c = aim(t);
+  for (let k = 0; k < 3; k++) { const a = i * 0.9 + k * 2.09; w2Cut(d, V.add(c, { x: Math.cos(a) * 1.5, y: (k - 1) * 0.4, z: Math.sin(a) * 1.5 }), V.norm({ x: -Math.sin(a), y: 0.2, z: Math.cos(a) }), W2S.blaze, 1.2, 15, 4); }
+  w2Star(d, w2Near(e, t), W2S.sun, 1);
+} });
+w2("tanjiro", "bones", { cast(e, s, t) { const d = e.dimension, f = w2Flat(e, t);
+  w2Wheel(d, V.up(e.location, 1), f, W2S.sun, 2.4, 6, false, 6); later(1, () => { if (e.isValid) w2Wheel(d, V.up(e.location, 1.4), f, W2S.thunder, 1.8, 4, false, 5); });
+  w2Ring(d, e.location, W2S.fire, 3.8); } });
+w2("rengoku", "unknowing", { pre(e) { return e.location; }, cast(e, s, t, a) {  // Unknowing Fire: a burning dash straight through
+  if (!a || !e.isValid) return; const d = e.dimension, b = e.location, f = V.norm({ x: b.x - a.x, y: 0, z: b.z - a.z });
+  const L = V.dist(a, b);
+  for (let k = 1; k <= 3; k++) w2Orb(d, V.up(V.add(a, V.mul(V.sub(b, a), k / 4)), 0.8), W2S.blaze, 1.2, 8, 2, 0.5);
+  if (L > 0.5) w2Cut(d, V.up(V.add(a, V.mul(V.sub(b, a), 0.7)), 1), f, W2S.sun, 2.6, 0, 5);
+}, hit: star(W2S.sun, 1.8) });
+w2("rengoku", "ninth", { cast(e) {  // Ninth Form: Rengoku - the charge wrapped in a dragon of flame
+  const d = e.dimension; later(2, () => { if (e.isValid) w2Ring(d, e.location, W2S.blaze, 3); });
+  later(14, () => every(2, 5, (i) => {
+    if (!e.isValid) return false;
+    for (let k = 0; k < 2; k++) { const a = i * 1.3 + k * Math.PI; w2Orb(d, V.add(V.up(e.location, 1.2), { x: Math.cos(a) * 1.3, y: Math.sin(a) * 1.3, z: 0 }), W2S.blaze, 1.6, 8, 2, 0.4); }
+  }));
+}, hit(e, t) { const d = t.dimension; w2Star(d, aim(t), W2S.sun, 4); w2Ring(d, t.location, W2S.blaze, 5); w2Mark(d, t.location, "scorch", 2.4); } });
+w2("giyu", "deadcalm", { cast(e) {  // Dead Calm: the water round him perfectly still
+  const d = e.dimension; const v = fx2d(d, "ab:fx2d_wave", V.up(e.location, 0.06), W2S.water, 2.6, 60); w2FadeAt(v, 52, 8);
+  later(4, () => { if (e.isValid) { const v2 = fx2d(d, "ab:fx2d_wave", V.up(e.location, 0.08), W2S.white, 1.6, 54); w2FadeAt(v2, 46, 8); } });
+} });
+w2("shinobu", "beesting", { span: 80, hit(e, t, i) {  // one blinding thrust, then the wisteria poison working
+  const d = t.dimension;
+  if (i === 0) { const { pos, dir } = handPos(e, t); w2Shaft(d, pos, V.add(aim(t), V.mul(dir, 1)), W2S.pink, 0.25, 4, 1); w2Star(d, w2Near(e, t), W2S.pink, 1.2); return; }
+  w2Star(d, V.up(t.location, 0.6 + Math.random()), W2S.purple, 0.6);
+} });
+w2("muichiro", "obscuring", { cast(e) { w2Ring(e.dimension, e.location, W2S.white, 2.4); },
+  hit(e, t, i) { const d = t.dimension; w2Cut(d, aim(t), w2CutDir(e, aim(t)), W2S.white, 1.8, [20, -50, 0][i % 3], 4); w2Star(d, w2Near(e, t), W2S.white, 0.8); } });
+// -- Jujutsu / Chainsaw Man / Bleach / Hunter x Hunter / My Hero / others
+w2("muzan", "brambles", { cast(e, s, t) {  // thorned black-red tendrils erupt round the target and bind it
+  if (!aliveT(t)) return; const d = t.dimension, c = t.location;
+  w2Mark(d, c, "splat", 1.6);
+  every(2, 3, (i) => { for (let k = 0; k < 3; k++) { const a = k * 2.09 + i * 0.9;
+    w2Shaft(d, V.add(c, { x: Math.cos(a) * 1.5, y: -0.2, z: Math.sin(a) * 1.5 }), V.add(c, { x: Math.cos(a) * 0.2, y: 1.6 + i * 0.4, z: Math.sin(a) * 0.2 }), k % 2 ? W2S.dark : W2S.blood, 0.35, 14 - i * 2, 2); } });
+}, hit(e, t) { w2Star(t.dimension, aim(t), W2S.blood, 0.8); } });
+w2("muzan", "predator", { hit(e, t) { const d = t.dimension; w2Star(d, w2Near(e, t), W2S.blood, 2.2); w2Star(d, aim(t), W2S.dark, 1.4); w2Mark(d, t.location, "splat", 1.4); } });
+w2("muzan", "blood", { span: 90, hit(e, t, i) { const d = t.dimension; if (i === 0) { w2Star(d, w2Near(e, t), W2S.blood, 1.4); w2Mark(d, t.location, "splat", 1.2); } else w2Star(d, V.up(t.location, 0.5 + Math.random()), W2S.blood, 0.6); } });
+w2("muzan", "maw", { cast(e) { later(6, () => { if (!e.isValid) return; const d = e.dimension;
+  w2Ring(d, e.location, W2S.blood, 6); w2Star(d, V.up(e.location, 1.2), W2S.blood, 3); w2Disc(d, V.up(e.location, 1.2), e.getViewDirection(), W2S.blood, 2, 7); }); } });
+w2("muzan", "infant", { cast(e, s, t) { later(22, () => { if (!e.isValid) return; const d = e.dimension, c = alive(t) ? t.location : e.location;
+  w2Ring(d, c, W2S.blood, 7); w2Mark(d, c, "crater", 3); w2Star(d, V.up(c, 1), W2S.blood, 3); }); } });
+w2("ichigo", "barehand", { hit(e, t) { const d = t.dimension; w2Star(d, w2Near(e, t), W2S.dark, 2.6); later(1, () => w2Star(d, aim(t), W2S.white, 1.6)); w2Ring(d, t.location, W2S.dark, 3); } });
+w2("aizen", "kurohitsugi", { cast(e, s, t) {  // Black Coffin: the black walls close round the enemy, then the spears pierce
+  if (!aliveT(t)) return; const d = t.dimension;
+  w2Ring(d, t.location, W2S.dark, 2);
+  every(3, 8, (i) => {
+    if (!alive(t)) return false;
+    const c = aim(t);
+    for (let k = 0; k < 2; k++) { const a = Math.random() * 6.283, from = V.add(c, { x: Math.cos(a) * 2.4, y: Math.random() * 1.8 - 0.6, z: Math.sin(a) * 2.4 }); w2Shaft(d, from, V.add(c, V.mul(V.norm(V.sub(c, from)), 0.6)), W2S.dark, 0.25, 5, 1); }
+    if (i === 7) w2Star(d, c, W2S.dark, 3);
+  });
+} });
+w2("makima", "bang", { hit(e, t) { const d = t.dimension; w2Star(d, aim(t), W2S.blood, 2.2); w2Mark(d, t.location, "splat", 1.4); } });
+w2("makima", "kneel", { cast(e, s, t) { later(4, () => { if (!alive(t)) return; const d = t.dimension; w2Mark(d, t.location, "crater", 2.2); w2Ring(d, t.location, W2S.dark, 3); w2Star(d, V.up(t.location, 0.3), W2S.dark, 1.8); }); } });
+w2("makima", "dominate", { cast(e, s, t) {  // her ringed eyes, and the same rings closing round the enemy's head
+  const d = e.dimension, eye = V.up(e.location, 1.65), f = alive(t) ? V.norm(V.sub(aim(t), eye)) : e.getViewDirection();
+  w2Disc(d, V.add(eye, V.mul(f, 0.4)), f, W2S.gold, 0.6, 8);
+  later(4, () => { if (!alive(t)) return; every(3, 4, (i) => { if (alive(t)) w2Halo(d, V.up(t.location, 1.7), i % 2 ? W2S.red : W2S.gold, 1.6 - i * 0.3, 8); }); });
+}, span: 30, hit: star(W2S.gold, 1.2) });
+w2("denji", "chainwhip", { cast(e, s, t) { if (!aliveT(t)) return; w2Shaft(e.dimension, V.up(e.location, 1.2), aim(t), W2S.chain, 0.35, 8, 4); }, hit: star(W2S.blood, 1.2) });
+w2("aki", "curse", { hit(e, t, i) {  // three stabs of the nail sword, then the Curse Devil crushes what it marked
+  const d = t.dimension;
+  if (i < 3) { w2Star(d, w2Near(e, t), W2S.purple, 1); w2Cut(d, aim(t), w2CutDir(e, aim(t)), W2S.white, 1, [0, 60, 0][i], 3); return; }
+  w2Star(d, aim(t), W2S.dark, 3); w2Ring(d, t.location, W2S.purple, 4); w2Mark(d, t.location, "crack", 2);
+}, span: 20 });
+w2("aki", "future", { hit(e, t, i) { const d = t.dimension; w2Cut(d, aim(t), w2CutDir(e, aim(t)), W2S.white, i === 2 ? 2 : 1.5, [20, -55, 0][i % 3], 4); w2Star(d, w2Near(e, t), W2S.white, i === 2 ? 1.6 : 0.8); } });
+w2("killua", "heart", { hit(e, t) { const d = t.dimension; w2Star(d, w2Near(e, t), W2S.blood, 1.4); w2Mark(d, t.location, "splat", 1.2); } });
+w2("killua", "thunderbolt", { cast(e, s, t) { later(6, () => {  // lightning hurled down out of the sky onto the target
+  if (!alive(t)) return; const d = t.dimension;
+  w2Shaft(d, V.up(t.location, 14), V.up(t.location, 0.2), W2S.bolt, 0.9, 6, 2); w2Star(d, aim(t), W2S.bolt, 3); w2Ring(d, t.location, W2S.bolt, 4); w2Mark(d, t.location, "scorch", 2);
+}); } });
+w2("deku", "blackwhip", { cast(e, s, t) {  // black tendrils lash out and seize the target
+  if (!aliveT(t)) return; const d = e.dimension, { pos } = handPos(e, t), side = sideOf(w2Flat(e, t));
+  w2Shaft(d, pos, aim(t), W2S.whip, 0.4, 8, 5); w2Shaft(d, V.add(pos, V.mul(side, 0.3)), V.add(aim(t), { x: 0, y: 0.4, z: 0 }), W2S.whip, 0.28, 8, 6);
+}, hit: star(W2S.whip, 1.6) });
+const giantFist = (skin) => ({ span: 12, hit(e, t) {  // the giant fist lands
+  const d = t.dimension; w2Star(d, w2Near(e, t), skin, 3.4); later(1, () => w2Star(d, aim(t), W2S.white, 2)); w2Ring(d, t.location, skin, 5); w2Mark(d, t.location, "crater", 2.4);
+} });
+w2("deku", "detroit", giantFist(W2S.ofa));
+w2("allmight", "detroit", giantFist(W2S.white));
+w2("allmight", "uss", giantFist(W2S.ofa));
+w2("gon", "adultrock", giantFist(W2S.gold));
+w2("todoroki", "icewall", { cast(e, s, t) {  // a glacier racing along the ground
+  const d = e.dimension, from = e.location, f = w2Flat(e, t), side = sideOf(f);
+  every(1, 12, (i) => {
+    const p = V.add(from, V.mul(f, 2 + i * 1.6));
+    for (const sg of [-1, 1]) {
+      const base = V.add(p, V.add(V.mul(side, sg * (0.3 + Math.random() * 0.5)), { x: 0, y: -0.3, z: 0 }));
+      w2Shaft(d, base, V.add(base, V.add(V.mul(side, sg * 0.6), V.add(V.mul(f, 0.4), { x: 0, y: 2 + Math.random() * 1.5 + i * 0.08, z: 0 }))), W2S.ice, 0.55 + Math.random() * 0.2, 30 - i, 2);
+    }
+    if (i % 3 === 0) w2Star(d, V.up(p, 0.5), W2S.ice, 1.4);
+  });
+} });
+w2("hisoka", "bungee", { cast(e, s, t) {  // the pink gum stuck between his finger and the enemy, stretching and snapping back
+  if (!aliveT(t)) return; const d = e.dimension;
+  const a0 = V.up(e.location, 1.2), v = spawnVfx(d, 0, a0, { skin: W2S.pink, size: 0.2, dir: V.norm(V.sub(aim(t), a0)), life: 50 });
+  every(1, 40, () => {
+    if (!v?.isValid || !alive(t) || !e.isValid) { killVfx(v); return false; }
+    const a = V.up(e.location, 1.2), b = aim(t);
+    orientVfx(v, a, V.norm(V.sub(b, a))); vset(v, "ab:len", clamp(V.dist(a, b), 0.1, 80));
+  });
+  later(40, () => killVfx(v));
+}, span: 4, hit: star(W2S.pink, 1.6) });
+w2("kurapika", "chainjail", { cast(e, s, t) { later(4, () => {  // the chain coils round the enemy
+  if (!alive(t)) return; const d = t.dimension, c = t.location;
+  let prev = V.add(c, { x: 0.9, y: 0.2, z: 0 });
+  for (let k = 1; k <= 8; k++) { const a = k * 1.1, p = V.add(c, { x: Math.cos(a) * 0.9, y: 0.2 + k * 0.22, z: Math.sin(a) * 0.9 }); w2Shaft(d, prev, p, W2S.chain, 0.25, 30, 1); prev = p; }
+}); }, hit: star(W2S.white, 1.2) });
+w2("kurapika", "judgment", { cast(e, s, t) { later(4, () => { if (!alive(t) || !e.isValid) return; const { pos } = handPos(e, t), b = V.up(t.location, 1.25);
+  w2Shaft(e.dimension, pos, b, W2S.chain, 0.25, 24, Math.ceil(Math.max(6, V.dist(pos, b) * 2.2) / 3)); }); }, hit: star(W2S.red, 1.4) });
+w2("kurapika", "stealchain", { cast(e, s, t) { later(4, () => { if (!alive(t) || !e.isValid) return; const d = e.dimension, { pos } = handPos(e, t), b = aim(t);
+  w2Shaft(d, pos, b, W2S.chain, 0.22, 10, 2);
+  for (let k = 0; k < 4; k++) later(2 + k * 2, () => { if (e.isValid) w2Mote(d, b, V.norm(V.sub(pos, b)), W2S.red, 0.35, 0.5, V.dist(pos, b)); });
+}); }, hit: star(W2S.red, 1.2) });
+w2("beerus", "hakai", { cast(e, s, t) {  // the target glows purple-white, then crumbles into rising motes
+  if (!aliveT(t)) return; const d = t.dimension;
+  const o = w2Orb(d, aim(t), W2S.hakai, 2.2, 20, 8, 0.2);
+  every(1, 18, () => { if (!o?.isValid || !alive(t)) return false; try { if (V.dist(o.location, aim(t)) > 0.04) o.teleport(aim(t)); } catch (err) { return false; } });
+  w2Ring(d, t.location, W2S.hakai, 2.4);
+}, hit(e, t) {
+  const d = t.dimension; w2Star(d, aim(t), W2S.hakai, 3); later(1, () => w2Star(d, aim(t), W2S.white, 2));
+  for (let k = 0; k < 8; k++) later(k, () => { if (t.isValid) w2Mote(d, V.add(t.location, { x: (Math.random() - 0.5) * 0.9, y: 0.3 + Math.random() * 1.6, z: (Math.random() - 0.5) * 0.9 }), { x: 0, y: 1, z: 0 }, k % 2 ? W2S.white : W2S.purple, 0.3, 0.18, 3); });
+} });
+w2("whis", "barrier", { cast(e, s) {  // a clear sphere of light round him
+  const d = e.dimension, v = w2Orb(d, V.up(e.location, 1), W2S.shinra, 4.4, 120, 6, 0.3);
+  every(1, 118, () => { if (!v?.isValid || !e.isValid) return false; const p = V.up(e.location, 1); try { if (V.dist(v.location, p) > 0.04) v.teleport(p); } catch (err) { return false; } });
+} });
+w2("netero", "guanyin", { hit(e, t, i) { const d = t.dimension; w2Star(d, V.up(t.location, 1 + Math.random()), W2S.gold, 2.2); if (i % 2) w2Ring(d, t.location, W2S.gold, 2.2); }, span: 30 });
+w2("akaza", "afterglow", { cast(e) {  // a storm of blows in every direction, blue-silver light everywhere
+  const d = e.dimension;
+  every(2, 12, (i) => {
+    if (!e.isValid) return false;
+    for (let k = 0; k < 2; k++) { const a = Math.random() * 6.283, r = 1.5 + Math.random() * 4; w2Star(d, V.add(e.location, { x: Math.cos(a) * r, y: 0.4 + Math.random() * 2.2, z: Math.sin(a) * r }), k ? W2S.white : W2S.kame, 1); }
+    if (i % 4 === 0) w2Ring(d, e.location, W2S.kame, 2 + i * 0.4);
+  });
+} });
+w2("shigaraki", "decay", { cast(e) {  // all five fingers on the ground: the decay spreads through the earth
+  const d = e.dimension, c = e.location;
+  const g = groundUnder(d, V.up(c, 0.3));
+  if (g !== undefined) { const v = fx2d(d, "ab:fx2d_mark", { x: c.x, y: g + 0.03, z: c.z }, MARK.decay, 11.5, 100, { roll: Math.random() * 360 }); growVfx(v, 24, 0.1); }
+  every(3, 8, (i) => { w2Ring(d, c, W2S.dust, 1.5 + i * 1.3); const a = Math.random() * 6.283, r = 1 + i; w2Star(d, V.add(c, { x: Math.cos(a) * r, y: 0.3, z: Math.sin(a) * r }), W2S.dust, 1.2); });
+} });
+w2("meruem", "kingspeed", { hit(e, t, i) { const d = t.dimension; w2Star(d, w2Near(e, t), W2S.purple, i === 6 ? 3 : 1.2); if (i === 6) w2Ring(d, t.location, W2S.purple, 3); } });
+w2("meruem", "en", { cast(e) { const d = e.dimension; for (let k = 0; k < 5; k++) later(k * 2, () => { if (e.isValid) w2Ring(d, e.location, W2S.purple, 3 + k * 2.4); }); w2Star(d, V.up(e.location, 1), W2S.purple, 2); } });
+w2("meruem", "synthesis", { cast(e, s, t) {  // he drinks the enemy's aura: violet motes stream into him
+  const d = e.dimension;
+  every(3, 6, () => { if (!alive(t) || !e.isValid) return false; const a = aim(t), b = V.up(e.location, 1.3);
+    for (let k = 0; k < 2; k++) w2Mote(d, V.add(a, { x: (Math.random() - 0.5) * 0.6, y: (Math.random() - 0.5) * 0.6, z: (Math.random() - 0.5) * 0.6 }), V.norm(V.sub(b, a)), W2S.purple, 0.35, 0.45, V.dist(a, b)); });
+}, span: 20, hit: star(W2S.purple, 0.8) });
+w2("meruem", "gungi", { cast(e, s, t) { if (alive(t)) w2Halo(t.dimension, V.up(t.location, 0.1), W2S.gold, 2.2, 14); }, hit(e, t) { w2Star(t.dimension, w2Near(e, t), W2S.gold, 1.6); } });
+w2("saitama", "sidehops", { hit(e, t) { const d = t.dimension; w2Star(d, w2Near(e, t), W2S.white, 3); w2Ring(d, t.location, W2S.white, 4); } });
+w2("saitama", "tableflip", { cast(e, s, t) {  // the ground flipped like a table: a wave of earth rolling forward
+  const d = e.dimension, o = e.location, f = w2Flat(e, t), yaw = (Math.atan2(-f.x, f.z) * 180) / Math.PI + 90;
+  every(2, 8, (i) => { if (!e.isValid) return false; const p = V.add(o, V.mul(f, 2 + i * 1.8)); w2Ring(d, p, W2S.dust, 2.4); w2Star(d, V.up(p, 0.6), W2S.dust, 1.6); if (i % 2 === 0) w2Mark(d, p, "gash", 2, yaw); });
+} });
+w2("jinwoo", "authority", { cast(e, s, t) { if (!aliveT(t)) return; w2Star(t.dimension, aim(t), W2S.purple, 1.2); },
+  hit(e, t) { const d = t.dimension; w2Star(d, aim(t), W2S.hakai, 2.6); w2Ring(d, t.location, W2S.hakai, 3); w2Mark(d, t.location, "crater", 2); } });
+w2("jinwoo", "exchange", { pre(e) { return V.up(e.location, 1); }, cast(e, s, t, p) { if (p) w2Star(e.dimension, p, W2S.hakai, 1.2); }, hit: star(W2S.purple, 1.4) });
+// guards: the shield itself drawn in 2D
+w2("aizen", "danku", { cast(e, s, t) {  // Danku: a clear pane of kido between him and the enemy
+  const f = flatDir(e.location, alive(t) ? t.location : V.add(e.location, e.getViewDirection()));
+  w2Disc(e.dimension, V.add(V.up(e.location, 1.2), V.mul(f, 1.4)), f, W2S.shinra, 2.6, 60, 8);
+} });
+w2("jiren", "barrier", { cast(e) { const d = e.dimension; w2Disc(d, V.up(e.location, 1.1), e.getViewDirection(), W2S.red, 1.8, 34, 6); w2Ring(d, e.location, W2S.red, 2.4); } });
+w2("kenpachi", "barehand", { cast(e) { w2Halo(e.dimension, V.up(e.location, 0.06), W2S.gold, 1.6, 40); } });
+for (const [id, abs] of Object.entries(W2FX)) for (const [abId, fx] of Object.entries(abs)) w2Wrap(id, abId, fx);
+if (W2_MISSING.length) warn("w2missing", W2_MISSING.join(", "));
+system.runInterval(() => {  // forget effects removed elsewhere (the TTL sweep) and finished techniques
+  try {
+    const t = now();
+    for (const [k, b] of W2_BORN) if (t - b > 2400) { W2_BORN.delete(k); W2_FLY.delete(k); }
+    for (const [k, on] of W2_ON) if (on.until < t - 20) W2_ON.delete(k);
+  } catch (err) { warn("w2prune", err); }
+}, 200);
+globalThis.AB_W2 = { W2STAT, W2FX };
+// ==== W2 end ====

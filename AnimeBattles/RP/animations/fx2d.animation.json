@@ -13,9 +13,9 @@
     },
     "shaft": {
      "scale": [
-      "(math.max(query.property('ab:sz'), 1) * 0.1) * (1.0 + math.sin(query.life_time * 2200.0) * 0.08)",
-      "(math.max(query.property('ab:sz'), 1) * 0.1) * (1.0 + math.sin(query.life_time * 2200.0) * 0.08)",
-      "math.max((query.property('ab:ln') * 0.1), 0.01)"
+      "(math.max(query.property('ab:sz'), 1) * 0.1) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0) * (1.0 + math.sin(query.life_time * 2200.0) * 0.08)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0) * (1.0 + math.sin(query.life_time * 2200.0) * 0.08)",
+      "math.max((query.property('ab:mv') > 0 ? math.min((query.property('ab:ln') * 0.1), query.property('ab:mv') * 0.2 * query.life_time) : (query.property('ab:ln') * 0.1)), 0.01)"
      ],
      "rotation": [
       0,
@@ -25,9 +25,9 @@
     },
     "muzzle": {
      "scale": [
-      "(math.max(query.property('ab:sz'), 1) * 0.1) * (1.5 + math.sin(query.life_time * 1800.0) * 0.15)",
-      "(math.max(query.property('ab:sz'), 1) * 0.1) * (1.5 + math.sin(query.life_time * 1800.0) * 0.15)",
-      "(math.max(query.property('ab:sz'), 1) * 0.1) * (1.5 + math.sin(query.life_time * 1800.0) * 0.15)"
+      "(math.max(query.property('ab:sz'), 1) * 0.1) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0) * (1.5 + math.sin(query.life_time * 1800.0) * 0.15)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0) * (1.5 + math.sin(query.life_time * 1800.0) * 0.15)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0) * (1.5 + math.sin(query.life_time * 1800.0) * 0.15)"
      ],
      "rotation": [
       0,
@@ -39,12 +39,12 @@
      "position": [
       0,
       0,
-      "-(query.property('ab:ln') * 0.1) * 16.0 - (query.property('ab:skin') == 27 ? 1.0 : 0.0) * (math.max(query.property('ab:sz'), 1) * 0.1) * 3.0"
+      "-(query.property('ab:mv') > 0 ? math.min((query.property('ab:ln') * 0.1), query.property('ab:mv') * 0.2 * query.life_time) : (query.property('ab:ln') * 0.1)) * 16.0 - (query.property('ab:skin') == 27 ? 1.0 : 0.0) * (math.max(query.property('ab:sz'), 1) * 0.1) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0) * 3.0"
      ],
      "scale": [
-      "(math.max(query.property('ab:sz'), 1) * 0.1) * (1.25 + math.sin(query.life_time * 1500.0) * 0.1) * (1.0 - (query.property('ab:skin') == 27 ? 1.0 : 0.0) * 0.3)",
-      "(math.max(query.property('ab:sz'), 1) * 0.1) * (1.25 + math.sin(query.life_time * 1500.0) * 0.1) * (1.0 - (query.property('ab:skin') == 27 ? 1.0 : 0.0) * 0.3)",
-      "(math.max(query.property('ab:sz'), 1) * 0.1) * (1.25 + math.sin(query.life_time * 1500.0) * 0.1) * (1.0 + (query.property('ab:skin') == 27 ? 1.0 : 0.0) * 1.8)"
+      "(math.max(query.property('ab:sz'), 1) * 0.1) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0) * (1.25 + math.sin(query.life_time * 1500.0) * 0.1) * (1.0 - (query.property('ab:skin') == 27 ? 1.0 : 0.0) * 0.3)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0) * (1.25 + math.sin(query.life_time * 1500.0) * 0.1) * (1.0 - (query.property('ab:skin') == 27 ? 1.0 : 0.0) * 0.3)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0) * (1.25 + math.sin(query.life_time * 1500.0) * 0.1) * (1.0 + (query.property('ab:skin') == 27 ? 1.0 : 0.0) * 1.8)"
      ],
      "rotation": [
       "query.life_time * 300.0 * (1.0 - (query.property('ab:skin') == 27 ? 1.0 : 0.0))",
@@ -57,11 +57,18 @@
   "animation.ab.fx2d_orb.spin": {
    "loop": true,
    "bones": {
+    "fly": {
+     "position": [
+      0,
+      "-(math.min(query.property('ab:mv') * 0.2 * query.life_time, (query.property('ab:ln') > 0 ? query.property('ab:ln') * 0.1 : 999.0))) * 16.0 * math.sin(query.property('ab:pt'))",
+      "-(math.min(query.property('ab:mv') * 0.2 * query.life_time, (query.property('ab:ln') > 0 ? query.property('ab:ln') * 0.1 : 999.0))) * 16.0 * math.cos(query.property('ab:pt'))"
+     ]
+    },
     "root": {
      "scale": [
-      "(math.max(query.property('ab:sz'), 1) * 0.1)",
-      "(math.max(query.property('ab:sz'), 1) * 0.1)",
-      "(math.max(query.property('ab:sz'), 1) * 0.1)"
+      "(math.max(query.property('ab:sz'), 1) * 0.1) * (query.property('ab:gr') > 0 ? math.lerp(query.property('ab:g0') * 0.01, 1.0, math.clamp((query.life_time * 20.0) / math.max(query.property('ab:gr'), 1), 0.0, 1.0)) : 1.0) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1) * (query.property('ab:gr') > 0 ? math.lerp(query.property('ab:g0') * 0.01, 1.0, math.clamp((query.life_time * 20.0) / math.max(query.property('ab:gr'), 1), 0.0, 1.0)) : 1.0) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1) * (query.property('ab:gr') > 0 ? math.lerp(query.property('ab:g0') * 0.01, 1.0, math.clamp((query.life_time * 20.0) / math.max(query.property('ab:gr'), 1), 0.0, 1.0)) : 1.0) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0)"
      ]
     },
     "spin": {
@@ -81,16 +88,30 @@
   "animation.ab.fx2d_slash.cut": {
    "loop": true,
    "bones": {
+    "fly": {
+     "position": [
+      0,
+      "-(math.min(query.property('ab:mv') * 0.2 * query.life_time, (query.property('ab:ln') > 0 ? query.property('ab:ln') * 0.1 : 999.0))) * 16.0 * math.sin(query.property('ab:pt'))",
+      "-(math.min(query.property('ab:mv') * 0.2 * query.life_time, (query.property('ab:ln') > 0 ? query.property('ab:ln') * 0.1 : 999.0))) * 16.0 * math.cos(query.property('ab:pt'))"
+     ]
+    },
     "root": {
      "rotation": [
       "query.property('ab:pt')",
       0,
-      "query.property('ab:rl')"
+      0
      ],
      "scale": [
-      "(math.max(query.property('ab:sz'), 1) * 0.1)",
-      "(math.max(query.property('ab:sz'), 1) * 0.1)",
-      "(math.max(query.property('ab:sz'), 1) * 0.1)"
+      "(math.max(query.property('ab:sz'), 1) * 0.1) * (query.property('ab:gr') > 0 ? math.lerp(query.property('ab:g0') * 0.01, 1.0, math.clamp((query.life_time * 20.0) / math.max(query.property('ab:gr'), 1), 0.0, 1.0)) : 1.0) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1) * (query.property('ab:gr') > 0 ? math.lerp(query.property('ab:g0') * 0.01, 1.0, math.clamp((query.life_time * 20.0) / math.max(query.property('ab:gr'), 1), 0.0, 1.0)) : 1.0) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1) * (query.property('ab:gr') > 0 ? math.lerp(query.property('ab:g0') * 0.01, 1.0, math.clamp((query.life_time * 20.0) / math.max(query.property('ab:gr'), 1), 0.0, 1.0)) : 1.0) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0)"
+     ]
+    },
+    "roll": {
+     "rotation": [
+      0,
+      0,
+      "query.property('ab:rl')"
      ]
     },
     "blade": {
@@ -130,14 +151,20 @@
    }
   },
   "animation.ab.fx2d_wave.spread": {
-   "loop": "hold_on_last_frame",
-   "animation_length": 0.6,
+   "loop": true,
    "bones": {
+    "root": {
+     "rotation": [
+      "query.property('ab:pt')",
+      0,
+      0
+     ]
+    },
     "ring_a": {
      "scale": [
-      "(math.max(query.property('ab:sz'), 1) * 0.1) * 1.0 * (0.12 + 0.88 * math.clamp((query.life_time - 0) / 0.32, 0.0, 1.0))",
+      "(math.max(query.property('ab:sz'), 1) * 0.1) * 1.0 * (0.12 + 0.88 * math.clamp((query.life_time - 0) / 0.32, 0.0, 1.0)) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0)",
       1,
-      "(math.max(query.property('ab:sz'), 1) * 0.1) * 1.0 * (0.12 + 0.88 * math.clamp((query.life_time - 0) / 0.32, 0.0, 1.0))"
+      "(math.max(query.property('ab:sz'), 1) * 0.1) * 1.0 * (0.12 + 0.88 * math.clamp((query.life_time - 0) / 0.32, 0.0, 1.0)) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0)"
      ],
      "rotation": [
       0,
@@ -147,9 +174,9 @@
     },
     "ring_b": {
      "scale": [
-      "(math.max(query.property('ab:sz'), 1) * 0.1) * 0.7 * (0.12 + 0.88 * math.clamp((query.life_time - 0.08) / 0.32, 0.0, 1.0))",
+      "(math.max(query.property('ab:sz'), 1) * 0.1) * 0.7 * (0.12 + 0.88 * math.clamp((query.life_time - 0.08) / 0.32, 0.0, 1.0)) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0)",
       1,
-      "(math.max(query.property('ab:sz'), 1) * 0.1) * 0.7 * (0.12 + 0.88 * math.clamp((query.life_time - 0.08) / 0.32, 0.0, 1.0))"
+      "(math.max(query.property('ab:sz'), 1) * 0.1) * 0.7 * (0.12 + 0.88 * math.clamp((query.life_time - 0.08) / 0.32, 0.0, 1.0)) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0)"
      ],
      "rotation": [
       0,
@@ -172,9 +199,9 @@
     },
     "decal": {
      "scale": [
-      "(math.max(query.property('ab:sz'), 1) * 0.1) * (0.55 + 0.45 * math.clamp(query.life_time / 0.1, 0.0, 1.0)) * math.clamp((5.0 - query.life_time) / 0.8, 0.0, 1.0)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1) * (0.55 + 0.45 * math.clamp(query.life_time / 0.1, 0.0, 1.0)) * math.clamp((5.0 - query.life_time) / 0.8, 0.0, 1.0) * (query.property('ab:gr') > 0 ? math.lerp(query.property('ab:g0') * 0.01, 1.0, math.clamp((query.life_time * 20.0) / math.max(query.property('ab:gr'), 1), 0.0, 1.0)) : 1.0)",
       1,
-      "(math.max(query.property('ab:sz'), 1) * 0.1) * (0.55 + 0.45 * math.clamp(query.life_time / 0.1, 0.0, 1.0)) * math.clamp((5.0 - query.life_time) / 0.8, 0.0, 1.0)"
+      "(math.max(query.property('ab:sz'), 1) * 0.1) * (0.55 + 0.45 * math.clamp(query.life_time / 0.1, 0.0, 1.0)) * math.clamp((5.0 - query.life_time) / 0.8, 0.0, 1.0) * (query.property('ab:gr') > 0 ? math.lerp(query.property('ab:g0') * 0.01, 1.0, math.clamp((query.life_time * 20.0) / math.max(query.property('ab:gr'), 1), 0.0, 1.0)) : 1.0)"
      ]
     }
    }
