@@ -12630,3 +12630,638 @@ SAITAMA.abilities.push({ id: "sneeze", label: "Serious Sneeze", cd: 900, cost: 3
     later(26, () => { if (e.isValid) setPose(e, 0); });
   } });
 // ==== AUDIT-A end ====
+// ==== W3 begin ====  combat intelligence, clashes, and how much power a fighter reveals against whom
+// Everything here overrides by reassignment (abilityScore, updateFighter, tryTransform, startClash and the clash entry
+// points); no ability list, look or power value is touched. W4's Dragon Ball form cap is read through the optional hook
+// globalThis.AB_FORM_CAP(e, t) (the highest form index e may use against t); without it there is no cap.
+
+// ---------------- shared reads
+const w3Cap = (e, t) => {  // the highest form fighter e may use against t (W4's Dragon Ball rules), 99 without the hook
+  try { const v = globalThis.AB_FORM_CAP?.(e, t); return Number.isFinite(v) ? v : 99; } catch (err) { return 99; }
+};
+// The strongest e can become against t: its best form up to the cap (ego / rage included, like potentialOf).
+function w3CapPot(e, t) {
+  const def = FIGHTERS[e.typeId];
+  if (!def) return powerOf(e);
+  const cap = Math.min(def.forms.length - 1, w3Cap(e, t));
+  let p = def.forms[0].power;
+  for (let i = 1; i <= cap; i++) p = Math.max(p, def.forms[i].power);
+  return p * (def.ego && cap >= def.ego ? 1 + (def.egoMax ?? 0.1) : 1);
+}
+const w3Solo = (e) => !!e && e.isValid && oneOnOne(e.dimension, e.location);  // clashes start one-on-one only
+// Personality: the reckless ones stay on the attack whatever their IQ (no saving energy, no waiting for openings).
+const W3_BERSERK = new Set(["ab:broly", "ab:kenpachi", "ab:tanjiro_demon", "ab:power", "ab:denji", "ab:naruto_kid", "ab:akaza",
+  "ab:sanemi", "ab:kaido", "ab:eren", "ab:gon", "ab:bakugo", "ab:luffy", "ab:yuji", "ab:inosuke"]);
+const w3Kit = (e) => (SWORDSMEN.has(e.typeId) ? "blade" : styleOf(e) >= RANGED_STYLE ? "ranged" : styleOf(e) <= MELEE_STYLE ? "brawler" : "hybrid");
+const W3_NOT_ATTACK = /domain|shrine|transform|gigant|kaioken|barrier|rct|regen|heal|recover|clone|summon|mode|stance|calm|copy|rinne|sage|gear|bankai|form|aura|ego|rage|cloak|armou?r|rewind/;
+const w3Attack = (a) => !!a && !isHealAb(a) && !isGuardAb(a) && !W3_NOT_ATTACK.test(a.id);
+const w3Heavy = (a) => w3Attack(a) && a.cost >= 200;
+const w3Ult = (a) => w3Attack(a) && (a.cost >= 300 || a.cd >= 600);
+const w3Light = (a) => w3Attack(a) && a.cost < 120 && a.cd <= 220;
+const W3_BEAMY = /kame|galick|gun|cannon|cero|getsuga|beam|flash|blast|bomb|ball|wave|spear|ray|laser|purple|fuga|blaster|buster|breath|lance|shot/i;
+// A technique of the opponent that could be met head-on with a beam or ball: thrown from range, and heavy.
+const w3Clashable = (a) => !!a && w3Attack(a) && a.cost >= 150 && (!!a.clash || (isRangedAb(a) && W3_BEAMY.test(a.id + " " + (a.label ?? ""))));
+
+// How open the opponent is right now, read once per beat (stunned, guard broken, knocked down, committed to a
+// technique, or in the recovery of a heavy one), and how likely it is to slip a blow.
+const W3_READ = new Map();
+function w3Read(e, t, tick) {
+  const k = e.id + ":" + t.id, c = W3_READ.get(k);
+  if (c && c.tick === tick) return c;
+  const r = { tick, stun: 0, busy: 0, recover: false, open: false, dodge: 0, tAb: undefined, charging: false };
+  if (isFighter(t)) {
+    const ts = state(t);
+    r.stun = Math.max(0, ts.stunUntil - tick);
+    r.busy = Math.max(0, ts.busyUntil - tick);
+    const tAb = ts.curAb && tick - (ts.curAbAt ?? -999) < 90 ? abById(t.typeId, ts.curAb) : undefined;
+    r.tAb = tAb;
+    r.recover = !!tAb && w3Heavy(tAb) && r.busy > 2;  // the tail of a heavy technique: it cannot get away
+    r.charging = !!ts.charging && ts.charging.target === e.id && tick < ts.charging.until;
+    r.open = r.stun > 3 || r.busy > 8 || r.recover;
+    if (!r.open && !inClash(t)) { try { r.dodge = clamp(FIGHTERS[t.typeId].dodge(t, ts) ?? 0, 0, 1); } catch (err) { r.dodge = 0; } }
+  }
+  if (W3_READ.size > 400) W3_READ.clear();
+  W3_READ.set(k, r);
+  return r;
+}
+// The cheapest big technique the fighter could throw in the next few seconds (what it saves its energy for).
+function w3Reserve(e, s, ctx, tick) {
+  let best;
+  for (const a of FIGHTERS[e.typeId].abilities) {
+    if (!w3Heavy(a) || (s.cd[a.id] ?? 0) > tick + 80 || (best !== undefined && a.cost >= best)) continue;
+    let ok = true;
+    try { ok = !a.cond || a.cond(e, s, ctx); } catch (err) { ok = false; }
+    if (ok) best = a.cost;
+  }
+  return best;
+}
+
+// ---------------- 1. choosing the technique
+// On top of the old reading of the fight (range, openings, finishing, healing): heavy techniques and finishers go where
+// they land - into a stunned, guard-broken, knocked-down or committed opponent, a badly hurt one, one in range and not
+// about to slip it; light ones keep the pressure on while nothing is open; energy is kept for the big move; an
+// ultimate is not thrown at the wrong range or into an obvious dodge; an incoming beam is met with a beam. All of it
+// scales with IQ (k: 0 at IQ 3 or less, 1 at IQ 10): the dull and the reckless just throw what they have.
+const W3_abilityScore0 = abilityScore;
+abilityScore = function (a, e, s, target, ctx, tick) {  // eslint-disable-line no-func-assign
+  let sc = W3_abilityScore0(a, e, s, target, ctx, tick);
+  try {
+    if (!target || !w3Attack(a)) return sc;
+    const berserk = W3_BERSERK.has(e.typeId);
+    const k = clamp((iqOf(e) - 3) / 7, 0, 1) * (berserk ? 0.45 : 1);
+    const r = w3Read(e, target, tick);
+    const d = ctx.dist, inRange = d <= a.max && d >= (a.min ?? 0);
+    const finish = (ctx.tHp ?? 1) < 0.3;
+    let m = 1;
+    if (w3Heavy(a)) {
+      // a charged beam or ball takes a moment: a stun about to wear off is better used by something quick
+      const slow = !!a.clash && r.stun > 0 && r.stun < 10 && r.busy < 10 && !r.recover;
+      if (r.open && inRange && !slow) m *= 1 + 0.9 * k;
+      if (finish && inRange) m *= 1 + 0.6 * k;
+      if (!r.open && !finish && !ctx.follow) m *= 1 - 0.45 * k * clamp(0.45 + r.dodge * 3, 0, 1);  // a free, watchful opponent
+      if (w3Ult(a) && !inRange) m *= 1 - 0.6 * k;                                              // wrong range for the trump card
+      if (w3Ult(a) && !r.open && r.dodge >= 0.25) m *= 1 - 0.4 * k;                          // into an obvious dodge
+      if (berserk && isMeleeAb(a)) m *= 1.25;
+    } else if (w3Light(a)) {
+      if (!r.open && !finish) m *= 1 + 0.35 * k;  // poke, pressure, build the combo
+      // ...without eating into the energy kept for the big move
+      if (!berserk && k > 0 && !r.open) {
+        const res = w3Reserve(e, s, ctx, tick);
+        if (res !== undefined && s.energy >= res && s.energy - a.cost < res) m *= 1 - 0.5 * k;
+      }
+    } else if (!berserk && k > 0 && !r.open && !finish) {  // a mid technique thrown while nothing is open: same saving
+      const res = w3Reserve(e, s, ctx, tick);
+      if (res !== undefined && s.energy >= res && s.energy - a.cost < res) m *= 1 - 0.4 * k;
+    }
+    // the opponent is charging a beam or ball at us: answer it with our own (they meet in a clash)
+    if (r.charging && a.clash && w3Solo(e)) m *= 1 + 2.5 * k + 0.5;
+    if (berserk && isMeleeAb(a) && d <= 8) m *= 1.2;
+    sc *= Math.max(0.05, m);
+  } catch (err) { warn("w3 score", err); }
+  return sc;
+};
+
+// ---------------- 2. reading the fight before the usual brain acts (answers, guards, dodges, punishing, spacing)
+// Runs on the same beat, just before the old brain. It only ever acts when the fighter is free, and every action makes
+// it busy, so the old brain then simply does its upkeep (energy, aura, Infinity...) and waits.
+function w3Answer(e, s, t, m, until, tick) {  // meet the incoming beam / ball with our own: brace, gather, let fly into it
+  payAnswer(e, m);
+  const left = clamp(until - tick, 4, 40);
+  s.charging = { target: t.id, until: tick + left + 10, side: m.side, w3: true };
+  busy(s, left + 12);
+  face(e, aim(t)); setExpr(e, 1, left + 10);
+  chargeOrb(e, t, left, m.side.color, 0.3, Math.min(2, m.side.w), m.side.kind === "beam" ? 2 : 4);
+  const cb = COUNTER_BEAM[e.typeId];
+  announce(e, m.ab ? `§l${m.ab.label}!` : cb ? cb[0] : "§f§lHaaa!");
+  later(left + 11, () => {  // what it braced for never came (or went elsewhere): its own shot goes anyway
+    if (!alive(e) || !alive(t) || inClash(e) || !s.charging?.w3) return;
+    s.charging = undefined;
+    const side = m.side;
+    if (side.kind === "beam") beam(e, t, { color: side.color, width: side.w, length: 44, dmg: side.dmg, carve: side.carve, blast: 3, ticks: 7 });
+    else {
+      const { pos } = handPos(e, t);
+      projectile(e, pos, V.norm(V.sub(aim(t), pos)), { speed: 1.3, maxDist: 40, radius: 1.3, size: side.w, color: side.color, trail: true, target: t,
+        explode: { radius: 2.6, dmg: side.dmg, color: side.color, knock: 1.6, carve: 0 } });
+    }
+    later(10, () => { if (e.isValid) setPose(e, 0); });
+  });
+}
+function w3Brace(e, s, ticks) {
+  s.braceUntil = now() + ticks; setPose(e, POSE.BLOCK); busy(s, Math.min(ticks, 10));
+  later(Math.min(ticks, 12), () => { if (e.isValid && now() >= state(e).busyUntil) setPose(e, 0); });
+}
+function w3Pre(e, tick) {
+  const def = FIGHTERS[e.typeId];
+  if (!def || inCountdown()) return;
+  const s = state(e);
+  if (s.cloneUntil || tick < s.busyUntil || tick < s.stunUntil || inClash(e) || tick < (s.w3ThinkAt ?? 0)) return;
+  const team = teamOf(e);
+  if (!team || !e.isValid) return;
+  const t = nearestEnemy(e, team, 40);
+  if (!t || !isFighter(t) || !alive(t) || casualVs(e, t)) return;
+  if (susLift(e) > 2.5) return;  // floating in a Susanoo's chest: the Susanoo fights
+  const ts = state(t), iq = iqOf(e), berserk = W3_BERSERK.has(e.typeId);
+  const r = w3Read(e, t, tick), dist = V.dist(e.location, t.location), kit = w3Kit(e);
+  const tAb = r.tAb, fresh = tAb && tick - (ts.curAbAt ?? -999) < 40 && r.busy > 3;
+  // (a) something big is coming at us: read it once per technique
+  if ((r.charging || (fresh && w3Clashable(tAb))) && s.w3ReadAt !== ts.curAbAt) {
+    s.w3ReadAt = ts.curAbAt;
+    const until = r.charging ? ts.charging.until : tick + Math.max(4, r.busy - 16);
+    const solo = w3Solo(e);
+    // a beam answered with a beam (rivals and the sharp more often; the berserk just charge their own)
+    if (solo && tick >= (s.nextClash ?? 0) && tick >= (ts.nextClash ?? 0) && Math.random() < 0.25 + 0.065 * iq + (areRivals(e, t) ? 0.2 : 0)) {
+      const m = clashMoveOf(e);
+      const theirs = r.charging ? ts.charging.side : { ...clashSide(t, "beam", { width: 1.4, dmg: (tAb.clash?.o.dmg ?? 60) * powerOf(t) / 100 }), w8: tAb.clash?.o.dmg ?? 60 };
+      if (m && w3WorthIt(e, m.side, theirs)) { w3Answer(e, s, t, m, until, tick); return; }
+    }
+    if (!berserk && Math.random() < 0.08 + 0.075 * iq) {
+      if (dist < 6) { w3Brace(e, s, until - tick + 10); return; }  // too close to slip it: guard up
+      const at = Math.max(1, until - tick - 1);                      // otherwise slip out of its line as it fires
+      s.w3ThinkAt = tick + at + 2;
+      later(at, () => { if (alive(e) && alive(t) && !inClash(e) && now() >= state(e).busyUntil - 2 && now() >= state(e).stunUntil) { sidestep(e, t, 4); busy(state(e), 3); } });
+      return;
+    }
+  }
+  // (b) a heavy blow winding up right in front of us: guard
+  if (fresh && w3Heavy(tAb) && isMeleeAb(tAb) && dist < 5 && s.w3ReadAt !== ts.curAbAt && !berserk && Math.random() < 0.04 + 0.06 * iq) {
+    s.w3ReadAt = ts.curAbAt;
+    w3Brace(e, s, 16);
+    return;
+  }
+  // (c) punish: stunned, guard broken, knocked down, or stuck in the recovery of a big technique - get in and hit it
+  if (kit !== "ranged" && (r.stun >= 6 || (r.recover && r.busy >= 6)) && dist < 14 && tick >= (s.cd.combo ?? 0) && COMBOS[e.typeId] &&
+      Math.random() < (berserk ? 0.55 : 0.12 + 0.06 * iq)) {
+    s.cd.combo = tick + 40 + Math.floor(Math.random() * 30);
+    if (dist > 2.3) dashIn(e, t, 1.6);
+    s.lastCombo = now();
+    combo(e, s, t);
+    return;
+  }
+  // (d) spacing by kit, while nothing is open: a swordsman keeps to blade reach, a brawler gets inside
+  if (!r.open && iq >= 5 && tick >= (s.cd.space ?? 0)) {
+    if (kit === "blade" && dist > 4.5 && dist < 16 && Math.random() < 0.03 * iq) {
+      s.cd.space = tick + 140 - 6 * iq;
+      dashIn(e, t, 2.2); exchange(e, s, t, 1 + (Math.random() < 0.5 ? 1 : 0));
+      return;
+    }
+  }
+}
+const W3_updateFighter0 = updateFighter;
+updateFighter = function (e, tick) {  // eslint-disable-line no-func-assign
+  try { w3Pre(e, tick); } catch (err) { warn("w3 brain", err); }
+  return W3_updateFighter0(e, tick);
+};
+
+// ---------------- 3. clashes
+// Who wins: power first, then the weight of the move (its own damage before the power scaling), a little IQ, and very
+// little luck. Odds 1 / (1 + e^(-24 * ln(scoreA / scoreB))): a 3% edge wins 67%, 5% 77%, 10% 91%, 20% 99%.
+// Within 4% of each other the two attacks can cancel out (a draw): 55% at dead even, fading to 0 at 4%.
+const W3_CLASH = { K: 24, DRAW_GAP: 0.04, DRAW_MAX: 0.55, MOVE_EXP: 0.3, IQ: 0.01, REST: 150, MELEE_REST: 110 };
+function w3ClashScore(S) {
+  const p = Math.max(1, powerOf(S.e));
+  const w = Math.max(4, S.w8 ?? (S.dmg / (p / 100)));
+  return p * Math.pow(w, W3_CLASH.MOVE_EXP) * (1 + W3_CLASH.IQ * (iqOf(S.e) - 6)) * (isBoss(S.e) ? 1.15 : 1);
+}
+clashOdds = function (A, B) {  // eslint-disable-line no-func-assign
+  const m = Math.log(w3ClashScore(A) / w3ClashScore(B));
+  return 1 / (1 + Math.exp(-W3_CLASH.K * m));
+};
+function w3DrawChance(A, B) {
+  const g = Math.abs(Math.log(w3ClashScore(A) / w3ClashScore(B)));
+  return g >= W3_CLASH.DRAW_GAP ? 0 : W3_CLASH.DRAW_MAX * (1 - g / W3_CLASH.DRAW_GAP);
+}
+// The fighter's heaviest beam or ball it could answer with right now (a volley of small balls weighs little), or its
+// hand-written signature beam (COUNTER_BEAM) when that is heavier. w8: the move's own weight in the clash.
+clashMoveOf = function (d) {  // eslint-disable-line no-func-assign
+  const def = FIGHTERS[d.typeId], s = state(d), ctx = CLASH_CTX(d);
+  let best, bw = 0;
+  for (const a of def.abilities) {
+    if (!a.clash || s.energy < a.cost * 0.5) continue;
+    let ok;
+    try { ok = !a.cond || a.cond(d, s, ctx); } catch (e) { ok = false; }
+    const w = (a.clash.o.dmg ?? 30) * Math.sqrt(Math.min(3, a.clash.o.count ?? 1)) / Math.sqrt(a.clash.o.count ?? 1);
+    if (ok && w > bw) { best = a; bw = w; }
+  }
+  const cb = COUNTER_BEAM[d.typeId];
+  if (cb && !(d.typeId === "ab:ichigo" && formOf(d) !== 3 && formOf(d) !== 4) && s.energy >= 150 && 50 > bw) {
+    return { cost: 150, side: { ...clashSide(d, "beam", { color: cb[1], width: 1.4, dmg: 50 * powerOf(d) / 100, carve: 1 }), w8: 50 } };
+  }
+  if (best) return { ab: best, side: { ...clashSide(d, best.clash.kind, { ...best.clash.o, dmg: best.clash.o.dmg * powerOf(d) / 100 }), w8: bw } };
+  return undefined;
+};
+// A sharp fighter only takes on a clash it can hope to win (the dull and the berserk take on anything).
+function w3WorthIt(d, mine, theirs) {
+  if (W3_BERSERK.has(d.typeId)) return true;
+  const need = 0.045 * Math.max(0, iqOf(d) - 3);  // IQ 10: at least ~30% odds
+  return clashOdds(mine, theirs) >= need;
+}
+answerChance = function (d, src) {  // eslint-disable-line no-func-assign
+  return 0.3 + 0.045 * iqOf(d) + (areRivals(d, src) ? 0.25 : 0) + (isBoss(d) ? 0.15 : 0);
+};
+// the existing entry points, one-on-one only (in a crowd a fighter locked in a struggle is a free target)
+tryBeamClash = function (src, target, o) {  // eslint-disable-line no-func-assign
+  if (!w3Solo(src) || (o.width ?? 1) < 0.75 || src.hasTag("ab_clone") || !alive(target) || !alive(src) || !teamOf(src)) return false;
+  const ss = state(src);
+  if (now() < (ss.nextClash ?? 0)) return false;
+  const A = clashSide(src, "beam", o);
+  const ob = activeBeams.get(target.id);  // 1) its own beam is already flying at us: the two meet
+  if (ob && ob.target === src.id && now() < ob.until && !inClash(target)) { ob.stop(); return startClash(ob.side, A); }
+  const ts = state(target), ch = ts.charging;  // 2) it is charging (or answering) at us: it lets fly early, straight into our beam
+  if (ch && ch.target === src.id && now() < ch.until && !inClash(target) && now() >= (ts.nextClash ?? 0) && !target.hasTag("ab_clone")) {
+    ts.charging = undefined;
+    return startClash(A, ch.side);
+  }
+  if (!clashReady(target) || Math.random() > answerChance(target, src)) return false;  // 3) it answers with its own move
+  const m = clashMoveOf(target);
+  if (!m || !w3WorthIt(target, m.side, A)) return false;
+  payAnswer(target, m);
+  return startClash(A, m.side);
+};
+ballCounter = function (entry, o, dir) {  // eslint-disable-line no-func-assign
+  if (!w3Solo(entry.src)) return;
+  const t = o.target ?? o.homing ?? guessTarget(entry.src, entry.pos, dir);
+  if (t && isFighter(t) && entry.side.w >= 0.8 && clashOn()) {  // it was already gathering its answer (w3Answer)
+    const ts = state(t);
+    if (ts.charging?.w3 && ts.charging.target === entry.src.id && now() < ts.charging.until && !inClash(t)) {
+      const side = ts.charging.side;
+      ts.charging = undefined;
+      busy(ts, 30); ts.clashUntil = now() + 30;
+      face(t, aim(entry.src)); setPose(t, side.kind === "beam" ? 2 : 4);
+      entry.counter = { t, side, at: Math.min(8, V.dist(entry.pos, t.location) * 0.45) };
+      return;
+    }
+  }
+  if (entry.side.w < 1.1 || !clashOn() || now() < (state(entry.src).nextClash ?? 0)) return;
+  if (!t || !isFighter(t) || !clashReady(t) || Math.random() > answerChance(t, entry.src)) return;
+  const m = clashMoveOf(t);
+  if (!m || !w3WorthIt(t, m.side, entry.side)) return;
+  payAnswer(t, m);
+  const ts = state(t);
+  busy(ts, 30); ts.clashUntil = now() + 30;  // it braces and gathers power while the ball comes on
+  face(t, aim(entry.src)); setPose(t, m.side.kind === "beam" ? 2 : 4); setExpr(t, 1, 30);
+  entry.counter = { t, side: m.side, at: Math.min(8, V.dist(entry.pos, t.location) * 0.45) };
+};
+const W3_ballClashStep0 = ballClashStep;
+ballClashStep = function (entry, pos, travelled) {  // eslint-disable-line no-func-assign
+  if (!entry.counter && !w3Solo(entry.src)) { entry.pos = pos; return false; }
+  return W3_ballClashStep0(entry, pos, travelled);
+};
+const W3_ballOnSegment0 = ballOnSegment;
+ballOnSegment = function (src, a, b, width) {  // eslint-disable-line no-func-assign
+  return w3Solo(src) ? W3_ballOnSegment0(src, a, b, width) : undefined;
+};
+// Blows meeting blows. limb: "fist", "kick" or "blade"; w8: the blow's own weight.
+const W3_KICK_POSES = new Set([7, 8, 12, 203, 204, 205, 206]);
+const w3LimbOf = (e, mv) => (mv?.sword || (SWORDSMEN.has(e.typeId) && mcCat(e.typeId) !== "fist") ? "blade" : mv && W3_KICK_POSES.has(mv.pose) ? "kick" : "fist");
+function w3MeleeSide(e, limb, w8, color) {
+  return { ...clashSide(e, "fist", { color: color ?? HIT_COLOR[e.typeId] ?? C.white, dmg: w8 * powerOf(e) / 100, blade: limb === "blade", width: 1 }), limb, w8 };
+}
+tryFistClash = function (e, t, o, force = false) {  // eslint-disable-line no-func-assign
+  if (!clashOn() || !isFighter(e) || !t || !isFighter(t) || !alive(t) || !alive(e) || e.hasTag("ab_clone") || t.hasTag("ab_clone")) return false;
+  if (inClash(e) || inClash(t) || !teamOf(e) || now() < (state(e).nextClash ?? 0) || V.dist(e.location, t.location) > 16 || !w3Solo(e)) return false;
+  if (!force && (!clashReady(t) || Math.random() > answerChance(t, e) * 0.75)) return false;
+  if (force && now() < (state(t).nextClash ?? 0)) return false;
+  const pe = Math.max(1, powerOf(e) / 100);
+  const la = o.blade || SWORDSMEN.has(e.typeId) ? "blade" : "fist", lb = SWORDSMEN.has(t.typeId) && mcCat(t.typeId) !== "fist" ? "blade" : "fist";
+  const A = w3MeleeSide(e, la, (o.dmg ?? 22 * pe) / pe, o.color), B = w3MeleeSide(t, lb, 26);
+  if (!force && !w3WorthIt(t, B, A)) return false;
+  return startClash(A, B);
+};
+// A strong blow of a combo meets the opponent's own: fist on fist, kick on kick, blade on blade.
+function w3MeleeClash(e, t, mv, last) {
+  if (!clashOn() || !isFighter(e) || !isFighter(t) || !alive(e) || !alive(t) || e.hasTag("ab_clone") || t.hasTag("ab_clone")) return false;
+  const s = state(e), ts = state(t), tick = now();
+  if (!teamOf(e) || inClash(e) || inClash(t) || tick < (s.nextClash ?? 0) || tick < (ts.nextClash ?? 0) || tick < ts.stunUntil) return false;
+  if (V.dist(e.location, t.location) > 4.5 || !w3Solo(e) || casualVs(e, t) || casualVs(t, e)) return false;
+  const engaged = tick - (ts.lastCombo ?? -999) < 30 || tick - (ts.lastStrike ?? -999) < 20 || (tick < ts.busyUntil && MELEE_POSES.has(ts.pose ?? 0));
+  const free = tick >= ts.busyUntil;
+  let p = engaged ? 0.22 : free ? 0.07 : 0;
+  if (!p) return false;
+  p *= (0.75 + 0.05 * iqOf(t)) * (areRivals(e, t) ? 1.6 : 1);
+  if (Math.random() > p) return false;
+  const la = w3LimbOf(e, mv);
+  const lb = SWORDSMEN.has(t.typeId) && mcCat(t.typeId) !== "fist" ? "blade" : la === "kick" ? "kick" : "fist";
+  const myW = (mv.dmg ?? 14) * (mv.heavy ? 1.2 : 1) * (last ? 1.3 : 1);
+  const theirW = ts.pose >= 200 && ts.pose <= 202 ? 34 : 16;  // caught in its own charged heavy strike: a heavy blow too
+  return startClash(w3MeleeSide(e, la, myW), w3MeleeSide(t, lb, theirW), { melee: true });
+}
+const W3_comboStep0 = comboStep;
+comboStep = function (e, t, mv, last) {  // eslint-disable-line no-func-assign
+  if (e?.isValid && now() < (states.get(e.id)?.w3NoStepUntil ?? 0)) return;  // a clash cut the string short
+  try { if (mv && !mv.tp && !mv.stance && (mv.strong || last || mv.heavy) && w3MeleeClash(e, t, mv, last)) return; } catch (err) { warn("w3 melee clash", err); }
+  return W3_comboStep0(e, t, mv, last);
+};
+// Pushed back along the ground (a draw): a short slide with dust, no stun.
+function w3Slide(x, from, dist) {
+  if (!alive(x)) return;
+  const d = V.norm({ x: x.location.x - from.x, y: 0, z: x.location.z - from.z });
+  const steps = 6, tri = (steps * (steps + 1)) / 2;
+  if (isFighter(x)) { setPose(x, POSE.GUARD_BREAK); later(10, () => { if (x.isValid && now() >= state(x).busyUntil) setPose(x, 0); }); }
+  every(1, steps, (i) => {
+    if (!alive(x)) return false;
+    try { x.tryTeleport(V.add(x.location, V.mul(d, (dist * (steps - i)) / tri)), { checkForBlocks: true, keepVelocity: false }); } catch (err) { return false; }
+    fx(x.dimension, "aura", x.location, DUST, 0.9, 0.6, { count: 4 * fxLevel(), speed: 1 });
+    if (i % 2 === 0) groundTear(x.dimension, x.location, 0.9);
+  });
+}
+// The struggle. Beams and balls: the knot of energy sways between them, the losing side surges once, the winner drives
+// it home and its attack goes through. Blows (fist / kick / blade): a short, readable lock with sparks, then the winner's
+// blow lands. A draw: both attacks cancel in one big painted explosion and both fighters are thrown back.
+startClash = function (A, B, opt = {}) {  // eslint-disable-line no-func-assign
+  const a = A.e, b = B.e;
+  if (!alive(a) || !alive(b) || a.dimension.id !== b.dimension.id) return false;
+  if (!w3Solo(a)) return false;
+  const dim = a.dimension;
+  const fist = A.kind === "fist";
+  const limbA = A.limb ?? (A.blade ? "blade" : "fist"), limbB = B.limb ?? (B.blade ? "blade" : "fist");
+  const blade = fist && (limbA === "blade" || limbB === "blade"), kick = fist && limbA === "kick" && limbB === "kick";
+  const sub = fist ? `${limbA}/${limbB}` : `${A.kind}/${B.kind}`;
+  if (fist) {  // the two fighters meet face to face
+    afterimage(a);
+    const d = V.norm({ x: a.location.x - b.location.x, y: 0, z: a.location.z - b.location.z });
+    try { a.tryTeleport(V.add(b.location, V.mul(d, blade ? 2.6 : 2.2)), { checkForBlocks: true, facingLocation: aim(b) }); } catch (err) { /* ignore */ }
+  }
+  const T = opt.ticks ?? (fist ? 14 + Math.floor(Math.random() * 7) : 40 + Math.floor(Math.random() * 16));
+  const pA = clashOdds(A, B);
+  const draw = Math.random() < w3DrawChance(A, B);
+  const W = Math.random() < pA ? A : B, L = W === A ? B : A;
+  const sgn = W === A ? 1 : -1;  // the knot moves toward b when A wins
+  const gap = w3ClashScore(A) / w3ClashScore(B);
+  LAST_CLASH = { at: now(), a: a.typeId, b: b.typeId, kind: `${A.kind}/${B.kind}`, sub, pA, gap: Math.round(gap * 1000) / 1000, winner: draw ? null : W.e.typeId, done: false };
+  CLASH_COUNT++;
+  const rest = fist ? W3_CLASH.MELEE_REST : W3_CLASH.REST;
+  for (const S of [A, B]) {
+    const s = state(S.e), o = S === A ? b : a;
+    s.clashUntil = now() + T + 6; s.nextClash = now() + T + rest; s.charging = undefined;
+    if (fist) s.w3NoStepUntil = now() + T + 12;
+    busy(s, T + 8); slow(S.e, T + 8, 255);
+    face(S.e, aim(o));
+    const limb = S === A ? limbA : limbB;
+    setPose(S.e, S.kind === "beam" || S.kind === "ball" ? POSE.BEAM_FIRE : limb === "blade" ? POSE.CUT : limb === "kick" ? POSE.KICK_SIDE : 5);
+    setExpr(S.e, 1, T + 6);
+  }
+  const ends = () => {
+    if (!fist) return [handPos(a, b).pos, handPos(b, a).pos];
+    const d = V.norm(V.sub(aim(b), aim(a)));
+    const lo = kick ? -0.35 : 0;  // kicks meet lower
+    return [V.up(V.add(aim(a), V.mul(d, 0.8)), lo), V.up(V.sub(aim(b), V.mul(d, 0.8)), lo)];
+  };
+  let [ha, hb] = ends();
+  const knotAt = (k) => V.add(ha, V.mul(V.sub(hb, ha), k));
+  let k0 = 0.5;
+  if (opt.at) {
+    const ab = V.sub(hb, ha), L2 = Math.max(0.01, ab.x * ab.x + ab.y * ab.y + ab.z * ab.z);
+    k0 = clamp(((opt.at.x - ha.x) * ab.x + (opt.at.y - ha.y) * ab.y + (opt.at.z - ha.z) * ab.z) / L2, 0.15, 0.85);
+  }
+  let k = k0, knot = knotAt(k);
+  const vf = [A, B].map((S, j) => {
+    const h = j ? hb : ha;
+    if (S.kind === "beam") return spawnVfx(dim, 0, h, { color: S.color, size: S.w * 0.85, dir: V.norm(V.sub(knot, h)), life: T + 60 });
+    if (S.kind === "ball") return spawnVfx(dim, 1, knot, { color: S.color, size: Math.min(S.w, 4) * 0.5, life: T + 60 });
+    return undefined;
+  });
+  const core = fist ? undefined : spawnVfx(dim, 1, knot, { slot: 10, size: 0.3, life: T + 60 });
+  const floorY = Math.min(a.location.y, b.location.y);
+  sound(dim, fist ? (blade ? "random.anvil_land" : "ab.impact") : "mob.wither.shoot", knot, 1.6, blade ? 1.4 : 0.6);
+  fx(dim, "flash", knot, C.white, fist ? 2.2 : 3, 0.2); fx(dim, "shock_v", knot, C.white, fist ? 2.6 : 4, 0.3);
+  if (fist) burst2d(dim, knot, blade ? C.kiYellow : C.white, 1.6, blade ? undefined : FX2D_SKIN.white);
+  if (!fist && opt.cinema !== false && Math.random() < 0.75) cinematicAt(dim, knot, T + 16, 9, knot);
+  const n = Math.ceil(T / 2), ph = Math.random() * 6;
+  const close = 1 - Math.abs(2 * pA - 1);  // 1 = dead even: more back and forth
+  const release = () => {
+    killVfx(core);
+    for (const x of [a, b]) {
+      if (!x.isValid) continue;
+      const s = state(x);
+      s.clashUntil = now();
+      busy(s, x === W.e && !draw ? 8 : 4);
+      later(8, () => { if (x.isValid && now() >= state(x).busyUntil) setPose(x, 0); });
+    }
+  };
+  every(2, n + 1, (i) => {
+    if (!alive(a) || !alive(b)) {
+      for (const v of vf) killVfx(v);
+      release(); LAST_CLASH.done = true;
+      return false;
+    }
+    [ha, hb] = ends();
+    const u = i / n;
+    if (i < n) {
+      // the knot sways back and forth (more of it the closer the two are), the losing side surges once, then the
+      // winner drives it home; a draw stays locked in the middle
+      const surge = u > 0.3 && u < 0.55 ? Math.sin(((u - 0.3) / 0.25) * Math.PI) * (0.12 + 0.12 * close) : 0;
+      const drive = u < 0.65 ? 0.08 * u : 0.052 + Math.pow((u - 0.65) / 0.35, 2) * (fist ? 0.25 : 0.45);
+      const sway = Math.sin(i * 1.1 + ph) * (0.04 + 0.04 * close) * (1 - u) + (Math.random() - 0.5) * 0.03;
+      const kNew = clamp(k0 + sgn * (draw ? 0 : drive - surge) + sway, 0.08, 0.92);
+      const pushed = kNew > k ? b : a, back = Math.abs(kNew - k);
+      if (back > 0.012 && i % 2 === 0) {  // the side losing ground is shoved back, feet ploughing the floor
+        const other = pushed === a ? b : a;
+        const d = V.norm({ x: pushed.location.x - other.location.x, y: 0, z: pushed.location.z - other.location.z });
+        try { pushed.tryTeleport(V.add(pushed.location, V.mul(d, Math.min(fist ? 0.3 : 0.5, 0.1 + back * 3))), { checkForBlocks: true, facingLocation: aim(other) }); } catch (err) { /* ignore */ }
+        fx(dim, "aura", pushed.location, DUST, 0.9, 0.6, { count: 5 * fxLevel(), speed: 1 });
+      }
+      k = kNew; knot = knotAt(k);
+      for (let j = 0; j < 2; j++) {
+        const S = j ? B : A, v = vf[j], h = j ? hb : ha, limb = j ? limbB : limbA;
+        if (S.kind === "beam" && v) {
+          orientVfx(v, h, V.norm(V.sub(knot, h))); vset(v, "ab:len", clamp(V.dist(h, knot), 0, 80));
+          if (i % 2 === 0) fx(dim, "orb", V.add(h, V.mul(V.sub(knot, h), Math.random())), S.color, S.w * 1.1, 0.25);
+        } else if (S.kind === "ball" && v) {
+          const away = V.norm(V.sub(h, knot));
+          try { v.teleport(V.add(knot, V.mul(away, S.w * 0.35))); } catch (err) { /* ignore */ }
+          vset(v, "ab:size", clamp(Math.min(S.w, 4) * 0.5 * VFX_SCALE * (S === W ? 1 + u * 0.3 : 1 - u * 0.25), 0, 40));
+        } else if (i % 3 === 0) {  // fists / kicks / blades: the limbs keep driving in, strike after strike
+          setPose(S.e, limb === "blade" ? (i % 6 ? POSE.CUT : 28) : limb === "kick" ? (i % 6 ? POSE.KICK_SIDE : POSE.KICK_FRONT) : (i % 6 ? 5 : 6));
+        }
+      }
+      try { if (core && core.isValid) core.teleport(knot); } catch (err) { /* ignore */ }
+      if (core) vset(core, "ab:size", clamp((0.5 + u * 1.8) * (1 + Math.sin(i * 2.3) * 0.15) * VFX_SCALE, 0, 40));
+      const ca = i % 2 ? A.color : B.color;
+      if (fist) {  // sparks at the meeting point: steel on steel, or the shock of two blows
+        fx(dim, "flash", knot, C.white, 1.1 + u, 0.12);
+        fx(dim, "streak", knot, blade ? C.kiYellow : ca, 1 + u * 0.6, 0.28, { count: Math.ceil((blade ? 9 : 5) * fxLevel()), speed: blade ? 10 : 7 });
+        if (i % 2 === 0) burst2d(dim, knot, blade ? C.kiYellow : ca, 0.9 + u * 0.6, blade ? undefined : FX2D_SKIN.white);
+        if (blade && i % 3 === 1) {
+          const sd = V.norm(V.sub(hb, ha));
+          for (const roll of [45, -45]) { const sv = slashVfx(dim, knot, sd, C.white, 0.9, roll + (Math.random() - 0.5) * 20); later(3, () => killVfx(sv)); }
+        }
+        if (i % 2 === 1) sound(dim, blade ? "random.anvil_land" : "ab.impact", knot, 0.5 + u * 0.4, blade ? 1.5 + Math.random() * 0.3 : 0.8 + u * 0.4);
+        if (i % 3 === 0) shake(dim, knot, 0.1 + u * 0.15, 0.2);
+        return;
+      }
+      fx(dim, "flash", knot, C.white, 2 + u * 1.4, 0.15);
+      fx(dim, "streak", knot, ca, 1.3 + u, 0.3, { count: Math.ceil((5 + u * 6) * fxLevel()), speed: 7 + u * 5 });
+      if (i % 3 === 0) fx(dim, "shock_v", knot, ca, 2.5 + u * 2.5, 0.25);
+      if (i % 4 === 0) ring(dim, { x: knot.x, y: floorY + 0.15, z: knot.z }, 1 + u * 4, C.white, 12, 0.3);
+      if (i % 2 === 0) burst(dim, knot, ca, 6, 4 + u * 4, 0.35, 0.35);
+      if (i % 4 === 1) shake(dim, knot, 0.12 + u * 0.3, 0.25);
+      if (i % 3 === 0) sound(dim, "mob.blaze.shoot", knot, 0.7 + u, 0.5 + u * 0.7);
+      if (i === Math.floor(n * 0.6)) {  // the ground under the knot gives way
+        carve(dim, { x: knot.x, y: floorY - 0.5, z: knot.z }, 2.6, 40, Math.max(carvePower(a), carvePower(b)));
+        fx(dim, "shock", { x: knot.x, y: floorY + 0.1, z: knot.z }, DUST, 7, 0.5);
+      }
+      return;
+    }
+    // ---- the end of the struggle
+    LAST_CLASH.done = true;
+    if (draw) {  // dead even: both attacks cancel in one big painted explosion, both fighters thrown back
+      for (const v of vf) killVfx(v);
+      killVfx(core);
+      const big = fist ? 1 : 1.7;
+      burst2d(dim, knot, A.color, 3.2 * big); burst2d(dim, knot, B.color, 2.4 * big);
+      later(2, () => burst2d(dim, knot, C.white, 1.8 * big, FX2D_SKIN.white));
+      ring2d(dim, { x: knot.x, y: floorY, z: knot.z }, A.color, 5 * big); later(3, () => ring2d(dim, { x: knot.x, y: floorY, z: knot.z }, C.white, 3.4 * big, FX2D_SKIN.white));
+      mark2d(dim, { x: knot.x, y: floorY, z: knot.z }, fist ? "crack" : "crater", 1.6 * big);
+      fx(dim, "flash", knot, C.white, 3.5 * big, 0.25); fx(dim, "shock", { x: knot.x, y: floorY + 0.1, z: knot.z }, C.white, 6 * big, 0.5);
+      shake(dim, knot, 0.35 * big, 0.5); sound(dim, "random.explode", knot, 1.2 + 0.4 * big, fist ? 1.1 : 0.6);
+      if (!fist) carve(dim, { x: knot.x, y: floorY - 0.5, z: knot.z }, 2.4, 40, Math.max(carvePower(a), carvePower(b)));
+      // the blast catches both a little (a tenth of the other side's attack), then both are thrown back
+      if (!fist) { deal(b, a, B.dmg * 0.1); deal(a, b, A.dmg * 0.1); }
+      for (const [x, y] of [[a, b], [b, a]]) { w3Slide(x, y.location, fist ? 3.5 : 6); if (isFighter(x)) { const xs = state(x); xs.stunUntil = Math.max(xs.stunUntil, now() + 6); setExpr(x, 2, 10); } }
+      release();
+      return false;
+    }
+    sound(dim, "random.explode", knot, fist ? 0.9 : 1.4, fist ? 1.1 : 0.7); fx(dim, "flash", knot, C.white, fist ? 2.4 : 3.2, 0.2);
+    const w = W.e, l = L.e, wi = W === A ? 0 : 1, wv = vf[wi], lv = vf[1 - wi];
+    killVfx(lv); burst(dim, knot, L.color, 20, 6, 0.4, 0.5);
+    const hw = wi === 0 ? ha : hb;
+    if (W.kind === "beam" && wv) {  // the winner's beam surges through to the loser
+      every(1, 3, (j) => { if (!alive(l)) return false; orientVfx(wv, hw, V.norm(V.sub(aim(l), hw))); vset(wv, "ab:len", clamp(V.dist(hw, aim(l)) * (j + 1) / 3 + 2, 0, 80)); });
+      later(10, () => fadeVfx(wv, W.w * 0.85, 6));
+    } else if (W.kind === "ball" && wv) {
+      every(1, 4, (j) => { if (!alive(l)) return false; try { wv.teleport(V.add(knot, V.mul(V.sub(aim(l), knot), (j + 1) / 4))); } catch (err) { /* ignore */ } });
+      later(5, () => killVfx(wv));
+    }
+    killVfx(core);
+    later(fist ? 1 : 4, () => {
+      if (!alive(l) || !w.isValid) return;
+      if (W.kind === "fist") {
+        const wl = wi === 0 ? limbA : limbB;
+        face(w, aim(l)); setPose(w, wl === "blade" ? 28 : wl === "kick" ? POSE.KICK_SIDE : 6);
+        impactFrame(w, l); deal(w, l, W.dmg * 1.2);
+        if (wl === "blade") { const sv = slashVfx(dim, aim(l), V.norm(V.sub(aim(l), aim(w))), W.color, 1.8, 35, cutSkin(w, W.color)); later(5, () => killVfx(sv)); }
+        burst2d(dim, aim(l), W.color, 2.2);
+        fx(dim, "shock", l.location, W.color, 6, 0.5); burst(dim, aim(l), W.color, 24, 5, 0.45, 0.5);
+        launch(w, l, 1.1);
+      } else {
+        explosion(w, aim(l), { radius: 2.5 + W.w * 0.8, dmg: W.dmg * 1.35, color: W.color, knock: 2.4, carve: Math.min(4, (W.carve ?? 1) + 1.5) });
+      }
+      if (alive(l) && isFighter(l)) { const ls = state(l); ls.stunUntil = Math.max(ls.stunUntil, now() + (fist ? 12 : 16)); setExpr(l, 2, 16); }
+      if (w.isValid) setExpr(w, 1, 16);
+    });
+    release();
+    return false;
+  });
+  return true;
+};
+
+// ---------------- 4. how much power a fighter reveals, by opponent
+// Measured on what each side can reach against the other (best form up to W4's cap):
+// - the WEAKER side (the other can reach 12%+ more) goes to its strongest form early: one step at a time, each one
+//   held only for a moment (a gate form like Super Saiyan God a little longer), from the first seconds of the fight;
+// - the STRONGER side (12%+ above) ramps up gradually, one form at a time, only when it is pushed: overtaken by the
+//   opponent's current power (answered after a beat), or its health past the form's threshold while still not far
+//   above the opponent's best. One fight in five it goes all out instead: at the first push it climbs every form;
+// - CLOSE powers (within 12%) reveal step by step, back and forth: a side clearly behind in current power (8%+)
+//   answers after a few seconds; otherwise a new form comes when the health threshold of the form is passed (held at
+//   least ~7 s), or after a long even stalemate. The answer of one side usually puts the other behind, which answers
+//   in turn later on, so the forms come out in alternation over the whole fight.
+// Every step goes one form at a time (designed branches through nextForm), never above AB_FORM_CAP.
+const W3_REVEAL = { EVEN: 1.12, BEHIND: 1.08, ALL_OUT: 0.2, HOLD_UNDER: 12, HOLD_GATE_UNDER: 50, HOLD_EVEN: 140, HOLD_OVER: 120, ANSWER_EVEN: [50, 90], ANSWER_OVER: [10, 30] };
+let W3_REVEAL_LOG = null;  // tests: an array to push { t, id, vs, mode, from, to, why } into
+function w3RevealMode(e, s, t, tick) {
+  const key = t.id + ":" + (s.combatSince ?? 0);
+  if (s.w3Rev?.key === key) return s.w3Rev;
+  const pMine = w3CapPot(e, t), pTheirs = isFighter(t) ? w3CapPot(t, e) : powerOf(t);
+  const rel = pMine / Math.max(1, pTheirs);
+  const mode = rel < 1 / W3_REVEAL.EVEN ? "under" : rel > W3_REVEAL.EVEN ? "over" : "even";
+  s.w3Rev = { key, mode, rel, pMine, pTheirs, allOut: mode === "over" && Math.random() < W3_REVEAL.ALL_OUT, pushed: false, behindSince: undefined };
+  return s.w3Rev;
+}
+tryTransform = function (e, s, target, tick, defensive = false, stunned = false) {  // eslint-disable-line no-func-assign
+  const def = FIGHTERS[e.typeId];
+  if (!def) return false;
+  const form = formOf(e);
+  if (s.cloneUntil || form >= def.forms.length - 1 || def.thresholds[form] === undefined || tick < s.transformUntil ||
+      s.busyUntil - tick > 4 || inClash(e) || !alive(target)) return false;
+  const next = def.nextForm ? def.nextForm(form) : form + 1;
+  if (next <= form || next >= def.forms.length || next > w3Cap(e, target)) return false;
+  if (casualVs(e, target)) return false;  // far above everything the opponent can reach: no effort at all
+  const R = w3RevealMode(e, s, target, tick);
+  const power = powerOf(e), tPower = powerOf(target), hp = hpPct(e);
+  const inForm = tick - (s.formSince ?? s.combatSince);
+  const age = tick - s.combatSince;
+  const thr = def.thresholds[form] + (defensive ? 0.12 : 0);
+  const gate = !!def.forms[form]?.gate;
+  // behind in CURRENT power: how long it has been so (the answer comes after a beat, not on the same tick)
+  const behindBy = tPower / Math.max(1, power);
+  if (behindBy > W3_REVEAL.BEHIND) R.behindSince ??= tick; else R.behindSince = undefined;
+  const behindFor = R.behindSince === undefined ? 0 : tick - R.behindSince;
+  const wait = (lo, hi) => (R.wait ??= lo + Math.floor(Math.random() * (hi - lo + 1)));  // the beat before an answer (drawn once per step)
+  let urgent = false, go = false, why = "";
+  if (R.mode === "under" || (R.mode === "over" && R.allOut && R.pushed) || behindBy > 1.5) {
+    // the weaker side (or a fighter going all out, or one caught several forms behind): climb fast
+    urgent = true;
+    const hold = gate ? W3_REVEAL.HOLD_GATE_UNDER : W3_REVEAL.HOLD_UNDER;
+    if (!defensive && !stunned && inForm < hold && hold - inForm <= 10 && age > 20) { s.climbAt = tick + hold - inForm; return false; }
+    go = age > 20 && inForm >= hold;
+    why = R.mode === "under" ? "weaker: all out early" : behindBy > 1.5 ? "far behind" : "all out";
+  } else if (R.mode === "even") {
+    const hold = gate ? Math.max(140, W3_REVEAL.HOLD_EVEN) : W3_REVEAL.HOLD_EVEN;
+    if (behindFor > 0 && behindFor >= (behindBy > 1.25 ? Math.min(30, wait(...W3_REVEAL.ANSWER_EVEN)) : wait(...W3_REVEAL.ANSWER_EVEN)) && inForm >= 40) {
+      go = true; urgent = behindBy > 1.25; why = "even: answers";
+    }
+    else if (inForm >= hold && hp < thr && tick >= s.nextTransform) { go = true; why = "even: pushed"; }
+    else if (inForm > 500 && tPower >= power * 0.95 && tick >= s.nextTransform) { go = true; why = "even: stalemate"; }
+  } else {  // "over": the stronger side reveals only what it is pushed to
+    const hold = gate ? 140 : W3_REVEAL.HOLD_OVER;
+    const comfortable = power >= R.pTheirs * 1.2;
+    if (behindBy > 0.92) R.closeSince ??= tick; else R.closeSince = undefined;  // overtaken, or about to be
+    if (behindBy > 1.12 && inForm >= 12) { go = true; urgent = true; why = "stronger: overtaken"; }  // pushed hard: answers at once
+    else if (R.closeSince !== undefined && tick - R.closeSince >= wait(...W3_REVEAL.ANSWER_OVER) && inForm >= 30) { go = true; urgent = behindBy > 1; why = "stronger: caught up"; }
+    else if (inForm >= hold && hp < thr && (!comfortable || hp < 0.35) && tick >= s.nextTransform) { go = true; why = "stronger: pushed"; }
+    if (go && R.allOut) { R.pushed = true; why = "stronger: goes all out"; }
+  }
+  if (defensive && !go) {  // a big attack coming: a step that is nearly due comes now, the aura takes the blow
+    go = R.mode === "under" || behindFor > 20 || hp < thr;
+    if (go) why = "defensive";
+  }
+  if (stunned && !urgent) return false;
+  if (!go) { if (!defensive) s.wantFormAt = undefined; return false; }
+  const iq = iqOf(e);
+  if (!defensive && !urgent && iq >= 5) {  // wait (a few seconds at most) for a safe moment
+    const ts = isFighter(target) ? state(target) : undefined;
+    const safe = !ts || tick < ts.stunUntil || ts.busyUntil - tick > 8 || V.dist(e.location, target.location) > 7 || hp < thr - 0.15;
+    s.wantFormAt ??= tick;
+    if (!safe && tick - s.wantFormAt < 20 + 6 * iq) return false;
+  }
+  s.wantFormAt = undefined;
+  s.formSince = tick;
+  R.behindSince = undefined; R.closeSince = undefined; R.wait = undefined;
+  if (W3_REVEAL_LOG) W3_REVEAL_LOG.push({ t: tick, id: e.typeId, vs: target.typeId, mode: R.mode, from: form, to: next, why });
+  const nf = def.forms[next];
+  transform(e, s, next, nf.label, nf.aura ?? C.white, def.formSound[next]);
+  return true;
+};
+globalThis.AB_W3 = { clash: W3_CLASH, reveal: W3_REVEAL, setRevealLog: (a) => { W3_REVEAL_LOG = a; } };
+// ==== W3 end ====
