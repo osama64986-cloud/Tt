@@ -7518,11 +7518,11 @@ function impact(e, t, strong, color, mv) {
   fx(dim, "streak", c, color, strong ? 1.5 : 0.9, 0.35, { count: Math.ceil((strong ? 16 : 7) * fxLevel()), speed: strong ? 11 : 7 });
   burst(dim, c, color, strong ? 14 : 6, strong ? 5 : 3, 0.22, 0.3);
   if (strong) {
-    burst2d(dim, c, color, 2.2);  // the painted impact star of a heavy blow
+    burst2d(dim, c, color, 0.9);  // the painted impact star of a heavy blow (the user, 2.9.5: small, the fight stays readable)
     shake(dim, c, 0.18, 0.2);
   }
   if (mv?.ground) {
-    ring2d(dim, t.location, color, 3); mark2d(dim, t.location, "crack", 1.4);
+    ring2d(dim, t.location, color, 1.6); mark2d(dim, t.location, "crack", 1.0);  // the user (2.9.5): small
     fx(dim, "aura", t.location, { red: 0.4, green: 0.37, blue: 0.33 }, 1.2, 1.0, { count: 14 * fxLevel(), speed: 1 });
   }
   sound(dim, "random.anvil_land", c, 0.18, 2);
@@ -8429,7 +8429,7 @@ function impactFrame(src, v) {
   for (const x of [src, v]) { if (alive(x)) { slow(x, 4, 10); if (isFighter(x)) busy(state(x), Math.max(0, state(x).busyUntil - now()) + 3); } }
   if (!alive(v)) return;
   const c = aim(v);
-  fx(v.dimension, "flash", c, C.white, 5, 0.12); sphereFx(v.dimension, c, 1.2, C.white, 14, 0.5, "orb", 0.2);
+  fx(v.dimension, "flash", c, C.white, 2.5, 0.12); sphereFx(v.dimension, c, 0.7, C.white, 14, 0.5, "orb", 0.2);
   sound(v.dimension, "ab.impact", c, 1.4, 0.9 + Math.random() * 0.2);
   shake(v.dimension, v.location, 0.35, 0.25);
 }
@@ -12054,9 +12054,9 @@ function mcHeavy(e, t, mv, last) {
     deal(e, t, mv.dmg * pw * (last ? 1.15 : 1));
     const c = aim(t);
     impact(e, t, true, color, { ground: true });
-    burst2d(t.dimension, c, color, 3.4);
-    later(2, () => burst2d(t.dimension, c, C.white, 2.2, FX2D_SKIN.white));
-    ring2d(t.dimension, t.location, color, 5);
+    burst2d(t.dimension, c, color, 1.2);  // the user (2.9.5): blows' 2D kept small
+    later(2, () => burst2d(t.dimension, c, C.white, 0.8, FX2D_SKIN.white));
+    ring2d(t.dimension, t.location, color, 2);
     if (mv.sword) {
       const v = slashVfx(t.dimension, c, V.norm(V.sub(c, aim(e))), color, 2.2, cat === "two" ? 90 : 40, CUT_SKIN[e.typeId]);
       later(6, () => killVfx(v));
@@ -13703,7 +13703,7 @@ impact = function (e, t, strong, color, mv) {  // eslint-disable-line no-func-as
   burst(dim, c, color, strong ? 10 : 4, strong ? 5 : 3, 0.22, 0.3);
   if (strong) shake(dim, c, heavy ? 0.3 : 0.18, 0.2);
   if (mv?.ground) {
-    ring2d(dim, t.location, color, 3); mark2d(dim, t.location, "crack", 1.4);
+    ring2d(dim, t.location, color, 1.6); mark2d(dim, t.location, "crack", 1.0);  // the user (2.9.5): small
     fx(dim, "aura", t.location, { red: 0.4, green: 0.37, blue: 0.33 }, 1.2, 1.0, { count: 14 * fxLevel(), speed: 1 });
   }
   sound(dim, strong ? "random.anvil_land" : "mob.zombie.wood", c, strong ? 0.2 : 0.25, strong ? 2 : 1.6 + Math.random() * 0.3);
