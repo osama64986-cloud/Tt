@@ -1,0 +1,823 @@
+{
+ "format_version": "1.10.0",
+ "animation_controllers": {
+  "controller.animation.ab.moves_c": {
+   "initial_state": "default",
+   "states": {
+    "default": {
+     "transitions": [
+      {
+       "heavy_punch": "query.property('ab:pose') == 200"
+      },
+      {
+       "heavy_1h": "query.property('ab:pose') == 201"
+      },
+      {
+       "heavy_2h": "query.property('ab:pose') == 202"
+      },
+      {
+       "kick_front": "query.property('ab:pose') == 203"
+      },
+      {
+       "kick_side": "query.property('ab:pose') == 204"
+      },
+      {
+       "kick_front_2h": "query.property('ab:pose') == 205"
+      },
+      {
+       "kick_side_2h": "query.property('ab:pose') == 206"
+      },
+      {
+       "cut_2h": "query.property('ab:pose') == 207"
+      },
+      {
+       "rising_2h": "query.property('ab:pose') == 208"
+      },
+      {
+       "sweep_2h": "query.property('ab:pose') == 209"
+      },
+      {
+       "thrust_2h": "query.property('ab:pose') == 210"
+      },
+      {
+       "cleave_2h": "query.property('ab:pose') == 211"
+      },
+      {
+       "rush_2h": "query.property('ab:pose') == 212"
+      }
+     ]
+    },
+    "heavy_punch": {
+     "animations": [
+      "heavy_punch",
+      "shake"
+     ],
+     "transitions": [
+      {
+       "r_heavy_punch": "query.property('ab:pose') == 0"
+      },
+      {
+       "heavy_1h": "query.property('ab:pose') == 201"
+      },
+      {
+       "heavy_2h": "query.property('ab:pose') == 202"
+      },
+      {
+       "kick_front": "query.property('ab:pose') == 203"
+      },
+      {
+       "kick_side": "query.property('ab:pose') == 204"
+      },
+      {
+       "kick_front_2h": "query.property('ab:pose') == 205"
+      },
+      {
+       "kick_side_2h": "query.property('ab:pose') == 206"
+      },
+      {
+       "cut_2h": "query.property('ab:pose') == 207"
+      },
+      {
+       "rising_2h": "query.property('ab:pose') == 208"
+      },
+      {
+       "sweep_2h": "query.property('ab:pose') == 209"
+      },
+      {
+       "thrust_2h": "query.property('ab:pose') == 210"
+      },
+      {
+       "cleave_2h": "query.property('ab:pose') == 211"
+      },
+      {
+       "rush_2h": "query.property('ab:pose') == 212"
+      },
+      {
+       "default": "query.property('ab:pose') != 200"
+      }
+     ]
+    },
+    "r_heavy_punch": {
+     "animations": [
+      "recover_heavy_punch"
+     ],
+     "transitions": [
+      {
+       "default": "query.property('ab:pose') != 0 || query.all_animations_finished || query.anim_time > 0.25"
+      }
+     ]
+    },
+    "heavy_1h": {
+     "animations": [
+      "heavy_1h",
+      "shake"
+     ],
+     "transitions": [
+      {
+       "r_heavy_1h": "query.property('ab:pose') == 0"
+      },
+      {
+       "heavy_punch": "query.property('ab:pose') == 200"
+      },
+      {
+       "heavy_2h": "query.property('ab:pose') == 202"
+      },
+      {
+       "kick_front": "query.property('ab:pose') == 203"
+      },
+      {
+       "kick_side": "query.property('ab:pose') == 204"
+      },
+      {
+       "kick_front_2h": "query.property('ab:pose') == 205"
+      },
+      {
+       "kick_side_2h": "query.property('ab:pose') == 206"
+      },
+      {
+       "cut_2h": "query.property('ab:pose') == 207"
+      },
+      {
+       "rising_2h": "query.property('ab:pose') == 208"
+      },
+      {
+       "sweep_2h": "query.property('ab:pose') == 209"
+      },
+      {
+       "thrust_2h": "query.property('ab:pose') == 210"
+      },
+      {
+       "cleave_2h": "query.property('ab:pose') == 211"
+      },
+      {
+       "rush_2h": "query.property('ab:pose') == 212"
+      },
+      {
+       "default": "query.property('ab:pose') != 201"
+      }
+     ]
+    },
+    "r_heavy_1h": {
+     "animations": [
+      "recover_heavy_1h"
+     ],
+     "transitions": [
+      {
+       "default": "query.property('ab:pose') != 0 || query.all_animations_finished || query.anim_time > 0.25"
+      }
+     ]
+    },
+    "heavy_2h": {
+     "animations": [
+      "heavy_2h",
+      "shake"
+     ],
+     "transitions": [
+      {
+       "r_heavy_2h": "query.property('ab:pose') == 0"
+      },
+      {
+       "heavy_punch": "query.property('ab:pose') == 200"
+      },
+      {
+       "heavy_1h": "query.property('ab:pose') == 201"
+      },
+      {
+       "kick_front": "query.property('ab:pose') == 203"
+      },
+      {
+       "kick_side": "query.property('ab:pose') == 204"
+      },
+      {
+       "kick_front_2h": "query.property('ab:pose') == 205"
+      },
+      {
+       "kick_side_2h": "query.property('ab:pose') == 206"
+      },
+      {
+       "cut_2h": "query.property('ab:pose') == 207"
+      },
+      {
+       "rising_2h": "query.property('ab:pose') == 208"
+      },
+      {
+       "sweep_2h": "query.property('ab:pose') == 209"
+      },
+      {
+       "thrust_2h": "query.property('ab:pose') == 210"
+      },
+      {
+       "cleave_2h": "query.property('ab:pose') == 211"
+      },
+      {
+       "rush_2h": "query.property('ab:pose') == 212"
+      },
+      {
+       "default": "query.property('ab:pose') != 202"
+      }
+     ]
+    },
+    "r_heavy_2h": {
+     "animations": [
+      "recover_heavy_2h"
+     ],
+     "transitions": [
+      {
+       "default": "query.property('ab:pose') != 0 || query.all_animations_finished || query.anim_time > 0.25"
+      }
+     ]
+    },
+    "kick_front": {
+     "animations": [
+      "kick_front"
+     ],
+     "transitions": [
+      {
+       "r_kick_front": "query.property('ab:pose') == 0"
+      },
+      {
+       "heavy_punch": "query.property('ab:pose') == 200"
+      },
+      {
+       "heavy_1h": "query.property('ab:pose') == 201"
+      },
+      {
+       "heavy_2h": "query.property('ab:pose') == 202"
+      },
+      {
+       "kick_side": "query.property('ab:pose') == 204"
+      },
+      {
+       "kick_front_2h": "query.property('ab:pose') == 205"
+      },
+      {
+       "kick_side_2h": "query.property('ab:pose') == 206"
+      },
+      {
+       "cut_2h": "query.property('ab:pose') == 207"
+      },
+      {
+       "rising_2h": "query.property('ab:pose') == 208"
+      },
+      {
+       "sweep_2h": "query.property('ab:pose') == 209"
+      },
+      {
+       "thrust_2h": "query.property('ab:pose') == 210"
+      },
+      {
+       "cleave_2h": "query.property('ab:pose') == 211"
+      },
+      {
+       "rush_2h": "query.property('ab:pose') == 212"
+      },
+      {
+       "default": "query.property('ab:pose') != 203"
+      }
+     ]
+    },
+    "r_kick_front": {
+     "animations": [
+      "recover_kick_front"
+     ],
+     "transitions": [
+      {
+       "default": "query.property('ab:pose') != 0 || query.all_animations_finished || query.anim_time > 0.25"
+      }
+     ]
+    },
+    "kick_side": {
+     "animations": [
+      "kick_side"
+     ],
+     "transitions": [
+      {
+       "r_kick_side": "query.property('ab:pose') == 0"
+      },
+      {
+       "heavy_punch": "query.property('ab:pose') == 200"
+      },
+      {
+       "heavy_1h": "query.property('ab:pose') == 201"
+      },
+      {
+       "heavy_2h": "query.property('ab:pose') == 202"
+      },
+      {
+       "kick_front": "query.property('ab:pose') == 203"
+      },
+      {
+       "kick_front_2h": "query.property('ab:pose') == 205"
+      },
+      {
+       "kick_side_2h": "query.property('ab:pose') == 206"
+      },
+      {
+       "cut_2h": "query.property('ab:pose') == 207"
+      },
+      {
+       "rising_2h": "query.property('ab:pose') == 208"
+      },
+      {
+       "sweep_2h": "query.property('ab:pose') == 209"
+      },
+      {
+       "thrust_2h": "query.property('ab:pose') == 210"
+      },
+      {
+       "cleave_2h": "query.property('ab:pose') == 211"
+      },
+      {
+       "rush_2h": "query.property('ab:pose') == 212"
+      },
+      {
+       "default": "query.property('ab:pose') != 204"
+      }
+     ]
+    },
+    "r_kick_side": {
+     "animations": [
+      "recover_kick_side"
+     ],
+     "transitions": [
+      {
+       "default": "query.property('ab:pose') != 0 || query.all_animations_finished || query.anim_time > 0.25"
+      }
+     ]
+    },
+    "kick_front_2h": {
+     "animations": [
+      "kick_front_2h"
+     ],
+     "transitions": [
+      {
+       "r_kick_front_2h": "query.property('ab:pose') == 0"
+      },
+      {
+       "heavy_punch": "query.property('ab:pose') == 200"
+      },
+      {
+       "heavy_1h": "query.property('ab:pose') == 201"
+      },
+      {
+       "heavy_2h": "query.property('ab:pose') == 202"
+      },
+      {
+       "kick_front": "query.property('ab:pose') == 203"
+      },
+      {
+       "kick_side": "query.property('ab:pose') == 204"
+      },
+      {
+       "kick_side_2h": "query.property('ab:pose') == 206"
+      },
+      {
+       "cut_2h": "query.property('ab:pose') == 207"
+      },
+      {
+       "rising_2h": "query.property('ab:pose') == 208"
+      },
+      {
+       "sweep_2h": "query.property('ab:pose') == 209"
+      },
+      {
+       "thrust_2h": "query.property('ab:pose') == 210"
+      },
+      {
+       "cleave_2h": "query.property('ab:pose') == 211"
+      },
+      {
+       "rush_2h": "query.property('ab:pose') == 212"
+      },
+      {
+       "default": "query.property('ab:pose') != 205"
+      }
+     ]
+    },
+    "r_kick_front_2h": {
+     "animations": [
+      "recover_kick_front_2h"
+     ],
+     "transitions": [
+      {
+       "default": "query.property('ab:pose') != 0 || query.all_animations_finished || query.anim_time > 0.25"
+      }
+     ]
+    },
+    "kick_side_2h": {
+     "animations": [
+      "kick_side_2h"
+     ],
+     "transitions": [
+      {
+       "r_kick_side_2h": "query.property('ab:pose') == 0"
+      },
+      {
+       "heavy_punch": "query.property('ab:pose') == 200"
+      },
+      {
+       "heavy_1h": "query.property('ab:pose') == 201"
+      },
+      {
+       "heavy_2h": "query.property('ab:pose') == 202"
+      },
+      {
+       "kick_front": "query.property('ab:pose') == 203"
+      },
+      {
+       "kick_side": "query.property('ab:pose') == 204"
+      },
+      {
+       "kick_front_2h": "query.property('ab:pose') == 205"
+      },
+      {
+       "cut_2h": "query.property('ab:pose') == 207"
+      },
+      {
+       "rising_2h": "query.property('ab:pose') == 208"
+      },
+      {
+       "sweep_2h": "query.property('ab:pose') == 209"
+      },
+      {
+       "thrust_2h": "query.property('ab:pose') == 210"
+      },
+      {
+       "cleave_2h": "query.property('ab:pose') == 211"
+      },
+      {
+       "rush_2h": "query.property('ab:pose') == 212"
+      },
+      {
+       "default": "query.property('ab:pose') != 206"
+      }
+     ]
+    },
+    "r_kick_side_2h": {
+     "animations": [
+      "recover_kick_side_2h"
+     ],
+     "transitions": [
+      {
+       "default": "query.property('ab:pose') != 0 || query.all_animations_finished || query.anim_time > 0.25"
+      }
+     ]
+    },
+    "cut_2h": {
+     "animations": [
+      "cut_2h"
+     ],
+     "transitions": [
+      {
+       "r_cut_2h": "query.property('ab:pose') == 0"
+      },
+      {
+       "heavy_punch": "query.property('ab:pose') == 200"
+      },
+      {
+       "heavy_1h": "query.property('ab:pose') == 201"
+      },
+      {
+       "heavy_2h": "query.property('ab:pose') == 202"
+      },
+      {
+       "kick_front": "query.property('ab:pose') == 203"
+      },
+      {
+       "kick_side": "query.property('ab:pose') == 204"
+      },
+      {
+       "kick_front_2h": "query.property('ab:pose') == 205"
+      },
+      {
+       "kick_side_2h": "query.property('ab:pose') == 206"
+      },
+      {
+       "rising_2h": "query.property('ab:pose') == 208"
+      },
+      {
+       "sweep_2h": "query.property('ab:pose') == 209"
+      },
+      {
+       "thrust_2h": "query.property('ab:pose') == 210"
+      },
+      {
+       "cleave_2h": "query.property('ab:pose') == 211"
+      },
+      {
+       "rush_2h": "query.property('ab:pose') == 212"
+      },
+      {
+       "default": "query.property('ab:pose') != 207"
+      }
+     ]
+    },
+    "r_cut_2h": {
+     "animations": [
+      "recover_cut_2h"
+     ],
+     "transitions": [
+      {
+       "default": "query.property('ab:pose') != 0 || query.all_animations_finished || query.anim_time > 0.25"
+      }
+     ]
+    },
+    "rising_2h": {
+     "animations": [
+      "rising_2h"
+     ],
+     "transitions": [
+      {
+       "r_rising_2h": "query.property('ab:pose') == 0"
+      },
+      {
+       "heavy_punch": "query.property('ab:pose') == 200"
+      },
+      {
+       "heavy_1h": "query.property('ab:pose') == 201"
+      },
+      {
+       "heavy_2h": "query.property('ab:pose') == 202"
+      },
+      {
+       "kick_front": "query.property('ab:pose') == 203"
+      },
+      {
+       "kick_side": "query.property('ab:pose') == 204"
+      },
+      {
+       "kick_front_2h": "query.property('ab:pose') == 205"
+      },
+      {
+       "kick_side_2h": "query.property('ab:pose') == 206"
+      },
+      {
+       "cut_2h": "query.property('ab:pose') == 207"
+      },
+      {
+       "sweep_2h": "query.property('ab:pose') == 209"
+      },
+      {
+       "thrust_2h": "query.property('ab:pose') == 210"
+      },
+      {
+       "cleave_2h": "query.property('ab:pose') == 211"
+      },
+      {
+       "rush_2h": "query.property('ab:pose') == 212"
+      },
+      {
+       "default": "query.property('ab:pose') != 208"
+      }
+     ]
+    },
+    "r_rising_2h": {
+     "animations": [
+      "recover_rising_2h"
+     ],
+     "transitions": [
+      {
+       "default": "query.property('ab:pose') != 0 || query.all_animations_finished || query.anim_time > 0.25"
+      }
+     ]
+    },
+    "sweep_2h": {
+     "animations": [
+      "sweep_2h"
+     ],
+     "transitions": [
+      {
+       "r_sweep_2h": "query.property('ab:pose') == 0"
+      },
+      {
+       "heavy_punch": "query.property('ab:pose') == 200"
+      },
+      {
+       "heavy_1h": "query.property('ab:pose') == 201"
+      },
+      {
+       "heavy_2h": "query.property('ab:pose') == 202"
+      },
+      {
+       "kick_front": "query.property('ab:pose') == 203"
+      },
+      {
+       "kick_side": "query.property('ab:pose') == 204"
+      },
+      {
+       "kick_front_2h": "query.property('ab:pose') == 205"
+      },
+      {
+       "kick_side_2h": "query.property('ab:pose') == 206"
+      },
+      {
+       "cut_2h": "query.property('ab:pose') == 207"
+      },
+      {
+       "rising_2h": "query.property('ab:pose') == 208"
+      },
+      {
+       "thrust_2h": "query.property('ab:pose') == 210"
+      },
+      {
+       "cleave_2h": "query.property('ab:pose') == 211"
+      },
+      {
+       "rush_2h": "query.property('ab:pose') == 212"
+      },
+      {
+       "default": "query.property('ab:pose') != 209"
+      }
+     ]
+    },
+    "r_sweep_2h": {
+     "animations": [
+      "recover_sweep_2h"
+     ],
+     "transitions": [
+      {
+       "default": "query.property('ab:pose') != 0 || query.all_animations_finished || query.anim_time > 0.25"
+      }
+     ]
+    },
+    "thrust_2h": {
+     "animations": [
+      "thrust_2h"
+     ],
+     "transitions": [
+      {
+       "r_thrust_2h": "query.property('ab:pose') == 0"
+      },
+      {
+       "heavy_punch": "query.property('ab:pose') == 200"
+      },
+      {
+       "heavy_1h": "query.property('ab:pose') == 201"
+      },
+      {
+       "heavy_2h": "query.property('ab:pose') == 202"
+      },
+      {
+       "kick_front": "query.property('ab:pose') == 203"
+      },
+      {
+       "kick_side": "query.property('ab:pose') == 204"
+      },
+      {
+       "kick_front_2h": "query.property('ab:pose') == 205"
+      },
+      {
+       "kick_side_2h": "query.property('ab:pose') == 206"
+      },
+      {
+       "cut_2h": "query.property('ab:pose') == 207"
+      },
+      {
+       "rising_2h": "query.property('ab:pose') == 208"
+      },
+      {
+       "sweep_2h": "query.property('ab:pose') == 209"
+      },
+      {
+       "cleave_2h": "query.property('ab:pose') == 211"
+      },
+      {
+       "rush_2h": "query.property('ab:pose') == 212"
+      },
+      {
+       "default": "query.property('ab:pose') != 210"
+      }
+     ]
+    },
+    "r_thrust_2h": {
+     "animations": [
+      "recover_thrust_2h"
+     ],
+     "transitions": [
+      {
+       "default": "query.property('ab:pose') != 0 || query.all_animations_finished || query.anim_time > 0.25"
+      }
+     ]
+    },
+    "cleave_2h": {
+     "animations": [
+      "cleave_2h"
+     ],
+     "transitions": [
+      {
+       "r_cleave_2h": "query.property('ab:pose') == 0"
+      },
+      {
+       "heavy_punch": "query.property('ab:pose') == 200"
+      },
+      {
+       "heavy_1h": "query.property('ab:pose') == 201"
+      },
+      {
+       "heavy_2h": "query.property('ab:pose') == 202"
+      },
+      {
+       "kick_front": "query.property('ab:pose') == 203"
+      },
+      {
+       "kick_side": "query.property('ab:pose') == 204"
+      },
+      {
+       "kick_front_2h": "query.property('ab:pose') == 205"
+      },
+      {
+       "kick_side_2h": "query.property('ab:pose') == 206"
+      },
+      {
+       "cut_2h": "query.property('ab:pose') == 207"
+      },
+      {
+       "rising_2h": "query.property('ab:pose') == 208"
+      },
+      {
+       "sweep_2h": "query.property('ab:pose') == 209"
+      },
+      {
+       "thrust_2h": "query.property('ab:pose') == 210"
+      },
+      {
+       "rush_2h": "query.property('ab:pose') == 212"
+      },
+      {
+       "default": "query.property('ab:pose') != 211"
+      }
+     ]
+    },
+    "r_cleave_2h": {
+     "animations": [
+      "recover_cleave_2h"
+     ],
+     "transitions": [
+      {
+       "default": "query.property('ab:pose') != 0 || query.all_animations_finished || query.anim_time > 0.25"
+      }
+     ]
+    },
+    "rush_2h": {
+     "animations": [
+      "rush_2h"
+     ],
+     "transitions": [
+      {
+       "r_rush_2h": "query.property('ab:pose') == 0"
+      },
+      {
+       "heavy_punch": "query.property('ab:pose') == 200"
+      },
+      {
+       "heavy_1h": "query.property('ab:pose') == 201"
+      },
+      {
+       "heavy_2h": "query.property('ab:pose') == 202"
+      },
+      {
+       "kick_front": "query.property('ab:pose') == 203"
+      },
+      {
+       "kick_side": "query.property('ab:pose') == 204"
+      },
+      {
+       "kick_front_2h": "query.property('ab:pose') == 205"
+      },
+      {
+       "kick_side_2h": "query.property('ab:pose') == 206"
+      },
+      {
+       "cut_2h": "query.property('ab:pose') == 207"
+      },
+      {
+       "rising_2h": "query.property('ab:pose') == 208"
+      },
+      {
+       "sweep_2h": "query.property('ab:pose') == 209"
+      },
+      {
+       "thrust_2h": "query.property('ab:pose') == 210"
+      },
+      {
+       "cleave_2h": "query.property('ab:pose') == 211"
+      },
+      {
+       "default": "query.property('ab:pose') != 212"
+      }
+     ]
+    },
+    "r_rush_2h": {
+     "animations": [
+      "recover_rush_2h"
+     ],
+     "transitions": [
+      {
+       "default": "query.property('ab:pose') != 0 || query.all_animations_finished || query.anim_time > 0.25"
+      }
+     ]
+    }
+   }
+  }
+ }
+}

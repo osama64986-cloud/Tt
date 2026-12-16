@@ -188,7 +188,35 @@
     "recover_block": "animation.ab.recover_block",
     "recover_guard_break": "animation.ab.recover_guard_break",
     "recover_knocked": "animation.ab.recover_knocked",
-    "pose_ctrl": "controller.animation.ab.pose"
+    "pose_ctrl": "controller.animation.ab.pose",
+    "heavy_punch": "animation.ab.mc_heavy_punch",
+    "recover_heavy_punch": "animation.ab.mc_recover_heavy_punch",
+    "heavy_1h": "animation.ab.mc_heavy_1h",
+    "recover_heavy_1h": "animation.ab.mc_recover_heavy_1h",
+    "heavy_2h": "animation.ab.mc_heavy_2h",
+    "recover_heavy_2h": "animation.ab.mc_recover_heavy_2h",
+    "kick_front": "animation.ab.mc_kick_front",
+    "recover_kick_front": "animation.ab.mc_recover_kick_front",
+    "kick_side": "animation.ab.mc_kick_side",
+    "recover_kick_side": "animation.ab.mc_recover_kick_side",
+    "kick_front_2h": "animation.ab.mc_kick_front_2h",
+    "recover_kick_front_2h": "animation.ab.mc_recover_kick_front_2h",
+    "kick_side_2h": "animation.ab.mc_kick_side_2h",
+    "recover_kick_side_2h": "animation.ab.mc_recover_kick_side_2h",
+    "cut_2h": "animation.ab.mc_cut_2h",
+    "recover_cut_2h": "animation.ab.mc_recover_cut_2h",
+    "rising_2h": "animation.ab.mc_rising_2h",
+    "recover_rising_2h": "animation.ab.mc_recover_rising_2h",
+    "sweep_2h": "animation.ab.mc_sweep_2h",
+    "recover_sweep_2h": "animation.ab.mc_recover_sweep_2h",
+    "thrust_2h": "animation.ab.mc_thrust_2h",
+    "recover_thrust_2h": "animation.ab.mc_recover_thrust_2h",
+    "cleave_2h": "animation.ab.mc_cleave_2h",
+    "recover_cleave_2h": "animation.ab.mc_recover_cleave_2h",
+    "rush_2h": "animation.ab.mc_rush_2h",
+    "recover_rush_2h": "animation.ab.mc_recover_rush_2h",
+    "shake": "animation.ab.mc_shake",
+    "mc_ctrl": "controller.animation.ab.moves_c"
    },
    "scripts": {
     "animate": [
@@ -207,7 +235,8 @@
      {
       "airborne": "!query.is_on_ground && query.property('ab:pose') == 0"
      },
-     "pose_ctrl"
+     "pose_ctrl",
+     "mc_ctrl"
     ]
    },
    "render_controllers": [

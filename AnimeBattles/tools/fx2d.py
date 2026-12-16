@@ -28,7 +28,13 @@ from PIL import Image, ImageDraw, ImageFilter
 from shiki_fx import Atlas, Geo, clampf
 
 LT = "query.life_time"
-P = lambda n: f"query.property('ab:{n}')"   # noqa: E731
+# Every look the client draws comes from INT properties (the type the fighters' ab:form / ab:pose prove sync and read
+# on the phone); sizes and lengths are tenths of a block, angles whole degrees. ab:sz reads at least 1 (0.1 block), and
+# its default 10 draws the effect at size 1 even if the client never gets a value: nothing waits on a property to be seen.
+# (The old float properties ab:size / ab:len / ab:pitch / ab:roll are gone; the script's vset() still takes those names.)
+_PROP = {"size": "(math.max(query.property('ab:sz'), 1) * 0.1)", "len": "(query.property('ab:ln') * 0.1)",
+         "pitch": "query.property('ab:pt')", "roll": "query.property('ab:rl')"}
+P = lambda n: _PROP.get(n, f"query.property('ab:{n}')")   # noqa: E731
 
 # ------------------------------------------------------------------ palette: (outline, body, core)
 # Skins 0..16 are the script's colour slots (main.js SLOT), so a technique keeps its colour; 17+ are named looks.
@@ -404,6 +410,22 @@ def mark_pic(kind, n=64):
     return _down(img, n, n)
 
 
+# ------------------------------------------------------------------ alpha test
+_BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0 + 1 / 32.0
+
+
+def alpha_tested(img):
+    """The picture as the entity_alphatest material draws it: every pixel fully there or fully gone. Soft parts (the
+    glow round a painting, a faded after-image) become an ordered dither of solid pixels, so they keep their weight
+    instead of vanishing under the alpha cut; the colour of a cut-away pixel is kept (no dark fringe when filtered)."""
+    a = np.asarray(img.convert("RGBA")).astype(np.float32)
+    h, w = a.shape[:2]
+    thr = np.tile(_BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w]
+    al = a[..., 3] / 255.0
+    a[..., 3] = np.where(al >= 0.92, 255, np.where(al > thr * 0.92, 255, 0))
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+
+
 # ------------------------------------------------------------------ geometry + animations (one per type)
 U = 16
 
@@ -430,7 +452,7 @@ def type_orb():
     anim = {"root": {"scale": [sz] * 3},
             "spin": {"rotation": [0, f"{LT} * 240.0", 0],
                      "scale": [f"1.0 + math.sin({LT} * 1400.0) * 0.05"] * 3}}
-    return g, {"animation.ab.fx2d_orb.spin": {"loop": True, "bones": anim}}, (8, 8, [0, 0, 0]), lambda s: orb_pic(s), (64, 64)
+    return g, {"animation.ab.fx2d_orb.spin": {"loop": True, "bones": anim}}, (24, 24, [0, 0, 0]), lambda s: orb_pic(s), (64, 64)
 
 
 def type_burst():
@@ -442,7 +464,7 @@ def type_burst():
     _cross(g, g.bones[-1], U, r)
     s = f"{P('size')} * (0.35 + 0.85 * {clampf(f'{LT} / 0.07')}) * {clampf(f'(0.45 - {LT}) / 0.22')}"
     anim = {"root": {"scale": [s] * 3}, "pop": {"rotation": [0, f"{LT} * 160.0", f"{LT} * 90.0"]}}
-    return g, {"animation.ab.fx2d_burst.pop": {"loop": "hold_on_last_frame", "animation_length": 0.45, "bones": anim}}, (8, 8, [0, 0, 0]), star_pic, (64, 64)
+    return g, {"animation.ab.fx2d_burst.pop": {"loop": "hold_on_last_frame", "animation_length": 0.45, "bones": anim}}, (16, 16, [0, 0, 0]), star_pic, (64, 64)
 
 
 def type_wave():
@@ -457,7 +479,7 @@ def type_wave():
     grow = lambda t0, k: f"{P('size')} * {k} * (0.12 + 0.88 * {clampf(f'({LT} - {t0}) / 0.32')})"   # noqa: E731
     anim = {"ring_a": {"scale": [grow(0, 1.0), 1, grow(0, 1.0)], "rotation": [0, f"{LT} * 60.0", 0]},
             "ring_b": {"scale": [grow(0.08, 0.7), 1, grow(0.08, 0.7)], "rotation": [0, f"-{LT} * 90.0", 0]}}
-    return g, {"animation.ab.fx2d_wave.spread": {"loop": "hold_on_last_frame", "animation_length": 0.6, "bones": anim}}, (16, 4, [0, 0, 0]), ring_pic, (64, 64)
+    return g, {"animation.ab.fx2d_wave.spread": {"loop": "hold_on_last_frame", "animation_length": 0.6, "bones": anim}}, (32, 6, [0, 0, 0]), ring_pic, (64, 64)
 
 
 def type_mark():
@@ -469,7 +491,7 @@ def type_mark():
     g.plane(m, (0, 0.4, 0), (2 * U, 2 * U), r, "y")
     s = f"{P('size')} * (0.55 + 0.45 * {clampf(f'{LT} / 0.1')}) * {clampf(f'(5.0 - {LT}) / 0.8')}"
     anim = {"root": {"rotation": [0, P("roll"), 0]}, "decal": {"scale": [s, 1, s]}}
-    return g, {"animation.ab.fx2d_mark.stay": {"loop": "hold_on_last_frame", "animation_length": 5.0, "bones": anim}}, (16, 2, [0, 0, 0]), None, (64, 64)
+    return g, {"animation.ab.fx2d_mark.stay": {"loop": "hold_on_last_frame", "animation_length": 5.0, "bones": anim}}, (16, 4, [0, 0, 0]), None, (64, 64)
 
 
 def type_beam():
@@ -532,7 +554,7 @@ def type_slash():
         img.paste(crescent_pic(s), (0, 0))
         img.paste(crescent_pic(s, after=True), (0, 32))
         return img
-    return g, {"animation.ab.fx2d_slash.cut": {"loop": True, "bones": anim}}, (8, 8, [0, 0, 0]), paint, (128, 64)
+    return g, {"animation.ab.fx2d_slash.cut": {"loop": True, "bones": anim}}, (16, 16, [0, 0, 0]), paint, (128, 64)
 
 
 TYPES = {"fx2d_beam": type_beam, "fx2d_orb": type_orb, "fx2d_slash": type_slash, "fx2d_burst": type_burst,
@@ -551,12 +573,11 @@ def paintings(name):
 
 
 def _bp(ident, nskin):
-    f = lambda lo, hi, dv: {"type": "float", "range": [lo, hi], "default": dv, "client_sync": True}   # noqa: E731
+    i = lambda lo, hi, dv: {"type": "int", "range": [lo, hi], "default": dv, "client_sync": True}   # noqa: E731
     return {"format_version": "1.21.60", "minecraft:entity": {
         "description": {"identifier": ident, "is_spawnable": False, "is_summonable": True,
-                        "properties": {"ab:skin": {"type": "int", "range": [0, nskin - 1], "default": 0, "client_sync": True},
-                                       "ab:size": f(0, 40, 1), "ab:len": f(0, 80, 0), "ab:pitch": f(-90, 90, 0),
-                                       "ab:roll": f(-360, 360, 0)}},
+                        "properties": {"ab:skin": i(0, nskin - 1, 0), "ab:sz": i(0, 400, 10), "ab:ln": i(0, 800, 0),
+                                       "ab:pt": i(-90, 90, 0), "ab:rl": i(-360, 360, 0)}},
         "components": {
             "minecraft:type_family": {"family": ["ab_vfx", "inanimate"]},
             "minecraft:collision_box": {"width": 0.01, "height": 0.01},
@@ -577,11 +598,12 @@ def build(RP, BP):
         os.makedirs(tdir, exist_ok=True)
         keys = skins_of(name)
         for k, pic in zip(keys, pics):
-            pic.save(os.path.join(tdir, f"{k}.png"))
-        for bone in g.bones:   # one picture on crossed planes: every face of a plane names the same rect (an
-            for c in bone.get("cubes", []):   # identical uv on purpose; the edge-on faces have no area)
+            alpha_tested(pic).save(os.path.join(tdir, f"{k}.png"))
+        flat = {0: ("east", "west"), 1: ("up", "down"), 2: ("north", "south")}
+        for bone in g.bones:   # one picture on crossed planes: both faces of a plane name the same rect; the
+            for c in bone.get("cubes", []):   # edge-on faces (no area) are left out, as on the fighters' flat parts
                 r = next(iter(c["uv"].values()))
-                c["uv"] = {f: dict(r) for f in ("north", "south", "east", "west", "up", "down")}
+                c["uv"] = {f: dict(r) for f in flat[c["size"].index(0)]}
         with open(os.path.join(RP, "models", "entity", f"{name}.geo.json"), "w") as f:
             json.dump(g.json(bounds), f, indent=1)
         an_all.update(anims)
@@ -591,7 +613,7 @@ def build(RP, BP):
         amap = {k.split(".")[-1]: k for k in anims}
         client = {"format_version": "1.10.0", "minecraft:client_entity": {"description": {
             "identifier": ident,
-            "materials": {"default": "entity_alphablend"},
+            "materials": {"default": "entity_alphatest"},
             "textures": {f"s{i}": f"textures/entity/fx2d/{name}/{k}" for i, k in enumerate(keys)},
             "geometry": {"default": f"geometry.ab.{name}"},
             "animations": amap,

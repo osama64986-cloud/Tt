@@ -462,7 +462,7 @@ def behavior_entity(name, cfg):
                 "is_summonable": True,
                 "properties": {
                     "ab:form": {"type": "int", "range": [0, n - 1], "default": 0, "client_sync": True},
-                    "ab:pose": {"type": "int", "range": [0, 180], "default": 0, "client_sync": True},
+                    "ab:pose": {"type": "int", "range": [0, 255], "default": 0, "client_sync": True},
                     "ab:expr": {"type": "int", "range": [0, 3], "default": 0, "client_sync": True},
                     "ab:stance": {"type": "bool", "default": False, "client_sync": True},
                     **constructs.fighter_properties(name),
@@ -966,6 +966,7 @@ def client_entity(name, cfg):
         d["scripts"]["animate"].append({key: cond})
     import anims_v21  # v2.1 fighters: their own poses, after the shared pose controller
     anims_v21.client(name, out["minecraft:client_entity"]["description"])
+    import moves_c; moves_c.client(name, out["minecraft:client_entity"]["description"])  # MOVES-C: heavy strike, 2H grip, kicks
     if name == "mahoraga_general":  # Mahoraga's own rig: its own walk, guard, blows, sword and pose controller
         import maho_anims
         maho_anims.client(out["minecraft:client_entity"]["description"])
@@ -1372,6 +1373,7 @@ if __name__ == "__main__":
     fx2d.build(RP, BP)
     import domains  # Unlimited Void and Malevolent Shrine as single effect entities, in files of their own
     domains.build(RP, BP)
+    import moves_c; moves_c.build(RP)  # MOVES-C: heavy strike, two-handed grips, kicks (files of their own)
     import love_domain; love_domain.build(RP, BP)  # Yuta Okkotsu: Authentic Mutual Love (files of its own)
     build_icons()
     build_egg_icons()

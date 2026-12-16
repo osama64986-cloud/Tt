@@ -4,7 +4,7 @@
   "description": {
    "identifier": "ab:fx2d_wave",
    "materials": {
-    "default": "entity_alphablend"
+    "default": "entity_alphatest"
    },
    "textures": {
     "s0": "textures/entity/fx2d/fx2d_wave/kame",
