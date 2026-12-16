@@ -1,0 +1,32 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:hitfx_p1",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "s0": "textures/entity/hitfx/p1/white",
+    "s1": "textures/entity/hitfx/p1/gold",
+    "s2": "textures/entity/hitfx/p1/red",
+    "s3": "textures/entity/hitfx/p1/purple",
+    "s4": "textures/entity/hitfx/p1/blue"
+   },
+   "geometry": {
+    "default": "geometry.ab.hitfx_p1"
+   },
+   "animations": {
+    "play": "animation.ab.hitfx_p1.play"
+   },
+   "scripts": {
+    "animate": [
+     "play"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.hitfx_p1"
+   ]
+  }
+ }
+}

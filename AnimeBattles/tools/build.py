@@ -1377,6 +1377,7 @@ if __name__ == "__main__":
     import moves_c; moves_c.build(RP)  # MOVES-C: heavy strike, two-handed grips, kicks (files of their own)
     import love_domain; love_domain.build(RP, BP)  # Yuta Okkotsu: Authentic Mutual Love (files of its own)
     audit_a.build(RP, BP)  # AUDIT-A: the new forms' own animations (a file of their own)
+    import w1; w1.build(RP, BP)  # W1: hit sparks, punch/kick combos, Black Flash sprite, Sanji (files of their own)
     build_icons()
     build_egg_icons()
     validate_json()
