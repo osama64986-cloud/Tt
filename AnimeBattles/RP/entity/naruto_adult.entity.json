@@ -196,14 +196,6 @@
     "pose_ctrl": "controller.animation.ab.pose",
     "nrun": "animation.ab.nrun",
     "cape_sway": "animation.ab.cape_sway",
-    "kur_rise": "animation.ab.kur_rise",
-    "kur_idle": "animation.ab.kur_idle",
-    "kur_aim": "animation.ab.kur_aim",
-    "kur_bite": "animation.ab.kur_bite",
-    "kur_swipe": "animation.ab.kur_swipe",
-    "kur_spin": "animation.ab.kur_spin",
-    "kur_show": "controller.animation.ab.kur_show",
-    "kur_act": "controller.animation.ab.kur_act",
     "heavy_punch": "animation.ab.mc_heavy_punch",
     "recover_heavy_punch": "animation.ab.mc_recover_heavy_punch",
     "heavy_1h": "animation.ab.mc_heavy_1h",
@@ -231,7 +223,15 @@
     "rush_2h": "animation.ab.mc_rush_2h",
     "recover_rush_2h": "animation.ab.mc_recover_rush_2h",
     "shake": "animation.ab.mc_shake",
-    "mc_ctrl": "controller.animation.ab.moves_c"
+    "mc_ctrl": "controller.animation.ab.moves_c",
+    "kur_rise": "animation.ab.kur_rise",
+    "kur_idle": "animation.ab.kur_idle",
+    "kur_aim": "animation.ab.kur_aim",
+    "kur_bite": "animation.ab.kur_bite",
+    "kur_swipe": "animation.ab.kur_swipe",
+    "kur_spin": "animation.ab.kur_spin",
+    "kur_show": "controller.animation.ab.kur_show",
+    "kur_act": "controller.animation.ab.kur_act"
    },
    "scripts": {
     "animate": [
@@ -257,12 +257,12 @@
      {
       "cape_sway": "1.0"
      },
+     "mc_ctrl",
      {
       "kur_idle": "variable.cv"
      },
      "kur_show",
-     "kur_act",
-     "mc_ctrl"
+     "kur_act"
     ],
     "pre_animation": [
      "variable.cv = (query.property('ab:summon') > 0 && (query.property('ab:form') == 2)) ? 1.0 : 0.0;",

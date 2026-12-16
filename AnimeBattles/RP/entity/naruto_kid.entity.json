@@ -188,13 +188,6 @@
     "beast_run": "animation.ab.beast_run",
     "beast_idle": "animation.ab.beast_idle",
     "tail_sway": "animation.ab.tail_sway",
-    "toad_rise": "animation.ab.toad_rise",
-    "toad_idle": "animation.ab.toad_idle",
-    "toad_swing": "animation.ab.toad_swing",
-    "toad_leap": "animation.ab.toad_leap",
-    "toad_bite": "animation.ab.toad_bite",
-    "toad_show": "controller.animation.ab.toad_show",
-    "toad_act": "controller.animation.ab.toad_act",
     "heavy_punch": "animation.ab.mc_heavy_punch",
     "recover_heavy_punch": "animation.ab.mc_recover_heavy_punch",
     "heavy_1h": "animation.ab.mc_heavy_1h",
@@ -222,7 +215,14 @@
     "rush_2h": "animation.ab.mc_rush_2h",
     "recover_rush_2h": "animation.ab.mc_recover_rush_2h",
     "shake": "animation.ab.mc_shake",
-    "mc_ctrl": "controller.animation.ab.moves_c"
+    "mc_ctrl": "controller.animation.ab.moves_c",
+    "toad_rise": "animation.ab.toad_rise",
+    "toad_idle": "animation.ab.toad_idle",
+    "toad_swing": "animation.ab.toad_swing",
+    "toad_leap": "animation.ab.toad_leap",
+    "toad_bite": "animation.ab.toad_bite",
+    "toad_show": "controller.animation.ab.toad_show",
+    "toad_act": "controller.animation.ab.toad_act"
    },
    "scripts": {
     "animate": [
@@ -254,12 +254,12 @@
      {
       "tail_sway": "query.property('ab:form') == 1"
      },
+     "mc_ctrl",
      {
       "toad_idle": "variable.cv"
      },
      "toad_show",
-     "toad_act",
-     "mc_ctrl"
+     "toad_act"
     ],
     "pre_animation": [
      "variable.cv = (query.property('ab:summon') > 0 && (query.property('ab:form') == 0 || query.property('ab:form') == 1)) ? 1.0 : 0.0;",
