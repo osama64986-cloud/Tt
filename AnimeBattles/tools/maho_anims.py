@@ -596,9 +596,10 @@ def pre_animation():
     """Molang run every frame before the animations (the fighter's client entity)."""
     sw, fi = _any(SWORD_POSES), _any(FIST_POSES)
     return [
-        # the stance and the walk / run weights, eased (no pop when it squares up or sets off)
-        f"variable.maho_st = math.lerp(variable.maho_st ?? 0.0, query.property('ab:stance') ? 1.0 : 0.0, math.min(1.0, query.delta_time * 6.0));",
-        "variable.maho_w = math.lerp(variable.maho_w ?? 0.0, math.clamp(query.modified_move_speed * 5.0, 0.0, 1.0), math.min(1.0, query.delta_time * 8.0));",
+        # the stance and the walk / run weights, eased (no pop when it squares up or sets off). A fixed per-frame ease:
+        # query.delta_time read 0 on the phone, so the weights never left 0 and the rig stood frozen (the user, 2.9.6)
+        f"variable.maho_st = math.lerp(variable.maho_st ?? 0.0, query.property('ab:stance') ? 1.0 : 0.0, 0.2);",
+        "variable.maho_w = math.lerp(variable.maho_w ?? 0.0, math.clamp(query.modified_move_speed * 5.0, 0.0, 1.0), 0.25);",
         "variable.maho_r = math.clamp((query.modified_move_speed - 0.32) * 3.0, 0.0, 1.0) * variable.maho_w;",
         # the sword: out after a sword pose, in after a fist pose; it slides out with an overshoot, back in smoothly
         f"variable.maho_want = ({sw}) ? 1.0 : (({fi}) ? 0.0 : (variable.maho_want ?? 0.0));",
@@ -610,8 +611,8 @@ def pre_animation():
         # the wheel: a heavy 45-degree turn each time the wheel pose begins, eased with a little overshoot
         f"variable.maho_wt = ({P_} == 22 && (variable.maho_lp ?? 0) != 22) ? (variable.maho_wt ?? 0.0) + 45.0 : (variable.maho_wt ?? 0.0);",
         f"variable.maho_lp = {P_};",
-        "variable.maho_wv = ((variable.maho_wv ?? 0.0) + ((variable.maho_wt - (variable.maho_wheel ?? 0.0)) * 90.0 - (variable.maho_wv ?? 0.0) * 11.0) * math.min(0.05, query.delta_time));",
-        "variable.maho_wheel = (variable.maho_wheel ?? 0.0) + variable.maho_wv * math.min(0.05, query.delta_time);",
+        "variable.maho_wv = ((variable.maho_wv ?? 0.0) + ((variable.maho_wt - (variable.maho_wheel ?? 0.0)) * 90.0 - (variable.maho_wv ?? 0.0) * 11.0) * 0.033);",
+        "variable.maho_wheel = (variable.maho_wheel ?? 0.0) + variable.maho_wv * 0.033;",
     ]
 
 
