@@ -1,0 +1,1103 @@
+{
+ "format_version": "1.10.0",
+ "animations": {
+  "animation.ab.hitfx_p1.play": {
+   "loop": true,
+   "bones": {
+    "root": {
+     "rotation": [
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
+      0
+     ],
+     "scale": [
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)"
+     ]
+    },
+    "spin": {
+     "rotation": [
+      0,
+      0,
+      "query.property('ab:rl')"
+     ]
+    },
+    "f0": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)"
+     ]
+    },
+    "f1": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)"
+     ]
+    },
+    "f2": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)"
+     ]
+    },
+    "f3": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)"
+     ]
+    },
+    "f4": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)"
+     ]
+    },
+    "f5": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)"
+     ]
+    }
+   }
+  },
+  "animation.ab.hitfx_p2.play": {
+   "loop": true,
+   "bones": {
+    "root": {
+     "rotation": [
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
+      0
+     ],
+     "scale": [
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)"
+     ]
+    },
+    "spin": {
+     "rotation": [
+      0,
+      0,
+      "query.property('ab:rl')"
+     ]
+    },
+    "f0": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)"
+     ]
+    },
+    "f1": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)"
+     ]
+    },
+    "f2": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)"
+     ]
+    },
+    "f3": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)"
+     ]
+    },
+    "f4": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)"
+     ]
+    },
+    "f5": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)"
+     ]
+    }
+   }
+  },
+  "animation.ab.hitfx_p3.play": {
+   "loop": true,
+   "bones": {
+    "root": {
+     "rotation": [
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
+      0
+     ],
+     "scale": [
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)"
+     ]
+    },
+    "spin": {
+     "rotation": [
+      0,
+      0,
+      "query.property('ab:rl')"
+     ]
+    },
+    "f0": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)"
+     ]
+    },
+    "f1": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)"
+     ]
+    },
+    "f2": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)"
+     ]
+    },
+    "f3": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)"
+     ]
+    },
+    "f4": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)"
+     ]
+    },
+    "f5": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)"
+     ]
+    }
+   }
+  },
+  "animation.ab.hitfx_p4.play": {
+   "loop": true,
+   "bones": {
+    "root": {
+     "rotation": [
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
+      0
+     ],
+     "scale": [
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)"
+     ]
+    },
+    "spin": {
+     "rotation": [
+      0,
+      0,
+      "query.property('ab:rl')"
+     ]
+    },
+    "f0": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)"
+     ]
+    },
+    "f1": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)"
+     ]
+    },
+    "f2": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)"
+     ]
+    },
+    "f3": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)"
+     ]
+    },
+    "f4": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)"
+     ]
+    },
+    "f5": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)"
+     ]
+    }
+   }
+  },
+  "animation.ab.hitfx_p5.play": {
+   "loop": true,
+   "bones": {
+    "root": {
+     "rotation": [
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
+      0
+     ],
+     "scale": [
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)"
+     ]
+    },
+    "spin": {
+     "rotation": [
+      0,
+      0,
+      "query.property('ab:rl')"
+     ]
+    },
+    "f0": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)"
+     ]
+    },
+    "f1": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)"
+     ]
+    },
+    "f2": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)"
+     ]
+    },
+    "f3": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)"
+     ]
+    },
+    "f4": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)"
+     ]
+    },
+    "f5": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)"
+     ]
+    },
+    "f6": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 6 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 6 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 6 ? 1.0 : 0.0)"
+     ]
+    }
+   }
+  },
+  "animation.ab.hitfx_pl.play": {
+   "loop": true,
+   "bones": {
+    "root": {
+     "rotation": [
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
+      0
+     ],
+     "scale": [
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)"
+     ]
+    },
+    "spin": {
+     "rotation": [
+      0,
+      0,
+      "query.property('ab:rl')"
+     ]
+    },
+    "f0": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)"
+     ]
+    },
+    "f1": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)"
+     ]
+    },
+    "f2": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)"
+     ]
+    },
+    "f3": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)"
+     ]
+    },
+    "f4": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)"
+     ]
+    }
+   }
+  },
+  "animation.ab.hitfx_ph.play": {
+   "loop": true,
+   "bones": {
+    "root": {
+     "rotation": [
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
+      0
+     ],
+     "scale": [
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)"
+     ]
+    },
+    "spin": {
+     "rotation": [
+      0,
+      0,
+      "query.property('ab:rl')"
+     ]
+    },
+    "f0": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)"
+     ]
+    },
+    "f1": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)"
+     ]
+    },
+    "f2": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)"
+     ]
+    },
+    "f3": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)"
+     ]
+    },
+    "f4": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)"
+     ]
+    },
+    "f5": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)"
+     ]
+    },
+    "f6": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 6 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 6 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 6 ? 1.0 : 0.0)"
+     ]
+    }
+   }
+  },
+  "animation.ab.hitfx_k1f.play": {
+   "loop": true,
+   "bones": {
+    "root": {
+     "rotation": [
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
+      0
+     ],
+     "scale": [
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)"
+     ]
+    },
+    "spin": {
+     "rotation": [
+      0,
+      0,
+      "query.property('ab:rl')"
+     ]
+    },
+    "f0": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)"
+     ]
+    },
+    "f1": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)"
+     ]
+    },
+    "f2": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)"
+     ]
+    },
+    "f3": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)"
+     ]
+    },
+    "f4": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)"
+     ]
+    },
+    "f5": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)"
+     ]
+    }
+   }
+  },
+  "animation.ab.hitfx_k1s.play": {
+   "loop": true,
+   "bones": {
+    "root": {
+     "rotation": [
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
+      0
+     ],
+     "scale": [
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)"
+     ]
+    },
+    "spin": {
+     "rotation": [
+      0,
+      0,
+      "query.property('ab:rl')"
+     ]
+    },
+    "f0": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)"
+     ]
+    },
+    "f1": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)"
+     ]
+    },
+    "f2": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)"
+     ]
+    },
+    "f3": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)"
+     ]
+    },
+    "f4": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)"
+     ]
+    },
+    "f5": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)"
+     ]
+    }
+   }
+  },
+  "animation.ab.hitfx_k2f.play": {
+   "loop": true,
+   "bones": {
+    "root": {
+     "rotation": [
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
+      0
+     ],
+     "scale": [
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)"
+     ]
+    },
+    "spin": {
+     "rotation": [
+      0,
+      0,
+      "query.property('ab:rl')"
+     ]
+    },
+    "f0": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)"
+     ]
+    },
+    "f1": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)"
+     ]
+    },
+    "f2": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)"
+     ]
+    },
+    "f3": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)"
+     ]
+    },
+    "f4": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)"
+     ]
+    },
+    "f5": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)"
+     ]
+    },
+    "f6": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 6 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 6 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 6 ? 1.0 : 0.0)"
+     ]
+    }
+   }
+  },
+  "animation.ab.hitfx_k2s.play": {
+   "loop": true,
+   "bones": {
+    "root": {
+     "rotation": [
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
+      0
+     ],
+     "scale": [
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)"
+     ]
+    },
+    "spin": {
+     "rotation": [
+      0,
+      0,
+      "query.property('ab:rl')"
+     ]
+    },
+    "f0": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)"
+     ]
+    },
+    "f1": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)"
+     ]
+    },
+    "f2": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)"
+     ]
+    },
+    "f3": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)"
+     ]
+    },
+    "f4": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)"
+     ]
+    },
+    "f5": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)"
+     ]
+    },
+    "f6": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 6 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 6 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 6 ? 1.0 : 0.0)"
+     ]
+    }
+   }
+  },
+  "animation.ab.hitfx_k3f.play": {
+   "loop": true,
+   "bones": {
+    "root": {
+     "rotation": [
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
+      0
+     ],
+     "scale": [
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)"
+     ]
+    },
+    "spin": {
+     "rotation": [
+      0,
+      0,
+      "query.property('ab:rl')"
+     ]
+    },
+    "f0": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)"
+     ]
+    },
+    "f1": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)"
+     ]
+    },
+    "f2": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)"
+     ]
+    },
+    "f3": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)"
+     ]
+    },
+    "f4": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)"
+     ]
+    },
+    "f5": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)"
+     ]
+    }
+   }
+  },
+  "animation.ab.hitfx_k3s.play": {
+   "loop": true,
+   "bones": {
+    "root": {
+     "rotation": [
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
+      0
+     ],
+     "scale": [
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)"
+     ]
+    },
+    "spin": {
+     "rotation": [
+      0,
+      0,
+      "query.property('ab:rl')"
+     ]
+    },
+    "f0": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)"
+     ]
+    },
+    "f1": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)"
+     ]
+    },
+    "f2": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)"
+     ]
+    },
+    "f3": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)"
+     ]
+    },
+    "f4": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)"
+     ]
+    },
+    "f5": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)"
+     ]
+    }
+   }
+  },
+  "animation.ab.hitfx_k4f.play": {
+   "loop": true,
+   "bones": {
+    "root": {
+     "rotation": [
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
+      0
+     ],
+     "scale": [
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)"
+     ]
+    },
+    "spin": {
+     "rotation": [
+      0,
+      0,
+      "query.property('ab:rl')"
+     ]
+    },
+    "f0": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)"
+     ]
+    },
+    "f1": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)"
+     ]
+    },
+    "f2": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)"
+     ]
+    },
+    "f3": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)"
+     ]
+    },
+    "f4": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)"
+     ]
+    },
+    "f5": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)"
+     ]
+    }
+   }
+  },
+  "animation.ab.hitfx_k4s.play": {
+   "loop": true,
+   "bones": {
+    "root": {
+     "rotation": [
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
+      0
+     ],
+     "scale": [
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)"
+     ]
+    },
+    "spin": {
+     "rotation": [
+      0,
+      0,
+      "query.property('ab:rl')"
+     ]
+    },
+    "f0": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)"
+     ]
+    },
+    "f1": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)"
+     ]
+    },
+    "f2": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)"
+     ]
+    },
+    "f3": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)"
+     ]
+    },
+    "f4": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)"
+     ]
+    },
+    "f5": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)"
+     ]
+    }
+   }
+  },
+  "animation.ab.hitfx_bf.play": {
+   "loop": true,
+   "bones": {
+    "root": {
+     "rotation": [
+      "-query.camera_rotation(0)",
+      "query.camera_rotation(1) + 180.0 - query.body_y_rotation",
+      0
+     ],
+     "scale": [
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)",
+      "(math.max(query.property('ab:sz'), 1) * 0.1)"
+     ]
+    },
+    "spin": {
+     "rotation": [
+      0,
+      0,
+      "query.property('ab:rl')"
+     ]
+    },
+    "flip": {
+     "scale": [
+      "1.0 + math.sin(query.life_time * 4300.0) * 0.16 * math.clamp(1.0 - query.life_time / 0.25, 0.0, 1.0)",
+      "1.0 - math.sin(query.life_time * 4300.0) * 0.16 * math.clamp(1.0 - query.life_time / 0.25, 0.0, 1.0)",
+      1
+     ]
+    },
+    "f0": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)"
+     ]
+    },
+    "f1": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 1 ? 1.0 : 0.0)"
+     ]
+    },
+    "f2": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 2 ? 1.0 : 0.0)"
+     ]
+    },
+    "f3": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 3 ? 1.0 : 0.0)"
+     ]
+    },
+    "f4": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 4 ? 1.0 : 0.0)"
+     ]
+    },
+    "f5": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 5 ? 1.0 : 0.0)"
+     ]
+    },
+    "f6": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 6 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 6 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 6 ? 1.0 : 0.0)"
+     ]
+    },
+    "f7": {
+     "scale": [
+      "(math.floor(query.life_time * 20.0) == 7 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 7 ? 1.0 : 0.0)",
+      "(math.floor(query.life_time * 20.0) == 7 ? 1.0 : 0.0)"
+     ]
+    }
+   }
+  }
+ }
+}

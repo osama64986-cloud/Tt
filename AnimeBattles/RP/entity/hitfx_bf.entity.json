@@ -1,0 +1,28 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:hitfx_bf",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "s0": "textures/entity/hitfx/bf/white"
+   },
+   "geometry": {
+    "default": "geometry.ab.hitfx_bf"
+   },
+   "animations": {
+    "play": "animation.ab.hitfx_bf.play"
+   },
+   "scripts": {
+    "animate": [
+     "play"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.hitfx_bf"
+   ]
+  }
+ }
+}

@@ -1,0 +1,369 @@
+{
+ "format_version": "1.10.0",
+ "render_controllers": {
+  "controller.render.ab.hitfx_p1": {
+   "arrays": {
+    "textures": {
+     "Array.skin": [
+      "Texture.s0",
+      "Texture.s1",
+      "Texture.s2",
+      "Texture.s3",
+      "Texture.s4"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.skin[query.property('ab:skin')]"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.hitfx_p2": {
+   "arrays": {
+    "textures": {
+     "Array.skin": [
+      "Texture.s0",
+      "Texture.s1",
+      "Texture.s2",
+      "Texture.s3",
+      "Texture.s4"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.skin[query.property('ab:skin')]"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.hitfx_p3": {
+   "arrays": {
+    "textures": {
+     "Array.skin": [
+      "Texture.s0",
+      "Texture.s1",
+      "Texture.s2",
+      "Texture.s3",
+      "Texture.s4"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.skin[query.property('ab:skin')]"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.hitfx_p4": {
+   "arrays": {
+    "textures": {
+     "Array.skin": [
+      "Texture.s0",
+      "Texture.s1",
+      "Texture.s2",
+      "Texture.s3",
+      "Texture.s4"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.skin[query.property('ab:skin')]"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.hitfx_p5": {
+   "arrays": {
+    "textures": {
+     "Array.skin": [
+      "Texture.s0",
+      "Texture.s1",
+      "Texture.s2",
+      "Texture.s3",
+      "Texture.s4"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.skin[query.property('ab:skin')]"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.hitfx_pl": {
+   "arrays": {
+    "textures": {
+     "Array.skin": [
+      "Texture.s0",
+      "Texture.s1",
+      "Texture.s2",
+      "Texture.s3",
+      "Texture.s4"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.skin[query.property('ab:skin')]"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.hitfx_ph": {
+   "arrays": {
+    "textures": {
+     "Array.skin": [
+      "Texture.s0",
+      "Texture.s1",
+      "Texture.s2",
+      "Texture.s3",
+      "Texture.s4"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.skin[query.property('ab:skin')]"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.hitfx_k1f": {
+   "arrays": {
+    "textures": {
+     "Array.skin": [
+      "Texture.s0",
+      "Texture.s1",
+      "Texture.s2",
+      "Texture.s3",
+      "Texture.s4"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.skin[query.property('ab:skin')]"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.hitfx_k1s": {
+   "arrays": {
+    "textures": {
+     "Array.skin": [
+      "Texture.s0",
+      "Texture.s1",
+      "Texture.s2",
+      "Texture.s3",
+      "Texture.s4"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.skin[query.property('ab:skin')]"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.hitfx_k2f": {
+   "arrays": {
+    "textures": {
+     "Array.skin": [
+      "Texture.s0",
+      "Texture.s1",
+      "Texture.s2",
+      "Texture.s3",
+      "Texture.s4"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.skin[query.property('ab:skin')]"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.hitfx_k2s": {
+   "arrays": {
+    "textures": {
+     "Array.skin": [
+      "Texture.s0",
+      "Texture.s1",
+      "Texture.s2",
+      "Texture.s3",
+      "Texture.s4"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.skin[query.property('ab:skin')]"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.hitfx_k3f": {
+   "arrays": {
+    "textures": {
+     "Array.skin": [
+      "Texture.s0",
+      "Texture.s1",
+      "Texture.s2",
+      "Texture.s3",
+      "Texture.s4"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.skin[query.property('ab:skin')]"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.hitfx_k3s": {
+   "arrays": {
+    "textures": {
+     "Array.skin": [
+      "Texture.s0",
+      "Texture.s1",
+      "Texture.s2",
+      "Texture.s3",
+      "Texture.s4"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.skin[query.property('ab:skin')]"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.hitfx_k4f": {
+   "arrays": {
+    "textures": {
+     "Array.skin": [
+      "Texture.s0",
+      "Texture.s1",
+      "Texture.s2",
+      "Texture.s3",
+      "Texture.s4"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.skin[query.property('ab:skin')]"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.hitfx_k4s": {
+   "arrays": {
+    "textures": {
+     "Array.skin": [
+      "Texture.s0",
+      "Texture.s1",
+      "Texture.s2",
+      "Texture.s3",
+      "Texture.s4"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Array.skin[query.property('ab:skin')]"
+   ],
+   "ignore_lighting": true
+  },
+  "controller.render.ab.hitfx_bf": {
+   "arrays": {
+    "textures": {
+     "Array.skin": [
+      "Texture.s0"
+     ]
+    }
+   },
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.s0"
+   ],
+   "ignore_lighting": true
+  }
+ }
+}

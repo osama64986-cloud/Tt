@@ -8539,7 +8539,7 @@ world.afterEvents.entityHitEntity.subscribe((ev) => {
   try {
     const a = ev.damagingEntity, t = ev.hitEntity;
     if (a.typeId === "minecraft:player") { onStickHit(a, t); return; }
-    if (a.typeId === "ab:gojo" && alive(t) && Math.random() < 0.1) {
+    if (a.typeId === "ab:gojo" && alive(t) && Math.random() < (globalThis.W1_GOJO_BF ?? 0.1)) {
       deal(a, t, 35 * powerOf(a) / 100);
       fx(a.dimension, "orb_solid", aim(t), C.black, 1.4, 0.4);
       burst(a.dimension, aim(t), C.red, 20, 4, 0.3, 0.4);
@@ -13538,3 +13538,455 @@ ENTRANCE["ab:kestrel"] = 21;
 ENTRANCE_LINES["ab:kestrel"] = "§3§lI never miss twice. §7— Kestrel, the Last Marksman";
 KI_CHARGERS.add("ab:kestrel");
 // ==== W4 end ====
+// ==== W1 begin ====  hit sparks on every melee blow, new punch / kick combos, the Black Flash rule
+// --- 1. Hit sparks (tools/hitfx.py): one entity type per design (P1..P5, P-light, P-heavy, kicks K1..K4 front / side,
+// the Black Flash). Each draws like the proven 2D effects (entity_alphatest, int properties, a default that draws with
+// no value at all) and plays its own flipbook from query.life_time (one frame = one tick, 50 ms). The script puts it
+// on the contact point (the fist, the foot, the blade tip, on the side of the target the blow came from), turns it to
+// the nearest player and rolls the directional ones so the blast follows the blow.
+const HFX = {};
+for (const k of ["p1", "p2", "p3", "p4", "p5", "pl", "ph", "k1f", "k1s", "k2f", "k2s", "k3f", "k3s", "k4f", "k4s", "bf"]) { HFX[k] = "ab:hitfx_" + k; IGNORE_TYPES.add(HFX[k]); }
+const HFX_FRAMES = { p1: 6, p2: 6, p3: 6, p4: 6, p5: 7, pl: 5, ph: 7, k1f: 6, k1s: 6, k2f: 7, k2s: 7, k3f: 6, k3s: 6, k4f: 6, k4s: 6, bf: 8 };
+const HFX_AIMED = new Set(["p4", "k1f", "k1s", "k2f", "k2s", "k3f", "k3s", "k4f", "k4s"]);  // blast drawn toward +x: rolled along the blow
+const HFX_RISE = new Set(["k1s", "k2s", "k3s", "k4s"]);  // drawn rising 30 degrees (a roundhouse up the kick arc)
+const HFX_CAP = 28;
+const hfxLive = new Map();  // id -> entity
+// the attacker's energy colour on the outer layer: 0 white, 1 gold, 2 red, 3 purple, 4 blue (green and black stay white)
+function hfxTint(c) {
+  if (!c) return 0;
+  const r = c.red, g = c.green, b = c.blue, mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  if (mx < 0.3 || mx - mn < 0.2) return 0;
+  const d = mx - mn;
+  let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (h * 60 + 360) % 360;
+  if (h < 18 || h >= 335) return 2;
+  if (h < 70) return 1;
+  if (h < 170) return 0;
+  if (h < 255) return 4;
+  return 3;
+}
+function hfxViewer(dim, at) {
+  try { const p = dim.getPlayers({ location: at, maxDistance: 64, closest: 1 })[0]; if (p) return p.getHeadLocation(); } catch (e) { /* ignore */ }
+  return undefined;
+}
+// hitSpark(dim, "p1", contact point, direction of the blow, { color, size })
+function hitSpark(dim, kind, at, hitDir, o = {}) {
+  const type = HFX[kind];
+  if (!type || !dim) return undefined;
+  if (hfxLive.size >= HFX_CAP) { for (const [id, v] of hfxLive) { if (!v.isValid) hfxLive.delete(id); } if (hfxLive.size >= HFX_CAP) return undefined; }
+  if (kind !== "bf" && fxLevel() < 1 && Math.random() < 0.35) return undefined;
+  const h = V.norm(hitDir && V.len(hitDir) > 0.01 ? hitDir : { x: 0, y: 0, z: 1 });
+  const eye = hfxViewer(dim, at);
+  let dir = eye ? V.sub(eye, at) : V.mul(h, -1);
+  if (V.len(dir) < 0.05) dir = V.mul(h, -1);
+  dir = V.norm(dir);
+  // on the body, a little toward the nearest player so the body it lands on does not hide it; the sprite itself is a
+  // billboard turned to each client's own camera (tools/hitfx.py), only its roll comes from here
+  // (more when the viewer is on the far side of the target from the blow, so the body never covers it)
+  const hh = Math.hypot(h.x, h.z) > 0.01 ? (dir.x * h.x + dir.z * h.z) / Math.hypot(h.x, h.z) : 0;
+  const pos = V.add(at, V.mul(dir, (0.3 + 0.45 * Math.max(0, hh)) * (o.depth ?? 1) * Math.sqrt(o.size ?? 1)));
+  let roll = Math.random() * 360;
+  if (HFX_AIMED.has(kind)) {  // the blow projected on the picture plane: screen right r, screen up u
+    const hz = Math.hypot(dir.x, dir.z);
+    const r = hz > 0.05 ? { x: dir.z / hz, y: 0, z: -dir.x / hz } : { x: 1, y: 0, z: 0 };
+    const u = V.norm({ x: -dir.y * dir.x, y: 1 - dir.y * dir.y, z: -dir.y * dir.z });
+    const sx = h.x * r.x + h.z * r.z, sy = h.x * u.x + h.y * u.y + h.z * u.z;
+    if (Math.hypot(sx, sy) < 0.2) roll = (Math.random() - 0.5) * 40;
+    else {
+      const th = (Math.atan2(sy, sx) * 180) / Math.PI;  // counter-clockwise from screen right
+      roll = -(HFX_RISE.has(kind) && Math.abs(th) > 90 ? th - 60 : th);  // ab:rl turns clockwise; a rising kick still rises going left
+    }
+    roll += (Math.random() - 0.5) * 16;
+  }
+  roll = Math.round(((roll % 360) + 540) % 360 - 180);
+  const skin = kind === "bf" ? 0 : hfxTint(o.color);
+  const sz = Math.round(clamp((o.size ?? 1) * 10, 3, 400));
+  try {
+    const v = dim.spawnEntity(type, pos);
+    const put = () => { vset(v, "ab:skin", skin); vset(v, "ab:sz", sz); vset(v, "ab:rl", roll); };
+    put();
+    try { v.teleport(pos, { rotation: { x: 0, y: 0 } }); } catch (e) { /* ignore */ }
+    later(1, put);  // a value set in the very tick an entity appears can be missed
+    hfxLive.set(v.id, v);
+    later(HFX_FRAMES[kind] + 3, () => { hfxLive.delete(v.id); try { if (v.isValid) v.remove(); } catch (e) { /* ignore */ } });
+    return v;
+  } catch (e) { warn("hitSpark", e); return undefined; }
+}
+const hfxScale = (e) => { try { return clamp(e.getComponent("minecraft:scale")?.value ?? 1, 0.4, 6); } catch (err) { return 1; } };
+// Where a blow lands on the target: y = height on its body (0 feet .. 1 top of the head), side = which of the
+// attacker's limbs (+1 right, -1 left), lift = the blow's own direction (+1 rising, -1 driving down).
+function hfxContact(e, t, y = 0.7, side = 0, lift = 0) {
+  const tl = t.location, el = e.location;
+  let top = 1.9;
+  try { top = (t.getHeadLocation().y - tl.y) + 0.25 * hfxScale(t); } catch (err) { /* ignore */ }
+  const f = V.norm({ x: el.x - tl.x, y: 0, z: el.z - tl.z });  // from the target toward the attacker
+  const right = { x: f.z, y: 0, z: -f.x };  // the attacker's right (he faces -f)
+  const ts = hfxScale(t);
+  const j = () => (Math.random() - 0.5) * 0.12 * ts;
+  const at = V.add(V.add(V.up(tl, top * y + j()), V.mul(f, 0.22 * ts)), V.mul(right, side * 0.08 * ts + j()));
+  const hit = V.norm({ x: -f.x, y: lift * 0.9, z: -f.z });
+  return { at, hit };
+}
+// How each pose lands: k = spark kind ("punch" rotates P1-P3), y = height on the target, s = limb side, l = lift.
+// Shared strikes (combat_anims), the MOVES-C kicks and heavy strikes, the v2.1 fighters' blows and W1's new combos.
+const HIT_INFO = {
+  5: { k: "punch", y: 0.78, s: 1 }, 6: { k: "punch", y: 0.78, s: -1 }, 7: { k: "k4f", y: 0.5, s: 1 }, 8: { k: "k4s", y: 0.76, s: 1 },
+  9: { k: "p4", y: 0.82, s: 1, l: 1 }, 10: { k: "k2f", y: 0.86, s: 0, l: -1 }, 11: { k: "rush", y: 0.7 }, 12: { k: "k4s", y: 0.76, s: -1 },
+  13: { k: "p4", y: 0.7, s: 1 }, 14: { k: "rush", y: 0.7 }, 16: { k: "ph", y: 0.6 }, 17: { k: "k4s", y: 0.7, s: 1 },
+  19: { k: "blade", y: 0.7, s: 1 }, 28: { k: "blade", y: 0.7, s: -1 }, 31: { k: "punch", y: 0.8, s: 1 }, 33: { k: "p2", y: 0.6, s: -1 },
+  37: { k: "bladeH", y: 0.8, l: -1 }, 38: { k: "blade", y: 0.62, s: 1 }, 40: { k: "p2", y: 0.6, s: -1 }, 41: { k: "p4", y: 0.66, s: 1 },
+  43: { k: "blade", y: 0.6, s: 1, l: 1 }, 44: { k: "bladeRush", y: 0.65 }, 45: { k: "blade", y: 0.6, s: 1 }, 57: { k: "pl", y: 0.75, s: 1 },
+  58: { k: "pl", y: 0.75, s: -1 }, 60: { k: "bladeH", y: 0.7 }, 61: { k: "bladeH", y: 0.8, l: -1 }, 62: { k: "blade", y: 0.65 },
+  65: { k: "p4", y: 0.76, s: 1 }, 70: { k: "p4", y: 0.66, s: 1 }, 71: { k: "blade", y: 0.65 }, 73: { k: "punch", y: 0.75, s: 1 },
+  76: { k: "p4", y: 0.7 }, 102: { k: "blade", y: 0.6 }, 103: { k: "blade", y: 0.6 }, 106: { k: "punch", y: 0.75, s: 1 },
+  107: { k: "punch", y: 0.75, s: -1 }, 113: { k: "k1s", y: 0.5, s: 1, l: 1 }, 114: { k: "p4", y: 0.85, l: -1 }, 117: { k: "punch", y: 0.75, s: 1 },
+  118: { k: "punch", y: 0.75, s: -1 }, 122: { k: "blade", y: 0.6 }, 123: { k: "blade", y: 0.6 }, 126: { k: "blade", y: 0.6 },
+  127: { k: "punch", y: 0.75, s: 1 }, 128: { k: "punch", y: 0.75, s: -1 }, 129: { k: "rush", y: 0.7 }, 135: { k: "blade", y: 0.62 },
+  136: { k: "blade", y: 0.62 }, 142: { k: "blade", y: 0.65 }, 143: { k: "blade", y: 0.65 },
+  200: { k: "ph", y: 0.72, s: 1 }, 201: { k: "bladeH", y: 0.75, s: 1 }, 202: { k: "bladeH", y: 0.8, l: -1 }, 203: { k: "k4f", y: 0.55, s: 1 },
+  204: { k: "k2f", y: 0.6, s: 1 }, 205: { k: "k4f", y: 0.55, s: 1 }, 206: { k: "k2f", y: 0.6, s: 1 }, 207: { k: "blade", y: 0.7, s: 1 },
+  208: { k: "blade", y: 0.6, l: 1 }, 209: { k: "blade", y: 0.6 }, 210: { k: "blade", y: 0.62 }, 211: { k: "bladeH", y: 0.8, l: -1 },
+  212: { k: "bladeRush", y: 0.65 },
+};
+for (const p of [148, 149, 150, 151, 152, 153, 154, 155, 156, 162, 163]) HIT_INFO[p] = { k: "blade", y: 0.65 };
+const W1_KICKERS = new Set();  // fighters who fight with their legs only (every plain blow is a kick)
+const W1_AIRKICK = new Set(["ab:deku"]);  // their kicks push the air (K3 rings now and then)
+const hfxLastPunch = new Map(), hfxLastRush = new Map();
+function hfxKind(e, t, info, strong) {
+  let k = info.k;
+  if (k === "punch") {
+    if (strong) return "p4";
+    const prev = hfxLastPunch.get(e.id);
+    const pick = ["p1", "p2", "p3"].filter((x) => x !== prev);
+    k = pick[Math.floor(Math.random() * pick.length)];
+    hfxLastPunch.set(e.id, k);
+    return k;
+  }
+  if (k === "rush" || k === "bladeRush") {  // a rapid flurry: one P5 (three stars) every few blows, light pops between
+    const key = e.id + ">" + t.id, last = hfxLastRush.get(key) ?? -99;
+    if (now() - last >= 6) { hfxLastRush.set(key, now()); return "p5"; }
+    return "pl";
+  }
+  if (k === "blade") return strong ? "p4" : "p3";
+  if (k === "bladeH") return "p4";
+  if (k[0] === "k" && W1_AIRKICK.has(e.typeId) && Math.random() < 0.3) return k.endsWith("s") ? "k3s" : "k3f";
+  return k;
+}
+const hfxSize = (kind, t) => Math.sqrt(hfxScale(t)) * (kind === "ph" ? 1.1 : 1);
+const hfxMark = new Map();  // "attacker>target" -> tick of the last spark (one spark per blow, whichever hook sees it first)
+// The spark of one blow, from the attacker's current pose (or a given kind).
+function meleeSpark(e, t, o = {}) {
+  if (!e?.isValid || !t?.isValid) return undefined;
+  const key = e.id + ">" + t.id;
+  if (hfxMark.get(key) === now() && !o.force) return undefined;
+  let pose = 0;
+  try { pose = e.getProperty("ab:pose") ?? 0; } catch (err) { /* ignore */ }
+  let info = o.info ?? HIT_INFO[pose];
+  if (!info) {
+    const cat = W1_KICKERS.has(e.typeId) ? "kick" : mcCat(e.typeId);
+    info = cat === "kick" ? { k: Math.random() < 0.5 ? "k4f" : "k4s", y: 0.6, s: 1 } : cat === "fist" ? { k: "punch", y: 0.76, s: Math.random() < 0.5 ? 1 : -1 } : { k: "blade", y: 0.66, s: 1 };
+  }
+  if (pose === 1 && !o.info && mcCat(e.typeId) === "fist") return undefined;  // pose 1 is a beam, except the swordsmen's X cut
+  const kind = o.kind ?? hfxKind(e, t, info, o.strong);
+  const { at, hit } = hfxContact(e, t, info.y, info.s ?? 0, info.l ?? 0);
+  hfxMark.set(key, now());
+  if (hfxMark.size > 400) hfxMark.clear();
+  return hitSpark(t.dimension, kind, at, hit, { color: o.color ?? HIT_COLOR[e.typeId], size: hfxSize(kind, t) * (o.size ?? 1) });
+}
+// Hook 1: every scripted blow's visual impact (combo strings, casual blows, stretches, heavy strikes).
+// The spark is the hit flash now: the old white / colour flash particles and the small painted star are left out.
+const _impactPrevW1 = impact;
+impact = function (e, t, strong, color, mv) {  // eslint-disable-line no-func-assign
+  if (!e?.isValid || !t?.isValid) return _impactPrevW1(e, t, strong, color, mv);
+  const dim = t.dimension;
+  const heavy = !!(mv?.heavy) || (mv?.ground && strong && !mv?.pose);
+  meleeSpark(e, t, { strong: strong && !mv?.hits, color, kind: heavy ? "ph" : undefined, force: true });
+  if (w1BfEligible(e) && (mv?.w1last || e.typeId === "ab:yuji_final" || !mv)) w1BlackFlashTry(e, t, mv?.w1last ? "combo" : "hit");
+  const c = V.add(aim(t), V.mul(V.norm(V.sub(aim(e), aim(t))), 0.45));
+  fx(dim, "streak", c, color, strong ? 1.5 : 0.9, 0.35, { count: Math.ceil((strong ? 12 : 5) * fxLevel()), speed: strong ? 11 : 7 });
+  burst(dim, c, color, strong ? 10 : 4, strong ? 5 : 3, 0.22, 0.3);
+  if (strong) shake(dim, c, heavy ? 0.3 : 0.18, 0.2);
+  if (mv?.ground) {
+    ring2d(dim, t.location, color, 3); mark2d(dim, t.location, "crack", 1.4);
+    fx(dim, "aura", t.location, { red: 0.4, green: 0.37, blue: 0.33 }, 1.2, 1.0, { count: 14 * fxLevel(), speed: 1 });
+  }
+  sound(dim, strong ? "random.anvil_land" : "mob.zombie.wood", c, strong ? 0.2 : 0.25, strong ? 2 : 1.6 + Math.random() * 0.3);
+};
+// the combo finisher is marked so the Black Flash roll knows it (a copy of the move, the table is never changed)
+const _comboStepPrevW1 = comboStep;
+comboStep = function (e, t, mv, last) {  // eslint-disable-line no-func-assign
+  return _comboStepPrevW1(e, t, mv && last && !mv.tp && !mv.stance && !mv.heavy ? { ...mv, w1last: true } : mv, last);
+};
+// Hook 2: blows that only call deal() (signature rushes and strikes, barrages): a melee deal from a fighter in a
+// striking pose, within reach, outside an area / line / explosion hit, gets its spark on the next tick unless the
+// impact hook already drew one for that blow.
+let w1AreaDepth = 0;
+const w1Wrap = (fn) => function (...a) { w1AreaDepth++; try { return fn.apply(this, a); } finally { w1AreaDepth--; } };
+hitArea = w1Wrap(hitArea);  // eslint-disable-line no-func-assign
+hitSegment = w1Wrap(hitSegment);  // eslint-disable-line no-func-assign
+lineHit = w1Wrap(lineHit);  // eslint-disable-line no-func-assign
+explosion = w1Wrap(explosion);  // eslint-disable-line no-func-assign
+const w1Pending = [];
+const _dealPrevW1 = deal;
+deal = function (src, v, amount, sureHit = false) {  // eslint-disable-line no-func-assign
+  _dealPrevW1(src, v, amount, sureHit);
+  if (w1AreaDepth || !src || !v) return;
+  try {
+    if (!FIGHTERS[src.typeId] || !src.isValid || !v.isValid) return;
+    const st = states.get(src.id);
+    if (!st || now() - (st.poseAt ?? -99) > 30) return;
+    const pose = src.getProperty("ab:pose") ?? 0;
+    if (!HIT_INFO[pose]) return;
+    if (V.dist(src.location, v.location) > 4.5 * hfxScale(src)) return;
+    const key = src.id + ">" + v.id;
+    if (hfxMark.get(key) === now() || w1Pending.some((p) => p.key === key)) return;
+    w1Pending.push({ key, src, v, at: now(), pos: aim(v) });
+    later(1, () => {
+      const i = w1Pending.findIndex((p) => p.key === key);
+      if (i < 0) return;
+      const p = w1Pending.splice(i, 1)[0];
+      if (hfxMark.get(key) !== undefined && hfxMark.get(key) >= p.at) return;  // the impact hook drew it
+      if (p.src.isValid && p.v.isValid) {
+        meleeSpark(p.src, p.v, { strong: amount > 20 });
+        if (w1BfEligible(p.src) && p.src.typeId === "ab:yuji_final") w1BlackFlashTry(p.src, p.v, "hit");
+      }
+    });
+  } catch (err) { /* ignore */ }
+};
+// the small painted star of a melee blow gives way to the spark (big blasts keep theirs)
+const _burst2dPrevW1 = burst2d;
+burst2d = function (dim, pos, color, size, skin) {  // eslint-disable-line no-func-assign
+  if (size < 2.0 && w1Pending.some((p) => p.at === now() && V.dist(p.pos, pos) < 1.6)) return;
+  return _burst2dPrevW1(dim, pos, color, size, skin);
+};
+// barrages (punches()): every blow a spark, a P5 flurry star every few
+const _punchesPrevW1 = punches;
+punches = function (src, target, count, dmg, color) {  // eslint-disable-line no-func-assign
+  every(3, count, () => {
+    if (!alive(target) || !src.isValid) return false;
+    face(src, aim(target));
+    deal(src, target, dmg);
+    meleeSpark(src, target, { info: HIT_INFO[11], color, force: true });
+    burst(src.dimension, aim(target), color, 5, 3, 0.3, 0.3);
+    sound(src.dimension, "random.anvil_land", target.location, 0.4, 1.8);
+  });
+};
+// Hook 3: the plain melee attack every fighter also has (behavior.melee_attack).
+world.afterEvents.entityHitEntity.subscribe((ev) => {
+  try {
+    const a = ev.damagingEntity, t = ev.hitEntity;
+    if (!a || !t || !FIGHTERS[a.typeId] || !t.isValid) return;
+    meleeSpark(a, t, {});
+    if (w1BfEligible(a)) w1BlackFlashTry(a, t, "hit");
+  } catch (e) { warn("w1 hit", e); }
+});
+// In-game check: /scriptevent ab:hittest - every spark in a row in front of you, replayed every second for 10 s
+// (white, then the gold / red / purple / blue tints), with the Black Flash at the end.
+function hitTest(p) {
+  const dim = p.dimension, f = p.getViewDirection(), fwd = V.norm({ x: f.x, y: 0, z: f.z }), side = sideOf(fwd);
+  const kinds = Object.keys(HFX);
+  const tints = [C.white, C.gold, C.red, C.purple, C.blue];
+  every(20, 10, (n) => {
+    if (!p.isValid) return false;
+    kinds.forEach((k, i) => {
+      const at = V.add(V.add(V.up(p.location, 1.4 + (i % 2) * 1.1), V.mul(fwd, 5)), V.mul(side, (i - kinds.length / 2) * 0.75));
+      hitSpark(dim, k, at, side, { color: tints[n % tints.length] });
+    });
+  });
+  try { p.sendMessage("§eHit-spark test: §fevery spark in a row in front of you, once a second for 10 s (white, gold, red, purple, blue)."); } catch (e) { /* ignore */ }
+}
+system.afterEvents.scriptEventReceive.subscribe((ev) => {
+  try {
+    if (ev.id !== "ab:hittest") return;
+    const p = ev.sourceEntity && ev.sourceEntity.typeId === "minecraft:player" ? ev.sourceEntity : world.getPlayers()[0];
+    if (p) hitTest(p);
+  } catch (err) { warn("hittest", err); }
+});
+// --- 3. Black Flash: a blow landed within a millionth of a second of the cursed energy - rare for everyone who can
+// land it, except Yuji at Modulo (2086), who lands it at will once every 10 seconds. The chance is per attempt: the
+// finisher of a combo string 2.5%, any other melee blow 0.6%, the Black Flash technique itself 5%; after a Black
+// Flash the fighter is "in the zone" for 10 s and the chances double. Never twice within 3 s (Modulo: 10 s).
+const W1_BF = new Set(["ab:yuji", "ab:yuji_final", "ab:sukuna", "ab:mahito", "ab:gojo"]);
+const W1_BF_CHANCE = { combo: 0.025, hit: 0.006, ability: 0.05 };
+const W1_BF_MODULO = 200, W1_BF_GAP = 60, W1_BF_ZONE = 200;
+for (const k of Object.keys(BLACK_FLASH)) BLACK_FLASH[k] = 0;  // the old per-combo rolls: replaced below
+globalThis.W1_GOJO_BF = 0;  // Gojo's old 10% on plain hits: replaced below
+function w1BfEligible(e) { return !!e && W1_BF.has(e.typeId); }
+function w1BfReady(e) {
+  const s = state(e), last = s.w1bfAt ?? -9999;
+  return now() - last >= (e.typeId === "ab:yuji_final" ? W1_BF_MODULO : W1_BF_GAP);
+}
+function w1BlackFlashTry(e, t, kind) {
+  if (!w1BfEligible(e) || !alive(t) || !e.isValid || !w1BfReady(e)) return false;
+  const s = state(e);
+  if (e.typeId !== "ab:yuji_final") {
+    const zone = (s.zoneUntil ?? 0) > now();
+    if (Math.random() >= (W1_BF_CHANCE[kind] ?? 0) * (zone ? 2 : 1)) return false;
+  }
+  w1BlackFlash(e, t);
+  return true;
+}
+// The look (as the anime draws it): the world flashes dark red, black lightning outlined in red tears out of the
+// point of impact with red sparks, and space itself warps round the fist (tools/hitfx.py, the "bf" sprite).
+function w1BlackFlash(e, t) {
+  const s = state(e), dim = t.dimension, pw = powerOf(e) / 100;
+  s.w1bfAt = now(); s.zoneUntil = now() + W1_BF_ZONE;
+  const { at, hit } = hfxContact(e, t, 0.72, 1, 0);
+  hfxMark.set(e.id + ">" + t.id, now());
+  hitSpark(dim, "bf", at, hit, { size: Math.sqrt(hfxScale(t)) });
+  later(2, () => { if (t.isValid) hitSpark(dim, "p4", at, hit, { color: C.red, size: 1.2 }); });
+  deal(e, t, 30 * pw);
+  fx(dim, "streak", at, C.red, 1.6, 0.4, { count: Math.ceil(18 * fxLevel()), speed: 12 });
+  fx(dim, "streak", at, C.black, 1.5, 0.4, { count: Math.ceil(14 * fxLevel()), speed: 9 });
+  fx(dim, "shock_v", at, C.red, 4.5, 0.35);
+  shake(dim, at, 0.4, 0.35);
+  screenFade(dim, at, 30, 0.02, 0.06, 0.2, [70, 0, 0]);
+  sound(dim, "ab.blackflash", at, 2, 0.95 + Math.random() * 0.1);
+  setExpr(e, 1, 14);
+  announce(e, "§0§l§kX§r §4§lBlack Flash §0§l§kX");
+  try { t.applyKnockback({ x: hit.x * 2.0, z: hit.z * 2.0 }, lowLift(0.3)); } catch (err) { /* ignore */ }
+  if (isFighter(t)) { const ts = state(t); ts.stunUntil = Math.max(ts.stunUntil, now() + 12); }
+  every(5, 40, () => {  // in the zone: black and red sparks crackle round the fighter
+    if (!alive(e) || (s.zoneUntil ?? 0) < now()) return false;
+    fx(e.dimension, "streak", aim(e), Math.random() < 0.5 ? C.black : C.red, 0.7, 0.25, { count: 3, speed: 4 });
+  });
+}
+// The Black Flash techniques become attempts: the blows land either way, the Black Flash only when it happens.
+function w1BfRush(e, s, t, o) {
+  const n = o.hits;
+  busy(s, n * 4 + 10);
+  every(4, n, (i) => {
+    if (!alive(t) || !e.isValid) return false;
+    if (V.dist(e.location, t.location) > 2.4) { afterimage(e); teleportNear(e, t, i % 2 === 0, 1.3); }
+    face(e, aim(t)); setPose(e, o.poses[i % o.poses.length]);
+    const last = i === n - 1;
+    deal(e, t, (last ? o.finisher : o.dmg) * powerOf(e) / 100);
+    meleeSpark(e, t, { strong: last, color: o.color, force: true });
+    burst(t.dimension, aim(t), o.color, 6, 3, 0.4, 0.4);
+    sound(t.dimension, "random.anvil_land", t.location, 0.3, 1.8);
+    w1BlackFlashTry(e, t, "ability");
+    if (last) later(6, () => { if (e.isValid) setPose(e, 0); });
+  });
+}
+function w1BfTechnique(e, s, t) {  // Yuji's / Mahito's single all-in blow
+  busy(s, 12); setPose(e, POSE.HAYMAKER);
+  if (V.dist(e.location, t.location) > 2.2) teleportNear(e, t, false, 1.3);
+  later(3, () => {
+    if (!alive(t) || !e.isValid) return;
+    deal(e, t, 22 * powerOf(e) / 100);
+    meleeSpark(e, t, { strong: true, color: HIT_COLOR[e.typeId] ?? C.ce, force: true });
+    if (!w1BlackFlashTry(e, t, "ability")) {
+      const c = aim(t);
+      fx(e.dimension, "streak", c, C.ce, 1.6, 0.35, { count: 10, speed: 10 });
+      try { const n = V.norm(V.sub(t.location, e.location)); t.applyKnockback({ x: n.x * 1.6, z: n.z * 1.6 }, lowLift(0.3)); } catch (err) { /* ignore */ }
+    }
+    setPose(e, 0);
+  });
+}
+function w1BfAbilities() {
+  for (const [id, def] of Object.entries(FIGHTERS)) {
+    if (!W1_BF.has(id) || !def?.abilities) continue;
+    for (const a of def.abilities) {
+      if (a.id === "blackflash") a.run = w1BfTechnique;
+      if (a.id === "gojobf") { a.label = "Black Flash"; a.run = (e, s, t) => w1BfRush(e, s, t, { hits: 3, dmg: 10, finisher: 20, poses: [5, 6, 5], color: C.blue }); }
+      if (a.id === "bfchain") {  // only once he is in the zone (right after a Black Flash), as in Shibuya
+        a.cond = (e, s) => (s.zoneUntil ?? 0) > now();
+        a.run = (e, s, t) => w1BfRush(e, s, t, { hits: 4, dmg: 12, finisher: 20, poses: [5, 6, 5, 9], color: C.ce });
+      }
+      if (a.id === "bf7") {  // Modulo: a seven-blow barrage that carries his Black Flash whenever it is ready
+        a.label = "Black Flash Barrage";
+        a.run = (e, s, t) => w1BfRush(e, s, t, { hits: 7, dmg: 9, finisher: 18, poses: [5, 6, 5, 6, 7, 8, 9], color: C.blood });
+      }
+    }
+  }
+}
+w1BfAbilities();
+// --- 2. New combo strings (tools/w1_moves.py: ab:pose 230..244, their own controller controller.animation.ab.w1).
+// Each pose winds up, lands on the tick its blow is dealt (`at`), follows through and settles in the guard.
+Object.assign(POSE, { W1_STRAIGHT: 230, W1_HOOK: 231, W1_BODY: 232, W1_LAUNCH: 233, W1_HAMMER: 234, W1_SPINBACK: 235, W1_AXE: 236,
+  W1_SWEEP: 237, W1_KNEE: 238, W1_DOUBLE: 239, W1_LAUNCHKICK: 240, W1_AIRKICK: 241, W1_KNEE_2H: 242, W1_SPINBACK_2H: 243, W1_AXE_2H: 244 });
+for (let p = 230; p <= 244; p++) MELEE_POSES.add(p);
+Object.assign(MOVES, {
+  w1_straight: { pose: POSE.W1_STRAIGHT, t: 7, at: 2, dmg: 13, kb: 0.9, arc: "punch" },                         // power cross
+  w1_hook: { pose: POSE.W1_HOOK, t: 6, at: 2, dmg: 10, kb: 0.5, arc: "left" },                                   // lead hook
+  w1_body: { pose: POSE.W1_BODY, t: 6, at: 2, dmg: 10, kb: 0.3, arc: "punch" },                                  // body blow
+  w1_launch: { pose: POSE.W1_LAUNCH, t: 9, at: 3, dmg: 14, kb: 0.3, strong: true, arc: "up", w1air: 0.5 },      // jumping uppercut launcher
+  w1_hammer: { pose: POSE.W1_HAMMER, t: 10, at: 4, dmg: 18, kb: 0.4, lift: -0.6, strong: true, arc: "down", ground: true },  // air finisher
+  w1_spinback: { pose: POSE.W1_SPINBACK, t: 11, at: 4, dmg: 17, kb: 2.2, lift: 0.2, strong: true, arc: "front" },  // spinning back kick
+  w1_axe: { pose: POSE.W1_AXE, t: 11, at: 4, dmg: 18, kb: 0.4, lift: -0.6, strong: true, arc: "down", ground: true },  // axe kick
+  w1_sweep: { pose: POSE.W1_SWEEP, t: 9, at: 3, dmg: 11, kb: 0.6, arc: "right", w1trip: true },                // low spinning sweep
+  w1_knee: { pose: POSE.W1_KNEE, t: 8, at: 3, dmg: 13, kb: 0.5, lift: 0.2, arc: "up" },                         // rising knee
+  w1_double: { pose: POSE.W1_DOUBLE, t: 11, at: 3, hits: 2, dmg: 8, kb: 0.6, arc: "front" },                     // double kick
+  w1_launchkick: { pose: POSE.W1_LAUNCHKICK, t: 10, at: 3, dmg: 14, kb: 0.4, strong: true, arc: "up", w1air: 0.5 },  // crescent launcher
+  w1_airkick: { pose: POSE.W1_AIRKICK, t: 11, at: 4, dmg: 17, kb: 2.0, strong: true, arc: "down" },              // jumping drive-down kick
+  w1_knee_2h: { pose: POSE.W1_KNEE_2H, t: 8, at: 3, dmg: 13, kb: 0.5, lift: 0.2, arc: "up" },
+  w1_spinback_2h: { pose: POSE.W1_SPINBACK_2H, t: 11, at: 4, dmg: 17, kb: 2.2, lift: 0.2, strong: true, arc: "front" },
+  w1_axe_2h: { pose: POSE.W1_AXE_2H, t: 11, at: 4, dmg: 18, kb: 0.4, lift: -0.6, strong: true, arc: "down", ground: true },
+});
+Object.assign(HIT_INFO, {
+  230: { k: "punch", y: 0.78, s: 1 }, 231: { k: "punch", y: 0.8, s: -1 }, 232: { k: "punch", y: 0.5, s: -1 }, 233: { k: "p4", y: 0.8, s: 1, l: 1 },
+  234: { k: "p4", y: 0.88, s: 0, l: -1 }, 235: { k: "k2f", y: 0.6, s: 0 }, 236: { k: "k2f", y: 0.88, s: 1, l: -1 }, 237: { k: "k1f", y: 0.12, s: 1 },
+  238: { k: "k1s", y: 0.5, s: 1, l: 1 }, 239: { k: "double", y: 0.5, s: 1 }, 240: { k: "k2s", y: 0.62, s: 1, l: 1 }, 241: { k: "k4f", y: 0.8, s: 1, l: -1 },
+  242: { k: "k1s", y: 0.5, s: 1, l: 1 }, 243: { k: "k2f", y: 0.6, s: 0 }, 244: { k: "k2f", y: 0.88, s: 1, l: -1 },
+});
+// the double kick: a low front snap (K1) then the same leg high (K4 side), one spark each
+const hfxDouble = new Map();
+const _meleeSparkPrevW1 = meleeSpark;
+meleeSpark = function (e, t, o = {}) {  // eslint-disable-line no-func-assign
+  let info = o.info;
+  if (!info) { try { info = HIT_INFO[e.getProperty("ab:pose") ?? 0]; } catch (err) { info = undefined; } }
+  if (info?.k === "double") {
+    const second = now() - (hfxDouble.get(e.id) ?? -99) <= 4;
+    hfxDouble.set(e.id, second ? -99 : now());
+    return _meleeSparkPrevW1(e, t, { ...o, info: second ? { k: "k4s", y: 0.8, s: 1 } : { k: "k1f", y: 0.5, s: 1 } });
+  }
+  return _meleeSparkPrevW1(e, t, o);
+};
+// launchers pop the target up for the follow-up in the air; the sweep takes the legs out
+const _impactPrevW1b = impact;
+impact = function (e, t, strong, color, mv) {  // eslint-disable-line no-func-assign
+  _impactPrevW1b(e, t, strong, color, mv);
+  if (!mv || !alive(t) || isBoss(t)) return;
+  if (mv.w1air) later(1, () => { if (alive(t)) try { t.applyKnockback({ x: 0, z: 0 }, mv.w1air); } catch (err) { /* ignore */ } });
+  if (mv.w1trip && isFighter(t)) { const ts = state(t); ts.stunUntil = Math.max(ts.stunUntil, now() + 12); }
+};
+// The strings, by what each fighter fights with (MOVES-C categories). Puncher: jab-jab-straight, body blow into the
+// launcher and the air hammer, hook-straight into the spinning back kick, kick strings ending in a launcher;
+// kick fighters get more kicks. One-handed weapon users cut and kick (a free-hand hook / body blow only where the
+// character punches); dual wielders cut and kick; two-handed wielders never punch, they cut and kick.
+const W1_STRINGS = {
+  punch: [["jab_l", "jab_l", "w1_straight"], ["w1_body", "w1_launch", "w1_hammer"], ["jab_l", "w1_hook", "w1_body", "w1_knee"],
+    ["w1_hook", "w1_straight", "w1_spinback"]],
+  kick: [["kick_f", "w1_spinback", "w1_axe"], ["kick_r", "w1_sweep", "w1_launchkick"], ["w1_double", "w1_knee", "w1_airkick"],
+    ["w1_sweep", "w1_launchkick", "w1_airkick"]],
+  onePunch: [["cut_r", "w1_hook", "w1_spinback"], ["w1_body", "rising", "w1_axe"]],
+  one: [["cut_r", "w1_knee", "w1_launchkick"], ["cut_r", "w1_spinback", "rising"]],
+  dual: [["cut_r", "cut_l", "w1_spinback", "cut_x"], ["w1_knee", "cut_r", "w1_axe"]],
+  two: [["cut_r", "w1_knee_2h", "rising"], ["w1_spinback_2h", "cleave"], ["cut_r", "w1_axe_2h"]],
+};
+const W1_KICK_FOCUS = new Set(["ab:deku", "ab:akaza"]);
+const W1_NO_STRINGS = new Set(["ab:frieza", "ab:meruem"]);  // the tail fighters keep their own strings
+function w1Pick(list, n, seed) {
+  const out = [], pool = [...list];
+  let h = 0;
+  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  while (out.length < n && pool.length) { h = (h * 1103515245 + 12345) >>> 0; out.push(pool.splice(h % pool.length, 1)[0]); }
+  return out;
+}
+function w1Combos() {
+  for (const [id, list] of Object.entries(COMBOS)) {
+    if (MC_SKIP.has(id) || W1_NO_STRINGS.has(id) || !FIGHTERS[id] || !Array.isArray(list) || list.w1Done) continue;
+    if (typeof POSE_STYLE[id] === "function") continue;  // a style that changes with the form: its own strings only
+    const cat = mcCat(id);
+    let add;
+    if (cat === "fist") add = W1_KICK_FOCUS.has(id) ? [...w1Pick(W1_STRINGS.kick, 3, id), ...w1Pick(W1_STRINGS.punch, 1, id)]
+      : [...w1Pick(W1_STRINGS.punch, 2, id), ...w1Pick(W1_STRINGS.kick, 1, id)];
+    else if (cat === "one") add = MC_ONE[id] ? [...W1_STRINGS.onePunch, ...w1Pick(W1_STRINGS.one, 1, id)] : W1_STRINGS.one;
+    else if (cat === "dual") add = W1_STRINGS.dual;
+    else add = w1Pick(W1_STRINGS.two, 2, id);
+    const out = [...list, ...add.filter((s) => s.every((k) => MOVES[k])).map((s) => [...s])];
+    out.w1Done = true; out.mcDone = true;
+    COMBOS[id] = out;
+  }
+}
+system.run(w1Combos);  // after MOVES-C's rewrite (queued before this one)
