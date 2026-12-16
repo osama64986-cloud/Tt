@@ -11356,3 +11356,200 @@ MAHITO.abilities.push(((b) => ({ ...b, run(e, s, t) {
 rvSwap(KILLUA, "narukami", SIG.rush("shippu", "Godspeed: Whirlwind", { say: "§b§lGodspeed — Whirlwind! §7— his body moves before he thinks", color: C.volt, hits: 4, dmg: 6, finisher: 26, poses: [6, 5, 9, 10], cd: 260, cost: 160, cond: RV(1) }));
 rvSwap(KILLUA, "lightpalm", SIG.wave("lightpalm", "Lightning Palm", { say: "§b§lLightning Palm! §7— Ikazuchi", color: C.volt, radius: 3.6, dmg: 26, cd: 150, cost: 70, pose: 5 }));
 // ===== end rb-verify =====
+// ==== AUDIT-A begin ====
+// General audit A (Dragon Ball, One Piece, Naruto, Saitama, Eren): missing canon techniques and forms. New forms are
+// built in tools/audit_a.py. Abilities keep each fighter's own damage scale; nothing here changes a power ranking
+// except where a new form is added on top of a kit (noted at that fighter).
+const AG = G;  // the form test (named apart so tools/check_script.py reads each fighter's own block only)
+const AC = { wind: { red: 0.82, green: 0.95, blue: 1 }, flame: { red: 1, green: 0.55, blue: 0.12 }, bolt: { red: 0.75, green: 0.85, blue: 1 },
+  crystal: { red: 0.7, green: 0.88, blue: 1 } };
+function aSet(F, id, patch) { const a = F.abilities.find((x) => x.id === id); if (a) Object.assign(a, patch); return a; }
+function aDrop(F, id) { const i = F.abilities.findIndex((x) => x.id === id); if (i >= 0) F.abilities.splice(i, 1); }
+function aFlat(e) { const d = e.getViewDirection(); return V.norm({ x: d.x, y: 0, z: d.z }); }
+// A beam from any point (a dragon's jaws, a Titan's mouth...) to the target: the painted 2D shaft grows over `ticks`,
+// hits everything along it once, and bursts where it ends.
+function aBeam(e, start, t, o) {
+  const dim = e.dimension, goal = alive(t) ? aim(t) : V.add(start, V.mul(aFlat(e), 20));
+  const dir = V.norm(V.sub(goal, start)), len = o.length ?? 36, steps = o.ticks ?? 7, hit = new Set();
+  const shaft = spawnVfx(dim, 0, start, { color: o.color, skin: o.skin, size: o.width * 0.85, dir, life: 80 });
+  sound(dim, o.sound ?? "mob.ghast.fireball", start, 2, o.pitch ?? 0.7);
+  let reach = 0;
+  every(1, steps, (i) => {
+    if (!e.isValid) { killVfx(shaft); return false; }
+    const prev = reach; reach = len * (i + 1) / steps;
+    vset(shaft, "ab:len", reach);
+    hitSegment(e, V.add(start, V.mul(dir, prev)), V.add(start, V.mul(dir, reach)), o.width * 0.8 + 0.7, o.dmg, hit, { knock: 0.8, lift: 0.2 });
+    fx(dim, "streak", V.add(start, V.mul(dir, reach)), o.color, 1.2 + o.width * 0.4, 0.3, { count: 3 * fxLevel(), speed: 6 });
+    if (i === steps - 1) {
+      later(o.hold ?? 8, () => fadeVfx(shaft, o.width * 0.85 * VFX_SCALE, 6));
+      explosion(e, V.add(start, V.mul(dir, reach)), { radius: o.blast ?? 3, dmg: o.dmg * 0.35, color: o.color, skin: o.skin, carve: o.carve ?? 0, scorch: true });
+    }
+  });
+}
+// A flying slash from any point (wind blades from a mouth, a thrown blade...).
+function aSlash(e, start, t, o) {
+  const dim = e.dimension, goal = alive(t) ? aim(t) : V.add(start, V.mul(aFlat(e), 20));
+  const dir = V.norm(V.sub(goal, start)), size = o.size ?? 1.6;
+  const v = slashVfx(dim, start, dir, o.color, size, o.roll ?? 0, o.skin);
+  const hit = new Set();
+  let p = start, d = 0;
+  every(1, Math.ceil((o.range ?? 24) / 1.6), () => {
+    p = V.add(p, V.mul(dir, 1.6)); d += 1.6;
+    try { if (v && v.isValid) v.teleport(p); } catch (err) { /* ignore */ }
+    const n0 = hit.size;
+    hitArea(e, p, o.radius ?? 1.4, o.dmg, hit, { knock: 0.4 });
+    if (hit.size > n0) burst2d(dim, p, o.color, 1 + size * 0.3, o.skin);
+    if (solidAt(dim, p) || d >= (o.range ?? 24)) { fadeVfx(v, size * VFX_SCALE, 3); return false; }
+  });
+  later(Math.ceil((o.range ?? 24) / 1.6) + 6, () => killVfx(v));
+}
+
+// ---------------- Kaido: he becomes the Azure Dragon HIMSELF (Uo Uo no Mi, Model: Seiryu) - form 2, its own model.
+// Human -> Azure Dragon -> Hybrid (Human-Beast), the Wano order: he fights as the dragon on Onigashima's roof and only
+// turns to the Human-Beast form, his strongest, when pressed. The dragon is form 1, Hybrid moves to form 2; the dragon's
+// power sits between the two (no change to his peak). The summoned stand-in dragon goes. Dragon-form techniques come from
+// his mouth (Bolo Breath, Kaifu, Tatsumaki, the lightning roar, Kaen Daiko / Shoryu: Kaen Hakke); his club moves stay
+// in the forms that hold Hassaikai. Hybrid gains Shuron Hakke (Drunken Dragon Bagua).
+KAIDO.forms.splice(1, 0, { label: "Azure Dragon", power: 150, aura: C.kameBlue });
+KAIDO.thresholds = [0.66, 0.36];
+KAIDO.formSound = [null, "mob.enderdragon.growl", "mob.enderdragon.growl"];
+aDrop(KAIDO, "dragon");
+aSet(KAIDO, "bagua", { cond: AG(0) });
+aSet(KAIDO, "blastbreath", { cond: AG(0, 2) });
+aSet(KAIDO, "conqkaido", { cond: AG(1, 2) });
+aSet(KAIDO, "raimei", { cond: AG(2) });
+aSet(KAIDO, "ragnaraku", { cond: AG(2) });
+// his jaws: high and in front of the coil (model: head at 39 of 16 per block, form scale 3)
+function kaidoMouth(e) { return V.add(V.up(e.location, 6.6), V.mul(aFlat(e), 3.2)); }
+KAIDO.abilities.push({ id: "bolobreath", label: "Bolo Breath", cd: 300, cost: 180, min: 0, max: 34, weight: 7, cond: AG(1),
+  run(e, s, t) {  // fire gathers in his jaws, then a vast cone of flame (Kuri Castle, ch. 922)
+    busy(s, 30); setPose(e, POSE.FIRE_BREATH); setExpr(e, 1, 30); announce(e, "§6§lBolo Breath!");
+    const dim = e.dimension;
+    sound(dim, "mob.enderdragon.growl", e.location, 2, 0.6);
+    every(2, 7, (i) => { if (e.isValid) { const m = kaidoMouth(e); fx(dim, "orb", m, AC.flame, 0.8 + i * 0.25, 0.2); implode(dim, m, C.fire, 3, 6); } });
+    later(14, () => {
+      if (!e.isValid) return;
+      if (alive(t)) face(e, aim(t));
+      aBeam(e, kaidoMouth(e), t, { color: C.fire, skin: FX2D_SKIN.fire, width: 3.2, length: 38, dmg: 66 * powerOf(e) / 100, blast: 5, carve: 2, ticks: 8 });
+      later(4, () => { if (e.isValid) aBeam(e, kaidoMouth(e), t, { color: AC.flame, skin: FX2D_SKIN.fire, width: 2.0, length: 34, dmg: 0, blast: 2, ticks: 7 }); });
+      later(16, () => { if (e.isValid) setPose(e, 0); });
+    });
+  } });
+KAIDO.abilities.push({ id: "bolorain", label: "Bolo Breath: Fire Barrage", cd: 240, cost: 140, min: 0, max: 32, weight: 5, cond: AG(1),
+  run(e, s, t) {  // the diffused Bolo Breath of the anime (ep. 1004): a rain of fireballs on everything below
+    busy(s, 26); setPose(e, POSE.FIRE_BREATH); setExpr(e, 1, 24); announce(e, "§6§lBolo Breath! §7— a barrage of fire");
+    every(3, 7, () => {
+      if (!e.isValid) return false;
+      const m = kaidoMouth(e);
+      const tgt = alive(t) ? V.add(aim(t), { x: (Math.random() - 0.5) * 6, y: 0, z: (Math.random() - 0.5) * 6 }) : V.add(m, V.mul(aFlat(e), 12));
+      projectile(e, m, V.norm(V.sub(tgt, m)), { speed: 1.5, maxDist: 40, radius: 1.4, size: 1.2, color: C.fire, skin: FX2D_SKIN.fire, trail: true,
+        explode: { radius: 2.6, dmg: 9 * powerOf(e) / 100, color: C.fire, knock: 1.2 } });
+      sound(e.dimension, "mob.ghast.fireball", m, 1, 0.8);
+    });
+    later(24, () => { if (e.isValid) setPose(e, 0); });
+  } });
+KAIDO.abilities.push({ id: "kaifu", label: "Kaifu", cd: 200, cost: 110, min: 0, max: 28, weight: 6, cond: AG(1),
+  run(e, s, t) {  // blades of wind blown from his mouth (Kikunojo's arm, ch. 993)
+    busy(s, 18); setPose(e, POSE.FIRE_BREATH); announce(e, "§f§lKaifu! §7— blades of wind");
+    every(3, 3, (i) => {
+      if (!e.isValid) return false;
+      sound(e.dimension, "mob.phantom.swoop", e.location, 1.5, 0.8 + i * 0.1);
+      aSlash(e, kaidoMouth(e), t, { color: AC.wind, skin: FX2D_SKIN.wind, size: 2.4, dmg: 13 * powerOf(e) / 100, range: 30, roll: [20, 160, 90][i] });
+    });
+    later(14, () => { if (e.isValid) setPose(e, 0); });
+  } });
+KAIDO.abilities.push({ id: "tatsumaki", label: "Tatsumaki", cd: 360, cost: 170, min: 0, max: 26, weight: 5, cond: AG(1),
+  run(e, s, t) {  // his coils stir the air into a roaring tornado that swallows the foe
+    busy(s, 16); setPose(e, POSE.POWERUP); announce(e, "§b§lTatsumaki! §7— Dragon Twister");
+    if (!alive(t)) return;
+    const dim = e.dimension, c = { ...t.location };
+    sound(dim, "mob.enderdragon.flap", c, 2, 0.6);
+    const hit = new Set();
+    every(2, 22, (i) => {
+      if (!e.isValid) return false;
+      for (let k = 0; k < 4; k++) {  // a funnel: wider at the top, turning fast
+        const h = (k + (i % 2) * 0.5) * 1.6, r = 0.8 + h * 0.35, a = i * 0.9 + k * 1.57;
+        fx(dim, "orb", V.add(c, { x: Math.cos(a) * r, y: h, z: Math.sin(a) * r }), AC.wind, 0.9, 0.35);
+      }
+      if (i % 4 === 0) { ring2d(dim, c, AC.wind, 2.4, FX2D_SKIN.wind); burst2d(dim, V.up(c, 2 + (i % 3)), AC.wind, 1.4, FX2D_SKIN.wind); }
+      if (i % 4 === 2) { hit.clear(); hitArea(e, V.up(c, 1), 2.6, 7 * powerOf(e) / 100, hit, { knock: 0.1, lift: 0.5 }); }
+    });
+    later(14, () => { if (e.isValid) setPose(e, 0); });
+  } });
+KAIDO.abilities.push({ id: "thunderroar", label: "Thunder Roar", cd: 320, cost: 140, min: 0, max: 14, weight: 4, cond: AG(1),
+  run(e, s, t) {  // his roar turns to lightning (ch. 1004)
+    busy(s, 16); setPose(e, POSE.FIRE_BREATH); setExpr(e, 1, 16); announce(e, "§e§l(the dragon's roar turns to lightning)");
+    const dim = e.dimension;
+    sound(dim, "mob.enderdragon.growl", e.location, 2, 0.5); sound(dim, "ambient.weather.thunder", e.location, 1.5, 1.2);
+    let list = []; try { list = dim.getEntities({ location: e.location, maxDistance: 14 }); } catch (err) { /* ignore */ }
+    for (const x of list) if (canHit(e, teamOf(e), x)) {
+      const from = kaidoMouth(e), to = aim(x);
+      rbaShaft(e, from, to, { color: AC.bolt, skin: FX2D_SKIN.thunder, width: 0.5, dmg: 16 * powerOf(e) / 100, radius: 1.4, hold: 5 });
+      burst2d(dim, to, AC.bolt, 1.4, FX2D_SKIN.thunder); stunFor(x, 12);
+    }
+    ring2d(dim, e.location, AC.bolt, 9, FX2D_SKIN.thunder);
+    later(14, () => { if (e.isValid) setPose(e, 0); });
+  } });
+KAIDO.abilities.push({ id: "kaendaiko", label: "Kaen Daiko: Shoryu Kaen Hakke", cd: 700, cost: 320, min: 0, max: 30, weight: 6,
+  cond: (e, s, c) => AG(1)(e) && c.hp < 0.75,
+  run(e, s, t) {  // he breathes flame over his own body, a fire dragon that dwarfs him, then lunges with a burning bite
+    busy(s, 36); setPose(e, POSE.POWERUP); setExpr(e, 1, 36); announce(e, "§6§lKaen Daiko! §7— the fire dragon");
+    const dim = e.dimension;
+    sound(dim, "mob.blaze.shoot", e.location, 2, 0.5);
+    every(2, 10, (i) => { if (e.isValid) { fx(dim, "aura", e.location, C.fire, 3.2, 0.7, { count: 26, speed: 4 }); burst2d(dim, V.up(e.location, 2 + i * 0.5), C.fire, 3 + i * 0.2, FX2D_SKIN.fire); } });
+    later(20, () => {
+      if (!e.isValid || !alive(t)) return;
+      announce(e, "§4§lShoryu: Kaen Hakke!");
+      setPose(e, POSE.FIRE_BREATH);
+      teleportNear(e, t, false, 3.5); face(e, aim(t));
+      const c = aim(t);
+      deal(e, t, 70 * powerOf(e) / 100);
+      explosion(e, c, { radius: 5, dmg: 24 * powerOf(e) / 100, color: C.fire, skin: FX2D_SKIN.fire, knock: 3, carve: 2 });
+      launch(e, t, 1.8);
+      later(12, () => { if (e.isValid) setPose(e, 0); });
+    });
+  } });
+// Hybrid: Shuron Hakke - the drunken fighting style; his moods swing, his moves cannot be read, his haki grows.
+KAIDO.abilities.push(((b) => ({ ...b, run(e, s, t) {
+  announce(e, ["§5§l(he takes a drink) §d§lShuron Hakke!", "§9§l(weeping drunk) §7— why can't anyone kill me...", "§c§l(angry drunk) §4§lSHURON HAKKE!"][Math.floor(Math.random() * 3)]);
+  s.auDrunkUntil = now() + 160;  // his body sways: harder to hit for 8 s
+  b.run(e, s, t);
+} }))(SIG.rush("shuron", "Shuron Hakke (Drunken Dragon Bagua)", { cond: AG(2), say: "", color: C.haki, hits: 5, dmg: 9, finisher: 30, cd: 420, cost: 200, weight: 4, poses: [POSE.CLEAVE, 6, POSE.LEAP_CLEAVE, 9, POSE.CLEAVE] })));
+// ---------------- Eren: the War Hammer Titan's power (form 2, tools/audit_a.py). After he eats Lara Tybur (Liberio,
+// ch. 101) his Attack Titan grows hardened crystal at will: crystal gauntlets and forearm blades, the nape sealed in
+// crystal, spikes torn out of the ground. Canon Eren never takes the War Hammer Titan's own body: the power shows
+// through the Attack Titan, so the form is the Attack Titan armoured in its crystal. The Founding Titan is form 3.
+EREN.forms.splice(2, 0, { label: "Attack Titan — War Hammer", power: 120, aura: AC.crystal });
+EREN.thresholds = [0.85, 0.62, 0.38];
+EREN.formSound = [null, "mob.ravager.roar", "random.glass", "mob.enderdragon.growl"];
+TRANSFORM_LINES["ab:eren"].splice(2, 0, "§b§l(crystal spreads over his arms and seals his nape) §7— the War Hammer Titan's power");
+aSet(EREN, "titanpunch", { cond: AG(1, 2, 3) });
+aSet(EREN, "harden", { cond: AG(1, 2, 3) });
+aSet(EREN, "roar", { cond: AG(1, 2, 3) });
+aSet(EREN, "rumbling", { cond: AG(3) });
+aSet(EREN, "scream", { cond: AG(3) });
+aSet(EREN, "warhammer", { cond: AG(2, 3) });
+// the crystal blades along his forearms (a War Hammer construct): two crossing cuts
+EREN.abilities.push(SIG.strike("crystalblades", "War Hammer: Crystal Blades", { say: "§b§l(hardened blades along his forearms)", color: AC.crystal, blade: true, hits: 2, dmg: 18, finisher: 28, launch: 1.4, cd: 200, cost: 100, weight: 6, size: 2.6, poses: [POSE.ER_HOOK, POSE.ER_HOOK_L], cond: AG(2) }));
+// the crystal casing over his nape: blows glance off the hardened crystal for a few seconds
+EREN.abilities.push({ id: "napeseal", label: "War Hammer: Crystal Nape Casing", cd: 520, cost: 140, min: 0, max: 30, weight: 5,
+  cond: (e, s, c) => AG(2, 3)(e) && c.hp < 0.7,
+  run(e, s) {
+    busy(s, 10); setPose(e, POSE.ER_HARDEN); announce(e, "§b§l(crystal seals his nape) §7— the War Hammer's hardening");
+    s.auCrystalUntil = now() + 80;
+    const dim = e.dimension;
+    sound(dim, "random.glass", e.location, 1.5, 0.6);
+    every(5, 16, () => { if (e.isValid && now() < s.auCrystalUntil) sphereFx(dim, V.up(e.location, 3.6), 1.4, AC.crystal, 8, 0.4, "orb", 0.3); });
+    later(10, () => { if (e.isValid) setPose(e, 0); });
+  } });
+world.beforeEvents.entityHurt.subscribe((ev) => {
+  const v = ev.hurtEntity;
+  if (v?.typeId !== "ab:eren") return;
+  const s = state(v);
+  if (now() >= (s.auCrystalUntil ?? 0)) return;
+  ev.damage *= 0.35;
+  system.run(() => { if (v.isValid) burst2d(v.dimension, V.up(v.location, 3), AC.crystal, 1.6, FX2D_SKIN.white); });
+});
+KAIDO.dodge = (e, s) => (s && now() < (s.auDrunkUntil ?? 0) ? 0.3 : 0.04);
+for (const [k, ids] of [["ab:kaido", ["bolobreath", "kaendaiko"]]]) ARENA_BREAK[k] = [...(ARENA_BREAK[k] ?? []), ...ids];
+// ==== AUDIT-A end ====

@@ -2480,6 +2480,10 @@
       "Texture.human_shout",
       "Texture.human_hurt",
       "Texture.human_blink",
+      "Texture.seiryu",
+      "Texture.seiryu_shout",
+      "Texture.seiryu_hurt",
+      "Texture.seiryu_blink",
       "Texture.hybrid",
       "Texture.hybrid_shout",
       "Texture.hybrid_hurt",
@@ -2489,6 +2493,7 @@
     "geometries": {
      "Array.geos": [
       "Geometry.human",
+      "Geometry.seiryu",
       "Geometry.hybrid"
      ]
     }
@@ -3307,6 +3312,10 @@
       "Texture.attack_shout",
       "Texture.attack_hurt",
       "Texture.attack_blink",
+      "Texture.warhammer",
+      "Texture.warhammer_shout",
+      "Texture.warhammer_hurt",
+      "Texture.warhammer_blink",
       "Texture.founding",
       "Texture.founding_shout",
       "Texture.founding_hurt",
@@ -3317,6 +3326,7 @@
      "Array.geos": [
       "Geometry.human",
       "Geometry.attack",
+      "Geometry.warhammer",
       "Geometry.founding"
      ]
     }
