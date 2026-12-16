@@ -12070,3 +12070,563 @@ comboStep = function (e, t, mv, last) {  // eslint-disable-line no-func-assign
   return _comboStepPrevC(e, t, mv, last);
 };
 // ==== MOVES-C end ====
+// ==== AUDIT-A begin ====
+// General audit A (Dragon Ball, One Piece, Naruto, Saitama, Eren): missing canon techniques and forms. New forms are
+// built in tools/audit_a.py. Abilities keep each fighter's own damage scale; nothing here changes a power ranking
+// except where a new form is added on top of a kit (noted at that fighter).
+const AG = G;  // the form test (named apart so tools/check_script.py reads each fighter's own block only)
+const AC = { wind: { red: 0.82, green: 0.95, blue: 1 }, flame: { red: 1, green: 0.55, blue: 0.12 }, bolt: { red: 0.75, green: 0.85, blue: 1 },
+  crystal: { red: 0.7, green: 0.88, blue: 1 } };
+function aSet(F, id, patch) { const a = F.abilities.find((x) => x.id === id); if (a) Object.assign(a, patch); return a; }
+function aDrop(F, id) { const i = F.abilities.findIndex((x) => x.id === id); if (i >= 0) F.abilities.splice(i, 1); }
+function aFlat(e) { const d = e.getViewDirection(); return V.norm({ x: d.x, y: 0, z: d.z }); }
+// A beam from any point (a dragon's jaws, a Titan's mouth...) to the target: the painted 2D shaft grows over `ticks`,
+// hits everything along it once, and bursts where it ends.
+function aBeam(e, start, t, o) {
+  const dim = e.dimension, goal = alive(t) ? aim(t) : V.add(start, V.mul(aFlat(e), 20));
+  const dir = V.norm(V.sub(goal, start)), len = o.length ?? 36, steps = o.ticks ?? 7, hit = new Set();
+  const shaft = spawnVfx(dim, 0, start, { color: o.color, skin: o.skin, size: o.width * 0.85, dir, life: 80 });
+  sound(dim, o.sound ?? "mob.ghast.fireball", start, 2, o.pitch ?? 0.7);
+  let reach = 0;
+  every(1, steps, (i) => {
+    if (!e.isValid) { killVfx(shaft); return false; }
+    const prev = reach; reach = len * (i + 1) / steps;
+    vset(shaft, "ab:len", reach);
+    hitSegment(e, V.add(start, V.mul(dir, prev)), V.add(start, V.mul(dir, reach)), o.width * 0.8 + 0.7, o.dmg, hit, { knock: 0.8, lift: 0.2 });
+    fx(dim, "streak", V.add(start, V.mul(dir, reach)), o.color, 1.2 + o.width * 0.4, 0.3, { count: 3 * fxLevel(), speed: 6 });
+    if (i === steps - 1) {
+      later(o.hold ?? 8, () => fadeVfx(shaft, o.width * 0.85 * VFX_SCALE, 6));
+      explosion(e, V.add(start, V.mul(dir, reach)), { radius: o.blast ?? 3, dmg: o.dmg * 0.35, color: o.color, skin: o.skin, carve: o.carve ?? 0, scorch: true });
+    }
+  });
+}
+// A flying slash from any point (wind blades from a mouth, a thrown blade...).
+function aSlash(e, start, t, o) {
+  const dim = e.dimension, goal = alive(t) ? aim(t) : V.add(start, V.mul(aFlat(e), 20));
+  const dir = V.norm(V.sub(goal, start)), size = o.size ?? 1.6;
+  const v = slashVfx(dim, start, dir, o.color, size, o.roll ?? 0, o.skin);
+  const hit = new Set();
+  let p = start, d = 0;
+  every(1, Math.ceil((o.range ?? 24) / 1.6), () => {
+    p = V.add(p, V.mul(dir, 1.6)); d += 1.6;
+    try { if (v && v.isValid) v.teleport(p); } catch (err) { /* ignore */ }
+    const n0 = hit.size;
+    hitArea(e, p, o.radius ?? 1.4, o.dmg, hit, { knock: 0.4 });
+    if (hit.size > n0) burst2d(dim, p, o.color, 1 + size * 0.3, o.skin);
+    if (solidAt(dim, p) || d >= (o.range ?? 24)) { fadeVfx(v, size * VFX_SCALE, 3); return false; }
+  });
+  later(Math.ceil((o.range ?? 24) / 1.6) + 6, () => killVfx(v));
+}
+
+// ---------------- Kaido: he becomes the Azure Dragon HIMSELF (Uo Uo no Mi, Model: Seiryu) - form 2, its own model.
+// Human -> Azure Dragon -> Hybrid (Human-Beast), the Wano order: he fights as the dragon on Onigashima's roof and only
+// turns to the Human-Beast form, his strongest, when pressed. The dragon is form 1, Hybrid moves to form 2; the dragon's
+// power sits between the two (no change to his peak). The summoned stand-in dragon goes. Dragon-form techniques come from
+// his mouth (Bolo Breath, Kaifu, Tatsumaki, the lightning roar, Kaen Daiko / Shoryu: Kaen Hakke); his club moves stay
+// in the forms that hold Hassaikai. Hybrid gains Shuron Hakke (Drunken Dragon Bagua).
+KAIDO.forms.splice(1, 0, { label: "Azure Dragon", power: 150, aura: C.kameBlue });
+KAIDO.thresholds = [0.66, 0.36];
+KAIDO.formSound = [null, "mob.enderdragon.growl", "mob.enderdragon.growl"];
+aDrop(KAIDO, "dragon");
+aSet(KAIDO, "bagua", { cond: AG(0) });
+aSet(KAIDO, "blastbreath", { cond: AG(0, 2) });
+aSet(KAIDO, "conqkaido", { cond: AG(1, 2) });
+aSet(KAIDO, "raimei", { cond: AG(2) });
+aSet(KAIDO, "ragnaraku", { cond: AG(2) });
+// his jaws: high and in front of the coil (model: head at 39 of 16 per block, form scale 3)
+function kaidoMouth(e) { return V.add(V.up(e.location, 6.6), V.mul(aFlat(e), 3.2)); }
+KAIDO.abilities.push({ id: "bolobreath", label: "Bolo Breath", cd: 300, cost: 180, min: 0, max: 34, weight: 7, cond: AG(1),
+  run(e, s, t) {  // fire gathers in his jaws, then a vast cone of flame (Kuri Castle, ch. 922)
+    busy(s, 30); setPose(e, POSE.FIRE_BREATH); setExpr(e, 1, 30); announce(e, "§6§lBolo Breath!");
+    const dim = e.dimension;
+    sound(dim, "mob.enderdragon.growl", e.location, 2, 0.6);
+    every(2, 7, (i) => { if (e.isValid) { const m = kaidoMouth(e); fx(dim, "orb", m, AC.flame, 0.8 + i * 0.25, 0.2); implode(dim, m, C.fire, 3, 6); } });
+    later(14, () => {
+      if (!e.isValid) return;
+      if (alive(t)) face(e, aim(t));
+      aBeam(e, kaidoMouth(e), t, { color: C.fire, skin: FX2D_SKIN.fire, width: 3.2, length: 38, dmg: 66 * powerOf(e) / 100, blast: 5, carve: 2, ticks: 8 });
+      later(4, () => { if (e.isValid) aBeam(e, kaidoMouth(e), t, { color: AC.flame, skin: FX2D_SKIN.fire, width: 2.0, length: 34, dmg: 0, blast: 2, ticks: 7 }); });
+      later(16, () => { if (e.isValid) setPose(e, 0); });
+    });
+  } });
+KAIDO.abilities.push({ id: "bolorain", label: "Bolo Breath: Fire Barrage", cd: 240, cost: 140, min: 0, max: 32, weight: 5, cond: AG(1),
+  run(e, s, t) {  // the diffused Bolo Breath of the anime (ep. 1004): a rain of fireballs on everything below
+    busy(s, 26); setPose(e, POSE.FIRE_BREATH); setExpr(e, 1, 24); announce(e, "§6§lBolo Breath! §7— a barrage of fire");
+    every(3, 7, () => {
+      if (!e.isValid) return false;
+      const m = kaidoMouth(e);
+      const tgt = alive(t) ? V.add(aim(t), { x: (Math.random() - 0.5) * 6, y: 0, z: (Math.random() - 0.5) * 6 }) : V.add(m, V.mul(aFlat(e), 12));
+      projectile(e, m, V.norm(V.sub(tgt, m)), { speed: 1.5, maxDist: 40, radius: 1.4, size: 1.2, color: C.fire, skin: FX2D_SKIN.fire, trail: true,
+        explode: { radius: 2.6, dmg: 9 * powerOf(e) / 100, color: C.fire, knock: 1.2 } });
+      sound(e.dimension, "mob.ghast.fireball", m, 1, 0.8);
+    });
+    later(24, () => { if (e.isValid) setPose(e, 0); });
+  } });
+KAIDO.abilities.push({ id: "kaifu", label: "Kaifu", cd: 200, cost: 110, min: 0, max: 28, weight: 6, cond: AG(1),
+  run(e, s, t) {  // blades of wind blown from his mouth (Kikunojo's arm, ch. 993)
+    busy(s, 18); setPose(e, POSE.FIRE_BREATH); announce(e, "§f§lKaifu! §7— blades of wind");
+    every(3, 3, (i) => {
+      if (!e.isValid) return false;
+      sound(e.dimension, "mob.phantom.swoop", e.location, 1.5, 0.8 + i * 0.1);
+      aSlash(e, kaidoMouth(e), t, { color: AC.wind, skin: FX2D_SKIN.wind, size: 2.4, dmg: 13 * powerOf(e) / 100, range: 30, roll: [20, 160, 90][i] });
+    });
+    later(14, () => { if (e.isValid) setPose(e, 0); });
+  } });
+KAIDO.abilities.push({ id: "tatsumaki", label: "Tatsumaki", cd: 360, cost: 170, min: 0, max: 26, weight: 5, cond: AG(1),
+  run(e, s, t) {  // his coils stir the air into a roaring tornado that swallows the foe
+    busy(s, 16); setPose(e, POSE.POWERUP); announce(e, "§b§lTatsumaki! §7— Dragon Twister");
+    if (!alive(t)) return;
+    const dim = e.dimension, c = { ...t.location };
+    sound(dim, "mob.enderdragon.flap", c, 2, 0.6);
+    const hit = new Set();
+    every(2, 22, (i) => {
+      if (!e.isValid) return false;
+      for (let k = 0; k < 4; k++) {  // a funnel: wider at the top, turning fast
+        const h = (k + (i % 2) * 0.5) * 1.6, r = 0.8 + h * 0.35, a = i * 0.9 + k * 1.57;
+        fx(dim, "orb", V.add(c, { x: Math.cos(a) * r, y: h, z: Math.sin(a) * r }), AC.wind, 0.9, 0.35);
+      }
+      if (i % 4 === 0) { ring2d(dim, c, AC.wind, 2.4, FX2D_SKIN.wind); burst2d(dim, V.up(c, 2 + (i % 3)), AC.wind, 1.4, FX2D_SKIN.wind); }
+      if (i % 4 === 2) { hit.clear(); hitArea(e, V.up(c, 1), 2.6, 7 * powerOf(e) / 100, hit, { knock: 0.1, lift: 0.5 }); }
+    });
+    later(14, () => { if (e.isValid) setPose(e, 0); });
+  } });
+KAIDO.abilities.push({ id: "thunderroar", label: "Thunder Roar", cd: 320, cost: 140, min: 0, max: 14, weight: 4, cond: AG(1),
+  run(e, s, t) {  // his roar turns to lightning (ch. 1004)
+    busy(s, 16); setPose(e, POSE.FIRE_BREATH); setExpr(e, 1, 16); announce(e, "§e§l(the dragon's roar turns to lightning)");
+    const dim = e.dimension;
+    sound(dim, "mob.enderdragon.growl", e.location, 2, 0.5); sound(dim, "ambient.weather.thunder", e.location, 1.5, 1.2);
+    let list = []; try { list = dim.getEntities({ location: e.location, maxDistance: 14 }); } catch (err) { /* ignore */ }
+    for (const x of list) if (canHit(e, teamOf(e), x)) {
+      const from = kaidoMouth(e), to = aim(x);
+      rbaShaft(e, from, to, { color: AC.bolt, skin: FX2D_SKIN.thunder, width: 0.5, dmg: 16 * powerOf(e) / 100, radius: 1.4, hold: 5 });
+      burst2d(dim, to, AC.bolt, 1.4, FX2D_SKIN.thunder); stunFor(x, 12);
+    }
+    ring2d(dim, e.location, AC.bolt, 9, FX2D_SKIN.thunder);
+    later(14, () => { if (e.isValid) setPose(e, 0); });
+  } });
+KAIDO.abilities.push({ id: "kaendaiko", label: "Kaen Daiko: Shoryu Kaen Hakke", cd: 700, cost: 320, min: 0, max: 30, weight: 6,
+  cond: (e, s, c) => AG(1)(e) && c.hp < 0.75,
+  run(e, s, t) {  // he breathes flame over his own body, a fire dragon that dwarfs him, then lunges with a burning bite
+    busy(s, 36); setPose(e, POSE.POWERUP); setExpr(e, 1, 36); announce(e, "§6§lKaen Daiko! §7— the fire dragon");
+    const dim = e.dimension;
+    sound(dim, "mob.blaze.shoot", e.location, 2, 0.5);
+    every(2, 10, (i) => { if (e.isValid) { fx(dim, "aura", e.location, C.fire, 3.2, 0.7, { count: 26, speed: 4 }); burst2d(dim, V.up(e.location, 2 + i * 0.5), C.fire, 3 + i * 0.2, FX2D_SKIN.fire); } });
+    later(20, () => {
+      if (!e.isValid || !alive(t)) return;
+      announce(e, "§4§lShoryu: Kaen Hakke!");
+      setPose(e, POSE.FIRE_BREATH);
+      teleportNear(e, t, false, 3.5); face(e, aim(t));
+      const c = aim(t);
+      deal(e, t, 70 * powerOf(e) / 100);
+      explosion(e, c, { radius: 5, dmg: 24 * powerOf(e) / 100, color: C.fire, skin: FX2D_SKIN.fire, knock: 3, carve: 2 });
+      launch(e, t, 1.8);
+      later(12, () => { if (e.isValid) setPose(e, 0); });
+    });
+  } });
+// Hybrid: Shuron Hakke - the drunken fighting style; his moods swing, his moves cannot be read, his haki grows.
+KAIDO.abilities.push(((b) => ({ ...b, run(e, s, t) {
+  announce(e, ["§5§l(he takes a drink) §d§lShuron Hakke!", "§9§l(weeping drunk) §7— why can't anyone kill me...", "§c§l(angry drunk) §4§lSHURON HAKKE!"][Math.floor(Math.random() * 3)]);
+  s.auDrunkUntil = now() + 160;  // his body sways: harder to hit for 8 s
+  b.run(e, s, t);
+} }))(SIG.rush("shuron", "Shuron Hakke (Drunken Dragon Bagua)", { cond: AG(2), say: "", color: C.haki, hits: 5, dmg: 9, finisher: 30, cd: 420, cost: 200, weight: 4, poses: [POSE.CLEAVE, 6, POSE.LEAP_CLEAVE, 9, POSE.CLEAVE] })));
+// ---------------- Eren: the War Hammer Titan's power (form 2, tools/audit_a.py). After he eats Lara Tybur (Liberio,
+// ch. 101) his Attack Titan grows hardened crystal at will: crystal gauntlets and forearm blades, the nape sealed in
+// crystal, spikes torn out of the ground. Canon Eren never takes the War Hammer Titan's own body: the power shows
+// through the Attack Titan, so the form is the Attack Titan armoured in its crystal. The Founding Titan is form 3.
+EREN.forms.splice(2, 0, { label: "Attack Titan — War Hammer", power: 120, aura: AC.crystal });
+EREN.thresholds = [0.85, 0.62, 0.38];
+EREN.formSound = [null, "mob.ravager.roar", "random.glass", "mob.enderdragon.growl"];
+TRANSFORM_LINES["ab:eren"].splice(2, 0, "§b§l(crystal spreads over his arms and seals his nape) §7— the War Hammer Titan's power");
+aSet(EREN, "titanpunch", { cond: AG(1, 2, 3) });
+aSet(EREN, "harden", { cond: AG(1, 2, 3) });
+aSet(EREN, "roar", { cond: AG(1, 2, 3) });
+aSet(EREN, "rumbling", { cond: AG(3) });
+aSet(EREN, "scream", { cond: AG(3) });
+aSet(EREN, "warhammer", { cond: AG(2, 3) });
+// the crystal blades along his forearms (a War Hammer construct): two crossing cuts
+EREN.abilities.push(SIG.strike("crystalblades", "War Hammer: Crystal Blades", { say: "§b§l(hardened blades along his forearms)", color: AC.crystal, blade: true, hits: 2, dmg: 18, finisher: 28, launch: 1.4, cd: 200, cost: 100, weight: 6, size: 2.6, poses: [POSE.ER_HOOK, POSE.ER_HOOK_L], cond: AG(2) }));
+// the crystal casing over his nape: blows glance off the hardened crystal for a few seconds
+EREN.abilities.push({ id: "napeseal", label: "War Hammer: Crystal Nape Casing", cd: 520, cost: 140, min: 0, max: 30, weight: 5,
+  cond: (e, s, c) => AG(2, 3)(e) && c.hp < 0.7,
+  run(e, s) {
+    busy(s, 10); setPose(e, POSE.ER_HARDEN); announce(e, "§b§l(crystal seals his nape) §7— the War Hammer's hardening");
+    s.auCrystalUntil = now() + 80;
+    const dim = e.dimension;
+    sound(dim, "random.glass", e.location, 1.5, 0.6);
+    every(5, 16, () => { if (e.isValid && now() < s.auCrystalUntil) sphereFx(dim, V.up(e.location, 3.6), 1.4, AC.crystal, 8, 0.4, "orb", 0.3); });
+    later(10, () => { if (e.isValid) setPose(e, 0); });
+  } });
+world.beforeEvents.entityHurt.subscribe((ev) => {
+  const v = ev.hurtEntity;
+  if (v?.typeId !== "ab:eren") return;
+  const s = state(v);
+  if (now() >= (s.auCrystalUntil ?? 0)) return;
+  ev.damage *= 0.35;
+  system.run(() => { if (v.isValid) burst2d(v.dimension, V.up(v.location, 3), AC.crystal, 1.6, FX2D_SKIN.white); });
+});
+KAIDO.dodge = (e, s) => (s && now() < (s.auDrunkUntil ?? 0) ? 0.3 : 0.04);
+for (const [k, ids] of [["ab:kaido", ["bolobreath", "kaendaiko"]]]) ARENA_BREAK[k] = [...(ARENA_BREAK[k] ?? []), ...ids];
+// ---------------- Cell: his first two forms come first (tools/audit_a.py): Imperfect Cell (as he hatched) and
+// Semi-Perfect Cell (17 absorbed), then Perfect (18 absorbed) and Super Perfect. His peak is unchanged; both early
+// forms carry the tail he drains people through (Tail Absorption).
+CELL.forms.splice(0, 0, { label: "Imperfect Cell", power: 150 }, { label: "Semi-Perfect Cell", power: 200, aura: C.ofa });
+CELL.thresholds = [0.85, 0.66, 0.4];
+CELL.formSound = [null, "mob.zombie.unfect", "beacon.power", "beacon.power"];
+aSet(CELL, "solarkame", { cond: AG(3) });
+aSet(CELL, "barrier", { cond: AG(2, 3) });  // the Perfect Barrier
+CELL.abilities.push({ id: "tailabsorb", label: "Tail Absorption", cd: 260, cost: 60, min: 0, max: 6, weight: 6, cond: AG(0, 1),
+  run(e, s, t) {  // the stinger drives in and drinks: the foe weakens, he grows
+    busy(s, 22); announce(e, "§a§lHe drives in the tail §7— Absorption");
+    if (!alive(t)) return;
+    teleportNear(e, t, true, 1.4); face(e, aim(t)); setPose(e, POSE.TAIL); stunFor(t, 18);
+    const dim = t.dimension;
+    every(3, 6, (i) => {
+      if (!e.isValid || !alive(t)) return false;
+      deal(e, t, 5 * powerOf(e) / 100, true);
+      fx(dim, "streak", aim(t), C.ofa, 1.2, 0.3, { count: 4, speed: 3 }); burst2d(dim, aim(t), C.ofa, 1.2);
+      const h = health(e); if (h) try { h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + h.effectiveMax * 0.015)); } catch (err) { /* ignore */ }
+    });
+    later(22, () => { if (e.isValid) setPose(e, 0); });
+  } });
+
+// ---------------- Cell: the Z Fighters' techniques his cells carry (the manga's list: Special Beam Cannon, Big Bang
+// Attack; the anime adds Galick Gun and Destructo Disc), Instant Transmission (learned from Goku's cells), and the
+// Semi-Perfect self-destruct, "Unforgivable!": he swells and blows up, and the core in his head regrows him as Super
+// Perfect Cell (only while Perfect, once a fight). Not added: Masenko (Cell never uses it: Dragon Ball Wiki
+// technique list), Cell Juniors (would need their own creature model).
+CELL.abilities.push(
+  SIG.beam("cellsbc", "Special Beam Cannon", { say: "§e§lSpecial Beam Cannon! §7— Piccolo's technique", color: C.kiYellow, dmg: 46, width: 0.6, length: 48, charge: 12, cd: 340, cost: 170, pose: 25, fire: POSE.FINGER, weight: 3 }),
+  SIG.beam("cellgalick", "Galick Gun", { say: "§d§lGalick Gun! §7— Vegeta's technique", color: C.galick, dmg: 44, width: 1.4, charge: 12, cd: 320, cost: 170, pose: POSE.GALICK, fire: POSE.GALICK_FIRE, weight: 3, cond: AG(2, 3) }),
+  SIG.ball("cellbigbang", "Big Bang Attack", { say: "§b§lBig Bang Attack! §7— Vegeta's technique", color: C.bigBang, count: 1, size: 1.6, dmg: 42, speed: 1.3, radius: 4, cd: 320, cost: 170, charge: 8, pose: POSE.BIGBANG, weight: 3 }));
+CELL.abilities.push({ id: "celldisc", label: "Destructo Disc", cd: 280, cost: 120, min: 3, max: 30, weight: 3, cond: AG(2, 3),
+  run(e, s, t) {  // a flat yellow disc spun up over his raised hand, then thrown
+    busy(s, 20); setPose(e, POSE.FINGER_UP); announce(e, "§e§lDestructo Disc! §7— Krillin's technique");
+    const dim = e.dimension, top = () => V.up(e.location, 3.0);
+    const disc = slashVfx(dim, top(), aFlat(e), C.kiYellow, 0.4, 0, FX2D_SKIN.gold);
+    sound(dim, "mob.bee.loop", top(), 1, 2);
+    every(1, 10, (i) => { if (!e.isValid) return false; vset(disc, "ab:size", (0.4 + i * 0.12) * VFX_SCALE); try { if (disc?.isValid) disc.teleport(top()); } catch (err) { /* ignore */ } });
+    later(10, () => {
+      killVfx(disc);
+      if (!e.isValid) return;
+      setPose(e, POSE.HURL_ONE);
+      aSlash(e, top(), t, { color: C.kiYellow, skin: FX2D_SKIN.gold, size: 1.6, roll: 0, range: 30, radius: 1.3, dmg: 30 * powerOf(e) / 100 });
+      later(10, () => { if (e.isValid) setPose(e, 0); });
+    });
+  } });
+CELL.abilities.push({ id: "cellit", label: "Instant Transmission", cd: 220, cost: 80, min: 4, max: 40, weight: 3, cond: AG(2, 3),
+  run(e, s, t) {  // two fingers to the brow, gone - and behind the foe with a blow
+    busy(s, 14); setPose(e, 25); announce(e, "§a§lInstant Transmission");
+    later(5, () => {
+      if (!e.isValid || !alive(t)) return;
+      fx(e.dimension, "flash", V.up(e.location, 1), C.white, 1.6, 0.12);
+      teleportNear(e, t, true, 1.4); face(e, aim(t)); setPose(e, 6);
+      fx(e.dimension, "flash", V.up(e.location, 1), C.white, 1.6, 0.12);
+      deal(e, t, 20 * powerOf(e) / 100); burst2d(t.dimension, aim(t), C.ofa, 1.8); launch(e, t, 1.2);
+    });
+    later(14, () => { if (e.isValid) setPose(e, 0); });
+  } });
+CELL.abilities.push({ id: "cellboom", label: "Self-Destruct", cd: 99999, cost: 0, min: 0, max: 12, weight: 9,
+  cond: (e, s, c) => AG(2)(e) && c.hp < 0.32 && !s.auCellBoom,
+  run(e, s, t) {
+    s.auCellBoom = true;
+    busy(s, 50); setPose(e, POSE.POWERUP); setExpr(e, 1, 46); announce(e, "§a§lUnforgivable! §7— he swells up to blow the Earth away");
+    const dim = e.dimension;
+    sound(dim, "random.fuse", e.location, 2, 0.5);
+    every(3, 13, (i) => {
+      if (!e.isValid) return false;
+      sphereFx(dim, V.up(e.location, 1.2), 1.2 + i * 0.22, C.ofa, 18, 0.5);
+      burst2d(dim, V.up(e.location, 1.2), C.ofa, 1.4 + i * 0.18);
+    });
+    later(40, () => {
+      if (!e.isValid) return;
+      fx(dim, "flash", V.up(e.location, 1), C.white, 10, 0.5); shake(dim, e.location, 1, 1);
+      explosion(e, V.up(e.location, 1), { radius: 8, dmg: 70 * powerOf(e) / 100, color: C.ofa, carve: 3, knock: 3, scorch: true });
+      const h = health(e);  // the core survives: he regrows from it, stronger
+      if (h) try { h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + h.effectiveMax * 0.3)); } catch (err) { /* ignore */ }
+      later(6, () => {
+        if (!e.isValid || formOf(e) !== 2) return;
+        s.formSince = now(); transform(e, s, 3, CELL.forms[3].label, CELL.forms[3].aura, CELL.formSound[3]);
+        announce(e, "§6§lI'm back! §7— regrown from the core in his head");
+      });
+    });
+  } });
+
+// ---------------- Piccolo: Multi-Form (he splits into copies of himself), the Eye Laser, and the stretching arm that
+// snatches the foe across the field. Not added: Potential Unleashed - it changes nothing about how he looks, and his
+// Super Hero power-up already ends in Orange Piccolo.
+PICCOLO.abilities.push({ id: "multiform", label: "Multi-Form", cd: 420, cost: 140, min: 0, max: 30, weight: 3,
+  run(e, s) {
+    busy(s, 14); setPose(e, POSE.POWERUP); announce(e, "§a§lMulti-Form!");
+    later(6, () => { if (e.isValid) shadowClones(e, s, 3); });
+    later(14, () => { if (e.isValid) setPose(e, 0); });
+  } });
+PICCOLO.abilities.push({ id: "eyelaser", label: "Eye Laser", cd: 160, cost: 60, min: 0, max: 26, weight: 4,
+  run(e, s, t) {
+    busy(s, 10); face(e, aim(t)); setExpr(e, 1, 10); announce(e, "§e§lEye Laser");
+    if (!alive(t)) return;
+    const d = aFlat(e), side = sideOf(d), eye = V.up(e.location, 1.75), to = aim(t);
+    sound(e.dimension, "mob.blaze.shoot", eye, 1, 2);
+    for (const k of [-1, 1]) rbaShaft(e, V.add(eye, V.mul(side, 0.12 * k)), V.add(to, V.mul(side, 0.2 * k)), { color: C.kiYellow, width: 0.18, hold: 5, dmg: 7 * powerOf(e) / 100, radius: 1.1 });
+    later(3, () => { if (alive(t)) burst2d(t.dimension, aim(t), C.kiYellow, 1.4); });
+  } });
+PICCOLO.abilities.push({ id: "armstretch", label: "Stretching Arm", cd: 200, cost: 70, min: 5, max: 22, weight: 4,
+  run(e, s, t) {  // the arm shoots across the field, grabs, and hauls the foe into a punch
+    busy(s, 16); face(e, aim(t)); setPose(e, POSE.THRUST); announce(e, "§a§lHe stretches his arm across the field");
+    if (!alive(t)) return;
+    const from = V.up(e.location, 1.3), to = aim(t);
+    rbaShaft(e, from, to, { color: { red: 0.3, green: 0.62, blue: 0.25 }, width: 0.35, hold: 6 });
+    later(4, () => {
+      if (!e.isValid || !alive(t)) return;
+      try { t.teleport(V.add(e.location, V.mul(aFlat(e), 1.6)), { facingLocation: e.location }); } catch (err) { /* ignore */ }
+      stunFor(t, 8);
+      later(3, () => { if (!e.isValid || !alive(t)) return; setPose(e, 6); deal(e, t, 18 * powerOf(e) / 100); burst2d(t.dimension, aim(t), C.white, 1.6); launch(e, t, 1.4); });
+    });
+    later(16, () => { if (e.isValid) setPose(e, 0); });
+  } });
+
+// ---------------- Vegeta: Dirty Fireworks (Super: one raised hand, and the foe blows up from within) and, in Super
+// Saiyan Blue, Forced Spirit Fission (manga, Moro arc: the Yardrat technique that tears stolen and borrowed energy out
+// of the foe; here it strips their ki and leaves them stunned).
+VEGETA.abilities.push({ id: "dirtyfireworks", label: "Dirty Fireworks", cd: 300, cost: 150, min: 0, max: 22, weight: 4, cond: AG(1, 2, 3, 4, 5),
+  run(e, s, t) {
+    busy(s, 18); face(e, aim(t)); setPose(e, POSE.FINGER_UP); announce(e, "§e§lDirty Fireworks!");
+    if (!alive(t)) return;
+    const dim = t.dimension;
+    later(2, () => { if (alive(t)) { implode(dim, aim(t), C.kiYellow, 2.2, 16); burst2d(dim, aim(t), C.kiYellow, 1.2); } });
+    later(10, () => {
+      if (!e.isValid || !alive(t)) return;
+      const c = aim(t);
+      fx(dim, "flash", c, C.white, 4, 0.25); burst2d(dim, c, C.fire, 3.0); ring2d(dim, t.location, C.kiYellow, 3);
+      sound(dim, "random.explode", c, 1.3, 1.1); shake(dim, c, 0.5, 0.4);
+      deal(e, t, 36 * powerOf(e) / 100); launch(e, t, 1.6);
+    });
+    later(16, () => { if (e.isValid) setPose(e, 0); });
+  } });
+VEGETA.abilities.push({ id: "spiritfission", label: "Forced Spirit Fission", cd: 600, cost: 220, min: 0, max: 8, weight: 4, cond: AG(4),
+  run(e, s, t) {
+    busy(s, 22); face(e, aim(t)); setPose(e, POSE.PALM); announce(e, "§b§lForced Spirit Fission! §7— a Yardrat technique");
+    if (!alive(t)) return;
+    teleportNear(e, t, false, 1.4); face(e, aim(t));
+    const dim = t.dimension;
+    every(2, 8, (i) => {
+      if (!e.isValid || !alive(t)) return false;
+      fx(dim, "streak", aim(t), C.ssbBlue, 1.4, 0.3, { count: 6, speed: 5 });
+      if (i % 2 === 0) burst2d(dim, aim(t), C.ssbBlue, 1.6 + i * 0.1);
+    });
+    later(16, () => {
+      if (!e.isValid || !alive(t)) return;
+      if (isFighter(t)) { const ts = state(t); ts.energy = Math.max(0, (ts.energy ?? 0) - 260); }
+      stunFor(t, 30); deal(e, t, 24 * powerOf(e) / 100);
+      fx(dim, "flash", aim(t), C.white, 3, 0.2); sound(dim, "beacon.deactivate", aim(t), 1.5, 1);
+    });
+    later(22, () => { if (e.isValid) setPose(e, 0); });
+  } });
+
+// A short guard some of these techniques raise (Kakashi's mud wall, Ace's fire fence, Pain's Preta Path): for a few
+// seconds the fighter takes only part of each blow.
+const AU_GUARD = new Set(["ab:kakashi", "ab:ace", "ab:pain"]);
+function auGuard(e, s, ticks, mul, col, skin) { s.auGuardUntil = now() + ticks; s.auGuardMul = mul; s.auGuardCol = col; s.auGuardSkin = skin; }
+world.beforeEvents.entityHurt.subscribe((ev) => {
+  const v = ev.hurtEntity;
+  if (!v || !AU_GUARD.has(v.typeId)) return;
+  const s = state(v);
+  if (now() >= (s.auGuardUntil ?? 0)) return;
+  ev.damage *= s.auGuardMul ?? 0.5;
+  const col = s.auGuardCol, skin = s.auGuardSkin;
+  system.run(() => { if (v.isValid) burst2d(v.dimension, V.up(v.location, 1), col, 1.6, skin); });
+});
+
+// ---------------- Minato: the Reaper Death Seal (Shiki Fujin) - his last card. The Shinigami rises behind him, its arm
+// passes through his body and tears out the foe's soul (sure-hit damage, the foe left reeling and drained of chakra);
+// the price is Minato's own life force. Once a fight, near the end.
+MINATO.abilities.push({ id: "deathseal", label: "Reaper Death Seal", cd: 99999, cost: 0, min: 0, max: 10, weight: 9,
+  cond: (e, s, c) => c.hp < 0.25 && !s.auDeathSeal,
+  run(e, s, t) {
+    s.auDeathSeal = true;
+    busy(s, 40); setPose(e, POSE.HANDSIGN); announce(e, "§5§lReaper Death Seal! §7— the Shinigami answers");
+    const dim = e.dimension, back = V.add(e.location, V.mul(aFlat(e), -1.4));
+    sound(dim, "mob.wither.spawn", e.location, 0.7, 0.6);
+    every(3, 8, (i) => {
+      if (!e.isValid) return false;
+      for (let y = 0; y < 4; y++) fx(dim, "aura", V.up(back, 1 + y * 0.8), C.purple, 1.4, 0.7, { count: 6, speed: 1 });
+      burst2d(dim, V.up(back, 3 + i * 0.1), C.black, 2.4, FX2D_SKIN.dark);
+    });
+    later(18, () => {
+      if (!e.isValid || !alive(t)) return;
+      teleportNear(e, t, false, 1.4); face(e, aim(t)); setPose(e, POSE.PALM);
+      rbaShaft(e, V.up(e.location, 1.2), aim(t), { color: C.purple, skin: FX2D_SKIN.dark, width: 0.4, hold: 16 });
+      later(4, () => {
+        if (!alive(t)) return;
+        stunFor(t, 50); deal(e, t, 70 * powerOf(e) / 100, true);
+        if (isFighter(t)) { const ts = state(t); ts.energy = Math.max(0, (ts.energy ?? 0) - 300); }
+        fx(dim, "flash", aim(t), C.purple, 3, 0.3); implode(dim, aim(t), C.purple, 2.4, 20);
+        sound(dim, "mob.wither.death", aim(t), 0.6, 1.2);
+      });
+      later(12, () => { const h = health(e); if (h) try { h.setCurrentValue(Math.max(1, h.currentValue * 0.5)); } catch (err) { /* ignore */ } });
+    });
+    later(40, () => { if (e.isValid) setPose(e, 0); });
+  } });
+
+// ---------------- Pain: the other Paths of the Six Paths of Pain (form 1). Human Path pulls the soul out of whoever it
+// grabs; Preta Path drinks chakra techniques (a few seconds in which blows lose most of their force, the chakra feeding
+// him); Naraka Path's King of Hell mends the Paths once. Not added: Animal Path's summons (giant centipede, rhino, the
+// many-headed dog would each need their own creature model).
+PAIN.abilities.push({ id: "humanpath", label: "Human Path: Soul Removal", cd: 340, cost: 160, min: 0, max: 10, weight: 5, cond: AG(1),
+  run(e, s, t) {
+    busy(s, 24); announce(e, "§5§lHuman Path §7— he reads the soul, then tears it out");
+    if (!alive(t)) return;
+    teleportNear(e, t, false, 1.3); face(e, aim(t)); setPose(e, POSE.PALM); stunFor(t, 24);
+    const dim = t.dimension;
+    every(3, 6, (i) => {
+      if (!alive(t)) return false;
+      fx(dim, "aura", t.location, { red: 0.85, green: 0.9, blue: 1 }, 1.1 + i * 0.1, 0.6, { count: 8, speed: 1.5 });
+      deal(e, t, 4 * powerOf(e) / 100, true);
+    });
+    later(18, () => {
+      if (!alive(t)) return;
+      burst2d(dim, V.up(t.location, 1.6), C.white, 2.2, FX2D_SKIN.white); sound(dim, "mob.vex.death", aim(t), 1, 0.7);
+      deal(e, t, 22 * powerOf(e) / 100, true); launch(e, t, 1);
+    });
+    later(24, () => { if (e.isValid) setPose(e, 0); });
+  } });
+PAIN.abilities.push({ id: "pretapath", label: "Preta Path: Absorption", cd: 420, cost: 80, min: 0, max: 30, weight: 4,
+  cond: (e, s, c) => AG(1)(e) && c.hp < 0.8,
+  run(e, s) {
+    busy(s, 10); setPose(e, POSE.PALM); announce(e, "§5§lPreta Path §7— your chakra is mine");
+    auGuard(e, s, 70, 0.4, C.purple, FX2D_SKIN.purple);
+    s.energy = Math.min(PAIN.energy, (s.energy ?? 0) + 120);
+    const dim = e.dimension;
+    every(5, 14, () => { if (e.isValid && now() < s.auGuardUntil) ring2d(dim, V.up(e.location, 1), C.purple, 1.8); });
+    later(10, () => { if (e.isValid) setPose(e, 0); });
+  } });
+PAIN.abilities.push({ id: "narakapath", label: "Naraka Path: King of Hell", cd: 99999, cost: 150, min: 0, max: 40, weight: 8,
+  cond: (e, s, c) => AG(1)(e) && c.hp < 0.35 && !s.auNaraka,
+  run(e, s) {
+    s.auNaraka = true;
+    busy(s, 30); setPose(e, POSE.PRAYER); announce(e, "§5§lNaraka Path §7— the King of Hell mends the Paths");
+    const dim = e.dimension, at = V.add(e.location, V.mul(aFlat(e), 1.8));
+    sound(dim, "mob.zombie.unfect", at, 1, 0.5);
+    every(3, 8, (i) => { burst2d(dim, V.up(at, 1 + i * 0.3), { red: 0.35, green: 0.2, blue: 0.45 }, 2.6, FX2D_SKIN.purple); fx(dim, "aura", at, C.purple, 2, 0.6, { count: 10, speed: 1 }); });
+    later(24, () => { const h = health(e); if (h) try { h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + h.effectiveMax * 0.2)); } catch (err) { /* ignore */ } healGlow(e); });
+    later(30, () => { if (e.isValid) setPose(e, 0); });
+  } });
+
+// ---------------- Itachi: Izanami (vs Kabuto) - the foe is caught in a loop: the same moment again and again until
+// they give in, helpless the whole time. Mangekyo forms.
+ITACHI.abilities.push({ id: "izanami", label: "Izanami", cd: 900, cost: 300, min: 0, max: 20, weight: 4, cond: AG(1, 2),
+  run(e, s, t) {
+    busy(s, 20); face(e, aim(t)); setExpr(e, 1, 20); announce(e, "§c§lIzanami §7— the same moment, over and over");
+    if (!alive(t)) return;
+    const dim = t.dimension, spot = t.location;
+    stunFor(t, 70);
+    every(14, 5, (i) => {
+      if (!alive(t)) return false;
+      try { t.teleport(spot); } catch (err) { /* ignore */ }  // back where the loop began
+      fx(dim, "flash", aim(t), C.red, 2, 0.2); ring2d(dim, t.location, C.red, 2.4 + i * 0.3);
+      deal(e, t, 6 * powerOf(e) / 100, true);
+    });
+    later(20, () => { if (e.isValid) setExpr(e, 0, 1); });
+  } });
+
+// ---------------- Kakashi: Earth Style: Mud Wall (bites the ground, a wall of earth rises and takes the blows) and the
+// Thousand Years of Death (the Leaf's most dreaded taijutsu - two fingers up the backside, and away they fly).
+KAKASHI.abilities.push({ id: "mudwall", label: "Earth Style: Mud Wall", cd: 380, cost: 100, min: 0, max: 30, weight: 4,
+  cond: (e, s, c) => c.hp < 0.85,
+  run(e, s, t) {
+    busy(s, 10); setPose(e, POSE.GROUND); announce(e, "§6§lEarth Style: Mud Wall!");
+    const dim = e.dimension, d = alive(t) ? V.norm({ x: t.location.x - e.location.x, y: 0, z: t.location.z - e.location.z }) : aFlat(e);
+    const at = V.add(e.location, V.mul(d, 1.6)), side = sideOf(d), mud = { red: 0.45, green: 0.33, blue: 0.2 };
+    auGuard(e, s, 60, 0.35, mud, undefined);
+    sound(dim, "dig.gravel", at, 1.5, 0.7); shake(dim, at, 0.3, 0.4);
+    for (let k = -2; k <= 2; k++) later(Math.abs(k), () => { const p = V.add(at, V.mul(side, k * 1.1)); for (let y = 0; y < 3; y++) burst2d(dim, V.up(p, 0.6 + y * 0.9), mud, 1.4); mark2d(dim, p, "crack", 1.2); });
+    later(10, () => { if (e.isValid) setPose(e, 0); });
+  } });
+KAKASHI.abilities.push({ id: "thousandyears", label: "Thousand Years of Death", cd: 400, cost: 40, min: 0, max: 8, weight: 2,
+  run(e, s, t) {
+    busy(s, 14); announce(e, "§6§lLeaf Village Secret Taijutsu... §e§lThousand Years of Death!");
+    if (!alive(t)) return;
+    teleportNear(e, t, true, 1.2); face(e, aim(t)); setPose(e, POSE.HANDSIGN);
+    later(5, () => {
+      if (!e.isValid || !alive(t)) return;
+      setPose(e, POSE.THRUST); deal(e, t, 8 * powerOf(e) / 100);
+      burst2d(t.dimension, t.location, C.white, 1.2); sound(t.dimension, "random.pop", aim(t), 1.5, 0.6);
+      try { t.applyKnockback({ x: (t.location.x - e.location.x) * 0.6, z: (t.location.z - e.location.z) * 0.6 }, 1.1); } catch (err) { /* ignore */ }
+    });
+    later(14, () => { if (e.isValid) setPose(e, 0); });
+  } });
+
+// ---------------- Luffy: Gomu Gomu no Storm (base, vs Crocodile: a storm of fists from arms wound up behind him) and
+// Gear Third's Grizzly Magnum (vs Lucci: both arms blown up to giant size and driven in together).
+LUFFY.abilities.push(SIG.rush("storm", "Gum-Gum Storm", { say: "§c§lGum-Gum... STORM!", color: C.white, hits: 7, dmg: 4, finisher: 16, poses: [5, 6, 5, 6, 5, 6, POSE.PALM], cd: 240, cost: 100, cond: AG(0) }));
+LUFFY.abilities.push(SIG.strike("grizzly", "Gum-Gum Grizzly Magnum", { say: "§c§lGum-Gum... GRIZZLY MAGNUM!", color: C.white, blast: true, hits: 1, dmg: 46, launch: 2.2, cd: 320, cost: 170, poses: [POSE.PALM], cond: AG(2) }));
+
+// ---------------- Ace: Kyokaen (Fire Fence) - a wall of flame thrown up between him and the foe; blows through it are
+// dulled and whoever stands in it burns.
+ACE.abilities.push({ id: "kyokaen", label: "Kyokaen", cd: 300, cost: 110, min: 0, max: 14, weight: 4,
+  run(e, s, t) {
+    busy(s, 12); setPose(e, POSE.RAISE); announce(e, "§6§lKyokaen! §7— Fire Fence");
+    const dim = e.dimension, d = alive(t) ? V.norm({ x: t.location.x - e.location.x, y: 0, z: t.location.z - e.location.z }) : aFlat(e);
+    const at = V.add(e.location, V.mul(d, 2)), side = sideOf(d), hit = new Set();
+    auGuard(e, s, 50, 0.5, C.fire, FX2D_SKIN.fire);
+    sound(dim, "mob.blaze.shoot", at, 1.5, 0.6);
+    every(4, 10, (i) => {
+      if (!e.isValid) return false;
+      for (let k = -2; k <= 2; k++) { const p = V.add(at, V.mul(side, k * 1.2)); burst2d(dim, V.up(p, 0.8 + (i % 2) * 0.6), C.fire, 1.6, FX2D_SKIN.fire); }
+      hitSegment(e, V.add(V.up(at, 1), V.mul(side, -3)), V.add(V.up(at, 1), V.mul(side, 3)), 1.4, 5 * powerOf(e) / 100, i % 3 === 0 ? new Set() : hit, { knock: 0.6, lift: 0.3 });
+    });
+    later(12, () => { if (e.isValid) setPose(e, 0); });
+  } });
+
+// ---------------- Whitebeard: Kabutowari (Helmet Splitter - a quake-wrapped blow brought down on the foe's head) and
+// Shimayurashi (Island Shaker - he grips the air itself, pulls, and the whole ground tilts and heaves).
+WHITEBEARD.abilities.push({ id: "kabutowari", label: "Kabutowari", cd: 260, cost: 140, min: 0, max: 10, weight: 5,
+  run(e, s, t) {
+    busy(s, 16); announce(e, "§f§lKabutowari!");
+    if (!alive(t)) return;
+    teleportNear(e, t, false, 1.6); face(e, aim(t)); setPose(e, POSE.CLEAVE);
+    later(5, () => {
+      if (!e.isValid || !alive(t)) return;
+      const dim = t.dimension, c = V.up(t.location, 1.6);
+      burst2d(dim, c, C.white, 2.8, FX2D_SKIN.white); fx(dim, "shock", t.location, C.white, 5, 0.4); mark2d(dim, t.location, "crack", 2.4);
+      shake(dim, c, 0.8, 0.5); sound(dim, "random.glass", c, 1.4, 0.5); sound(dim, "random.explode", c, 1, 0.7);
+      deal(e, t, 38 * powerOf(e) / 100); stunFor(t, 12);
+      try { t.applyKnockback({ x: 0, z: 0 }, lowLift(-1.4)); } catch (err) { /* ignore */ }
+    });
+    later(16, () => { if (e.isValid) setPose(e, 0); });
+  } });
+WHITEBEARD.abilities.push({ id: "shimayurashi", label: "Shimayurashi", cd: 520, cost: 260, min: 0, max: 22, weight: 4,
+  run(e, s, t) {
+    busy(s, 30); setPose(e, POSE.RAISE); announce(e, "§f§lShimayurashi! §7— he grabs the air and the island tilts");
+    const dim = e.dimension;
+    sound(dim, "random.glass", e.location, 2, 0.4);
+    later(8, () => { if (e.isValid) { setPose(e, POSE.HAYMAKER); fx(dim, "flash", V.up(e.location, 1.4), C.white, 4, 0.2); } });
+    every(4, 5, (i) => {
+      if (!e.isValid) return false;
+      later(8, () => {
+        if (!e.isValid) return;
+        ring2d(dim, e.location, C.white, 6 + i * 3, FX2D_SKIN.white); shake(dim, e.location, 0.9, 0.6);
+        mark2d(dim, V.add(e.location, V.mul(aFlat(e), 3 + i * 2.5)), "crack", 2.6);
+        hitArea(e, V.up(e.location, 1), 7 + i * 3, 9 * powerOf(e) / 100, new Set(), { knock: 1.2, lift: 0.9 });
+      });
+    });
+    later(30, () => { if (e.isValid) setPose(e, 0); });
+  } });
+
+// ---------------- Saitama: the Serious Sneeze (manga, vs Garou on Jupiter's moon... a sneeze that blew a galaxy apart).
+SAITAMA.abilities.push({ id: "sneeze", label: "Serious Sneeze", cd: 900, cost: 300, min: 0, max: 30, weight: 3, cond: AG(1),
+  run(e, s, t) {
+    busy(s, 22); face(e, aim(t)); setPose(e, POSE.POWERUP); announce(e, "§e§lAh... ah... §f§lACHOO! §7— Serious Sneeze");
+    later(14, () => {
+      if (!e.isValid) return;
+      setPose(e, POSE.KNOCKED);
+      const from = V.up(e.location, 1.6), d = alive(t) ? V.norm(V.sub(aim(t), from)) : aFlat(e), hit = new Set(), dim = e.dimension;
+      fx(dim, "flash", from, C.white, 5, 0.3); sound(dim, "random.explode", from, 1.6, 1.4); shake(dim, from, 1, 0.7);
+      for (let k = 1; k <= 7; k++) later(k, () => {
+        const p = V.add(from, V.mul(d, k * 3));
+        ring2d(dim, p, C.white, 1.5 + k * 0.6, FX2D_SKIN.white); burst2d(dim, p, AC.wind, 1.6 + k * 0.4);
+        hitArea(e, p, 2 + k * 0.4, 40 * powerOf(e) / 100, hit, { knock: 3, lift: 0.8 });
+      });
+    });
+    later(26, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// ==== AUDIT-A end ====

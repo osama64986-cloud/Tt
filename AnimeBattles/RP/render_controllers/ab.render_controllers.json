@@ -2374,6 +2374,14 @@
    "arrays": {
     "textures": {
      "Array.skins": [
+      "Texture.imperfect",
+      "Texture.imperfect_shout",
+      "Texture.imperfect_hurt",
+      "Texture.imperfect_blink",
+      "Texture.semi",
+      "Texture.semi_shout",
+      "Texture.semi_hurt",
+      "Texture.semi_blink",
       "Texture.perfect",
       "Texture.perfect_shout",
       "Texture.perfect_hurt",
@@ -2386,6 +2394,8 @@
     },
     "geometries": {
      "Array.geos": [
+      "Geometry.imperfect",
+      "Geometry.semi",
       "Geometry.perfect",
       "Geometry.super"
      ]
@@ -2480,6 +2490,10 @@
       "Texture.human_shout",
       "Texture.human_hurt",
       "Texture.human_blink",
+      "Texture.seiryu",
+      "Texture.seiryu_shout",
+      "Texture.seiryu_hurt",
+      "Texture.seiryu_blink",
       "Texture.hybrid",
       "Texture.hybrid_shout",
       "Texture.hybrid_hurt",
@@ -2489,6 +2503,7 @@
     "geometries": {
      "Array.geos": [
       "Geometry.human",
+      "Geometry.seiryu",
       "Geometry.hybrid"
      ]
     }
@@ -3312,6 +3327,10 @@
       "Texture.attack_shout",
       "Texture.attack_hurt",
       "Texture.attack_blink",
+      "Texture.warhammer",
+      "Texture.warhammer_shout",
+      "Texture.warhammer_hurt",
+      "Texture.warhammer_blink",
       "Texture.founding",
       "Texture.founding_shout",
       "Texture.founding_hurt",
@@ -3322,6 +3341,7 @@
      "Array.geos": [
       "Geometry.human",
       "Geometry.attack",
+      "Geometry.warhammer",
       "Geometry.founding"
      ]
     }

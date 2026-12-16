@@ -12,6 +12,10 @@
     "human_shout": "textures/entity/kaido/human_shout",
     "human_hurt": "textures/entity/kaido/human_hurt",
     "human_blink": "textures/entity/kaido/human_blink",
+    "seiryu": "textures/entity/kaido/seiryu",
+    "seiryu_shout": "textures/entity/kaido/seiryu_shout",
+    "seiryu_hurt": "textures/entity/kaido/seiryu_hurt",
+    "seiryu_blink": "textures/entity/kaido/seiryu_blink",
     "hybrid": "textures/entity/kaido/hybrid",
     "hybrid_shout": "textures/entity/kaido/hybrid_shout",
     "hybrid_hurt": "textures/entity/kaido/hybrid_hurt",
@@ -19,6 +23,7 @@
    },
    "geometry": {
     "human": "geometry.ab.kaido_human",
+    "seiryu": "geometry.ab.kaido_seiryu",
     "hybrid": "geometry.ab.kaido_hybrid"
    },
    "animations": {
@@ -184,6 +189,10 @@
     "recover_guard_break": "animation.ab.recover_guard_break",
     "recover_knocked": "animation.ab.recover_knocked",
     "pose_ctrl": "controller.animation.ab.pose",
+    "drg_coil": "animation.ab.kaido_seiryu.coil",
+    "drg_jaw": "animation.ab.kaido_seiryu.jaw",
+    "drg_rear": "animation.ab.kaido_seiryu.rear",
+    "drg_flinch": "animation.ab.kaido_seiryu.flinch",
     "heavy_punch": "animation.ab.mc_heavy_punch",
     "recover_heavy_punch": "animation.ab.mc_recover_heavy_punch",
     "heavy_1h": "animation.ab.mc_heavy_1h",
@@ -231,6 +240,18 @@
       "airborne": "!query.is_on_ground && query.property('ab:pose') == 0"
      },
      "pose_ctrl",
+     {
+      "drg_coil": "query.property('ab:form') == 1"
+     },
+     {
+      "drg_jaw": "query.property('ab:form') == 1"
+     },
+     {
+      "drg_rear": "query.property('ab:form') == 1 && query.property('ab:pose') > 0"
+     },
+     {
+      "drg_flinch": "query.property('ab:form') == 1 && query.property('ab:expr') == 2"
+     },
      "mc_ctrl"
     ],
     "pre_animation": [

@@ -16,6 +16,10 @@
     "attack_shout": "textures/entity/eren/attack_shout",
     "attack_hurt": "textures/entity/eren/attack_hurt",
     "attack_blink": "textures/entity/eren/attack_blink",
+    "warhammer": "textures/entity/eren/warhammer",
+    "warhammer_shout": "textures/entity/eren/warhammer_shout",
+    "warhammer_hurt": "textures/entity/eren/warhammer_hurt",
+    "warhammer_blink": "textures/entity/eren/warhammer_blink",
     "founding": "textures/entity/eren/founding",
     "founding_shout": "textures/entity/eren/founding_shout",
     "founding_hurt": "textures/entity/eren/founding_hurt",
@@ -24,6 +28,7 @@
    "geometry": {
     "human": "geometry.ab.eren_human",
     "attack": "geometry.ab.eren_attack",
+    "warhammer": "geometry.ab.eren_warhammer",
     "founding": "geometry.ab.eren_founding"
    },
    "animations": {
