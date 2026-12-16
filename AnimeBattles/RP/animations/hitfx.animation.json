@@ -23,13 +23,6 @@
       "query.property('ab:rl')"
      ]
     },
-    "flip": {
-     "scale": [
-      "(query.property('ab:mx') > 0 ? -1.0 : 1.0)",
-      1,
-      1
-     ]
-    },
     "f0": {
      "scale": [
       "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
@@ -94,13 +87,6 @@
       0,
       0,
       "query.property('ab:rl')"
-     ]
-    },
-    "flip": {
-     "scale": [
-      "(query.property('ab:mx') > 0 ? -1.0 : 1.0)",
-      1,
-      1
      ]
     },
     "f0": {
@@ -169,13 +155,6 @@
       "query.property('ab:rl')"
      ]
     },
-    "flip": {
-     "scale": [
-      "(query.property('ab:mx') > 0 ? -1.0 : 1.0)",
-      1,
-      1
-     ]
-    },
     "f0": {
      "scale": [
       "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
@@ -242,13 +221,6 @@
       "query.property('ab:rl')"
      ]
     },
-    "flip": {
-     "scale": [
-      "(query.property('ab:mx') > 0 ? -1.0 : 1.0)",
-      1,
-      1
-     ]
-    },
     "f0": {
      "scale": [
       "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
@@ -313,13 +285,6 @@
       0,
       0,
       "query.property('ab:rl')"
-     ]
-    },
-    "flip": {
-     "scale": [
-      "(query.property('ab:mx') > 0 ? -1.0 : 1.0)",
-      1,
-      1
      ]
     },
     "f0": {
@@ -395,13 +360,6 @@
       "query.property('ab:rl')"
      ]
     },
-    "flip": {
-     "scale": [
-      "(query.property('ab:mx') > 0 ? -1.0 : 1.0)",
-      1,
-      1
-     ]
-    },
     "f0": {
      "scale": [
       "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
@@ -459,13 +417,6 @@
       0,
       0,
       "query.property('ab:rl')"
-     ]
-    },
-    "flip": {
-     "scale": [
-      "(query.property('ab:mx') > 0 ? -1.0 : 1.0)",
-      1,
-      1
      ]
     },
     "f0": {
@@ -541,13 +492,6 @@
       "query.property('ab:rl')"
      ]
     },
-    "flip": {
-     "scale": [
-      "(query.property('ab:mx') > 0 ? -1.0 : 1.0)",
-      1,
-      1
-     ]
-    },
     "f0": {
      "scale": [
       "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
@@ -614,13 +558,6 @@
       "query.property('ab:rl')"
      ]
     },
-    "flip": {
-     "scale": [
-      "(query.property('ab:mx') > 0 ? -1.0 : 1.0)",
-      1,
-      1
-     ]
-    },
     "f0": {
      "scale": [
       "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
@@ -685,13 +622,6 @@
       0,
       0,
       "query.property('ab:rl')"
-     ]
-    },
-    "flip": {
-     "scale": [
-      "(query.property('ab:mx') > 0 ? -1.0 : 1.0)",
-      1,
-      1
      ]
     },
     "f0": {
@@ -767,13 +697,6 @@
       "query.property('ab:rl')"
      ]
     },
-    "flip": {
-     "scale": [
-      "(query.property('ab:mx') > 0 ? -1.0 : 1.0)",
-      1,
-      1
-     ]
-    },
     "f0": {
      "scale": [
       "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
@@ -847,13 +770,6 @@
       "query.property('ab:rl')"
      ]
     },
-    "flip": {
-     "scale": [
-      "(query.property('ab:mx') > 0 ? -1.0 : 1.0)",
-      1,
-      1
-     ]
-    },
     "f0": {
      "scale": [
       "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
@@ -918,13 +834,6 @@
       0,
       0,
       "query.property('ab:rl')"
-     ]
-    },
-    "flip": {
-     "scale": [
-      "(query.property('ab:mx') > 0 ? -1.0 : 1.0)",
-      1,
-      1
      ]
     },
     "f0": {
@@ -993,13 +902,6 @@
       "query.property('ab:rl')"
      ]
     },
-    "flip": {
-     "scale": [
-      "(query.property('ab:mx') > 0 ? -1.0 : 1.0)",
-      1,
-      1
-     ]
-    },
     "f0": {
      "scale": [
       "(math.floor(query.life_time * 20.0) == 0 ? 1.0 : 0.0)",
@@ -1064,13 +966,6 @@
       0,
       0,
       "query.property('ab:rl')"
-     ]
-    },
-    "flip": {
-     "scale": [
-      "(query.property('ab:mx') > 0 ? -1.0 : 1.0)",
-      1,
-      1
      ]
     },
     "f0": {
@@ -1141,7 +1036,7 @@
     },
     "flip": {
      "scale": [
-      "(query.property('ab:mx') > 0 ? -1.0 : 1.0) * (1.0 + math.sin(query.life_time * 4300.0) * 0.16 * math.clamp(1.0 - query.life_time / 0.25, 0.0, 1.0))",
+      "1.0 + math.sin(query.life_time * 4300.0) * 0.16 * math.clamp(1.0 - query.life_time / 0.25, 0.0, 1.0)",
       "1.0 - math.sin(query.life_time * 4300.0) * 0.16 * math.clamp(1.0 - query.life_time / 0.25, 0.0, 1.0)",
       1
      ]
