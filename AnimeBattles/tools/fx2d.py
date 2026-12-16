@@ -752,16 +752,17 @@ def type_slash():
     g = Geo("fx2d_slash", at)
     g.bone("fly", parent=None)
     g.bone("root", parent="fly")
-    b = g.bone("blade")
+    g.bone("roll", parent="root")  # the roll turns the cut about its own line of flight, THEN the pitch tilts that line
+    b = g.bone("blade", parent="roll")
     g.plane(b, (0, 0, -1), (2 * U, U / 2), blade, "y")     # flat on the cut, the edge leading (-z)
     g.plane(b, (0, 0, 0), (2 * U, U / 2), blade, "z")      # upright, seen from the front and the back
     g.plane(b, (0, 0, 2), (1.4 * U, U / 3), blade, "x")     # edge-on from the side: a streak of the blade along its flight
-    a = g.bone("after")
+    a = g.bone("after", parent="roll")
     g.plane(a, (0, 0, 5), (1.85 * U, U / 2.2), after, "y")
     g.plane(a, (0, 0, 10), (1.65 * U, U / 2.5), after, "y")
     sz = f"{P('size')} * {GROW} * {FADE}"
-    anim = {"fly": {"position": fly_pos()}, "root": {"rotation": [P("pitch"), 0, P("roll")], "scale": [sz] * 3},
-            "blade": {"scale": [f"0.35 + 0.7 * {clampf(f'{LT} / 0.06')}", 1, 1]},
+    anim = {"fly": {"position": fly_pos()}, "root": {"rotation": [P("pitch"), 0, 0], "scale": [sz] * 3},
+            "roll": {"rotation": [0, 0, P("roll")]}, "blade": {"scale": [f"0.35 + 0.7 * {clampf(f'{LT} / 0.06')}", 1, 1]},
             "after": {"scale": [clampf(f"({LT} - 0.03) / 0.08"), 1, 1]}}
 
     def paint(s):

@@ -12709,9 +12709,11 @@ function w2FadeAt(v, at, fd = 5) {  // it shrinks away from `at` ticks of age, o
   return v;
 }
 // the old stepped shrink (one size change per tick), drawn by the client now
+const w2Fade0 = fadeVfx;
 fadeVfx = function (v, from, ticks = 5) {  // eslint-disable-line no-func-assign
   if (!v || !v.isValid) return;
-  w2FadeAt(v, Math.max(1, w2Age(v)), ticks);
+  if (!W2_BORN.has(v.id)) { w2Fade0(v, from, ticks); return; }  // its age is unknown: the old stepped shrink
+  w2FadeAt(v, Math.max(1, w2Age(v) - 1), ticks);  // the client sees it a tick late: its clock runs a tick behind
   later(ticks, () => killVfx(v));
 };
 // --- 2. Direction helpers
@@ -12727,7 +12729,8 @@ function w2Tilt(e, t, deg) {  // the caster->target direction (flat), tilted: ne
   const f = w2Flat(e, t), r = deg * Math.PI / 180;
   return V.norm({ x: f.x * Math.cos(r), y: -Math.sin(r), z: f.z * Math.cos(r) });
 }
-// crescents round a point: a vertical wheel in the plane of the blow (Water Wheel, Fire Wheel), or a flat one
+// crescents round a point, each on the rim and lying along it: a vertical wheel in the plane of the blow
+// (Water Wheel, Fire Wheel: roll 90 turns each cut about its own line, then the pitch turns it round the wheel), or a flat one
 function w2Wheel(dim, c, fwd, skin, size, n, vertical, life = 5) {
   if (!fwd || Math.hypot(fwd.x, fwd.z) < 0.5) fwd = { x: 0, y: 0, z: 1 };
   const side = sideOf(fwd);
@@ -12735,7 +12738,7 @@ function w2Wheel(dim, c, fwd, skin, size, n, vertical, life = 5) {
     const a = Math.PI / 4 + (k * 2 * Math.PI) / n;
     const dir = vertical ? V.norm(V.add(V.add(V.mul(fwd, Math.cos(a)), { x: 0, y: Math.sin(a), z: 0 }), V.mul(fwd, 0.04)))
       : V.norm(V.add(V.mul(fwd, Math.cos(a)), V.mul(side, Math.sin(a))));
-    const v = slashVfx(dim, c, dir, undefined, size, vertical ? 90 : 0, skin);
+    const v = slashVfx(dim, V.add(c, V.mul(dir, size * 0.7)), dir, undefined, size, vertical ? 90 : 0, skin);  // round the rim: a ring of arcs
     later(life, () => killVfx(v));
   }
 }
@@ -12870,7 +12873,7 @@ w2("mahito", "idletrans", { hit(e, t) { const d = t.dimension; w2Star(d, w2Near(
     const r = c0(e, s);
     try {
       const d = e.dimension, c = V.up(e.location, 1);
-      w2Star(d, c, W2S.hakibolt, 4.5); w2Ring(d, e.location, W2S.hakibolt, 9);
+      w2Star(d, c, W2S.hakibolt, 3.2); w2Ring(d, e.location, W2S.hakibolt, 9);
       later(3, () => { if (e.isValid) w2Ring(d, e.location, W2S.dark, 12); });
       every(2, 6, () => {
         if (!e.isValid) return false;
@@ -12970,12 +12973,12 @@ const amaterasu = { cast(e, s, t) {  // black flames that cling to the body and 
 w2("sasuke sasuke_war sasuke_adult itachi", "amaterasu", amaterasu);
 w2("kakashi", "kamui", { cast(e, s, t) {  // space twists round the target into a spiral and tears it away
   if (!aliveT(t)) return; const d = t.dimension, c = aim(t), f = V.norm(V.sub(c, aim(e)));
-  w2Disc(d, c, f, W2S.kamui, 2.8, 26, 10); w2Orb(d, c, W2S.kamui, 1.2, 24, 6, 0.4);
+  w2Disc(d, c, f, W2S.kamui, 1.5, 26, 10); w2Orb(d, c, W2S.kamui, 0.9, 24, 6, 0.4);
   later(26, () => { if (alive(t)) { w2Star(d, aim(t), W2S.kamui, 2.2); w2Star(d, aim(t), W2S.white, 1.2); } });
 } });
 w2("pain", "shinra", { cast(e) {  // Almighty Push: a dome of force bursts out of him
   const d = e.dimension, c = V.up(e.location, 1);
-  const o = w2Orb(d, c, W2S.shinra, 12, 9, 5, 0.12); void o;
+  w2Orb(d, c, W2S.shinra, 7, 9, 5, 0.12);
   w2Star(d, c, W2S.white, 2.6); w2Ring(d, e.location, W2S.shinra, 7); later(3, () => { if (e.isValid) w2Ring(d, e.location, W2S.dust, 8); });
 }, hit: star(W2S.white, 1.2) });
 w2("pain", "bansho", { pre(e, s, t) { return alive(t) ? aim(t) : undefined; }, cast(e, s, t, from) {  // Universal Pull: dragged in, onto a rod
@@ -13173,5 +13176,12 @@ w2("jiren", "barrier", { cast(e) { const d = e.dimension; w2Disc(d, V.up(e.locat
 w2("kenpachi", "barehand", { cast(e) { w2Halo(e.dimension, V.up(e.location, 0.06), W2S.gold, 1.6, 40); } });
 for (const [id, abs] of Object.entries(W2FX)) for (const [abId, fx] of Object.entries(abs)) w2Wrap(id, abId, fx);
 if (W2_MISSING.length) warn("w2missing", W2_MISSING.join(", "));
+system.runInterval(() => {  // forget effects removed elsewhere (the TTL sweep) and finished techniques
+  try {
+    const t = now();
+    for (const [k, b] of W2_BORN) if (t - b > 2400) { W2_BORN.delete(k); W2_FLY.delete(k); }
+    for (const [k, on] of W2_ON) if (on.until < t - 20) W2_ON.delete(k);
+  } catch (err) { warn("w2prune", err); }
+}, 200);
 globalThis.AB_W2 = { W2STAT, W2FX };
 // ==== W2 end ====

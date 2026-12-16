@@ -99,12 +99,19 @@
      "rotation": [
       "query.property('ab:pt')",
       0,
-      "query.property('ab:rl')"
+      0
      ],
      "scale": [
       "(math.max(query.property('ab:sz'), 1) * 0.1) * (query.property('ab:gr') > 0 ? math.lerp(query.property('ab:g0') * 0.01, 1.0, math.clamp((query.life_time * 20.0) / math.max(query.property('ab:gr'), 1), 0.0, 1.0)) : 1.0) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0)",
       "(math.max(query.property('ab:sz'), 1) * 0.1) * (query.property('ab:gr') > 0 ? math.lerp(query.property('ab:g0') * 0.01, 1.0, math.clamp((query.life_time * 20.0) / math.max(query.property('ab:gr'), 1), 0.0, 1.0)) : 1.0) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0)",
       "(math.max(query.property('ab:sz'), 1) * 0.1) * (query.property('ab:gr') > 0 ? math.lerp(query.property('ab:g0') * 0.01, 1.0, math.clamp((query.life_time * 20.0) / math.max(query.property('ab:gr'), 1), 0.0, 1.0)) : 1.0) * (query.property('ab:fo') > 0 ? math.clamp(1.0 - ((query.life_time * 20.0) - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0)"
+     ]
+    },
+    "roll": {
+     "rotation": [
+      0,
+      0,
+      "query.property('ab:rl')"
      ]
     },
     "blade": {

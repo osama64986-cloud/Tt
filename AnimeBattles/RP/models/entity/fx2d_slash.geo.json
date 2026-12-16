@@ -33,6 +33,15 @@
      "parent": "fly"
     },
     {
+     "name": "roll",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "parent": "root"
+    },
+    {
      "name": "blade",
      "pivot": [
       0,
@@ -143,7 +152,7 @@
        }
       }
      ],
-     "parent": "root"
+     "parent": "roll"
     },
     {
      "name": "after",
@@ -222,7 +231,7 @@
        }
       }
      ],
-     "parent": "root"
+     "parent": "roll"
     }
    ]
   }
