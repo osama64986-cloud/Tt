@@ -11356,3 +11356,480 @@ MAHITO.abilities.push(((b) => ({ ...b, run(e, s, t) {
 rvSwap(KILLUA, "narukami", SIG.rush("shippu", "Godspeed: Whirlwind", { say: "§b§lGodspeed — Whirlwind! §7— his body moves before he thinks", color: C.volt, hits: 4, dmg: 6, finisher: 26, poses: [6, 5, 9, 10], cd: 260, cost: 160, cond: RV(1) }));
 rvSwap(KILLUA, "lightpalm", SIG.wave("lightpalm", "Lightning Palm", { say: "§b§lLightning Palm! §7— Ikazuchi", color: C.volt, radius: 3.6, dmg: 26, cd: 150, cost: 70, pose: 5 }));
 // ===== end rb-verify =====
+// ==== AUDIT-B begin ====
+// General audit B (JJK, Bleach, Demon Slayer, MHA, HxH, Chainsaw Man, Solo Leveling): every signature technique the
+// character really used in the manga or the anime that was still missing, in its rightful form. Damage stays on each
+// fighter's own scale (no power change). Names from the Jujutsu Kaisen / Bleach / Kimetsu no Yaiba wikis.
+const RB = G;  // the form test (named apart so tools/check_script.py reads each fighter's own block only)
+const RBB = { soul: { red: 0.72, green: 0.86, blue: 1 }, danku: { red: 0.78, green: 0.9, blue: 1 }, dragon: { red: 0.82, green: 0.78, blue: 1 },
+  ultra: { red: 0.22, green: 0.06, blue: 0.32 }, bala: { red: 0.95, green: 0.15, blue: 0.2 }, horsefly: { red: 0.5, green: 0.22, blue: 0.62 },
+  hfcut: { red: 1, green: 0.88, blue: 0.3 }, gun: { red: 1, green: 0.82, blue: 0.4 }, rose: { red: 1, green: 0.95, blue: 0.85 },
+  stealth: { red: 0.3, green: 0.18, blue: 0.55 }, marechi: { red: 0.85, green: 0.1, blue: 0.2 }, toad: { red: 0.36, green: 0.6, blue: 0.4 } };
+// A short guard window: every blow that lands meanwhile does only `factor` of its damage (Danku, Kenpachi's bare hand).
+function rbGuard(e, s, ticks, factor, color) {
+  s.rbGuardUntil = now() + ticks; s.rbGuardFactor = factor; s.rbGuardColor = color;
+}
+world.beforeEvents.entityHurt.subscribe((ev) => {
+  const v = ev.hurtEntity;
+  if (!v || !isFighter(v)) return;
+  const s = state(v);
+  if (now() >= (s.rbGuardUntil ?? 0)) return;
+  ev.damage *= s.rbGuardFactor ?? 1;
+  const col = s.rbGuardColor ?? C.white;
+  system.run(() => { if (v.isValid) burst2d(v.dimension, V.add(V.up(v.location, 1.2), V.mul(v.getViewDirection(), 0.9)), col, 1.3); });
+});
+const RB_DEMONS = new Set(["ab:muzan", "ab:akaza", "ab:kokushibo", "ab:tanjiro_demon"]);
+
+// ---------------- Jujutsu Kaisen
+// Sukuna tamed Megumi's Piercing Ox and Round Deer (vs Yorozu) and hid in Gojo's shadow behind Rabbit Escape (Shinjuku).
+SUKUNA.abilities.push({ ...MEGUMI_SHIKI.ox, weight: 4, cond: (e) => formOf(e) >= 1 && petRoom(e, 1, CR.ox) });
+SUKUNA.abilities.push({ ...MEGUMI_SHIKI.deer, weight: 5, cond: (e, s, c) => formOf(e) >= 1 && c.hp < 0.6 && petRoom(e, 1, CR.deer) });
+SUKUNA.abilities.push({ ...MEGUMI_SHIKI.rabbits, weight: 3, cond: (e, s, c) => formOf(e) >= 1 && c.hp < 0.8 });
+// Domain Amplification: his own domain wrapped round his body - it neutralises the techniques it touches (Infinity).
+SUKUNA.abilities.push({ id: "amplification", label: "Domain Amplification", cd: 520, cost: 160, min: 0, max: 12, weight: 4, cond: (e) => formOf(e) >= 1,
+  run(e, s, t) {
+    busy(s, 16); setPose(e, POSE.HANDSIGN); announce(e, "§c§lDomain Amplification. §7— his domain wraps his body: techniques melt on it");
+    const dim = e.dimension;
+    every(3, 20, () => { if (e.isValid) sphereFx(dim, V.up(e.location, 1), 1.3, C.blood, 8, 0.25, "orb", 0.3); });
+    rbGuard(e, s, 60, 0.6, C.blood);
+    later(6, () => {
+      if (!e.isValid || !alive(t)) return;
+      try { if (t.hasTag("ab_infinity")) t.removeTag("ab_infinity"); } catch (err) { /* ignore */ }
+      if (isFighter(t)) { const ts = state(t); ts.infinityBrokenUntil = Math.max(ts.infinityBrokenUntil ?? 0, now() + 80); }
+      if (teleportNear(e, t, false, 1.4)) {
+        face(e, aim(t)); setPose(e, 5);
+        deal(e, t, 22 * powerOf(e) / 100, true);
+        burst2d(dim, aim(t), C.blood, 2); sound(dim, "random.glass", aim(t), 1, 0.6);
+      }
+    });
+    later(16, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// Megumi: The Well's Unknown Abyss - Nue and Toad summoned in turn fuse into winged toads whose tongues bind the foe.
+MEGUMI.abilities.push({ id: "wellabyss", label: "The Well's Unknown Abyss", cd: 340, cost: 110, min: 0, max: 22, weight: 4,
+  run(e, s, t) {
+    busy(s, 18); setPose(e, 21); announce(e, "§2§lThe Well's Unknown Abyss §7— Nue and Toad as one: winged toads");
+    const dim = e.dimension;
+    if (!alive(t)) return;
+    const dir = flatDir(e.location, t.location), side = { x: -dir.z, y: 0, z: dir.x };
+    for (const sg of [1, -1]) {
+      const at = V.add(t.location, V.add(V.mul(side, sg * 2.6), V.mul(dir, -1)));
+      shadowShiki(e, CR.toad, at, t.location, 40);
+      every(3, 8, () => { if (e.isValid) fx(dim, "flash", V.up(at, 1.4 + Math.random() * 0.6), C.nue, 0.8, 0.12); });  // Nue's crackling wings on them
+    }
+    later(6, () => {
+      if (!alive(t) || !e.isValid) return;
+      for (const sg of [1, -1]) {  // the two tongues lash out and wrap the foe
+        const a = V.up(V.add(t.location, V.add(V.mul(side, sg * 2.6), V.mul(dir, -1))), 0.8), b = aim(t);
+        for (let k = 1; k <= 10; k++) fx(dim, "orb_solid", V.add(a, V.mul(V.sub(b, a), k / 10)), { red: 0.9, green: 0.45, blue: 0.55 }, 0.25, 0.9);
+      }
+      bindTarget(t, 30); deal(e, t, 10 * powerOf(e) / 100);
+      sound(dim, "mob.slime.big", t.location, 1, 0.8);
+    });
+    later(16, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// Megumi: sinking into his own shadow and coming up out of the foe's (Shadow Technique), black blade first.
+MEGUMI.abilities.push({ id: "shadowsink", label: "Shadow Technique: Shadow Sink", cd: 240, cost: 80, min: 0, max: 24, weight: 4,
+  run(e, s, t) {
+    busy(s, 16); announce(e, "§8§l(he sinks into his shadow)");
+    const dim = e.dimension;
+    mark2d(dim, e.location, "splat", 1.6); fx(dim, "aura", e.location, C.black, 1.2, 0.6, { count: 18, speed: 1 });
+    rbGuard(e, s, 10, 0.1, C.black);
+    later(6, () => {
+      if (!e.isValid || !alive(t) || !teleportNear(e, t, true, 1.3)) return;
+      mark2d(dim, e.location, "splat", 1.4); face(e, aim(t)); setPose(e, POSE.THRUST);
+      const c = aim(t), v = slashVfx(dim, c, V.norm(V.sub(c, V.up(e.location, 1.2))), C.black, 1.6, 90, FX2D_SKIN.dark); later(5, () => killVfx(v));
+      deal(e, t, 18 * powerOf(e) / 100); burst2d(dim, c, C.black, 1.6, FX2D_SKIN.dark);
+    });
+    later(16, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// Megumi: Playful Cloud, kept in his shadow for Maki (he struck Hanami with it).
+MEGUMI.abilities.push(SIG.strike("playfulcloud", "Playful Cloud", { say: "§8§lPlayful Cloud §7— drawn out of his shadow", color: C.silver, blast: true, hits: 3, dmg: 6, finisher: 13, cd: 220, cost: 80, weight: 3, poses: [POSE.SWEEP, POSE.CUT, POSE.CLEAVE] }));
+// Toji: conventional weaponry - the handgun he shot Riko Amanai with, pulled out of the Inventory Curse.
+TOJI.abilities.push({ id: "handgun", label: "Conventional Weaponry: Handgun", cd: 200, cost: 60, min: 4, max: 30, weight: 3,
+  run(e, s, t) {
+    busy(s, 14); face(e, aim(t)); setPose(e, POSE.FINGER); announce(e, "§7§l(the Inventory Curse coughs up a handgun)");
+    every(3, 3, () => {
+      if (!e.isValid || !alive(t)) return false;
+      face(e, aim(t));
+      const { pos, dir } = handPos(e, t);
+      projectile(e, pos, dir, { speed: 3.2, maxDist: 34, radius: 0.7, size: 0.2, color: RBB.gun, target: t, explode: { radius: 0.9, dmg: 8 * powerOf(e) / 100, color: RBB.gun, knock: 0.3 } });
+      fx(e.dimension, "flash", pos, RBB.gun, 0.8, 0.1); sound(e.dimension, "random.explode", pos, 0.4, 2);
+    });
+    later(12, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// Mahito: Soul Multiplicity - souls of transfigured humans crushed together; their rejection bursts out of the lump.
+MAHITO.abilities.push({ id: "multiplicity", label: "Soul Multiplicity", cd: 300, cost: 150, min: 3, max: 22, weight: 4,
+  run(e, s, t) {
+    busy(s, 24); face(e, aim(t)); setPose(e, POSE.PALM); announce(e, "§7§lSoul Multiplicity... §b§lBody Repel.");
+    const dim = e.dimension, hold = V.add(V.up(e.location, 1.4), V.mul(flatDir(e.location, t.location), 1.2));
+    every(2, 6, (i) => { if (e.isValid) { implode(dim, hold, C.ce, 1.6, 10); fx(dim, "orb_solid", hold, RVC.hands, 0.5 + i * 0.12, 0.3); } });
+    later(12, () => {
+      if (!e.isValid || !alive(t)) return;
+      const { pos, dir } = handPos(e, t);
+      projectile(e, pos, dir, { speed: 1.4, maxDist: 30, radius: 1.4, size: 1.3, color: RVC.hands, trail: true, target: t,
+        explode: { radius: 3.2, dmg: 30 * powerOf(e) / 100, color: C.ce, knock: 2.4 } });
+    });
+    later(20, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// Final Yuji: his blows strike the boundary of the soul itself (how he pried Megumi loose from Sukuna).
+YUJI_FINAL.abilities.push({ id: "soulstrike", label: "Soul-Boundary Strike", cd: 320, cost: 140, min: 0, max: 10, weight: 4,
+  run(e, s, t) {
+    busy(s, 18); announce(e, "§b§lI'll hit your soul. §7— the boundary between body and soul");
+    if (!alive(t) || !teleportNear(e, t, false, 1.4)) return;
+    every(5, 3, (i) => {
+      if (!alive(t) || !e.isValid) return false;
+      face(e, aim(t)); setPose(e, [5, 6, POSE.HAYMAKER][i]);
+      deal(e, t, (i === 2 ? 30 : 10) * powerOf(e) / 100, true);
+      const c = aim(t);
+      burst2d(t.dimension, c, RBB.soul, i === 2 ? 2.6 : 1.5, FX2D_SKIN.white);
+      sphereFx(t.dimension, c, 0.9 + i * 0.2, RBB.soul, 10, 0.3, "orb", 0.35);
+      if (i === 2) { slow(t, 30, 2); launch(e, t, 1.2); }
+    });
+    later(18, () => { if (e.isValid) setPose(e, 0); });
+  } });
+
+// ---------------- Bleach
+// Aizen: Bakudo #81 Danku, unincanted - the wall that stopped Tessai's Hado #88.
+AIZEN.abilities.push({ id: "danku", label: "Bakudo #81: Danku", cd: 360, cost: 120, min: 0, max: 40, weight: 4,
+  run(e, s, t) {
+    busy(s, 8); setPose(e, POSE.PALM); announce(e, "§b§lBakudo #81: Danku.");
+    rbGuard(e, s, 60, 0.15, RBB.danku);
+    every(4, 15, () => {
+      if (!e.isValid || now() >= (s.rbGuardUntil ?? 0)) return false;
+      const f = flatDir(e.location, alive(t) ? t.location : V.add(e.location, e.getViewDirection())), side = { x: -f.z, y: 0, z: f.x };
+      for (let a = -2; a <= 2; a++) for (let y = 0; y < 3; y++) fx(e.dimension, "orb", V.add(V.add(e.location, V.mul(f, 1.4)), { x: side.x * a * 0.6, y: 0.3 + y * 0.9, z: side.z * a * 0.6 }), RBB.danku, 0.35, 0.3);
+    });
+    later(8, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// Aizen: Hado #99 Goryutenmetsu (vs Yhwach) - the ground ruptures and a great dragon of energy comes down.
+AIZEN.abilities.push({ id: "goryutenmetsu", label: "Hado #99: Goryutenmetsu", cd: 900, cost: 420, min: 0, max: 32, weight: 4,
+  run(e, s, t) {
+    busy(s, 30); setPose(e, POSE.RAISE); announce(e, "§5§lHado #99: Goryutenmetsu.");
+    const dim = e.dimension;
+    if (!alive(t)) return;
+    ring2d(dim, e.location, RBB.dragon, 6); mark2d(dim, e.location, "crack", 3); shake(dim, e.location, 0.5, 0.6);
+    sound(dim, "mob.enderdragon.growl", e.location, 1.5, 0.7);
+    later(10, () => {
+      if (!e.isValid || !alive(t)) return;
+      const c = aim(t), start = V.add(V.up(e.location, 9), V.mul(flatDir(e.location, t.location), -2));
+      every(2, 6, (i) => { if (e.isValid) fx(dim, "orb_solid", V.add(start, { x: Math.sin(i) * 1.5, y: Math.cos(i) * 0.8, z: Math.cos(i * 1.3) }), RBB.dragon, 1.4, 0.5); });
+      projectile(e, start, V.norm(V.sub(c, start)), { speed: 1.2, maxDist: 50, radius: 2.4, size: 3, color: RBB.dragon, trail: true, target: t,
+        explode: { radius: 6, dmg: 95 * powerOf(e) / 100, color: RBB.dragon, knock: 3, carve: 2 } });
+      setPose(e, POSE.HURL_ONE);
+    });
+    later(28, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// Aizen (final form): Ultrafragor - six eyes on his wings open and a ring of dark blasts closes round the foe.
+AIZEN.abilities.push({ id: "ultrafragor", label: "Ultrafragor", cd: 520, cost: 280, min: 0, max: 16, weight: 5, cond: RB(2),
+  run(e, s, t) {
+    busy(s, 24); setPose(e, POSE.POWERUP); announce(e, "§5§l(the six eyes on his wings open) §7— Ultrafragor");
+    const dim = e.dimension;
+    if (!alive(t)) return;
+    const c = t.location;
+    every(2, 8, (i) => {
+      if (!e.isValid) return false;
+      for (let k = 0; k < 6; k++) {
+        const a = k * Math.PI / 3 + i * 0.2, r = 4 - i * 0.45;
+        fx(dim, "orb_solid", V.add(c, { x: Math.cos(a) * r, y: 1.2, z: Math.sin(a) * r }), RBB.ultra, 0.9, 0.3);
+      }
+    });
+    later(17, () => {
+      if (!e.isValid) return;
+      burst2d(dim, V.up(c, 1), RBB.ultra, 3.4, FX2D_SKIN.dark); ring2d(dim, c, C.purple, 5);
+      hitArea(e, V.up(c, 1), 3.2, 60 * powerOf(e) / 100, new Set(), { knock: 2.4, lift: 0.6 });
+    });
+    later(22, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// Byakuya: Bakudo #61 Rikujokoro - six rods of light slam into the foe's middle and hold it.
+BYAKUYA.abilities.push({ id: "rikujo", label: "Bakudo #61: Rikujokoro", cd: 320, cost: 110, min: 0, max: 24, weight: 4,
+  run(e, s, t) {
+    busy(s, 12); face(e, aim(t)); setPose(e, POSE.FINGER); announce(e, "§f§lBakudo #61: Rikujokoro.");
+    later(4, () => {
+      if (!alive(t) || !e.isValid) return;
+      const c = V.up(t.location, 1.1), dim = t.dimension;
+      for (let k = 0; k < 6; k++) {
+        const a = k * Math.PI / 3;
+        rbaShaft(e, V.add(c, { x: Math.cos(a) * 2.4, y: 0, z: Math.sin(a) * 2.4 }), c, { color: C.white, skin: FX2D_SKIN.white, width: 0.35, hold: 30 });
+      }
+      deal(e, t, 8 * powerOf(e) / 100); bindTarget(t, 36);
+      burst2d(dim, c, C.white, 1.6, FX2D_SKIN.white); sound(dim, "random.anvil_land", c, 0.6, 1.8);
+    });
+    later(12, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// Byakuya: Hado #33 Sokatsui (he burned Zommari's legs with it).
+BYAKUYA.abilities.push(SIG.beam("sokatsui", "Hado #33: Sokatsui", { say: "§b§lHado #33: Sokatsui.", color: RVC.sokatsui, width: 1.8, dmg: 40, charge: 8, cd: 300, cost: 150, weight: 3, pose: 4 }));
+// Byakuya (Bankai): Senkei Ogi, Ikka Senjinka - the blades close in from every side as one sphere.
+BYAKUYA.abilities.push({ id: "senjinka", label: "Senkei: Ikka Senjinka", cd: 480, cost: 220, min: 0, max: 22, weight: 5, cond: RB(1),
+  run(e, s, t) {
+    busy(s, 22); setPose(e, POSE.PRAYER); announce(e, "§d§lIkka Senjinka. §7— a thousand blades from every side");
+    if (!alive(t)) return;
+    bindTarget(t, 16);
+    const dim = t.dimension;
+    every(2, 8, (i) => { if (alive(t)) sphereFx(dim, aim(t), 3.2 - i * 0.35, C.petal, 26, 0.3, "orb", 0.3); });
+    later(16, () => {
+      if (!alive(t) || !e.isValid) return;
+      const c = aim(t);
+      deal(e, t, 48 * powerOf(e) / 100);
+      burst2d(dim, c, C.petal, 3, FX2D_SKIN.pink); later(2, () => burst2d(dim, c, C.white, 2, FX2D_SKIN.white));
+      for (let k = 0; k < 4; k++) { const v = slashVfx(dim, c, V.randSphere(), C.petal, 1.2, k * 45, FX2D_SKIN.pink); later(4, () => killVfx(v)); }
+      sound(dim, "random.glass", c, 1, 1.4);
+    });
+    later(20, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// Kenpachi: his two-handed cut is Ryodan (it split Nnoitra's Hierro). He caught Nnoitra's Cero with a bare hand.
+rvSet(KENPACHI, "ryote", { label: "Ryodan: Two-Handed Bisection" });
+KENPACHI.abilities.push({ id: "barehand", label: "Bare-Handed Deflection", cd: 300, cost: 80, min: 0, max: 40, weight: 4,
+  run(e, s) {
+    busy(s, 8); setPose(e, POSE.BLOCK); announce(e, "§e§l(he swats the blast aside with his bare hand)");
+    rbGuard(e, s, 40, 0.25, RJ2.reiatsu);
+    later(10, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// Kenpachi (Shikai): Nozarashi's cut that split Gremmy's meteor - one swing, a cleft through everything in front.
+KENPACHI.abilities.push({ id: "meteorsplit", label: "Nozarashi: Meteor Splitter", cd: 520, cost: 240, min: 0, max: 30, weight: 4, cond: RB(1, 2),
+  run(e, s, t) {
+    busy(s, 22); setPose(e, POSE.WINDUP); announce(e, "§e§lDrink, Nozarashi! §7— one swing splits the sky");
+    const dim = e.dimension;
+    every(2, 5, (i) => { if (e.isValid) fx(dim, "aura", e.location, RJ2.reiatsu, 1.8 + i * 0.3, 0.6, { count: 16, speed: 3 }); });
+    later(10, () => {
+      if (!e.isValid) return;
+      setPose(e, POSE.BIG_SLASH);
+      flyingSlash(e, t, { color: RJ2.reiatsu, dmg: 55 * powerOf(e) / 100, range: 30, roll: 90, carve: true, size: 4.2 });
+      shake(dim, e.location, 0.6, 0.5); sound(dim, "random.explode", e.location, 1, 0.6);
+    });
+    later(20, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// Kenpachi (Bankai): the berserker - blows so strong his own body tears (Power Overload), red reiatsu everywhere.
+KENPACHI.abilities.push(((b) => ({ ...b, run(e, s, t) {
+  b.run(e, s, t);
+  const h = health(e); if (h) h.setCurrentValue(Math.max(1, h.currentValue - h.effectiveMax * 0.03));  // his arms tear from the strain
+  every(4, 6, () => { if (e.isValid) fx(e.dimension, "aura", e.location, C.blood, 1.8, 0.6, { count: 14, speed: 3 }); });
+} }))(SIG.rush("berserker", "Bankai: Berserker Rampage", { say: "§4§lRAAAAGH! §7— the Bankai's power tears his own arms", color: C.blood, hits: 5, dmg: 10, finisher: 34, cd: 320, cost: 180, weight: 5, cond: RB(2), poses: [POSE.CLEAVE, POSE.LEAP_CLEAVE, POSE.CLEAVE, POSE.SWEEP, POSE.BIG_SLASH] })));
+// Ulquiorra: Bala - hardened reiatsu fired from the fist like bullets (red, as the manga draws his).
+ULQUIORRA.abilities.push(SIG.ball("bala", "Bala", { say: "§a§l...", color: RBB.bala, count: 3, size: 0.6, dmg: 9, spread: 1.5, speed: 3.2, cd: 140, cost: 60, charge: 2, pose: 5, weight: 4 }));
+// Ulquiorra (Segunda Etapa): Latigo - the long thin tail used as a whip.
+ULQUIORRA.abilities.push({ id: "latigo", label: "Latigo", cd: 200, cost: 90, min: 0, max: 9, weight: 5, cond: RB(2),
+  run(e, s, t) {
+    busy(s, 14); setPose(e, POSE.TAIL); announce(e, "§2§l...");
+    every(4, 3, (i) => { if (e.isValid && alive(t)) { setPose(e, i % 2 ? POSE.SWEEP : POSE.TAIL); whipLash(e, t, C.black, 9 * powerOf(e) / 100, { bend: 2.4 }); if (i === 2) launch(e, t, 1.3); } });
+    later(14, () => { if (e.isValid) setPose(e, 0); });
+  } });
+
+// ---------------- Demon Slayer
+// Tanjiro: the Water forms he used that were missing (Sixth: Whirlpool vs the Swamp Demon; Ninth: Splashing Water
+// Flow, Turbulent in the Tsuzumi Mansion), and the Hinokami Kagura forms (Raging Sun, Flame Dance, Fake Rainbow vs Gyutaro;
+// Solar Heat Haze and Beneficent Radiance vs Muzan).
+TANJIRO.abilities.push(SIG.wave("whirlpool", "Sixth Form: Whirlpool", { say: "§b§lWater Breathing, Sixth Form: Whirlpool!", color: C.kameBlue, radius: 4.5, dmg: 16, cd: 220, cost: 90, pose: 24, cond: RB(0), weight: 3 }));
+TANJIRO.abilities.push(SIG.rush("splashing", "Ninth Form: Splashing Water Flow, Turbulent", { say: "§b§lNinth Form: Splashing Water Flow, Turbulent!", color: C.kameBlue, hits: 4, dmg: 5, finisher: 12, cd: 220, cost: 100, cond: RB(0), weight: 3, poses: [POSE.CUT, POSE.RISING, POSE.SWEEP, POSE.CUT] }));
+TANJIRO.abilities.push(breath("ragingsun", "Raging Sun", C.fire, { say: "§6§lHinokami Kagura: Raging Sun!", hits: 2, dmg: 10, finisher: 12, cond: RB(1, 2), weight: 3, poses: [POSE.SWEEP, POSE.SWEEP] }));
+TANJIRO.abilities.push(breath("flamedance", "Flame Dance", C.fire, { say: "§6§lHinokami Kagura: Flame Dance!", hits: 2, dmg: 11, finisher: 13, cond: RB(1, 2), weight: 3, poses: [POSE.CLEAVE, POSE.SWEEP] }));
+TANJIRO.abilities.push(SIG.rush("fakerainbow", "Fake Rainbow", { say: "§6§lHinokami Kagura: Fake Rainbow! §7— his afterimages everywhere", color: C.fire, hits: 4, dmg: 5, finisher: 12, cd: 220, cost: 100, cond: RB(1, 2), weight: 3, poses: [POSE.CUT, POSE.RISING, POSE.SWEEP, POSE.THRUST] }));
+TANJIRO.abilities.push(breath("heathaze", "Solar Heat Haze", C.fire, { say: "§6§lHinokami Kagura: Solar Heat Haze! §7— the cut in the haze", hits: 1, dmg: 24, behind: true, cond: RB(2), weight: 3, poses: [POSE.SWEEP] }));
+TANJIRO.abilities.push(breath("radiance", "Beneficent Radiance", C.fire, { say: "§6§lHinokami Kagura: Beneficent Radiance!", hits: 1, dmg: 26, launch: 1.3, cond: RB(2), weight: 3, poses: [POSE.VSPIN] }));
+// Giyu: Third Form: Flowing Dance (against Akaza).
+GIYU.abilities.push(breath("flowingdance", "Third Form: Flowing Dance", N22.water, { say: "§9§lWater Breathing, Third Form: Flowing Dance", hits: 3, dmg: 7, finisher: 12, weight: 4, poses: [POSE.SWEEP, POSE.CUT, POSE.RISING] }));
+// Shinobu: Dance of the Horsefly: Enticing Slash (the Infinity Castle film, vs Doma) - a thrust off a wall, then a
+// buzzing cloud of purple poison smoke full of flickering yellow cuts.
+SHINOBU.abilities.push({ id: "horsefly", label: "Dance of the Horsefly: Enticing Slash", cd: 240, cost: 100, min: 0, max: 14, weight: 4,
+  run(e, s, t) {
+    busy(s, 18); announce(e, "§5§lInsect Breathing, Dance of the Horsefly: Enticing Slash");
+    if (!alive(t) || !teleportNear(e, t, false, 1.4)) return;
+    face(e, aim(t)); setPose(e, POSE.THRUST);
+    deal(e, t, 10 * powerOf(e) / 100);
+    const dim = t.dimension;
+    smoke(dim, t.location, RBB.horsefly, 1.4, 1.2, 24 * fxLevel(), 0.7, 1.4, 0.8);
+    every(2, 5, (i) => {
+      if (!alive(t)) return false;
+      const c = V.add(aim(t), { x: (Math.random() - 0.5) * 1.6, y: (Math.random() - 0.5) * 1.2, z: (Math.random() - 0.5) * 1.6 });
+      const v = slashVfx(dim, c, V.randSphere(), RBB.hfcut, 0.9, i * 70); later(3, () => killVfx(v));
+      deal(e, t, 3 * powerOf(e) / 100, true);
+    });
+    later(16, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// Sanemi: the two Wind forms still missing (Fourth: Rising Dust Storm; Fifth: Cold Mountain Wind) and his marechi blood,
+// so rare it makes demons reel as if drunk.
+SANEMI.abilities.push({ id: "risingdust", label: "Fourth Form: Rising Dust Storm", cd: 220, cost: 100, min: 0, max: 6, weight: 4,
+  run(e, s, t) {
+    busy(s, 14); setPose(e, POSE.RISING); announce(e, "§a§lWind Breathing, Fourth Form: Rising Dust Storm!");
+    const dim = e.dimension;
+    ring2d(dim, e.location, N22.wind, 4.5);
+    every(2, 4, (i) => { if (e.isValid) { const v = slashVfx(dim, V.up(e.location, 1 + i * 0.6), { x: 0, y: 1, z: 0 }, N22.wind, 2.2, i * 50, FX2D_SKIN.wind); later(3, () => killVfx(v)); } });
+    hitArea(e, V.up(e.location, 1), 4.5, 18 * powerOf(e) / 100, new Set(), { knock: 0.6, lift: 1.2 });
+    later(12, () => { if (e.isValid) setPose(e, 0); });
+  } });
+SANEMI.abilities.push(SIG.slash("coldmountain", "Fifth Form: Cold Mountain Wind", { say: "§a§lFifth Form: Cold Mountain Wind!", color: N22.wind, count: 2, dmg: 10, size: 2.2, roll: 20, cd: 200, poses: [POSE.SWEEP, POSE.SWEEP], weight: 4 }));
+SANEMI.abilities.push({ id: "marechi", label: "Marechi Blood", cd: 600, cost: 60, min: 0, max: 10, weight: 6,
+  cond: (e, s, c) => RB_DEMONS.has(c.targetType),
+  run(e, s, t) {
+    busy(s, 10); setPose(e, POSE.POWERUP); announce(e, "§c§lSmell it, demon. §7— marechi: his blood makes demons drunk");
+    const dim = e.dimension;
+    const h = health(e); if (h) h.setCurrentValue(Math.max(1, h.currentValue - h.effectiveMax * 0.02));  // he cuts his own arm
+    burst2d(dim, V.up(e.location, 1.2), RBB.marechi, 1.6, FX2D_SKIN.blood); mark2d(dim, e.location, "splat", 1.4);
+    let list = []; try { list = dim.getEntities({ location: e.location, maxDistance: 10 }); } catch (err) { /* ignore */ }
+    for (const x of list) if (canHit(e, teamOf(e), x) && RB_DEMONS.has(x.typeId)) { stunFor(x, 34); slow(x, 50, 2); fx(dim, "aura", x.location, RBB.marechi, 1, 0.8, { count: 12, speed: 1 }); }
+    later(10, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// Kokushibo: Ninth Form: Waning Moonswaths - curtains of moon blades falling down onto the foe.
+KOKUSHIBO.abilities.push(moonCuts("waning", "Ninth Form: Waning Moonswaths", { say: "§5§lNinth Form: Waning Moonswaths", yaws: [-0.2, -0.07, 0.07, 0.2], rolls: [80, 95, 85, 100], gap: 2, dmg: 9, poses: [POSE.KK_SWEEP, POSE.KK_SWEEP_BACK], cd: 240, cost: 120 }));
+// Akaza: the Destructive Death moves from the Infinity Castle that were missing.
+AKAZA.abilities.push(SIG.strike("crownsplitter", "Leg Type: Crown Splitter", { say: "§d§lDestructive Death, Leg Type: Crown Splitter!", color: C.kameBlue, hits: 1, dmg: 22, launch: 1.4, cd: 170, cost: 80, poses: [10], weight: 4 }));
+AKAZA.abilities.push(SIG.strike("flyingplanet", "Leg Type: Flying Planet Thousand Wheels", { say: "§d§lLeg Type: Flying Planet Thousand Wheels!", color: C.kameBlue, blast: true, hits: 2, dmg: 9, finisher: 18, launch: 2, cd: 200, cost: 100, poses: [8, 12], weight: 4 }));
+AKAZA.abilities.push(SIG.rush("demoncore", "Eight-Layered Demon Core", { say: "§d§lEight-Layered Demon Core!", color: C.kameBlue, hits: 8, dmg: 4, finisher: 16, cd: 240, cost: 120, poses: [5, 6, 5, 6, 5, 6, 5, POSE.HAYMAKER], weight: 4 }));
+AKAZA.abilities.push({ id: "flashingwillow", label: "Crushing Type: Ten Thousand Leaves Flashing Willow", cd: 280, cost: 130, min: 0, max: 8, weight: 4,
+  run(e, s, t) {
+    busy(s, 16); announce(e, "§d§lCrushing Type: Ten Thousand Leaves Flashing Willow!");
+    if (!alive(t) || !teleportNear(e, t, false, 1.6)) return;
+    setPose(e, POSE.WINDUP);
+    later(4, () => {
+      if (!e.isValid) return;
+      setPose(e, POSE.GROUND);
+      const c = alive(t) ? t.location : e.location, dim = e.dimension;
+      burst2d(dim, V.up(c, 0.5), C.kameBlue, 2.8); ring2d(dim, c, C.kameBlue, 6); mark2d(dim, c, "crater", 2.6); shake(dim, c, 0.6, 0.5);
+      hitArea(e, V.up(c, 1), 4.5, 30 * powerOf(e) / 100, new Set(), { knock: 2, lift: 0.9 });
+      sound(dim, "random.explode", c, 1, 0.8);
+    });
+    later(14, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// Muzan: "Indiscriminate Predator" is a game name; in the story his flesh simply devours people (the mouths that open
+// all over his body). The eight thigh whips came out in the final battle.
+rvSet(MUZAN, "predator", { label: "Devouring Flesh" });
+MUZAN.abilities.push({ id: "thighwhips", label: "Eight Thigh Whips", cd: 220, cost: 120, min: 0, max: 16, weight: 5, cond: RB(1),
+  run(e, s, t) {
+    busy(s, 20); setPose(e, 27); announce(e, "§4§l(eight more whips tear out of his thighs)");
+    every(2, 8, (i) => { if (e.isValid && alive(t)) whipLash(e, t, i % 2 ? C.blood : { red: 0.95, green: 0.9, blue: 0.9 }, 5 * powerOf(e) / 100, { bend: 2.6 }); });
+    later(18, () => { if (e.isValid) setPose(e, 0); });
+  } });
+
+// ---------------- My Hero Academia
+// Deku (every quirk): Float (the seventh user's), Gearshift (the second user's) and Danger Sense (the fourth user's).
+DEKU.abilities.push({ id: "float", label: "Float: Smash from the Sky", cd: 260, cost: 120, min: 0, max: 24, weight: 4, cond: RB(2),
+  run(e, s, t) {
+    busy(s, 22); announce(e, "§a§lFloat! §7— he hangs in the air, then drops a Smash");
+    try { e.applyKnockback({ x: 0, z: 0 }, 1.1); } catch (err) { /* ignore */ }
+    every(2, 5, () => { if (e.isValid) fx(e.dimension, "aura", e.location, C.ofa, 1, 0.5, { count: 8, speed: 1 }); });
+    later(10, () => {
+      if (!e.isValid || !alive(t)) return;
+      teleportNear(e, t, false, 1.4); face(e, aim(t)); setPose(e, 10);
+      deal(e, t, 30 * powerOf(e) / 100);
+      try { t.applyKnockback({ x: 0, z: 0 }, lowLift(-1.6)); } catch (err) { /* ignore */ }
+      const dim = t.dimension; burst2d(dim, aim(t), C.ofa, 2.4, FX2D_SKIN.ofa); ring2d(dim, t.location, C.ofa, 3.5); mark2d(dim, t.location, "crack", 1.8);
+    });
+    later(20, () => { if (e.isValid) setPose(e, 0); });
+  } });
+DEKU.abilities.push(SIG.rush("gearshift", "Gearshift", { say: "§a§lGearshift! §7— top gear, everything else slowed", color: C.ofa, hits: 6, dmg: 6, finisher: 24, cd: 260, cost: 130, cond: RB(2), weight: 4, poses: [5, 7, 8, 6, 12, 10] }));
+DEKU.abilities.push({ id: "dangersense", label: "Danger Sense", cd: 420, cost: 90, min: 0, max: 12, weight: 4, cond: RB(2),
+  run(e, s) {
+    busy(s, 8); setPose(e, POSE.BLOCK); announce(e, "§a§l(Danger Sense tingles) §7— he reads the blow before it comes");
+    s.calmUntil = now() + 60;
+    every(6, 10, () => { if (e.isValid) ring(e.dimension, V.up(e.location, 1.9), 0.6, C.ofa, 8, 0.2); });
+    later(8, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// Bakugo: AP Shot: Auto-Cannon - the AP Shot fired over and over while he spins.
+BAKUGO.abilities.push(SIG.ball("autocannon", "AP Shot: Auto-Cannon", { say: "§e§lAP Shot: AUTO-CANNON!", color: C.kiYellow, count: 6, size: 0.45, dmg: 7, spread: 1.6, speed: 3, cd: 240, cost: 110, charge: 4, pose: 4, weight: 4 }));
+// All Might: the bridge-suplex that buried the USJ Nomu in the ground (his "Back Drop").
+ALLMIGHT.abilities.push({ id: "backdrop", label: "Back Drop", cd: 260, cost: 120, min: 0, max: 8, weight: 4,
+  run(e, s, t) {
+    busy(s, 18); announce(e, "§9§lBACK DROP!");
+    if (!alive(t) || !teleportNear(e, t, true, 1.1)) return;
+    setPose(e, 24); bindTarget(t, 12);
+    later(8, () => {
+      if (!e.isValid || !alive(t)) return;
+      try { t.tryTeleport(V.add(e.location, V.mul(e.getViewDirection(), -1.2)), { checkForBlocks: true }); } catch (err) { /* ignore */ }
+      const c = t.location, dim = t.dimension;
+      deal(e, t, 40 * powerOf(e) / 100);
+      burst2d(dim, V.up(c, 0.4), C.white, 2.6); ring2d(dim, c, C.white, 5); mark2d(dim, c, "crater", 2.4); shake(dim, c, 0.6, 0.5);
+      sound(dim, "random.explode", c, 1, 0.7);
+    });
+    later(16, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// Endeavor: Vanishing Fist - he blasts himself off behind the foe faster than it can turn, flame fist first.
+ENDEAVOR.abilities.push({ id: "vanishing", label: "Vanishing Fist", cd: 220, cost: 110, min: 0, max: 20, weight: 4,
+  run(e, s, t) {
+    busy(s, 14); announce(e, "§6§lVanishing Fist!");
+    const dim = e.dimension;
+    burst2d(dim, e.location, C.fire, 1.8); fx(dim, "aura", e.location, C.fire, 1.4, 0.5, { count: 16, speed: 3 });
+    later(3, () => {
+      if (!e.isValid || !alive(t) || !teleportNear(e, t, true, 1.4)) return;
+      afterimage(e); face(e, aim(t)); setPose(e, POSE.HAYMAKER);
+      deal(e, t, 34 * powerOf(e) / 100); burst2d(t.dimension, aim(t), C.fire, 2.4, FX2D_SKIN.fire); launch(e, t, 1.3);
+    });
+    later(12, () => { if (e.isValid) setPose(e, 0); });
+  } });
+
+// ---------------- Hunter x Hunter
+// Hisoka: Texture Surprise - Thin Paper on his skin: the wound the foe aimed at was never there; he strikes from beside it.
+HISOKA.abilities.push({ id: "texture", label: "Texture Surprise", cd: 300, cost: 90, min: 0, max: 14, weight: 4,
+  run(e, s, t) {
+    busy(s, 14); setPose(e, POSE.FLICK_R); announce(e, "§d§lTexture Surprise ♠ §7— it was only painted on");
+    rbGuard(e, s, 16, 0.2, C.nika);
+    afterimage(e); afterimage(e);
+    later(6, () => {
+      if (!e.isValid || !alive(t) || !teleportNear(e, t, true, 1.3)) return;
+      face(e, aim(t)); setPose(e, 19);
+      const c = aim(t), v = slashVfx(t.dimension, c, V.norm(V.sub(c, V.up(e.location, 1.2))), C.white, 1.3, 30, FX2D_SKIN.white); later(4, () => killVfx(v));
+      deal(e, t, 20 * powerOf(e) / 100); stunFor(t, 10);
+    });
+    later(14, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// Kurapika (Emperor Time): Steal Chain - the chain that takes what the foe has; here it drains their aura into him.
+KURAPIKA.abilities.push({ id: "stealchain", label: "Steal Chain", cd: 380, cost: 120, min: 0, max: 22, weight: 4, cond: RB(1),
+  run(e, s, t) {
+    busy(s, 14); face(e, aim(t)); setPose(e, 4); announce(e, "§c§lSteal Chain.");
+    later(4, () => {
+      if (!alive(t) || !e.isValid) return;
+      const { pos } = handPos(e, t), b = aim(t);
+      for (let k = 1; k <= 10; k++) fx(e.dimension, "orb_solid", V.add(pos, V.mul(V.sub(b, pos), k / 10)), C.silver, 0.24, 0.7);
+      deal(e, t, 14 * powerOf(e) / 100);
+      if (isFighter(t)) { const ts = state(t), took = Math.min(ts.energy ?? 0, 260); ts.energy -= took; s.energy = (s.energy ?? 0) + took * 0.6; }
+      implode(t.dimension, b, C.red, 1.6, 14); sound(t.dimension, "random.chestclosed", b, 1, 1.2);
+    });
+    later(14, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// Netero: the Poor Man's Rose - at the very end he stops his own heart and the miniature rose inside him detonates.
+// It leaves him at death's door (as in the manga) and its poison keeps eating at the foe.
+NETERO.abilities.push({ id: "poorrose", label: "Poor Man's Rose", cd: 99999, cost: 0, min: 0, max: 18, weight: 12, cond: (e, s, c) => c.hp < 0.15,
+  run(e, s, t) {
+    busy(s, 40); setPose(e, POSE.PRAYER); announce(e, "§f§lYou really are... ignorant of the depths of human malice. §7— the Poor Man's Rose");
+    const dim = e.dimension;
+    sound(dim, "random.fuse", e.location, 1.5, 0.6);
+    every(3, 6, (i) => { if (e.isValid) fx(dim, "aura", e.location, RBB.rose, 1.4 + i * 0.2, 0.5, { count: 14, speed: 2 }); });
+    later(20, () => {
+      if (!e.isValid) return;
+      const c = V.up(e.location, 1);
+      fx(dim, "flash", c, C.white, 10, 0.5);
+      burst2d(dim, c, C.white, 6, FX2D_SKIN.white); later(2, () => burst2d(dim, c, C.fire, 7, FX2D_SKIN.fire));
+      ring2d(dim, e.location, RBB.rose, 12); mark2d(dim, e.location, "crater", 4.5); shake(dim, c, 1.0, 1.0);
+      sound(dim, "random.explode", c, 3, 0.5);
+      explosion(e, c, { radius: 10, dmg: 120 * powerOf(e) / 100, color: RBB.rose, knock: 3.4, carve: 3 });
+      for (const at of [4, 8]) later(at, () => {  // the blast keeps rolling outward (the mushroom cloud)
+        if (!e.isValid) return;
+        ring2d(dim, c, C.fire, 8 + at); hitArea(e, c, 11, 70 * powerOf(e) / 100, new Set(), { knock: 1.6, lift: 0.4 });
+      });
+      if (alive(t)) every(20, 10, () => { if (!alive(t)) return false; deal(e, t, 4 * powerOf(e) / 100, true); fx(t.dimension, "aura", t.location, C.purple, 0.8, 0.5, { count: 6, speed: 0.5 }); });
+      const h = health(e); if (h) h.setCurrentValue(1);
+      s.energy = 0;
+      later(16, () => { if (e.isValid) setPose(e, 0); });
+    });
+  } });
+
+// ---------------- Chainsaw Man
+// Makima: her contract - every wound she takes goes to a citizen of Japan instead; she simply gets back up.
+MAKIMA.abilities.push({ ...regenAbility("Contract: Japanese People's Lives", "§6§l(her wounds close) §7— the damage went to someone in Japan", 0.12, null, 700), weight: 6 });
+
+// ---------------- Solo Leveling
+// Jinwoo: Stealth (the Assassin's skill from the job change) - he disappears and the dagger comes out of nowhere.
+JINWOO.abilities.push({ id: "stealth", label: "Stealth", cd: 280, cost: 100, min: 0, max: 20, weight: 4,
+  run(e, s, t) {
+    busy(s, 16); announce(e, "§5§l(he vanishes) §7— Stealth");
+    const dim = e.dimension;
+    fx(dim, "aura", e.location, RBB.stealth, 1.2, 0.5, { count: 20, speed: 1.5 });
+    rbGuard(e, s, 12, 0.05, RBB.stealth);
+    try { e.addEffect("invisibility", 12, { showParticles: false }); } catch (err) { /* ignore */ }
+    later(10, () => {
+      if (!e.isValid || !alive(t) || !teleportNear(e, t, true, 1.3)) return;
+      face(e, aim(t)); setPose(e, POSE.JW_X);
+      const c = aim(t), v = slashVfx(t.dimension, c, V.norm(V.sub(c, V.up(e.location, 1.2))), V21.shadow, 1.6, 45); later(5, () => killVfx(v));
+      deal(e, t, 36 * powerOf(e) / 100); burst2d(t.dimension, c, V21.shadow, 2);
+    });
+    later(16, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// ==== AUDIT-B end ====
