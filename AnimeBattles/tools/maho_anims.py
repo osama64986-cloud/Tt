@@ -592,27 +592,36 @@ def fighter_animations():
     return {f"animation.ab.{k}": v for k, v in A.items()}
 
 
+def initialize():
+    """Every rig variable starts at a value (so no Molang below needs '??')."""
+    return ["variable.maho_st = 0.0; variable.maho_w = 0.0; variable.maho_r = 0.0; variable.maho_want = 0.0;"
+            " variable.maho_had = 0.0; variable.maho_at = -10.0; variable.maho_u = 1.0; variable.maho_sw = 0.0;"
+            " variable.maho_wt = 0.0; variable.maho_lp = 0.0; variable.maho_wv = 0.0; variable.maho_wheel = 0.0;"]
+
+
 def pre_animation():
-    """Molang run every frame before the animations (the fighter's client entity)."""
+    """Molang run every frame before the animations (the fighter's client entity).
+    The user's phone showed the Divine General standing stiff, no animation at all: this rig was the only one in the
+    pack built on '??', math.lerp, math.pow and query.delta_time. It is now plain arithmetic, like every other fighter
+    (variables set in initialize(), a fixed per-frame ease, cubes written out)."""
     sw, fi = _any(SWORD_POSES), _any(FIST_POSES)
     return [
-        # the stance and the walk / run weights, eased (no pop when it squares up or sets off). A fixed per-frame ease:
-        # query.delta_time read 0 on the phone, so the weights never left 0 and the rig stood frozen (the user, 2.9.6)
-        f"variable.maho_st = math.lerp(variable.maho_st ?? 0.0, query.property('ab:stance') ? 1.0 : 0.0, 0.2);",
-        "variable.maho_w = math.lerp(variable.maho_w ?? 0.0, math.clamp(query.modified_move_speed * 5.0, 0.0, 1.0), 0.25);",
+        # the stance and the walk / run weights, eased (no pop when it squares up or sets off)
+        f"variable.maho_st = variable.maho_st + ((query.property('ab:stance') ? 1.0 : 0.0) - variable.maho_st) * 0.2;",
+        "variable.maho_w = variable.maho_w + (math.clamp(query.modified_move_speed * 5.0, 0.0, 1.0) - variable.maho_w) * 0.25;",
         "variable.maho_r = math.clamp((query.modified_move_speed - 0.32) * 3.0, 0.0, 1.0) * variable.maho_w;",
         # the sword: out after a sword pose, in after a fist pose; it slides out with an overshoot, back in smoothly
-        f"variable.maho_want = ({sw}) ? 1.0 : (({fi}) ? 0.0 : (variable.maho_want ?? 0.0));",
-        "variable.maho_at = (variable.maho_want != (variable.maho_had ?? 0.0)) ? query.life_time : (variable.maho_at ?? -10.0);",
+        f"variable.maho_want = ({sw}) ? 1.0 : (({fi}) ? 0.0 : variable.maho_want);",
+        "variable.maho_at = (variable.maho_want != variable.maho_had) ? query.life_time : variable.maho_at;",
         "variable.maho_had = variable.maho_want;",
         "variable.maho_u = math.clamp((query.life_time - variable.maho_at) / (variable.maho_want > 0.5 ? 0.42 : 0.3), 0.0, 1.0);",
-        "variable.maho_sw = variable.maho_want > 0.5 ? (1.0 + 2.2 * math.pow(variable.maho_u - 1.0, 3) + 1.2 * math.pow(variable.maho_u - 1.0, 2))"
-        " : (1.0 - variable.maho_u * variable.maho_u * (3.0 - 2.0 * variable.maho_u));",
+        "variable.maho_sw = variable.maho_want > 0.5 ? (1.0 + 2.2 * (variable.maho_u - 1.0) * (variable.maho_u - 1.0) * (variable.maho_u - 1.0)"
+        " + 1.2 * (variable.maho_u - 1.0) * (variable.maho_u - 1.0)) : (1.0 - variable.maho_u * variable.maho_u * (3.0 - 2.0 * variable.maho_u));",
         # the wheel: a heavy 45-degree turn each time the wheel pose begins, eased with a little overshoot
-        f"variable.maho_wt = ({P_} == 22 && (variable.maho_lp ?? 0) != 22) ? (variable.maho_wt ?? 0.0) + 45.0 : (variable.maho_wt ?? 0.0);",
+        f"variable.maho_wt = ({P_} == 22 && variable.maho_lp != 22) ? variable.maho_wt + 45.0 : variable.maho_wt;",
         f"variable.maho_lp = {P_};",
-        "variable.maho_wv = ((variable.maho_wv ?? 0.0) + ((variable.maho_wt - (variable.maho_wheel ?? 0.0)) * 90.0 - (variable.maho_wv ?? 0.0) * 11.0) * 0.033);",
-        "variable.maho_wheel = (variable.maho_wheel ?? 0.0) + variable.maho_wv * 0.033;",
+        "variable.maho_wv = variable.maho_wv + ((variable.maho_wt - variable.maho_wheel) * 90.0 - variable.maho_wv * 11.0) * 0.033;",
+        "variable.maho_wheel = variable.maho_wheel + variable.maho_wv * 0.033;",
     ]
 
 
@@ -635,7 +644,7 @@ def client(desc):
         an[k.split(".")[-1]] = k
     an["maho_pose"] = CTRL
     desc["animations"] = an
-    desc["scripts"] = {"pre_animation": pre_animation(), "animate": [
+    desc["scripts"] = {"initialize": initialize(), "pre_animation": pre_animation(), "animate": [
         "look", "maho_loco", "maho_sword", "maho_wheel_spin",
         {"maho_attack": f"variable.attack_time > 0.0 && {P_} == 0"},
         {"maho_flinch": f"query.property('ab:expr') == 2 && {P_} == 0"},

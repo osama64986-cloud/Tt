@@ -46,19 +46,22 @@
     "maho_pose": "controller.animation.ab.maho"
    },
    "scripts": {
+    "initialize": [
+     "variable.maho_st = 0.0; variable.maho_w = 0.0; variable.maho_r = 0.0; variable.maho_want = 0.0; variable.maho_had = 0.0; variable.maho_at = -10.0; variable.maho_u = 1.0; variable.maho_sw = 0.0; variable.maho_wt = 0.0; variable.maho_lp = 0.0; variable.maho_wv = 0.0; variable.maho_wheel = 0.0;"
+    ],
     "pre_animation": [
-     "variable.maho_st = math.lerp(variable.maho_st ?? 0.0, query.property('ab:stance') ? 1.0 : 0.0, 0.2);",
-     "variable.maho_w = math.lerp(variable.maho_w ?? 0.0, math.clamp(query.modified_move_speed * 5.0, 0.0, 1.0), 0.25);",
+     "variable.maho_st = variable.maho_st + ((query.property('ab:stance') ? 1.0 : 0.0) - variable.maho_st) * 0.2;",
+     "variable.maho_w = variable.maho_w + (math.clamp(query.modified_move_speed * 5.0, 0.0, 1.0) - variable.maho_w) * 0.25;",
      "variable.maho_r = math.clamp((query.modified_move_speed - 0.32) * 3.0, 0.0, 1.0) * variable.maho_w;",
-     "variable.maho_want = (query.property('ab:pose') == 19 || query.property('ab:pose') == 28 || query.property('ab:pose') == 37 || query.property('ab:pose') == 38 || query.property('ab:pose') == 43 || query.property('ab:pose') == 44 || query.property('ab:pose') == 45 || query.property('ab:pose') == 60 || query.property('ab:pose') == 61 || query.property('ab:pose') == 70 || query.property('ab:pose') == 170) ? 1.0 : ((query.property('ab:pose') == 5 || query.property('ab:pose') == 6 || query.property('ab:pose') == 7 || query.property('ab:pose') == 8 || query.property('ab:pose') == 9 || query.property('ab:pose') == 10 || query.property('ab:pose') == 11 || query.property('ab:pose') == 12 || query.property('ab:pose') == 65 || query.property('ab:pose') == 171) ? 0.0 : (variable.maho_want ?? 0.0));",
-     "variable.maho_at = (variable.maho_want != (variable.maho_had ?? 0.0)) ? query.life_time : (variable.maho_at ?? -10.0);",
+     "variable.maho_want = (query.property('ab:pose') == 19 || query.property('ab:pose') == 28 || query.property('ab:pose') == 37 || query.property('ab:pose') == 38 || query.property('ab:pose') == 43 || query.property('ab:pose') == 44 || query.property('ab:pose') == 45 || query.property('ab:pose') == 60 || query.property('ab:pose') == 61 || query.property('ab:pose') == 70 || query.property('ab:pose') == 170) ? 1.0 : ((query.property('ab:pose') == 5 || query.property('ab:pose') == 6 || query.property('ab:pose') == 7 || query.property('ab:pose') == 8 || query.property('ab:pose') == 9 || query.property('ab:pose') == 10 || query.property('ab:pose') == 11 || query.property('ab:pose') == 12 || query.property('ab:pose') == 65 || query.property('ab:pose') == 171) ? 0.0 : variable.maho_want);",
+     "variable.maho_at = (variable.maho_want != variable.maho_had) ? query.life_time : variable.maho_at;",
      "variable.maho_had = variable.maho_want;",
      "variable.maho_u = math.clamp((query.life_time - variable.maho_at) / (variable.maho_want > 0.5 ? 0.42 : 0.3), 0.0, 1.0);",
-     "variable.maho_sw = variable.maho_want > 0.5 ? (1.0 + 2.2 * math.pow(variable.maho_u - 1.0, 3) + 1.2 * math.pow(variable.maho_u - 1.0, 2)) : (1.0 - variable.maho_u * variable.maho_u * (3.0 - 2.0 * variable.maho_u));",
-     "variable.maho_wt = (query.property('ab:pose') == 22 && (variable.maho_lp ?? 0) != 22) ? (variable.maho_wt ?? 0.0) + 45.0 : (variable.maho_wt ?? 0.0);",
+     "variable.maho_sw = variable.maho_want > 0.5 ? (1.0 + 2.2 * (variable.maho_u - 1.0) * (variable.maho_u - 1.0) * (variable.maho_u - 1.0) + 1.2 * (variable.maho_u - 1.0) * (variable.maho_u - 1.0)) : (1.0 - variable.maho_u * variable.maho_u * (3.0 - 2.0 * variable.maho_u));",
+     "variable.maho_wt = (query.property('ab:pose') == 22 && variable.maho_lp != 22) ? variable.maho_wt + 45.0 : variable.maho_wt;",
      "variable.maho_lp = query.property('ab:pose');",
-     "variable.maho_wv = ((variable.maho_wv ?? 0.0) + ((variable.maho_wt - (variable.maho_wheel ?? 0.0)) * 90.0 - (variable.maho_wv ?? 0.0) * 11.0) * 0.033);",
-     "variable.maho_wheel = (variable.maho_wheel ?? 0.0) + variable.maho_wv * 0.033;"
+     "variable.maho_wv = variable.maho_wv + ((variable.maho_wt - variable.maho_wheel) * 90.0 - variable.maho_wv * 11.0) * 0.033;",
+     "variable.maho_wheel = variable.maho_wheel + variable.maho_wv * 0.033;"
     ],
     "animate": [
      "look",
