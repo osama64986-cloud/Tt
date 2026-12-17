@@ -7518,11 +7518,10 @@ function impact(e, t, strong, color, mv) {
   fx(dim, "streak", c, color, strong ? 1.5 : 0.9, 0.35, { count: Math.ceil((strong ? 16 : 7) * fxLevel()), speed: strong ? 11 : 7 });
   burst(dim, c, color, strong ? 14 : 6, strong ? 5 : 3, 0.22, 0.3);
   if (strong) {
-    burst2d(dim, c, color, 0.9);  // the painted impact star of a heavy blow (the user, 2.9.5: small, the fight stays readable)
     shake(dim, c, 0.18, 0.2);
   }
   if (mv?.ground) {
-    ring2d(dim, t.location, color, 1.6); mark2d(dim, t.location, "crack", 1.0);  // the user (2.9.5): small
+    // the user (2.9.8): no 2D ring or crack under a heavy blow
     fx(dim, "aura", t.location, { red: 0.4, green: 0.37, blue: 0.33 }, 1.2, 1.0, { count: 14 * fxLevel(), speed: 1 });
   }
   sound(dim, "random.anvil_land", c, 0.18, 2);
@@ -12054,13 +12053,7 @@ function mcHeavy(e, t, mv, last) {
     deal(e, t, mv.dmg * pw * (last ? 1.15 : 1));
     const c = aim(t);
     impact(e, t, true, color, { ground: true });
-    burst2d(t.dimension, c, color, 1.2);  // the user (2.9.5): blows' 2D kept small
-    later(2, () => burst2d(t.dimension, c, C.white, 0.8, FX2D_SKIN.white));
-    ring2d(t.dimension, t.location, color, 2);
-    if (mv.sword) {
-      const v = slashVfx(t.dimension, c, V.norm(V.sub(c, aim(e))), color, 2.2, cat === "two" ? 90 : 40, CUT_SKIN[e.typeId]);
-      later(6, () => killVfx(v));
-    }
+    // the user (2.9.8): the heavy strike lands with no 2D (star, ring, cut); the blow, sound and shake stay
     shake(t.dimension, c, 0.4, 0.45);
     sound(t.dimension, "random.explode", c, 0.7, 1.3);
     const n = V.norm(V.sub(t.location, e.location));
@@ -13045,7 +13038,7 @@ startClash = function (A, B, opt = {}) {  // eslint-disable-line no-func-assign
     if (S.kind === "ball") return spawnVfx(dim, 1, knot, { color: S.color, size: Math.min(S.w, 4) * 0.5, life: T + 60 });
     return undefined;
   });
-  const core = fist ? undefined : spawnVfx(dim, 1, knot, { slot: 10, size: 0.3, life: T + 60 });
+  const core = undefined;  // the user (2.9.8): no glowing 2D ball where the two attacks meet
   const floorY = Math.min(a.location.y, b.location.y);
   sound(dim, fist ? (blade ? "random.anvil_land" : "ab.impact") : "mob.wither.shoot", knot, 1.6, blade ? 1.4 : 0.6);
   fx(dim, "flash", knot, C.white, fist ? 2.2 : 3, 0.2); fx(dim, "shock_v", knot, C.white, fist ? 2.6 : 4, 0.3);
@@ -13128,12 +13121,7 @@ startClash = function (A, B, opt = {}) {  // eslint-disable-line no-func-assign
       for (const v of vf) killVfx(v);
       killVfx(core);
       const big = fist ? 1 : 1.7;
-      if (!fist) {
-        burst2d(dim, knot, A.color, 3.2 * big); burst2d(dim, knot, B.color, 2.4 * big);
-        later(2, () => burst2d(dim, knot, C.white, 1.8 * big, FX2D_SKIN.white));
-        ring2d(dim, { x: knot.x, y: floorY, z: knot.z }, A.color, 5 * big); later(3, () => ring2d(dim, { x: knot.x, y: floorY, z: knot.z }, C.white, 3.4 * big, FX2D_SKIN.white));
-      }
-      if (!fist) mark2d(dim, { x: knot.x, y: floorY, z: knot.z }, fist ? "crack" : "crater", 1.6 * big);
+      // the user (2.9.8): no 2D at all in a clash; the clash itself (flash, shock, push, sound) stays
       fx(dim, "flash", knot, C.white, 3.5 * big, 0.25); fx(dim, "shock", { x: knot.x, y: floorY + 0.1, z: knot.z }, C.white, 6 * big, 0.5);
       shake(dim, knot, 0.35 * big, 0.5); sound(dim, "random.explode", knot, 1.2 + 0.4 * big, fist ? 1.1 : 0.6);
       if (!fist) carve(dim, { x: knot.x, y: floorY - 0.5, z: knot.z }, 2.4, 40, Math.max(carvePower(a), carvePower(b)));
@@ -13703,7 +13691,7 @@ impact = function (e, t, strong, color, mv) {  // eslint-disable-line no-func-as
   burst(dim, c, color, strong ? 10 : 4, strong ? 5 : 3, 0.22, 0.3);
   if (strong) shake(dim, c, heavy ? 0.3 : 0.18, 0.2);
   if (mv?.ground) {
-    ring2d(dim, t.location, color, 1.6); mark2d(dim, t.location, "crack", 1.0);  // the user (2.9.5): small
+    // the user (2.9.8): no 2D ring or crack under a heavy blow
     fx(dim, "aura", t.location, { red: 0.4, green: 0.37, blue: 0.33 }, 1.2, 1.0, { count: 14 * fxLevel(), speed: 1 });
   }
   sound(dim, strong ? "random.anvil_land" : "mob.zombie.wood", c, strong ? 0.2 : 0.25, strong ? 2 : 1.6 + Math.random() * 0.3);
