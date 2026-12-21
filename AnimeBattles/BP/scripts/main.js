@@ -10603,7 +10603,7 @@ const RBA = { finalShine: { red: 0.3, green: 1, blue: 0.45 }, hado88: { red: 0.6
 function rbaShaft(e, from, to, o) {
   const dim = e.dimension, dir = V.norm(V.sub(to, from)), L = V.dist(from, to);
   const v = spawnVfx(dim, 0, from, { color: o.color, skin: o.skin, size: o.width, dir, life: 40 });
-  later(1, () => vset(v, "ab:len", L * 0.6)); later(2, () => vset(v, "ab:len", L));
+  beamGrow(v, L, L / 3);  // R2: grows along its length on the client
   later(o.hold ?? 6, () => fadeVfx(v, o.width * VFX_SCALE, 4));
   if (o.dmg) later(2, () => { if (e.isValid) hitArea(e, to, o.radius ?? 1.4, o.dmg, new Set(), { knock: o.knock ?? 0.3, lift: o.lift ?? 0.3 }); });
   return v;
@@ -12078,14 +12078,14 @@ function aFlat(e) { const d = e.getViewDirection(); return V.norm({ x: d.x, y: 0
 // hits everything along it once, and bursts where it ends.
 function aBeam(e, start, t, o) {
   const dim = e.dimension, goal = alive(t) ? aim(t) : V.add(start, V.mul(aFlat(e), 20));
-  const dir = V.norm(V.sub(goal, start)), len = o.length ?? 36, steps = o.ticks ?? 7, hit = new Set();
-  const shaft = spawnVfx(dim, 0, start, { color: o.color, skin: o.skin, size: o.width * 0.85, dir, life: 80 });
+  const dir = V.norm(V.sub(goal, start)), len = o.length ?? 36, steps = r2BeamTicks(len, o.width, o.ticks ?? 7), hit = new Set();
+  const shaft = spawnVfx(dim, 0, start, { color: o.color, skin: o.skin, size: o.width * 0.85, dir, life: 80 + steps });
+  beamGrow(shaft, len, len / steps);  // R2: the client grows it along its length, the tip travelling out
   sound(dim, o.sound ?? "mob.ghast.fireball", start, 2, o.pitch ?? 0.7);
   let reach = 0;
   every(1, steps, (i) => {
     if (!e.isValid) { killVfx(shaft); return false; }
     const prev = reach; reach = len * (i + 1) / steps;
-    vset(shaft, "ab:len", reach);
     hitSegment(e, V.add(start, V.mul(dir, prev)), V.add(start, V.mul(dir, reach)), o.width * 0.8 + 0.7, o.dmg, hit, { knock: 0.8, lift: 0.2 });
     fx(dim, "streak", V.add(start, V.mul(dir, reach)), o.color, 1.2 + o.width * 0.4, 0.3, { count: 3 * fxLevel(), speed: 6 });
     if (i === steps - 1) {
@@ -14528,3 +14528,160 @@ system.runInterval(() => {  // forget effects removed elsewhere (the TTL sweep) 
 }, 200);
 globalThis.AB_W2 = { W2STAT, W2FX };
 // ==== W2 end ====
+// ==== R2 begin ====  power balance back to the 2.8.1 scale, the Dragon Ball reveal rule; beams grow along their length
+// ---------------- 1. power numbers: back to the 2.8.1 scale (W4 had raised Ultra Instinct, Cell and Goku Black's base)
+// Inside Dragon Ball the order stays: Jiren's Full Power (800) under Ultra Ego Vegeta (820, up to +10% ego) under Ultra
+// Instinct Goku (1000); Beerus and Whis far above. Gohan's top form is Ultimate (Mystic), close to Vegeta's Blue.
+GOKU.forms[6].power = 1000;
+JIREN.forms[1].power = 800;
+GOKU_BLACK.forms[0].power = 300;
+for (const [i, p] of [[0, 150], [1, 200], [2, 250], [3, 290]]) if (CELL.forms[i]) CELL.forms[i].power = p;
+if (VEGETA.forms[5]?.label === "Super Saiyan Blue Evolution") VEGETA.forms[5].power = 700;
+VEGETA.forms[6].power = 820;
+// Gohan: no Beast form (the user: Gohan has the Ultimate form, not Beast); Ultimate (Mystic) is his top form. Beast's
+// own techniques go with it (the Beast Kamehameha); the Special Beam Cannon he learned from Piccolo stays, in Ultimate.
+const R2G = G;  // the form test (named apart so tools/check_script.py reads each fighter's own block only)
+if (GOHAN.forms[4]?.label === "Beast") {
+  GOHAN.forms.length = 4;
+  GOHAN.thresholds = GOHAN.thresholds.slice(0, 3);
+  GOHAN.formSound = GOHAN.formSound.slice(0, 4);
+  GOHAN.forms[3].power = 600;
+  GOHAN.abilities = GOHAN.abilities.filter((a) => a.id !== "beastkame");
+  for (const a of GOHAN.abilities) {
+    if (a.id === "sbc") a.cond = R2G(3);
+    if (a.id === "ultrush") a.cond = R2G(3);
+    if (a.id === "rage") a.cond = R2G(1, 2, 3);
+  }
+  ARENA_BREAK["ab:gohan"] = (ARENA_BREAK["ab:gohan"] ?? []).filter((x) => x !== "beastkame");
+  if (TRANSFORM_LINES["ab:gohan"]) TRANSFORM_LINES["ab:gohan"].length = Math.min(TRANSFORM_LINES["ab:gohan"].length, 4);
+}
+// Saitama: as strong as Rimuru at his peak (the user). He still only gets serious when he has to: his everyday self
+// (Caped Baldy) is already far above every fighter outside Dragon Ball, so against them he never needs more.
+SAITAMA.forms[0].power = 420;
+SAITAMA.forms[1].power = 760;
+potentialCache.clear();
+
+// ---------------- the Dragon Ball reveal rule (replaces W4's "God red hair vs non-Dragon Ball / full forms vs Rimuru")
+// Against anyone outside Dragon Ball (Rimuru and Saitama included) a Dragon Ball fighter transforms only as far as the
+// opponent needs (W3's "stronger side" reveal: lowest form that is enough, one step at a time as the fight demands, never
+// the "goes all out" roll), and never above: Goku and Vegeta Super Saiyan Blue (no Ultra Instinct, Blue Evolution or
+// Ultra Ego), Gohan Ultimate, Gogeta Super Saiyan, Broly Super Saiyan (not the Legendary Full Power), Frieza Golden
+// (not Black), Goku Black Rose, Jiren his base (never Full Power), Kestrel Lens Unsealed, Beerus and Whis their first
+// form. Against Dragon Ball fighters every form is open, as the fight needs it.
+W4_FULL_VS.clear();
+Object.assign(W4_CAP, { "ab:goku": 5, "ab:vegeta": 4, "ab:gohan": 3, "ab:gogeta": 1, "ab:broly": 2, "ab:frieza": 1, "ab:goku_black": 1,
+  "ab:jiren": 0, "ab:kestrel": 1, "ab:beerus": 0, "ab:whis": 0 });
+const r2TryTransform = tryTransform;
+tryTransform = function (e, s, target, tick, defensive = false, stunned = false) {  // eslint-disable-line no-func-assign
+  try {
+    if (e && W4_DB.has(e.typeId) && alive(target) && !isBoss(e)) {
+      const p = w4Principal(target);
+      if (p && isFighter(p) && !W4_DB.has(p.typeId)) {
+        const R = w3RevealMode(e, s, target, tick);
+        if (R) R.allOut = false;   // only what this opponent needs, never all out against them
+      }
+    }
+  } catch (err) { warn("r2reveal", err); }
+  return r2TryTransform(e, s, target, tick, defensive, stunned);
+};
+// ---------------- 2. beams grow along their LENGTH (the user: "like a progress bar from 1% to 100%")
+// The painted shaft keeps its width from the first frame; the client draws the tip travelling out from the hands at the
+// script's speed (tools/fx2d.py type_beam, ab:mv), and the hits follow that tip tick by tick (beam(): hitSegment from the
+// last reach to the new one), so nothing is struck before the tip gets there. The tip used to cross the whole arena in
+// 7-8 ticks (a flash: the eye only saw the width); now it travels out over about a second for a big beam.
+function r2BeamTicks(len, width, ticks) {
+  const speed = (width ?? 1) < 0.7 ? 5 : 2.4;   // blocks a tick: finger beams (Death Beam, Hawk-Lens Shot) stay quick
+  return Math.max(ticks ?? 8, Math.ceil((len ?? 45) / speed));
+}
+const r2Beam0 = beam;
+beam = function (src, target, o) {  // eslint-disable-line no-func-assign
+  const ticks = r2BeamTicks(o.length ?? 45, o.width, o.ticks ?? 8);
+  try {
+    if (isFighter(src) && src.isValid) {  // the caster holds the firing pose until the tip has gone all the way out
+      const st = state(src);
+      st.r2BeamUntil = now() + ticks + 2;
+      st.busyUntil = Math.max(st.busyUntil ?? 0, now() + ticks + 2);
+    }
+  } catch (err) { warn("r2beam", err); }
+  return r2Beam0(src, target, { ...o, ticks });
+};
+const r2SetPose0 = setPose;
+setPose = function (e, pose) {  // eslint-disable-line no-func-assign
+  try {
+    const st = pose === 0 && e && e.isValid ? states.get(e.id) : undefined;
+    if (st && (st.r2BeamUntil ?? 0) > now()) {  // "back to guard" while the beam is still going out: after it
+      const p0 = st.pose;
+      later(st.r2BeamUntil - now(), () => { if (e.isValid && st.pose === p0) r2SetPose0(e, 0); });
+      return;
+    }
+  } catch (err) { /* ignore */ }
+  return r2SetPose0(e, pose);
+};
+// ---------------- 3. the big signature techniques as 2D + 3D at once (tools/fx2d.py: the core bones, ab:c3)
+// Their beam or ball gets a solid core - an octagonal rod with a round voxel head, a rounded voxel ball - in the
+// technique's own colours (the white-hot heart on top, the body colour below), and the painted 2D layer (outline,
+// glow, streaks, swirl) stays round it. Only these techniques, only their own energy (no new drawing, nothing on the
+// ground, no star), never in a clash (the core is switched off the moment its caster is locked in one).
+const R2_CORE = new Set([
+  "ab:goku|kame", "ab:goku|godkame", "ab:goku|superkame", "ab:goku|uikame", "ab:goku|itkame", "ab:goku|spiritbomb",
+  "ab:gohan|kame", "ab:gohan|masenko", "ab:gohan|fatherson",
+  "ab:vegeta|galick", "ab:vegeta|finalflash", "ab:vegeta|finalflashmax", "ab:vegeta|bigbang",
+  "ab:cell|cellkame", "ab:cell|solarkame", "ab:goku_black|blackkame", "ab:gogeta|bbkame", "ab:frieza|deathball",
+  "ab:naruto_kid|rasengan", "ab:naruto_teen|rasengan", "ab:naruto_teen|odama", "ab:naruto_adult|rasengan",
+  "ab:naruto_adult|odama", "ab:minato|minatorasen",
+  "ab:gojo|red", "ab:gojo|blue", "ab:gojo|maxred", "ab:gojo|maxblue", "ab:gojo|purple", "ab:gojo|purple200"]);
+let R2_CTX = null;     // the caster whose signature technique is spawning its energy right now
+const R2_CORED = new Map();   // effect id -> { v, src }
+function r2CoreOf(src) {
+  try {
+    if (!src || !src.isValid || !isFighter(src)) return false;
+    const s = state(src);
+    return !!s.curAb && now() - (s.curAbAt ?? -999) < 200 && R2_CORE.has(src.typeId + "|" + s.curAb) && !inClash(src);
+  } catch (err) { return false; }
+}
+function r2With(src, fn) {
+  const prev = R2_CTX;
+  R2_CTX = r2CoreOf(src) ? src : null;
+  try { return fn(); } finally { R2_CTX = prev; }
+}
+{
+  const sp0 = spawnVfx;
+  spawnVfx = function (dim, kind, loc, o) {  // eslint-disable-line no-func-assign
+    const v = sp0(dim, kind, loc, o);
+    const src = R2_CTX;
+    if (v && src && (kind === 0 || kind === 1)) {
+      R2_CORED.set(v.id, { v, src });
+      // a tick later (and once more): a value set in the tick it appears can be missed; a clash started by this very
+      // call (beam met beam) has locked the caster by then, and its shapes get no core
+      later(1, () => { if (v.isValid && !inClash(src)) vset(v, "ab:c3", 1); });
+      later(2, () => { if (v.isValid && !inClash(src)) vset(v, "ab:c3", 1); });
+    }
+    return v;
+  };
+  const b0 = beam, p0 = projectile, c0 = chargeOrb;
+  beam = function (src, target, o) { return r2With(src, () => b0(src, target, o)); };  // eslint-disable-line no-func-assign
+  projectile = function (src, start, dir, o) { return r2With(src, () => p0(src, start, dir, o)); };  // eslint-disable-line no-func-assign
+  chargeOrb = function (src, target, ticks, color, fromSize, toSize, pose) { return r2With(src, () => c0(src, target, ticks, color, fromSize, toSize, pose)); };  // eslint-disable-line no-func-assign
+  // techniques that spawn their ball themselves (the Spirit Bomb overhead, the Death Ball on a finger, Gojo's orbs)
+  for (const key of R2_CORE) {
+    const [tid, aid] = key.split("|");
+    const a = FIGHTERS[tid]?.abilities.find((x) => x.id === aid);
+    if (!a || a.r2Core) continue;
+    const run0 = a.run;
+    a.run = function (e, s, t) { return r2With(e, () => run0.call(this, e, s, t)); };
+    a.r2Core = true;
+  }
+}
+{  // Rasengan against Chidori is a clash of its own: no core in it
+  const rc0 = rasenganVsChidori;
+  rasenganVsChidori = function (n, sk, o) { const p = R2_CTX; R2_CTX = null; try { return rc0(n, sk, o); } finally { R2_CTX = p; } };  // eslint-disable-line no-func-assign
+}
+system.runInterval(() => {  // the core goes the moment its caster is locked in a clash; forget the effects that are gone
+  try {
+    for (const [id, c] of R2_CORED) {
+      if (!c.v.isValid) { R2_CORED.delete(id); continue; }
+      if (inClash(c.src)) { vset(c.v, "ab:c3", 0); R2_CORED.delete(id); }
+    }
+  } catch (err) { warn("r2core", err); }
+}, 2);
+// ==== R2 end ====

@@ -95,6 +95,15 @@
      ],
      "default": 5,
      "client_sync": true
+    },
+    "ab:c3": {
+     "type": "int",
+     "range": [
+      0,
+      1
+     ],
+     "default": 0,
+     "client_sync": true
     }
    }
   },

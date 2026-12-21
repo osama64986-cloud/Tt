@@ -43,8 +43,9 @@ P = lambda n: _PROP.get(n, f"query.property('ab:{n}')")   # noqa: E731
 # The script keeps its own positions for the hits and does not move the entity while it flies, so nothing is
 # teleported once per tick: the motion is the client's, smooth at any frame rate.
 _T20 = f"({LT} * 20.0)"
-GROW = (f"(query.property('ab:gr') > 0 ? math.lerp(query.property('ab:g0') * 0.01, 1.0, "
-        f"math.clamp({_T20} / math.max(query.property('ab:gr'), 1), 0.0, 1.0)) : 1.0)")
+# (R2: written without math.lerp - plain arithmetic only, the Molang the fighters that move on the iPhone use)
+GROW = (f"(query.property('ab:gr') > 0 ? query.property('ab:g0') * 0.01 + (1.0 - query.property('ab:g0') * 0.01) * "
+        f"math.clamp({_T20} / math.max(query.property('ab:gr'), 1), 0.0, 1.0) : 1.0)")
 FADE = (f"(query.property('ab:fo') > 0 ? math.clamp(1.0 - ({_T20} - query.property('ab:fo')) / "
         f"math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0)")
 FLY = (f"math.min(query.property('ab:mv') * 0.2 * {LT}, "
@@ -652,19 +653,82 @@ def _cross(g, bone, size, r, n=5, flat=True):
         g.plane(bone, (0, 0, 0), (size, size), r, "y")
 
 
+
+# ------------------------------------------------------------------ R2: a 3D core under the 2D painting
+# The big signature techniques (chosen by the script: ab:c3 = 1) get a solid core - a rounded voxel ball, an
+# octagonal rod - inside their painted planes: the painting's outline and glow stay round it as the 2D layer, the
+# solid gives it volume. Entities draw with ignore_lighting, so the shading is painted on the faces: the top in the
+# technique's white-hot core colour, the sides from core to body (lighter at the top), the bottom in the body colour.
+# Every core cube shares ONE uv map (top / sides / bottom swatches), so no pixel is borrowed from another part.
+C3 = "query.property('ab:c3')"
+SW = 16   # each swatch: 16 x 16 px
+
+
+def core_swatches(skin):
+    """Three swatches side by side (48 x 16): top (core colour), side (core to body, top to bottom), bottom (body)."""
+    name, rim, body, core = SKINS[skin]
+    if name == "hollow":
+        rim, body, core = (120, 30, 220), (179, 51, 255), (245, 230, 255)
+    img = Image.new("RGBA", (3 * SW, SW))
+    px = img.load()
+    for y in range(SW):
+        t = y / (SW - 1)
+        side = tuple(int(round(v)) for v in _mix(core, body, 0.2 + 0.25 * t))
+        for x in range(SW):
+            px[x, y] = tuple(int(round(v)) for v in _mix(core, body, 0.06)) + (255,)
+            px[SW + x, y] = side + (255,)
+            px[2 * SW + x, y] = tuple(int(round(v)) for v in _mix(body, rim, 0.18)) + (255,)
+    return img
+
+
+def core_uv(x0, y0):
+    top = {"uv": [x0, y0], "uv_size": [SW, SW]}
+    side = {"uv": [x0 + SW, y0], "uv_size": [SW, SW]}
+    bot = {"uv": [x0 + 2 * SW, y0], "uv_size": [SW, SW]}
+    return {"up": top, "down": bot, "north": side, "south": side, "east": side, "west": side}
+
+
+def solid(bone, center, size, uv, rot=None):
+    c = {"origin": [round(center[i] - size[i] / 2, 3) for i in range(3)], "size": [round(v, 3) for v in size], "uv": uv}
+    if rot:
+        c["rotation"] = [round(v, 3) for v in rot]
+        c["pivot"] = [round(v, 3) for v in center]
+    bone["cubes"].append(c)
+
+
+def voxel_ball(bone, center, r, uv):
+    """A voxel ball of radius r (px): seven layers, each an octagon (a square and the same square turned 45 degrees)
+    as wide as the sphere at that height, so it reads round from every side without corners poking out."""
+    for yc in (-0.84, -0.56, -0.28, 0.0, 0.28, 0.56, 0.84):
+        w = r * math.sqrt(max(0.0, 1.0 - (abs(yc) + 0.07) ** 2))
+        side = round(2 * w / 1.12, 2)
+        c = (center[0], center[1] + yc * r, center[2])
+        solid(bone, c, (side, round(0.29 * r, 2), side), uv)
+        solid(bone, c, (side, round(0.29 * r, 2), side), uv, rot=(0, 45, 0))
+
+
 def type_orb():
-    at = Atlas(64, 64)
+    at = Atlas(64, 80)
     r = at.add(Image.new("RGBA", (64, 64)))
     g = Geo("fx2d_orb", at)
     g.bone("fly", parent=None)
     g.bone("root", parent="fly")
     g.bone("spin")
     _cross(g, g.bones[-1], U, r, flat=False)   # upright only: a flat disc through a ball reads as a planet's ring
+    core = g.bone("core")   # R2: the solid heart of the ball (ab:c3), inside the painted disc's rim and glow
+    voxel_ball(core, (0, 0, 0), 3.8, core_uv(0, 64))
     sz = f"{P('size')} * {GROW} * {FADE}"
     anim = {"fly": {"position": fly_pos()}, "root": {"scale": [sz] * 3},
             "spin": {"rotation": [0, f"{LT} * 240.0", 0],
-                     "scale": [f"1.0 + math.sin({LT} * 1400.0) * 0.05"] * 3}}
-    return g, {"animation.ab.fx2d_orb.spin": {"loop": True, "bones": anim}}, (128, 128, [0, 0, 0]), lambda s: orb_pic(s), (64, 64)
+                     "scale": [f"1.0 + math.sin({LT} * 1400.0) * 0.05"] * 3},
+            "core": {"scale": [C3] * 3}}
+
+    def paint(s):
+        img = Image.new("RGBA", (64, 80))
+        img.paste(orb_pic(s), (0, 0))
+        img.paste(core_swatches(s), (0, 64))
+        return img
+    return g, {"animation.ab.fx2d_orb.spin": {"loop": True, "bones": anim}}, (128, 128, [0, 0, 0]), paint, (64, 80)
 
 
 def type_burst():
@@ -709,11 +773,13 @@ def type_mark():
 
 
 def type_beam():
-    at = Atlas(64, 64)
+    at = Atlas(64, 80)
     strip = at.add(Image.new("RGBA", (64, 32)))
     at.x, at.y, at.row = 0, 32, 0
     flare = at.add(Image.new("RGBA", (32, 32)))
     head = at.add(Image.new("RGBA", (32, 32)))
+    at.x, at.y, at.row = 0, 64, 0
+    at.add(Image.new("RGBA", (3 * SW, SW)))   # R2: the core swatches
     g = Geo("fx2d_beam", at)
     g.bone("root", parent=None)
     sh = g.bone("shaft")
@@ -723,26 +789,46 @@ def type_beam():
     _cross(g, mz, 12, flare)
     hd = g.bone("head")
     _cross(g, hd, 13, head)
-    sz, ln = f"{P('size')} * {FADE}", f"(query.property('ab:mv') > 0 ? math.min({P('len')}, query.property('ab:mv') * 0.2 * {LT}) : {P('len')})"
+    # R2: the solid core (ab:c3): an octagonal rod along the shaft (not turning, so its painted shading stays put) and a
+    # round voxel head at the tip, inside the ribbon's outline and glow
+    cr = g.bone("core")
+    uv = core_uv(0, 64)
+    solid(cr, (0, 0, -U / 2), (5.6, 5.6, U), uv)
+    solid(cr, (0, 0, -U / 2), (5.6, 5.6, U), uv, rot=(0, 0, 45))
+    hc = g.bone("headcore")
+    voxel_ball(hc, (0, 0, 0), 5.0, uv)
+    # R2 (the user: "the Kamehameha should go out like a progress bar from 1% to 100%, along its length, not widen"):
+    # the width is fixed from the first frame (no pulse, no swelling); only the length grows, the tip travelling out
+    # from the hands at the script's speed (ab:mv) up to ab:ln. When it ends (ab:fo / ab:fd, set by fadeVfx) it does
+    # not narrow either: its tail leaves the hands and runs out along the beam after the tip.
+    sz = P('size')
+    ln = f"(query.property('ab:mv') > 0 ? math.min({P('len')}, query.property('ab:mv') * 0.2 * {LT}) : {P('len')})"
+    k = f"(query.property('ab:fo') > 0 ? math.clamp(({_T20} - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 0.0)"
+    tail = f"({ln} * {k})"
     sp = f"({P('skin')} == 27 ? 1.0 : 0.0)"
-    pulse = f"{sz} * (1.0 + math.sin({LT} * 2200.0) * 0.08)"
     anim = {"root": {"rotation": [P("pitch"), 0, 0]},
-            "shaft": {"scale": [pulse, pulse, f"math.max({ln}, 0.01)"], "rotation": [0, 0, f"{LT} * 200.0"]},
-            "muzzle": {"scale": [f"{sz} * (1.5 + math.sin({LT} * 1800.0) * 0.15)"] * 3, "rotation": [0, f"{LT} * 400.0", 0]},
+            "shaft": {"position": [0, 0, f"-{tail} * {U}.0"],
+                      "scale": [sz, sz, f"math.max({ln} - {tail}, 0.01)"], "rotation": [0, 0, f"{LT} * 200.0"]},
+            # the glow at the hands: a round flare of the beam's own colour (no spiky star), gone once the tail leaves
+            "muzzle": {"scale": [f"{sz} * 1.4 * (1.0 - {k})"] * 3, "rotation": [0, f"{LT} * 400.0", 0]},
             # Piercing Blood (skin 27): the head is a spear tip, long along the beam, that does not tumble
             "head": {"position": [0, 0, f"-{ln} * {U}.0 - {sp} * {sz} * 3.0"],
-                     "scale": [f"{sz} * (1.25 + math.sin({LT} * 1500.0) * 0.1) * (1.0 - {sp} * 0.3)"] * 2
-                     + [f"{sz} * (1.25 + math.sin({LT} * 1500.0) * 0.1) * (1.0 + {sp} * 1.8)"],
-                     "rotation": [f"{LT} * 300.0 * (1.0 - {sp})", 0, f"{LT} * 200.0 * {sp}"]}}
+                     "scale": [f"{sz} * 1.25 * (1.0 - {sp} * 0.3) * (1.0 - {k})"] * 2
+                     + [f"{sz} * 1.25 * (1.0 + {sp} * 1.8) * (1.0 - {k})"],
+                     "rotation": [f"{LT} * 300.0 * (1.0 - {sp})", 0, f"{LT} * 200.0 * {sp}"]},
+            "core": {"position": [0, 0, f"-{tail} * {U}.0"],
+                     "scale": [f"{sz} * {C3}", f"{sz} * {C3}", f"math.max({ln} - {tail}, 0.01) * {C3}"]},
+            "headcore": {"position": [0, 0, f"-{ln} * {U}.0"], "scale": [f"{sz} * 1.25 * {C3} * (1.0 - {k})"] * 3}}
 
     def paint(s):
-        img = Image.new("RGBA", (64, 64))
+        img = Image.new("RGBA", (64, 80))
         spear = SKINS[s][0] == "piercing"
         img.paste(blood_strip() if spear else beam_strip(s), (0, 0))
-        img.paste(star_pic(s, 32), (0, 32))
+        img.paste(orb_pic(s, 32), (0, 32))   # R2: the flare at the hands is round, not a spiky star
         img.paste(spear_tip_pic(32) if spear else orb_pic(s, 32), (32, 32))
+        img.paste(core_swatches(s), (0, 64))
         return img
-    return g, {"animation.ab.fx2d_beam.flow": {"loop": True, "bones": anim}}, (128, 128, [0, 0, 0]), paint, (64, 64)
+    return g, {"animation.ab.fx2d_beam.flow": {"loop": True, "bones": anim}}, (128, 128, [0, 0, 0]), paint, (64, 80)
 
 
 def type_slash():
@@ -796,7 +882,7 @@ def _bp(ident, nskin):
                         "properties": {"ab:skin": i(0, nskin - 1, 0), "ab:sz": i(0, 400, 10), "ab:ln": i(0, 800, 0),
                                        "ab:pt": i(-90, 90, 0), "ab:rl": i(-360, 360, 0),
                                        "ab:mv": i(0, 1000, 0), "ab:gr": i(0, 400, 0), "ab:g0": i(0, 100, 15),
-                                       "ab:fo": i(0, 2400, 0), "ab:fd": i(0, 200, 5)}},
+                                       "ab:fo": i(0, 2400, 0), "ab:fd": i(0, 200, 5), "ab:c3": i(0, 1, 0)}},
         "components": {
             "minecraft:type_family": {"family": ["ab_vfx", "inanimate"]},
             "minecraft:collision_box": {"width": 0.01, "height": 0.01},
@@ -821,6 +907,8 @@ def build(RP, BP):
         flat = {0: ("east", "west"), 1: ("up", "down"), 2: ("north", "south")}
         for bone in g.bones:   # one picture on crossed planes: both faces of a plane name the same rect; the
             for c in bone.get("cubes", []):   # edge-on faces (no area) are left out, as on the fighters' flat parts
+                if 0 not in c["size"]:
+                    continue   # R2: a solid core cube keeps its own per-face uv
                 r = next(iter(c["uv"].values()))
                 c["uv"] = {f: dict(r) for f in flat[c["size"].index(0)]}
         with open(os.path.join(RP, "models", "entity", f"{name}.geo.json"), "w") as f:
