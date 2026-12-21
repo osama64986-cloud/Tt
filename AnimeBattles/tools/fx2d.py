@@ -773,8 +773,9 @@ def type_slash():
     return g, {"animation.ab.fx2d_slash.cut": {"loop": True, "bones": anim}}, (128, 128, [0, 0, 0]), paint, (128, 64)
 
 
-TYPES = {"fx2d_beam": type_beam, "fx2d_orb": type_orb, "fx2d_slash": type_slash, "fx2d_burst": type_burst,
-         "fx2d_wave": type_wave, "fx2d_mark": type_mark}
+# the user (2.9.10): the painted star burst (fx2d_burst) and the painted ground ring (fx2d_wave) are removed from the
+# add-on entirely - no entities, models, animations or textures are written for them any more
+TYPES = {"fx2d_beam": type_beam, "fx2d_orb": type_orb, "fx2d_slash": type_slash, "fx2d_mark": type_mark}
 
 
 def skins_of(name):

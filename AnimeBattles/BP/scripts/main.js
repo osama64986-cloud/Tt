@@ -24,7 +24,7 @@ const CR = { crow: "ab:crow", hound: "ab:ninja_hound", dogBlack: "ab:divine_dog_
 // The Ten Shadows' flat 2D effects (tools/shiki_fx.py): Max Elephant's water jet and the splash waves where it lands,
 // Nue's pink lightning, Round Deer's healing glow — entity types of their own, drawn at full size from the start.
 const FXE = { jet: "ab:fx_water_jet", wave: "ab:fx_water_wave", bolts: "ab:fx_nue_bolts", heal: "ab:fx_heal_glow" };
-const IGNORE_TYPES = new Set(["ab:vfx", "ab:domain_void", "ab:domain_shrine", "ab:fx2d_beam", "ab:fx2d_orb", "ab:fx2d_slash", "ab:fx2d_burst", "ab:fx2d_wave", "ab:fx2d_mark", ...Object.values(CR), ...Object.values(FXE), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
+const IGNORE_TYPES = new Set(["ab:vfx", "ab:domain_void", "ab:domain_shrine", "ab:fx2d_beam", "ab:fx2d_orb", "ab:fx2d_slash", "ab:fx2d_mark", ...Object.values(CR), ...Object.values(FXE), "minecraft:item", "minecraft:xp_orb", "minecraft:arrow", "minecraft:armor_stand", "minecraft:painting",
   "minecraft:leash_knot", "minecraft:fishing_hook", "minecraft:falling_block", "minecraft:tnt", "minecraft:boat", "minecraft:minecart"]);
 // Divine Dog: Totality - a creature of its own once the pack has one (until then the black wolf stands in for it)
 
@@ -173,6 +173,7 @@ const MARK_CAP = 14;
 const MARK = { crack: 0, crater: 1, scorch: 2, gash: 3, splat: 4, trench: 5 };
 const marks = [];
 function fx2d(dim, type, loc, skin, size, life, o = {}) {
+  if (type === "ab:fx2d_burst" || type === "ab:fx2d_wave") return undefined;  // removed from the add-on (2.9.10)
   if (vfxAlive.size >= FX2D_CAP || fxLevel() < 1 && Math.random() < 0.4) return undefined;
   try {
     const v = dim.spawnEntity(type, loc);
@@ -187,19 +188,11 @@ function fx2d(dim, type, loc, skin, size, life, o = {}) {
   } catch (e) { warn("fx2d", e); return undefined; }
 }
 // The painted impact: a star burst where it struck (and a white one inside it for the big ones).
-// the user (2.9.9, screenshots): the painted spiky star and the painted shockwave ring on the ground are removed everywhere
+// the user (2.9.9 / 2.9.10): the painted spiky star and the painted ground ring are removed from the add-on entirely
+// (their entity types no longer exist); these two stay as empty calls so the many techniques that called them still run
 const NO_STAR_RING = true;
-function burst2d(dim, pos, color, size, skin) {
-  if (NO_STAR_RING) return;
-  fx2d(dim, "ab:fx2d_burst", pos, skin ?? skinOf(color), size * VFX_SCALE, 9);
-}
-// A painted shockwave ring flat on the ground round `pos`, `radius` blocks out.
-function ring2d(dim, pos, color, radius, skin) {
-  if (NO_STAR_RING) return;
-  const g = groundUnder(dim, V.up(pos, 0.5));
-  const y = g !== undefined && Math.abs(g - pos.y) < 4 ? g + 0.05 : pos.y;
-  fx2d(dim, "ab:fx2d_wave", { x: pos.x, y, z: pos.z }, skin ?? skinOf(color), radius, 12);
-}
+function burst2d() { /* removed */ }
+function ring2d() { /* removed */ }
 // A ground mark (crack, crater, scorch, straight cut, blood splat) where a blow landed; it stays ~5 s then shrinks.
 // Only on the ground (a hit in the air leaves none); at most MARK_CAP at a time (the oldest goes first).
 function mark2d(dim, pos, kind, size, roll = Math.random() * 360) {
@@ -14094,7 +14087,7 @@ function w2Wheel(dim, c, fwd, skin, size, n, vertical, life = 5) {
 // --- 3. The 2D pieces the techniques are drawn with
 const W2S = FX2D_SKIN;
 const w2Near = (e, t) => { try { return V.add(aim(t), V.mul(V.norm(V.sub(aim(e), aim(t))), 0.45)); } catch (err) { return aim(t); } };
-function w2Star(dim, p, skin, size) { return fx2d(dim, "ab:fx2d_burst", p, skin, size * VFX_SCALE, 9); }
+function w2Star() { return undefined; }  // removed with the star (2.9.10)
 function w2Ring(dim, p, skin, r) { ring2d(dim, p, undefined, r, skin); }
 function w2Mark(dim, p, kind, size, roll) { mark2d(dim, p, kind, size, roll); }
 // an upright disc at p facing along dir (a ripple, Kamui's twist, a sharingan ring), shrinking away at the end
