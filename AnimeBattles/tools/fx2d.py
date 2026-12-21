@@ -43,8 +43,9 @@ P = lambda n: _PROP.get(n, f"query.property('ab:{n}')")   # noqa: E731
 # The script keeps its own positions for the hits and does not move the entity while it flies, so nothing is
 # teleported once per tick: the motion is the client's, smooth at any frame rate.
 _T20 = f"({LT} * 20.0)"
-GROW = (f"(query.property('ab:gr') > 0 ? math.lerp(query.property('ab:g0') * 0.01, 1.0, "
-        f"math.clamp({_T20} / math.max(query.property('ab:gr'), 1), 0.0, 1.0)) : 1.0)")
+# (R2: written without math.lerp - plain arithmetic only, the Molang the fighters that move on the iPhone use)
+GROW = (f"(query.property('ab:gr') > 0 ? query.property('ab:g0') * 0.01 + (1.0 - query.property('ab:g0') * 0.01) * "
+        f"math.clamp({_T20} / math.max(query.property('ab:gr'), 1), 0.0, 1.0) : 1.0)")
 FADE = (f"(query.property('ab:fo') > 0 ? math.clamp(1.0 - ({_T20} - query.property('ab:fo')) / "
         f"math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 1.0)")
 FLY = (f"math.min(query.property('ab:mv') * 0.2 * {LT}, "
@@ -723,23 +724,31 @@ def type_beam():
     _cross(g, mz, 12, flare)
     hd = g.bone("head")
     _cross(g, hd, 13, head)
-    sz, ln = f"{P('size')} * {FADE}", f"(query.property('ab:mv') > 0 ? math.min({P('len')}, query.property('ab:mv') * 0.2 * {LT}) : {P('len')})"
+    # R2 (the user: "the Kamehameha should go out like a progress bar from 1% to 100%, along its length, not widen"):
+    # the width is fixed from the first frame (no pulse, no swelling); only the length grows, the tip travelling out
+    # from the hands at the script's speed (ab:mv) up to ab:ln. When it ends (ab:fo / ab:fd, set by fadeVfx) it does
+    # not narrow either: its tail leaves the hands and runs out along the beam after the tip.
+    sz = P('size')
+    ln = f"(query.property('ab:mv') > 0 ? math.min({P('len')}, query.property('ab:mv') * 0.2 * {LT}) : {P('len')})"
+    k = f"(query.property('ab:fo') > 0 ? math.clamp(({_T20} - query.property('ab:fo')) / math.max(query.property('ab:fd'), 1), 0.0, 1.0) : 0.0)"
+    tail = f"({ln} * {k})"
     sp = f"({P('skin')} == 27 ? 1.0 : 0.0)"
-    pulse = f"{sz} * (1.0 + math.sin({LT} * 2200.0) * 0.08)"
     anim = {"root": {"rotation": [P("pitch"), 0, 0]},
-            "shaft": {"scale": [pulse, pulse, f"math.max({ln}, 0.01)"], "rotation": [0, 0, f"{LT} * 200.0"]},
-            "muzzle": {"scale": [f"{sz} * (1.5 + math.sin({LT} * 1800.0) * 0.15)"] * 3, "rotation": [0, f"{LT} * 400.0", 0]},
+            "shaft": {"position": [0, 0, f"-{tail} * {U}.0"],
+                      "scale": [sz, sz, f"math.max({ln} - {tail}, 0.01)"], "rotation": [0, 0, f"{LT} * 200.0"]},
+            # the glow at the hands: a round flare of the beam's own colour (no spiky star), gone once the tail leaves
+            "muzzle": {"scale": [f"{sz} * 1.4 * (1.0 - {k})"] * 3, "rotation": [0, f"{LT} * 400.0", 0]},
             # Piercing Blood (skin 27): the head is a spear tip, long along the beam, that does not tumble
             "head": {"position": [0, 0, f"-{ln} * {U}.0 - {sp} * {sz} * 3.0"],
-                     "scale": [f"{sz} * (1.25 + math.sin({LT} * 1500.0) * 0.1) * (1.0 - {sp} * 0.3)"] * 2
-                     + [f"{sz} * (1.25 + math.sin({LT} * 1500.0) * 0.1) * (1.0 + {sp} * 1.8)"],
+                     "scale": [f"{sz} * 1.25 * (1.0 - {sp} * 0.3) * (1.0 - {k})"] * 2
+                     + [f"{sz} * 1.25 * (1.0 + {sp} * 1.8) * (1.0 - {k})"],
                      "rotation": [f"{LT} * 300.0 * (1.0 - {sp})", 0, f"{LT} * 200.0 * {sp}"]}}
 
     def paint(s):
         img = Image.new("RGBA", (64, 64))
         spear = SKINS[s][0] == "piercing"
         img.paste(blood_strip() if spear else beam_strip(s), (0, 0))
-        img.paste(star_pic(s, 32), (0, 32))
+        img.paste(orb_pic(s, 32), (0, 32))   # R2: the flare at the hands is round, not a spiky star
         img.paste(spear_tip_pic(32) if spear else orb_pic(s, 32), (32, 32))
         return img
     return g, {"animation.ab.fx2d_beam.flow": {"loop": True, "bones": anim}}, (128, 128, [0, 0, 0]), paint, (64, 64)

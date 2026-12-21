@@ -10610,7 +10610,7 @@ const RBA = { finalShine: { red: 0.3, green: 1, blue: 0.45 }, hado88: { red: 0.6
 function rbaShaft(e, from, to, o) {
   const dim = e.dimension, dir = V.norm(V.sub(to, from)), L = V.dist(from, to);
   const v = spawnVfx(dim, 0, from, { color: o.color, skin: o.skin, size: o.width, dir, life: 40 });
-  later(1, () => vset(v, "ab:len", L * 0.6)); later(2, () => vset(v, "ab:len", L));
+  beamGrow(v, L, L / 3);  // R2: grows along its length on the client
   later(o.hold ?? 6, () => fadeVfx(v, o.width * VFX_SCALE, 4));
   if (o.dmg) later(2, () => { if (e.isValid) hitArea(e, to, o.radius ?? 1.4, o.dmg, new Set(), { knock: o.knock ?? 0.3, lift: o.lift ?? 0.3 }); });
   return v;
@@ -12085,14 +12085,14 @@ function aFlat(e) { const d = e.getViewDirection(); return V.norm({ x: d.x, y: 0
 // hits everything along it once, and bursts where it ends.
 function aBeam(e, start, t, o) {
   const dim = e.dimension, goal = alive(t) ? aim(t) : V.add(start, V.mul(aFlat(e), 20));
-  const dir = V.norm(V.sub(goal, start)), len = o.length ?? 36, steps = o.ticks ?? 7, hit = new Set();
-  const shaft = spawnVfx(dim, 0, start, { color: o.color, skin: o.skin, size: o.width * 0.85, dir, life: 80 });
+  const dir = V.norm(V.sub(goal, start)), len = o.length ?? 36, steps = r2BeamTicks(len, o.width, o.ticks ?? 7), hit = new Set();
+  const shaft = spawnVfx(dim, 0, start, { color: o.color, skin: o.skin, size: o.width * 0.85, dir, life: 80 + steps });
+  beamGrow(shaft, len, len / steps);  // R2: the client grows it along its length, the tip travelling out
   sound(dim, o.sound ?? "mob.ghast.fireball", start, 2, o.pitch ?? 0.7);
   let reach = 0;
   every(1, steps, (i) => {
     if (!e.isValid) { killVfx(shaft); return false; }
     const prev = reach; reach = len * (i + 1) / steps;
-    vset(shaft, "ab:len", reach);
     hitSegment(e, V.add(start, V.mul(dir, prev)), V.add(start, V.mul(dir, reach)), o.width * 0.8 + 0.7, o.dmg, hit, { knock: 0.8, lift: 0.2 });
     fx(dim, "streak", V.add(start, V.mul(dir, reach)), o.color, 1.2 + o.width * 0.4, 0.3, { count: 3 * fxLevel(), speed: 6 });
     if (i === steps - 1) {
@@ -14590,5 +14590,38 @@ tryTransform = function (e, s, target, tick, defensive = false, stunned = false)
     }
   } catch (err) { warn("r2reveal", err); }
   return r2TryTransform(e, s, target, tick, defensive, stunned);
+};
+// ---------------- 2. beams grow along their LENGTH (the user: "like a progress bar from 1% to 100%")
+// The painted shaft keeps its width from the first frame; the client draws the tip travelling out from the hands at the
+// script's speed (tools/fx2d.py type_beam, ab:mv), and the hits follow that tip tick by tick (beam(): hitSegment from the
+// last reach to the new one), so nothing is struck before the tip gets there. The tip used to cross the whole arena in
+// 7-8 ticks (a flash: the eye only saw the width); now it travels out over about a second for a big beam.
+function r2BeamTicks(len, width, ticks) {
+  const speed = (width ?? 1) < 0.7 ? 5 : 2.4;   // blocks a tick: finger beams (Death Beam, Hawk-Lens Shot) stay quick
+  return Math.max(ticks ?? 8, Math.ceil((len ?? 45) / speed));
+}
+const r2Beam0 = beam;
+beam = function (src, target, o) {  // eslint-disable-line no-func-assign
+  const ticks = r2BeamTicks(o.length ?? 45, o.width, o.ticks ?? 8);
+  try {
+    if (isFighter(src) && src.isValid) {  // the caster holds the firing pose until the tip has gone all the way out
+      const st = state(src);
+      st.r2BeamUntil = now() + ticks + 2;
+      st.busyUntil = Math.max(st.busyUntil ?? 0, now() + ticks + 2);
+    }
+  } catch (err) { warn("r2beam", err); }
+  return r2Beam0(src, target, { ...o, ticks });
+};
+const r2SetPose0 = setPose;
+setPose = function (e, pose) {  // eslint-disable-line no-func-assign
+  try {
+    const st = pose === 0 && e && e.isValid ? states.get(e.id) : undefined;
+    if (st && (st.r2BeamUntil ?? 0) > now()) {  // "back to guard" while the beam is still going out: after it
+      const p0 = st.pose;
+      later(st.r2BeamUntil - now(), () => { if (e.isValid && st.pose === p0) r2SetPose0(e, 0); });
+      return;
+    }
+  } catch (err) { /* ignore */ }
+  return r2SetPose0(e, pose);
 };
 // ==== R2 end ====
