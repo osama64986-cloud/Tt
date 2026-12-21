@@ -836,7 +836,7 @@ function petCut(p, t, m) {  // Igris: a sword cut with a red trail
   later(m.hit, () => {
     if (!petOk(p) || !alive(t) || petDist(p.v, t) > p.def.reach + 1.6) return;
     const c = aim(t);
-    const sv = slashVfx(t.dimension, c, V.norm(V.sub(c, V.up(p.v.location, 2))), C.red, 1.6, Math.random() * 180);
+    const sv = slashVfx(t.dimension, c, V.norm(V.sub(c, V.up(p.v.location, 2))), C.red, 1.6);
     later(4, () => killVfx(sv));
     petHit(p, t, m.dmg);
   });
@@ -2234,7 +2234,7 @@ SIG.strike = (id, label, o) => ({ id, label, cd: o.cd ?? 160, cost: o.cost ?? 80
       if (!alive(t) || !e.isValid) return false;
       face(e, aim(t)); setPose(e, poses[i % poses.length]);
       const c = aim(t), last = i === n - 1, dim = t.dimension;
-      if (o.blade) { const v = slashVfx(dim, c, V.norm(V.sub(c, V.up(e.location, 1.2))), o.color, o.size ?? 1.6, (o.roll ?? 0) + i * 70, cutSkin(e, o.color)); later(5, () => killVfx(v)); }
+      if (o.blade) { const v = slashVfx(dim, c, V.norm(V.sub(c, V.up(e.location, 1.2))), o.color, o.size ?? 1.6, (o.roll ?? 0) + swordRoll(i), cutSkin(e, o.color)); later(5, () => killVfx(v)); }
       deal(e, t, (last ? (o.finisher ?? o.dmg) : o.dmg) * powerOf(e) / 100);
       burst2d(dim, c, o.color, o.blast ? 2.6 : 1.5);
       burst(dim, c, o.color, o.blast ? 10 : 6, o.blast ? 3 : 2, 0.4, 0.4);
@@ -2887,9 +2887,14 @@ function stretch(e, s, t, o) {
   });
   later(o.ticks, () => { if (e.isValid) setPose(e, 0); });
 }
+// the user (2.9.12): sword cuts follow a real swordsman's order (down one way, down the other way, across) instead of
+// a random tilt each time; swordRoll(i) gives the i-th cut of a string, and a cut with no roll takes the next one
+const SWORD_ROLLS = [-35, 35, 0];
+let SLASH_SEQ = 0;
+function swordRoll(i) { return SWORD_ROLLS[((i % 3) + 3) % 3]; }
 function slashVfx(dim, pos, dir, color, size, roll, skin) {
   const v = spawnVfx(dim, 2, pos, { color, skin, size, dir, life: 30 });
-  vset(v, "ab:roll", (((roll ?? Math.random() * 360) % 360) + 360) % 360);
+  vset(v, "ab:roll", (((roll ?? swordRoll(SLASH_SEQ++)) % 360) + 360) % 360);
   return v;
 }
 // A flying slash (Dismantle, Getsuga, a Breathing form, Zoro's cuts): a painted 2D crescent that cuts everything it
@@ -2930,7 +2935,7 @@ function slashMarks(e, t, color, n, dmg) {
   every(2, n, (i) => {
     if (!alive(t)) return false;
     const c = aim(t);
-    const v = slashVfx(t.dimension, c, w2CutDir(e, c), color, 0.9 + Math.random() * 0.5, i * 47, cutSkin(e, color));  // W2: along the blow
+    const v = slashVfx(t.dimension, c, w2CutDir(e, c), color, 0.9 + Math.random() * 0.5, swordRoll(i), cutSkin(e, color));  // W2: along the blow
     later(4, () => killVfx(v));
     deal(e, t, dmg);
     fx(t.dimension, "flash", c, color, 1.2, 0.15);
@@ -4843,7 +4848,7 @@ const TANJIRO = {
         every(3, 7, (i) => {  // a flowing water dragon that hits harder with every turn
           if (!alive(t) || !e.isValid) return false;
           afterimage(e); teleportNear(e, t, i % 2 === 0, 1.6); setPose(e, i % 2 ? 28 : 19);
-          const v = slashVfx(dim, aim(t), V.norm(V.sub(aim(t), aim(e))), C.kameBlue, 1.2 + i * 0.15, i * 30);
+          const v = slashVfx(dim, aim(t), V.norm(V.sub(aim(t), aim(e))), C.kameBlue, 1.2 + i * 0.15, swordRoll(i));
           later(4, () => killVfx(v));
           deal(e, t, (5 + i * 1.5) * powerOf(e) / 100);
           for (let k = 0; k < 10; k++) fx(dim, "orb", V.add(aim(t), { x: Math.cos(k + i) * 1.4, y: (k - 5) * 0.2, z: Math.sin(k + i) * 1.4 }), C.kameBlue, 0.6, 0.5);
@@ -4895,7 +4900,7 @@ const TANJIRO = {
         every(3, 4, (i) => {
           if (!alive(t) || !e.isValid) return false;
           afterimage(e); teleportNear(e, t, i % 2 === 0, 1.5); setPose(e, i % 2 ? 28 : 19);
-          const v = slashVfx(e.dimension, aim(t), V.norm(V.sub(aim(t), aim(e))), C.kameBlue, 1.3, i * 50); later(4, () => killVfx(v));
+          const v = slashVfx(e.dimension, aim(t), V.norm(V.sub(aim(t), aim(e))), C.kameBlue, 1.3, swordRoll(i)); later(4, () => killVfx(v));
           deal(e, t, 7 * powerOf(e) / 100);
           if (i === 3) setPose(e, 0);
         });
@@ -4991,7 +4996,7 @@ const TANJIRO = {
         every(3, 12, (i) => {
           if (!alive(t) || !e.isValid) return false;
           afterimage(e); teleportNear(e, t, i % 2 === 0, 1.5); setPose(e, [19, 28, 24, 5, 19, 28, 10, 24, 19, 28, 5, 1][i]);
-          const v = slashVfx(dim, aim(t), w2CutDir(e, aim(t)), i % 3 ? C.fire : C.flash, 1.6, i * 30);  // W2: along the blow
+          const v = slashVfx(dim, aim(t), w2CutDir(e, aim(t)), i % 3 ? C.fire : C.flash, 1.6, swordRoll(i));  // W2: along the blow
           later(4, () => killVfx(v));
           deal(e, t, 8 * powerOf(e) / 100);
           if (i === 11) { explosion(e, aim(t), { radius: 3.5, dmg: 30 * powerOf(e) / 100, color: C.fire, knock: 2 }); setPose(e, 0); }
@@ -5013,7 +5018,7 @@ function whipLash(e, t, color, dmg, o = {}) {
     const u = k / 16, arc = Math.sin(u * Math.PI) * bend;
     fx(dim, "orb", V.add(V.add(pos, V.mul(V.sub(end, pos), u)), V.add(V.mul(side, arc), { x: 0, y: arc * 0.4, z: 0 })), color, 0.5, 0.3);
   }
-  const v = slashVfx(dim, end, V.norm(V.sub(end, pos)), color, 1.2, Math.random() * 360);
+  const v = slashVfx(dim, end, V.norm(V.sub(end, pos)), color, 1.2);
   later(4, () => killVfx(v));
   deal(e, t, dmg);
   burst(dim, end, color, 10, 3, 0.35, 0.4);
@@ -7634,7 +7639,9 @@ function comboStep(e, t, mv, last) {
         try { e.applyKnockback({ x: -n2.x * 0.8, z: -n2.z * 0.8 }, lowLift(0.15)); } catch (err) { /* ignore */ }
         try { t.applyKnockback({ x: n2.x * 0.8, z: n2.z * 0.8 }, lowLift(0.15)); } catch (err) { /* ignore */ }
       }
-      if (mv.sword) {  // a visible blade streak across the target for every sword cut
+      // the user (2.9.12): a plain sword cut (no technique) shows its painted streak only now and then - on the
+      // finishing or heavy cut, and about one plain cut in three; techniques keep theirs every time
+      if (mv.sword && (last || mv.strong || Math.random() < 0.33)) {
         const sd = V.norm(V.sub(aim(t), aim(e)));
         for (const roll of CUT_ROLLS[mv.pose]?.(h) ?? [35]) {
           const sc = e.typeId === "ab:tanjiro" ? (formOf(e) ? C.fire : C.kameBlue) : (formOf(e) && (e.typeId === "ab:zoro" || e.typeId === "ab:ichigo") ? C.haki : color);
@@ -8253,7 +8260,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
       system.run(() => {
         if (!v.isValid || !alive(src)) return;
         face(v, aim(src));
-        const cv = slashVfx(v.dimension, aim(src), V.norm(V.sub(aim(src), aim(v))), C.kameBlue, 1.2, Math.random() * 90);
+        const cv = slashVfx(v.dimension, aim(src), V.norm(V.sub(aim(src), aim(v))), C.kameBlue, 1.2);
         later(4, () => killVfx(cv));
         deal(v, src, 8 * powerOf(v) / 100);
       });
@@ -11571,7 +11578,7 @@ BYAKUYA.abilities.push({ id: "senjinka", label: "Senkei: Ikka Senjinka", cd: 480
       const c = aim(t);
       deal(e, t, 48 * powerOf(e) / 100);
       burst2d(dim, c, C.petal, 3, FX2D_SKIN.pink); later(2, () => burst2d(dim, c, C.white, 2, FX2D_SKIN.white));
-      for (let k = 0; k < 4; k++) { const v = slashVfx(dim, c, V.randSphere(), C.petal, 1.2, k * 45, FX2D_SKIN.pink); later(4, () => killVfx(v)); }
+      for (let k = 0; k < 4; k++) { const v = slashVfx(dim, c, V.norm(V.sub(c, aim(e))), C.petal, 1.2, swordRoll(k), FX2D_SKIN.pink); later(4, () => killVfx(v)); }
       sound(dim, "random.glass", c, 1, 1.4);
     });
     later(20, () => { if (e.isValid) setPose(e, 0); });
@@ -11640,7 +11647,7 @@ SHINOBU.abilities.push({ id: "horsefly", label: "Dance of the Horsefly: Enticing
     every(2, 5, (i) => {
       if (!alive(t)) return false;
       const c = V.add(aim(t), { x: (Math.random() - 0.5) * 1.6, y: (Math.random() - 0.5) * 1.2, z: (Math.random() - 0.5) * 1.6 });
-      const v = slashVfx(dim, c, w2CutDir(e, c), RBB.hfcut, 0.9, i * 70); later(3, () => killVfx(v));  // W2: along the thrust
+      const v = slashVfx(dim, c, w2CutDir(e, c), RBB.hfcut, 0.9, swordRoll(i)); later(3, () => killVfx(v));  // W2: along the thrust
       deal(e, t, 3 * powerOf(e) / 100, true);
     });
     later(16, () => { if (e.isValid) setPose(e, 0); });
@@ -11652,7 +11659,7 @@ SANEMI.abilities.push({ id: "risingdust", label: "Fourth Form: Rising Dust Storm
     busy(s, 14); setPose(e, POSE.RISING); announce(e, "§a§lWind Breathing, Fourth Form: Rising Dust Storm!");
     const dim = e.dimension;
     ring2d(dim, e.location, N22.wind, 4.5);
-    every(2, 4, (i) => { if (e.isValid) { const v = slashVfx(dim, V.up(e.location, 1 + i * 0.6), w2Tilt(e, t, -85), N22.wind, 2.2, i * 50, FX2D_SKIN.wind); later(3, () => killVfx(v)); } });
+    every(2, 4, (i) => { if (e.isValid) { const v = slashVfx(dim, V.up(e.location, 1 + i * 0.6), w2Tilt(e, t, -85), N22.wind, 2.2, swordRoll(i), FX2D_SKIN.wind); later(3, () => killVfx(v)); } });
     hitArea(e, V.up(e.location, 1), 4.5, 18 * powerOf(e) / 100, new Set(), { knock: 0.6, lift: 1.2 });
     later(12, () => { if (e.isValid) setPose(e, 0); });
   } });
