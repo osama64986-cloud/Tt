@@ -509,6 +509,9 @@ OWN_FILE["mahoraga"] = "mahoraga_shiki"
 # Megumi's Ten Shadows, redesigned (ten_shadows.py): own models, idle / walk / attack animations, the shadow pool
 import ten_shadows  # noqa: E402
 CREATURES.update(ten_shadows.CREATURES)
+import agito  # noqa: E402  (R1: Sukuna's Merged Beast Agito, files of its own)
+CREATURES.update(agito.CREATURES)
+OWN_FILE.update(agito.OWN_FILE)
 import rika  # noqa: E402  (Yuta Okkotsu's Rika: her full and partial manifestation, files of their own)
 CREATURES.update(rika.CREATURES)
 OWN_FILE.update({n: "yuta_rika" for n in rika.OWN_FILE})
@@ -523,6 +526,7 @@ COMPANIONS = {
     "great_serpent": 160, "max_elephant": 240, "rabbit_escape": 12,  # the technique-like ones: a few seconds each
     "igris": 300, "beru": 280, "tank": 340, "shadow_soldier": 80,
     "rika": 900,
+    "agito": 700,
 }
 PET_IMMUNE = ("fall", "suffocation", "drowning", "fire", "fire_tick", "lava", "magma", "freezing", "fly_into_wall", "contact")
 

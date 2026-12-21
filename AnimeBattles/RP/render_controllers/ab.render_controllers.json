@@ -3806,6 +3806,17 @@
     "Texture.default"
    ]
   },
+  "controller.render.ab.agito": {
+   "geometry": "Geometry.default",
+   "materials": [
+    {
+     "*": "Material.default"
+    }
+   ],
+   "textures": [
+    "Texture.default"
+   ]
+  },
   "controller.render.ab.rika": {
    "geometry": "Geometry.default",
    "materials": [

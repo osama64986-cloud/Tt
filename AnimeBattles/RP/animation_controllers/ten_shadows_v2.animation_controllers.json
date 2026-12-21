@@ -118,9 +118,6 @@
       },
       {
        "p4": "query.property('ab:pose') == 4"
-      },
-      {
-       "p5": "query.property('ab:pose') == 5"
       }
      ],
      "blend_transition": 0.2
@@ -154,17 +151,6 @@
      "transitions": [
       {
        "rest": "query.property('ab:pose') != 4"
-      }
-     ],
-     "blend_transition": 0.2
-    },
-    "p5": {
-     "animations": [
-      "fall"
-     ],
-     "transitions": [
-      {
-       "rest": "query.property('ab:pose') != 5"
       }
      ],
      "blend_transition": 0.2
