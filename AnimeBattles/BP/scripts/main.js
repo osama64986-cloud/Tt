@@ -14624,4 +14624,71 @@ setPose = function (e, pose) {  // eslint-disable-line no-func-assign
   } catch (err) { /* ignore */ }
   return r2SetPose0(e, pose);
 };
+// ---------------- 3. the big signature techniques as 2D + 3D at once (tools/fx2d.py: the core bones, ab:c3)
+// Their beam or ball gets a solid core - an octagonal rod with a round voxel head, a rounded voxel ball - in the
+// technique's own colours (the white-hot heart on top, the body colour below), and the painted 2D layer (outline,
+// glow, streaks, swirl) stays round it. Only these techniques, only their own energy (no new drawing, nothing on the
+// ground, no star), never in a clash (the core is switched off the moment its caster is locked in one).
+const R2_CORE = new Set([
+  "ab:goku|kame", "ab:goku|godkame", "ab:goku|superkame", "ab:goku|uikame", "ab:goku|itkame", "ab:goku|spiritbomb",
+  "ab:gohan|kame", "ab:gohan|masenko", "ab:gohan|fatherson",
+  "ab:vegeta|galick", "ab:vegeta|finalflash", "ab:vegeta|finalflashmax", "ab:vegeta|bigbang",
+  "ab:cell|cellkame", "ab:cell|solarkame", "ab:goku_black|blackkame", "ab:gogeta|bbkame", "ab:frieza|deathball",
+  "ab:naruto_kid|rasengan", "ab:naruto_teen|rasengan", "ab:naruto_teen|odama", "ab:naruto_adult|rasengan",
+  "ab:naruto_adult|odama", "ab:minato|minatorasen",
+  "ab:gojo|red", "ab:gojo|blue", "ab:gojo|maxred", "ab:gojo|maxblue", "ab:gojo|purple", "ab:gojo|purple200"]);
+let R2_CTX = null;     // the caster whose signature technique is spawning its energy right now
+const R2_CORED = new Map();   // effect id -> { v, src }
+function r2CoreOf(src) {
+  try {
+    if (!src || !src.isValid || !isFighter(src)) return false;
+    const s = state(src);
+    return !!s.curAb && now() - (s.curAbAt ?? -999) < 200 && R2_CORE.has(src.typeId + "|" + s.curAb) && !inClash(src);
+  } catch (err) { return false; }
+}
+function r2With(src, fn) {
+  const prev = R2_CTX;
+  R2_CTX = r2CoreOf(src) ? src : null;
+  try { return fn(); } finally { R2_CTX = prev; }
+}
+{
+  const sp0 = spawnVfx;
+  spawnVfx = function (dim, kind, loc, o) {  // eslint-disable-line no-func-assign
+    const v = sp0(dim, kind, loc, o);
+    const src = R2_CTX;
+    if (v && src && (kind === 0 || kind === 1)) {
+      R2_CORED.set(v.id, { v, src });
+      // a tick later (and once more): a value set in the tick it appears can be missed; a clash started by this very
+      // call (beam met beam) has locked the caster by then, and its shapes get no core
+      later(1, () => { if (v.isValid && !inClash(src)) vset(v, "ab:c3", 1); });
+      later(2, () => { if (v.isValid && !inClash(src)) vset(v, "ab:c3", 1); });
+    }
+    return v;
+  };
+  const b0 = beam, p0 = projectile, c0 = chargeOrb;
+  beam = function (src, target, o) { return r2With(src, () => b0(src, target, o)); };  // eslint-disable-line no-func-assign
+  projectile = function (src, start, dir, o) { return r2With(src, () => p0(src, start, dir, o)); };  // eslint-disable-line no-func-assign
+  chargeOrb = function (src, target, ticks, color, fromSize, toSize, pose) { return r2With(src, () => c0(src, target, ticks, color, fromSize, toSize, pose)); };  // eslint-disable-line no-func-assign
+  // techniques that spawn their ball themselves (the Spirit Bomb overhead, the Death Ball on a finger, Gojo's orbs)
+  for (const key of R2_CORE) {
+    const [tid, aid] = key.split("|");
+    const a = FIGHTERS[tid]?.abilities.find((x) => x.id === aid);
+    if (!a || a.r2Core) continue;
+    const run0 = a.run;
+    a.run = function (e, s, t) { return r2With(e, () => run0.call(this, e, s, t)); };
+    a.r2Core = true;
+  }
+}
+{  // Rasengan against Chidori is a clash of its own: no core in it
+  const rc0 = rasenganVsChidori;
+  rasenganVsChidori = function (n, sk, o) { const p = R2_CTX; R2_CTX = null; try { return rc0(n, sk, o); } finally { R2_CTX = p; } };  // eslint-disable-line no-func-assign
+}
+system.runInterval(() => {  // the core goes the moment its caster is locked in a clash; forget the effects that are gone
+  try {
+    for (const [id, c] of R2_CORED) {
+      if (!c.v.isValid) { R2_CORED.delete(id); continue; }
+      if (inClash(c.src)) { vset(c.v, "ab:c3", 0); R2_CORED.delete(id); }
+    }
+  } catch (err) { warn("r2core", err); }
+}, 2);
 // ==== R2 end ====
