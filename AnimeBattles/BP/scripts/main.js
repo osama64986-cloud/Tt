@@ -187,11 +187,15 @@ function fx2d(dim, type, loc, skin, size, life, o = {}) {
   } catch (e) { warn("fx2d", e); return undefined; }
 }
 // The painted impact: a star burst where it struck (and a white one inside it for the big ones).
+// the user (2.9.9, screenshots): the painted spiky star and the painted shockwave ring on the ground are removed everywhere
+const NO_STAR_RING = true;
 function burst2d(dim, pos, color, size, skin) {
+  if (NO_STAR_RING) return;
   fx2d(dim, "ab:fx2d_burst", pos, skin ?? skinOf(color), size * VFX_SCALE, 9);
 }
 // A painted shockwave ring flat on the ground round `pos`, `radius` blocks out.
 function ring2d(dim, pos, color, radius, skin) {
+  if (NO_STAR_RING) return;
   const g = groundUnder(dim, V.up(pos, 0.5));
   const y = g !== undefined && Math.abs(g - pos.y) < 4 ? g + 0.05 : pos.y;
   fx2d(dim, "ab:fx2d_wave", { x: pos.x, y, z: pos.z }, skin ?? skinOf(color), radius, 12);
