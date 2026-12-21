@@ -103,7 +103,7 @@
    },
    "ab:boss": {
     "minecraft:scale": {
-     "value": 1.6
+     "value": 2.27
     },
     "minecraft:boss": {
      "hud_range": 64,
@@ -118,7 +118,7 @@
      "value": 0.75
     },
     "minecraft:scale": {
-     "value": 1.0
+     "value": 1.4167
     }
    }
   },
@@ -135,7 +135,7 @@
     "max": 1000
    },
    "minecraft:scale": {
-    "value": 1.0
+    "value": 1.4167
    },
    "minecraft:collision_box": {
     "width": 0.6,

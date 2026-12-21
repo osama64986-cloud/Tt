@@ -32,7 +32,7 @@ from combat_anims import P, G, SMEAR, strike
 Q = "query.property('ab:pose')"
 CTRL = "controller.animation.ab.w1"
 BASE = 230
-SKIP = {"mahoraga_general", "rimuru_slime"}   # rigs of their own
+SKIP = {"rimuru_slime"}   # a rig of its own
 G2 = P(G, rightArm=(-44, -28, 0), leftArm=(-44, 40, 0))   # both hands on the hilt (moves_c.G2)
 ARMS2 = dict(rightArm=(-50, -28, 0), leftArm=(-50, 40, 0))
 

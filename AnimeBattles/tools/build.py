@@ -50,6 +50,8 @@ def build_characters():
                 models.S = getattr(mdl, "S", old_s)  # style 2 paints at 8 px per unit
                 try:
                     geo, img, head = models.export(mdl, f"geometry.ab.{ch}_{form}")
+                    if getattr(mdl, "post_geo", None):  # a model rescaled after export (Mahoraga: tools/mahoraga.py)
+                        geo = mdl.post_geo(geo)
                     if ch in FIGHTERS:  # a Susanoo / Kurama / Gamabunta built into this form's own model
                         geo, img = constructs.attach(ch, form, geo, img, form_scale(ch, form))
                     portrait = None
@@ -358,7 +360,7 @@ FIGHTERS.update({
     "netero": {"hp": 1000, "forms": [(22, 0.44), (26, 0.46)], "tex": ['chairman', 'bodhisattva'], "geo": ['chairman', 'bodhisattva'], "egg": ('#f0f0f0', '#d8b040'), "scale": 0.9},
     "meruem": {"hp": 1000, "forms": [(28, 0.48), (34, 0.5)], "tex": ['king', 'awakened'], "geo": ['king', 'awakened'], "egg": ('#3a6a3a', '#d0d0a0')},
     "mahoraga_general": {"hp": 1000, "forms": [(30, 0.4)], "tex": ["base"], "geo": ["base"], "egg": ("#ececf0", "#d8a830"),
-                         "creature_model": True},  # the shikigami's own model (summons.mahoraga), no cloth shroud
+                         "creature_model": True, "scale": 1.4167},  # the shikigami's model on the fighters' bones (tools/mahoraga.py), scaled back to its height
     "aki": {"hp": 1000, "forms": [(16, 0.44), (19, 0.46), (24, 0.44)], "tex": ['hunter', 'future', 'gunfiend'], "geo": ['hunter', 'future', 'gunfiend'], "egg": ('#1a1a2a', '#e8e8e8')},
     "reze": {"hp": 1000, "forms": [(15, 0.46), (22, 0.48)], "tex": ['girl', 'bomb'], "geo": ['girl', 'bomb'], "egg": ('#3a2a4a', '#e05020')},
 })
@@ -953,6 +955,7 @@ CHAR_ANIMS.update({
 # ===== end v2.1 batch B =====
 import audit_a; audit_a.patch(FIGHTERS, CHAR_ANIMS)  # AUDIT-A: new forms (Kaido's dragon, ...) and look fixes
 import w4_db; w4_db.patch(FIGHTERS, CHAR_ANIMS)  # W4: Vegeta's Blue Evolution, Jiren's torn suit, Beerus/Whis detail, Kestrel
+import mahoraga as _mg; CHAR_ANIMS["mahoraga_general"] = list(_mg.CHAR_ANIMS)  # R1: the wheel on Mahoraga's head
 
 def client_entity(name, cfg):
     textures = {}
@@ -970,9 +973,6 @@ def client_entity(name, cfg):
     anims_v21.client(name, out["minecraft:client_entity"]["description"])
     import moves_c; moves_c.client(name, out["minecraft:client_entity"]["description"])  # MOVES-C: heavy strike, 2H grip, kicks
     import w1; w1.client(name, out["minecraft:client_entity"]["description"])  # W1: punch / kick combo poses
-    if name == "mahoraga_general":  # Mahoraga's own rig: its own walk, guard, blows, sword and pose controller
-        import maho_anims
-        maho_anims.client(out["minecraft:client_entity"]["description"])
     if name == "rimuru_slime":  # v2.1 batch B: the slime's own animations
         slime_client(out["minecraft:client_entity"]["description"])
     return out
@@ -1062,27 +1062,17 @@ def build_entities():
     an["animations"].update(constructs.construct_animations())
     import anims_v21  # v2.1 fighters: their own poses (ab:pose >= 100) and controller
     anims_v21.add_animations(an["animations"])
-    import maho_anims  # Mahoraga the fighter: its own rig and moves (the creature's are in constructs.CREATURES)
-    an["animations"].update(maho_anims.fighter_animations())
     ac = pose_controller()
     anims_v21.add_controller(ac)
-    ac["animation_controllers"].update(maho_anims.controller())
     ac["animation_controllers"].update(constructs.construct_controllers())
     rc = render_controllers()
+    import mahoraga; mahoraga.patch_render_controller(rc); mahoraga.write_files(RP)  # R1: Mahoraga's sword and wheel
     constructs.build_creatures(RP, BP, rc["render_controllers"], an["animations"], ac["animation_controllers"])
-    # Mahoraga (the fighter and the shikigami) in files of their own, so one bad animation there cannot stop the rest
     an["animations"].pop("animation.ab.mahoraga.swing", None)  # (left over from 2.0: no entity plays it)
-    maho = lambda k: k.startswith(("animation.ab.maho_", "animation.ab.mahoraga.", "controller.animation.ab.maho"))
-    m_an = {k: an["animations"].pop(k) for k in sorted(an["animations"]) if maho(k)}
-    m_ac = {k: ac["animation_controllers"].pop(k) for k in sorted(ac["animation_controllers"]) if maho(k)}
     json.dump(an, open(an_path, "w"), indent=1)
-    with open(os.path.join(RP, "animations", "mahoraga.animation.json"), "w") as f:
-        json.dump({"format_version": an["format_version"], "animations": m_an}, f, indent=1)
     os.makedirs(os.path.join(RP, "animation_controllers"), exist_ok=True)
     with open(os.path.join(RP, "animation_controllers", "ab.animation_controllers.json"), "w") as f:
         json.dump(ac, f, separators=(",", ":"))
-    with open(os.path.join(RP, "animation_controllers", "mahoraga.animation_controllers.json"), "w") as f:
-        json.dump({"format_version": ac["format_version"], "animation_controllers": m_ac}, f, indent=1)
     for name, cfg in FIGHTERS.items():
         with open(os.path.join(BP, "entities", f"{name}.json"), "w") as f:
             json.dump(behavior_entity(name, cfg), f, indent=1)

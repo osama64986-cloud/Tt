@@ -7188,7 +7188,7 @@ const COMBOS = {
   "ab:endeavor": [["jab_r", "jab_l", "jab_r", "upper", "kiburst"], ["rush", "kick_r", "kiburst"], ["jab_l", "jab_r", "kick", "axe"]],
   "ab:shigaraki": [["jab_r", "palm", "kick_l"], ["blink", "palm", "kick_r"], ["jab_l", "jab_r", "palm"]],
   "ab:netero": [["palm", "jab_r", "jab_l", "kick_r"], ["rush", "palm", "axe"], ["blink", "jab_l", "palm", "upper"]],
-  "ab:mahoraga_general": [["jab_r", "jab_l", "axe"], ["upper", "jab_r", "kick"], ["rush", "jab_l", "axe"]],
+  "ab:mahoraga_general": [["jab_l", "jab_r", "jab_l", "upper"], ["rush", "jab_r", "axe"], ["cut_r", "thrust", "cleave"], ["jab_l", "jab_r", "kick_r", "sweep"], ["jab_r", "jab_l", "cleave"]],
   "ab:meruem": [["jab_r", "jab_l", "tailstrike", "kick_r"], ["blink", "tailstrike", "jab_l", "axe"], ["rush", "kick_l", "tailstrike"]],
   "ab:aki": [["cut_r", "rising", "thrust"], ["blink", "cut_r", "sweep"], ["thrust", "cut_r", "kick", "rising"]],
   "ab:reze": [["jab_r", "jab_l", "kick_r", "kiburst"], ["kick", "kick_l", "upper", "kiburst"], ["jab_l", "jab_r", "rush", "kiburst"]],
@@ -7238,64 +7238,10 @@ transform = function (e, s, to, label, color, extraSound) {  // eslint-disable-l
 // ===== end v2.1 anims =====
 
 // ===== Mahoraga anims =====
-// Mahoraga has a rig and animations of its own (tools/maho_anims.py, controller.animation.ab.maho): the ab:pose numbers
-// below are ITS moves on its own body. It boxes by default; it draws the Sword of Extermination (MAHO_DRAW: the blade
-// slides out of its right forearm with a short glow) when the fight calls for steel, and sheathes it (MAHO_SHEATH)
-// to go back to its fists. The client keeps the blade out after any sword pose and in after any fist pose.
-Object.assign(POSE, { MAHO_DRAW: 170, MAHO_SHEATH: 171 });
+// Mahoraga the fighter moves on the fighters' shared rig and poses (R1: tools/mahoraga.py): it boxes with the shared
+// punches and cuts with the shared sword strikes; the Sword of Extermination on its right forearm is shown by the
+// client only in the sword poses. Its combos are ordinary combo strings (COMBOS, near the other fighters').
 const COMBO_PICK = {};
-function mahoGlow(e, on, k = 1) {  // a short, faint glow along the right forearm as the blade slides out (or back in)
-  if (!e.isValid) return;
-  const f = e.getViewDirection(), dir = V.norm({ x: f.x, y: 0, z: f.z }), side = sideOf(dir);
-  const at = V.add(V.add(V.up(e.location, 1.55 * k), V.mul(side, 0.8 * k)), V.mul(dir, 0.45 * k));
-  fx(e.dimension, "flash", at, C.white, on ? 0.9 : 0.6, 0.18);
-  fx(e.dimension, "aura", at, on ? C.gold : C.white, 0.5, 0.4, { count: 6, speed: 0.6 });
-  sound(e.dimension, "random.anvil_land", at, 0.2, on ? 1.9 : 1.4);
-}
-const mahoGlowAt = (v, k) => mahoGlow(v, true, k);  // the summoned shikigami (k: its size)
-const mahoStance = (out) => (e) => { const s = state(e); s.mahoSword = out; later(out ? 5 : 2, () => mahoGlow(e, out)); };
-Object.assign(MOVES, {
-  m_jab: { pose: 5, t: 4, at: 2, dmg: 8, kb: 0.3, arc: "punch" },                          // left jab
-  m_cross: { pose: 6, t: 5, at: 2, dmg: 8, kb: 0.5, arc: "punch" },                        // right cross
-  m_hook: { pose: 8, t: 6, at: 3, dmg: 13, kb: 1.1, arc: "left" },                          // left hook
-  m_hook_r: { pose: 12, t: 6, at: 3, dmg: 13, kb: 1.4, arc: "right" },                      // right hook
-  m_body: { pose: 7, t: 6, at: 3, dmg: 13, kb: 0.8, arc: "punch" },                         // body blow
-  m_upper: { pose: 9, t: 6, at: 3, dmg: 15, kb: 0.4, lift: 0.9, strong: true, arc: "up" },  // uppercut
-  m_hammer: { pose: 10, t: 10, at: 6, dmg: 20, kb: 0.4, lift: -0.6, strong: true, arc: "down", ground: true },  // two-handed hammer
-  m_rush: { pose: 11, t: 16, dmg: 3.5, hits: 8, kb: 0.1, arc: "punch" },                    // barrage
-  m_draw: { pose: POSE.MAHO_DRAW, t: 9, stance: mahoStance(true) },
-  m_sheath: { pose: POSE.MAHO_SHEATH, t: 7, stance: mahoStance(false) },
-  m_hcleave: { pose: 45, t: 7, at: 3, dmg: 13, kb: 1.6, strong: true, arc: "right", sword: true },              // horizontal cleave
-  m_backhand: { pose: 28, t: 7, at: 3, dmg: 12, kb: 1.2, arc: "left", sword: true },                            // backhand cleave
-  m_overhead: { pose: 37, t: 9, at: 5, dmg: 20, kb: 0.4, lift: -0.5, strong: true, arc: "down", sword: true, ground: true },  // overhead cleave
-  m_thrust: { pose: 38, t: 6, at: 3, dmg: 11, kb: 0.9, arc: "punch", sword: true },                            // thrust
-});
-// the same damage per chain as its old jab / uppercut / rush chains; the sword chains cost the draw's extra time
-const MAHO_FISTS = [["m_jab", "m_cross", "m_hammer"], ["m_hook", "m_cross", "m_upper"], ["m_rush", "m_jab", "m_hammer"], ["m_jab", "m_body", "m_hook_r"]];
-const MAHO_SWORD = [["m_hcleave", "m_overhead"], ["m_thrust", "m_backhand", "m_hcleave"], ["m_backhand", "m_thrust", "m_overhead"]];
-COMBOS["ab:mahoraga_general"] = MAHO_FISTS;
-const anyOf = (l) => l[Math.floor(Math.random() * l.length)];
-// The sword when blows are not enough: against a swordsman, once the wheel has turned (it has adapted), at range,
-// or when it is badly hurt; otherwise mostly its fists.
-COMBO_PICK["ab:mahoraga_general"] = (e, s, t) => {
-  const adapted = Object.values(s.genAdapt ?? {}).some((a) => a.turns > 0);
-  const want = SWORDSMEN.has(t.typeId) || adapted || hpPct(e) < 0.4 || V.dist(e.location, t.location) > 4;
-  const sword = Math.random() < (want ? 0.7 : s.mahoSword ? 0.35 : 0.15);
-  if (sword) return s.mahoSword ? anyOf(MAHO_SWORD) : ["m_draw", ...anyOf(MAHO_SWORD)];
-  return s.mahoSword ? ["m_sheath", ...anyOf(MAHO_FISTS)] : anyOf(MAHO_FISTS);
-};
-// its techniques: the sword ones draw the blade first if it is sheathed, the barrage sheathes it
-for (const [i, ab] of MAHORAGA_GEN.abilities.entries()) {
-  const out = { extermination: true, swordwave: true, barrage: false }[ab.id];
-  if (out === undefined) continue;
-  const run = ab.run;
-  MAHORAGA_GEN.abilities[i] = { ...ab, run(e, s, t) {
-    if (!!s.mahoSword === out) return run.call(this, e, s, t);
-    const lead = out ? 9 : 6;
-    busy(s, lead + 2); face(e, aim(t)); setPose(e, out ? POSE.MAHO_DRAW : POSE.MAHO_SHEATH); mahoStance(out)(e);
-    later(lead, () => { if (e.isValid && alive(t)) run.call(this, e, s, t); });
-  } };
-}
 // ===== end Mahoraga anims =====
 
 // ===== v2.1 batch A =====
@@ -11968,7 +11914,7 @@ const MC_ONE = { "ab:sasuke": true, "ab:sasuke_war": true, "ab:sasuke_adult": tr
   "ab:muichiro": false, "ab:obanai": false, "ab:aki": false, "ab:kokushibo": false, "ab:rimuru_human": false, "ab:rimuru_demon_lord": false,
   "ab:shanks": false };  // Shanks has no left arm
 const MC_DUAL = new Set(["ab:zoro", "ab:tengen", "ab:jinwoo"]);
-const MC_SKIP = new Set(["ab:mahoraga_general", "ab:rimuru_slime", "ab:eren", "ab:saitama"]);  // own rigs / own move sets
+const MC_SKIP = new Set(["ab:rimuru_slime", "ab:eren", "ab:saitama"]);  // own rigs / own move sets
 const mcCat = (id) => (MC_TWO.has(id) ? "two" : id in MC_ONE ? "one" : MC_DUAL.has(id) ? "dual" : "fist");
 Object.assign(MOVES, {
   kick_f: { pose: POSE.KICK_FRONT, t: 9, at: 3, dmg: 14, kb: 1.4, lift: 0.25, arc: "front" },                 // front kick

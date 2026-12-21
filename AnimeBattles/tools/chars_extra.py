@@ -3516,9 +3516,9 @@ _build_prev_maho = build
 
 
 def build(char, form):  # noqa: F811
-    if char == "mahoraga_general":
-        import summons
-        return summons.mahoraga()
+    if char == "mahoraga_general":  # on the fighters' bones, scaled to a fighter's proportions (tools/mahoraga.py)
+        import mahoraga
+        return mahoraga.fighter_model()
     return _build_prev_maho(char, form)
 
 

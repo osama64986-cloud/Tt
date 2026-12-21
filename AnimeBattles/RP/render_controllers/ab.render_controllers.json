@@ -2866,6 +2866,14 @@
    ],
    "textures": [
     "Array.skins[query.property('ab:form') * 4 + (query.property('ab:expr') > 0 ? query.property('ab:expr') : (math.mod(query.life_time + query.property('ab:form') * 0.37, 3.7) < 0.13 ? 3 : 0))]"
+   ],
+   "part_visibility": [
+    {
+     "*": true
+    },
+    {
+     "sword": "query.property('ab:pose') == 19 || query.property('ab:pose') == 28 || query.property('ab:pose') == 37 || query.property('ab:pose') == 38 || query.property('ab:pose') == 43 || query.property('ab:pose') == 44 || query.property('ab:pose') == 45 || query.property('ab:pose') == 60 || query.property('ab:pose') == 61 || query.property('ab:pose') == 70 || query.property('ab:pose') == 201"
+    }
    ]
   },
   "controller.render.ab.aki": {

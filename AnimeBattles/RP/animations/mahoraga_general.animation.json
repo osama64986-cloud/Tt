@@ -1,0 +1,49 @@
+{
+ "format_version": "1.10.0",
+ "animations": {
+  "animation.ab.mg_wheel": {
+   "loop": true,
+   "override_previous_animation": false,
+   "bones": {
+    "wheel": {
+     "rotation": [
+      0,
+      "query.life_time * 18.0",
+      0
+     ]
+    }
+   }
+  },
+  "animation.ab.mg_wheel_turn": {
+   "loop": "hold_on_last_frame",
+   "animation_length": 0.5,
+   "override_previous_animation": false,
+   "bones": {
+    "wheel": {
+     "rotation": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "0.15": [
+       0,
+       8,
+       0
+      ],
+      "0.4": [
+       0,
+       47,
+       0
+      ],
+      "0.5": [
+       0,
+       45,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
+}
