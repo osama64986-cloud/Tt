@@ -14535,3 +14535,60 @@ system.runInterval(() => {  // forget effects removed elsewhere (the TTL sweep) 
 }, 200);
 globalThis.AB_W2 = { W2STAT, W2FX };
 // ==== W2 end ====
+// ==== R2 begin ====  power balance back to the 2.8.1 scale, the Dragon Ball reveal rule; beams grow along their length
+// ---------------- 1. power numbers: back to the 2.8.1 scale (W4 had raised Ultra Instinct, Cell and Goku Black's base)
+// Inside Dragon Ball the order stays: Jiren's Full Power (800) under Ultra Ego Vegeta (820, up to +10% ego) under Ultra
+// Instinct Goku (1000); Beerus and Whis far above. Gohan's top form is Ultimate (Mystic), close to Vegeta's Blue.
+GOKU.forms[6].power = 1000;
+JIREN.forms[1].power = 800;
+GOKU_BLACK.forms[0].power = 300;
+for (const [i, p] of [[0, 150], [1, 200], [2, 250], [3, 290]]) if (CELL.forms[i]) CELL.forms[i].power = p;
+if (VEGETA.forms[5]?.label === "Super Saiyan Blue Evolution") VEGETA.forms[5].power = 700;
+VEGETA.forms[6].power = 820;
+// Gohan: no Beast form (the user: Gohan has the Ultimate form, not Beast); Ultimate (Mystic) is his top form. Beast's
+// own techniques go with it (the Beast Kamehameha); the Special Beam Cannon he learned from Piccolo stays, in Ultimate.
+const R2G = G;  // the form test (named apart so tools/check_script.py reads each fighter's own block only)
+if (GOHAN.forms[4]?.label === "Beast") {
+  GOHAN.forms.length = 4;
+  GOHAN.thresholds = GOHAN.thresholds.slice(0, 3);
+  GOHAN.formSound = GOHAN.formSound.slice(0, 4);
+  GOHAN.forms[3].power = 600;
+  GOHAN.abilities = GOHAN.abilities.filter((a) => a.id !== "beastkame");
+  for (const a of GOHAN.abilities) {
+    if (a.id === "sbc") a.cond = R2G(3);
+    if (a.id === "ultrush") a.cond = R2G(3);
+    if (a.id === "rage") a.cond = R2G(1, 2, 3);
+  }
+  ARENA_BREAK["ab:gohan"] = (ARENA_BREAK["ab:gohan"] ?? []).filter((x) => x !== "beastkame");
+  if (TRANSFORM_LINES["ab:gohan"]) TRANSFORM_LINES["ab:gohan"].length = Math.min(TRANSFORM_LINES["ab:gohan"].length, 4);
+}
+// Saitama: as strong as Rimuru at his peak (the user). He still only gets serious when he has to: his everyday self
+// (Caped Baldy) is already far above every fighter outside Dragon Ball, so against them he never needs more.
+SAITAMA.forms[0].power = 420;
+SAITAMA.forms[1].power = 760;
+potentialCache.clear();
+
+// ---------------- the Dragon Ball reveal rule (replaces W4's "God red hair vs non-Dragon Ball / full forms vs Rimuru")
+// Against anyone outside Dragon Ball (Rimuru and Saitama included) a Dragon Ball fighter transforms only as far as the
+// opponent needs (W3's "stronger side" reveal: lowest form that is enough, one step at a time as the fight demands, never
+// the "goes all out" roll), and never above: Goku and Vegeta Super Saiyan Blue (no Ultra Instinct, Blue Evolution or
+// Ultra Ego), Gohan Ultimate, Gogeta Super Saiyan, Broly Super Saiyan (not the Legendary Full Power), Frieza Golden
+// (not Black), Goku Black Rose, Jiren his base (never Full Power), Kestrel Lens Unsealed, Beerus and Whis their first
+// form. Against Dragon Ball fighters every form is open, as the fight needs it.
+W4_FULL_VS.clear();
+Object.assign(W4_CAP, { "ab:goku": 5, "ab:vegeta": 4, "ab:gohan": 3, "ab:gogeta": 1, "ab:broly": 2, "ab:frieza": 1, "ab:goku_black": 1,
+  "ab:jiren": 0, "ab:kestrel": 1, "ab:beerus": 0, "ab:whis": 0 });
+const r2TryTransform = tryTransform;
+tryTransform = function (e, s, target, tick, defensive = false, stunned = false) {  // eslint-disable-line no-func-assign
+  try {
+    if (e && W4_DB.has(e.typeId) && alive(target) && !isBoss(e)) {
+      const p = w4Principal(target);
+      if (p && isFighter(p) && !W4_DB.has(p.typeId)) {
+        const R = w3RevealMode(e, s, target, tick);
+        if (R) R.allOut = false;   // only what this opponent needs, never all out against them
+      }
+    }
+  } catch (err) { warn("r2reveal", err); }
+  return r2TryTransform(e, s, target, tick, defensive, stunned);
+};
+// ==== R2 end ====
