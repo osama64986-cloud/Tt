@@ -28,7 +28,7 @@ BASE = 200
 # Rengoku's flame sword, Yoriichi's sun sword, Yuta's katana (kendo grip), Kaido's kanabo (Thunder Bagua), Gyomei's
 # flail-and-axe chain, Power's blood hammer. They never punch; they may kick.
 TWO_HANDED = ["tanjiro", "rengoku", "yoriichi", "yuta", "kaido", "gyomei", "power"]
-SKIP = {"mahoraga_general", "rimuru_slime"}   # rigs of their own
+SKIP = {"rimuru_slime"}   # a rig of its own
 
 # both hands on the hilt in front of the belly (the guard G with the arms of combat_anims.READY2H)
 G2 = P(G, rightArm=(-44, -28, 0), leftArm=(-44, 40, 0))

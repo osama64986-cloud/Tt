@@ -1,0 +1,44 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ab:agito",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/creature/agito"
+   },
+   "geometry": {
+    "default": "geometry.ab.agito"
+   },
+   "animations": {
+    "appear": "animation.ab.agito.appear",
+    "vanish": "animation.ab.agito.vanish",
+    "idle": "animation.ab.agito.idle",
+    "walk": "animation.ab.agito.walk",
+    "atk1": "animation.ab.agito.atk1",
+    "atk2": "animation.ab.agito.atk2",
+    "special": "animation.ab.agito.special",
+    "hurt": "animation.ab.agito.hurt",
+    "life": "controller.animation.ab.agito.life",
+    "pose": "controller.animation.ab.agito.pose"
+   },
+   "scripts": {
+    "animate": [
+     {
+      "idle": "!query.property('ab:move')"
+     },
+     "life",
+     {
+      "walk": "query.property('ab:move')"
+     },
+     "pose"
+    ]
+   },
+   "render_controllers": [
+    "controller.render.ab.agito"
+   ]
+  }
+ }
+}

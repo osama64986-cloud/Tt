@@ -20,7 +20,8 @@ const CR = { crow: "ab:crow", hound: "ab:ninja_hound", dogBlack: "ab:divine_dog_
   nue: "ab:nue", serpent: "ab:great_serpent", toad: "ab:toad", elephant: "ab:max_elephant", rabbit: "ab:rabbit_escape", deer: "ab:round_deer",
   ox: "ab:piercing_ox", tigerFuneral: "ab:tiger_funeral",  // Megumi's Ten Shadows
   igris: "ab:igris", beru: "ab:beru", tank: "ab:tank", shadowSoldier: "ab:shadow_soldier", wallTitan: "ab:wall_titan",  // v2.1 batch B: Jinwoo's shadows
-  rika: "ab:rika", rikaArm: "ab:rika_arm" };  // Yuta Okkotsu's Rika (full / partial manifestation)
+  rika: "ab:rika", rikaArm: "ab:rika_arm",  // Yuta Okkotsu's Rika (full / partial manifestation)
+  agito: "ab:agito" };  // R1: Sukuna's Merged Beast Agito
 // The Ten Shadows' flat 2D effects (tools/shiki_fx.py): Max Elephant's water jet and the splash waves where it lands,
 // Nue's pink lightning, Round Deer's healing glow — entity types of their own, drawn at full size from the start.
 const FXE = { jet: "ab:fx_water_jet", wave: "ab:fx_water_wave", bolts: "ab:fx_nue_bolts", heal: "ab:fx_heal_glow" };
@@ -7186,7 +7187,7 @@ const COMBOS = {
   "ab:endeavor": [["jab_r", "jab_l", "jab_r", "upper", "kiburst"], ["rush", "kick_r", "kiburst"], ["jab_l", "jab_r", "kick", "axe"]],
   "ab:shigaraki": [["jab_r", "palm", "kick_l"], ["blink", "palm", "kick_r"], ["jab_l", "jab_r", "palm"]],
   "ab:netero": [["palm", "jab_r", "jab_l", "kick_r"], ["rush", "palm", "axe"], ["blink", "jab_l", "palm", "upper"]],
-  "ab:mahoraga_general": [["jab_r", "jab_l", "axe"], ["upper", "jab_r", "kick"], ["rush", "jab_l", "axe"]],
+  "ab:mahoraga_general": [["jab_l", "jab_r", "jab_l", "upper"], ["rush", "jab_r", "axe"], ["cut_r", "thrust", "cleave"], ["jab_l", "jab_r", "kick_r", "sweep"], ["jab_r", "jab_l", "cleave"]],
   "ab:meruem": [["jab_r", "jab_l", "tailstrike", "kick_r"], ["blink", "tailstrike", "jab_l", "axe"], ["rush", "kick_l", "tailstrike"]],
   "ab:aki": [["cut_r", "rising", "thrust"], ["blink", "cut_r", "sweep"], ["thrust", "cut_r", "kick", "rising"]],
   "ab:reze": [["jab_r", "jab_l", "kick_r", "kiburst"], ["kick", "kick_l", "upper", "kiburst"], ["jab_l", "jab_r", "rush", "kiburst"]],
@@ -7236,64 +7237,10 @@ transform = function (e, s, to, label, color, extraSound) {  // eslint-disable-l
 // ===== end v2.1 anims =====
 
 // ===== Mahoraga anims =====
-// Mahoraga has a rig and animations of its own (tools/maho_anims.py, controller.animation.ab.maho): the ab:pose numbers
-// below are ITS moves on its own body. It boxes by default; it draws the Sword of Extermination (MAHO_DRAW: the blade
-// slides out of its right forearm with a short glow) when the fight calls for steel, and sheathes it (MAHO_SHEATH)
-// to go back to its fists. The client keeps the blade out after any sword pose and in after any fist pose.
-Object.assign(POSE, { MAHO_DRAW: 170, MAHO_SHEATH: 171 });
+// Mahoraga the fighter moves on the fighters' shared rig and poses (R1: tools/mahoraga.py): it boxes with the shared
+// punches and cuts with the shared sword strikes; the Sword of Extermination on its right forearm is shown by the
+// client only in the sword poses. Its combos are ordinary combo strings (COMBOS, near the other fighters').
 const COMBO_PICK = {};
-function mahoGlow(e, on, k = 1) {  // a short, faint glow along the right forearm as the blade slides out (or back in)
-  if (!e.isValid) return;
-  const f = e.getViewDirection(), dir = V.norm({ x: f.x, y: 0, z: f.z }), side = sideOf(dir);
-  const at = V.add(V.add(V.up(e.location, 1.55 * k), V.mul(side, 0.8 * k)), V.mul(dir, 0.45 * k));
-  fx(e.dimension, "flash", at, C.white, on ? 0.9 : 0.6, 0.18);
-  fx(e.dimension, "aura", at, on ? C.gold : C.white, 0.5, 0.4, { count: 6, speed: 0.6 });
-  sound(e.dimension, "random.anvil_land", at, 0.2, on ? 1.9 : 1.4);
-}
-const mahoGlowAt = (v, k) => mahoGlow(v, true, k);  // the summoned shikigami (k: its size)
-const mahoStance = (out) => (e) => { const s = state(e); s.mahoSword = out; later(out ? 5 : 2, () => mahoGlow(e, out)); };
-Object.assign(MOVES, {
-  m_jab: { pose: 5, t: 4, at: 2, dmg: 8, kb: 0.3, arc: "punch" },                          // left jab
-  m_cross: { pose: 6, t: 5, at: 2, dmg: 8, kb: 0.5, arc: "punch" },                        // right cross
-  m_hook: { pose: 8, t: 6, at: 3, dmg: 13, kb: 1.1, arc: "left" },                          // left hook
-  m_hook_r: { pose: 12, t: 6, at: 3, dmg: 13, kb: 1.4, arc: "right" },                      // right hook
-  m_body: { pose: 7, t: 6, at: 3, dmg: 13, kb: 0.8, arc: "punch" },                         // body blow
-  m_upper: { pose: 9, t: 6, at: 3, dmg: 15, kb: 0.4, lift: 0.9, strong: true, arc: "up" },  // uppercut
-  m_hammer: { pose: 10, t: 10, at: 6, dmg: 20, kb: 0.4, lift: -0.6, strong: true, arc: "down", ground: true },  // two-handed hammer
-  m_rush: { pose: 11, t: 16, dmg: 3.5, hits: 8, kb: 0.1, arc: "punch" },                    // barrage
-  m_draw: { pose: POSE.MAHO_DRAW, t: 9, stance: mahoStance(true) },
-  m_sheath: { pose: POSE.MAHO_SHEATH, t: 7, stance: mahoStance(false) },
-  m_hcleave: { pose: 45, t: 7, at: 3, dmg: 13, kb: 1.6, strong: true, arc: "right", sword: true },              // horizontal cleave
-  m_backhand: { pose: 28, t: 7, at: 3, dmg: 12, kb: 1.2, arc: "left", sword: true },                            // backhand cleave
-  m_overhead: { pose: 37, t: 9, at: 5, dmg: 20, kb: 0.4, lift: -0.5, strong: true, arc: "down", sword: true, ground: true },  // overhead cleave
-  m_thrust: { pose: 38, t: 6, at: 3, dmg: 11, kb: 0.9, arc: "punch", sword: true },                            // thrust
-});
-// the same damage per chain as its old jab / uppercut / rush chains; the sword chains cost the draw's extra time
-const MAHO_FISTS = [["m_jab", "m_cross", "m_hammer"], ["m_hook", "m_cross", "m_upper"], ["m_rush", "m_jab", "m_hammer"], ["m_jab", "m_body", "m_hook_r"]];
-const MAHO_SWORD = [["m_hcleave", "m_overhead"], ["m_thrust", "m_backhand", "m_hcleave"], ["m_backhand", "m_thrust", "m_overhead"]];
-COMBOS["ab:mahoraga_general"] = MAHO_FISTS;
-const anyOf = (l) => l[Math.floor(Math.random() * l.length)];
-// The sword when blows are not enough: against a swordsman, once the wheel has turned (it has adapted), at range,
-// or when it is badly hurt; otherwise mostly its fists.
-COMBO_PICK["ab:mahoraga_general"] = (e, s, t) => {
-  const adapted = Object.values(s.genAdapt ?? {}).some((a) => a.turns > 0);
-  const want = SWORDSMEN.has(t.typeId) || adapted || hpPct(e) < 0.4 || V.dist(e.location, t.location) > 4;
-  const sword = Math.random() < (want ? 0.7 : s.mahoSword ? 0.35 : 0.15);
-  if (sword) return s.mahoSword ? anyOf(MAHO_SWORD) : ["m_draw", ...anyOf(MAHO_SWORD)];
-  return s.mahoSword ? ["m_sheath", ...anyOf(MAHO_FISTS)] : anyOf(MAHO_FISTS);
-};
-// its techniques: the sword ones draw the blade first if it is sheathed, the barrage sheathes it
-for (const [i, ab] of MAHORAGA_GEN.abilities.entries()) {
-  const out = { extermination: true, swordwave: true, barrage: false }[ab.id];
-  if (out === undefined) continue;
-  const run = ab.run;
-  MAHORAGA_GEN.abilities[i] = { ...ab, run(e, s, t) {
-    if (!!s.mahoSword === out) return run.call(this, e, s, t);
-    const lead = out ? 9 : 6;
-    busy(s, lead + 2); face(e, aim(t)); setPose(e, out ? POSE.MAHO_DRAW : POSE.MAHO_SHEATH); mahoStance(out)(e);
-    later(lead, () => { if (e.isValid && alive(t)) run.call(this, e, s, t); });
-  } };
-}
 // ===== end Mahoraga anims =====
 
 // ===== v2.1 batch A =====
@@ -11968,7 +11915,7 @@ const MC_ONE = { "ab:sasuke": true, "ab:sasuke_war": true, "ab:sasuke_adult": tr
   "ab:muichiro": false, "ab:obanai": false, "ab:aki": false, "ab:kokushibo": false, "ab:rimuru_human": false, "ab:rimuru_demon_lord": false,
   "ab:shanks": false };  // Shanks has no left arm
 const MC_DUAL = new Set(["ab:zoro", "ab:tengen", "ab:jinwoo"]);
-const MC_SKIP = new Set(["ab:mahoraga_general", "ab:rimuru_slime", "ab:eren", "ab:saitama"]);  // own rigs / own move sets
+const MC_SKIP = new Set(["ab:rimuru_slime", "ab:eren", "ab:saitama"]);  // own rigs / own move sets
 const mcCat = (id) => (MC_TWO.has(id) ? "two" : id in MC_ONE ? "one" : MC_DUAL.has(id) ? "dual" : "fist");
 Object.assign(MOVES, {
   kick_f: { pose: POSE.KICK_FRONT, t: 9, at: 3, dmg: 14, kb: 1.4, lift: 0.25, arc: "front" },                 // front kick
@@ -14692,3 +14639,211 @@ system.runInterval(() => {  // the core goes the moment its caster is locked in 
   } catch (err) { warn("r2core", err); }
 }, 2);
 // ==== R2 end ====
+// ==== R1 begin ====
+// R1 (after 2.9.9): the Ten Shadows rise out of the shadow on the ground, canon fusions (Divine Dog: Totality,
+// Sukuna's Merged Beast Agito) and Jinwoo's shadows returning on his mana.
+// --- every shikigami rises out of a pool of shadow ON THE GROUND (never out of the sky): the spot is dropped onto the
+// floor under it (Nue too: it climbs from there)
+const _shadowShikiR1 = shadowShiki;
+shadowShiki = function (e, type, at, look, life, o = {}) {  // eslint-disable-line no-func-assign
+  const g = groundUnder(e.dimension, V.up(at, 2.5));
+  return _shadowShikiR1(e, type, g === undefined ? at : { ...at, y: g }, look, life, o);
+};
+// Nue rises from Megumi's shadow beside him, then climbs and dives on the enemy
+MEGUMI_SHIKI.nue.run = function (e, s, t) {
+  busy(s, 16); setPose(e, 21); announce(e, "§b§lNue!");
+  const dir = flatDir(e.location, t.location), at = V.add(e.location, V.mul({ x: -dir.z, y: 0, z: dir.x }, 1.8));
+  const v = shadowShiki(e, CR.nue, at, t.location, 0);
+  petOpen(v, t, 3, 18);   // out of the shadow first (its rise: 0.9 s)
+  later(14, () => { if (e.isValid) setPose(e, 0); });
+};
+// Max Elephant rises out of a pool of shadow in front of the enemy, rears and stamps (the ground shakes under the
+// enemy), then floods it from its trunk
+MEGUMI_SHIKI.elephant.run = function (e, s, t) {
+  busy(s, 18); setPose(e, 21); announce(e, "§9§lMax Elephant!");
+  const dim = e.dimension, dir = flatDir(e.location, t.location);
+  const at = V.add(t.location, V.mul(dir, -5));
+  const v = shadowShiki(e, CR.elephant, at, V.add(at, V.mul(dir, 6)), 96);
+  later(18, () => { if (v?.isValid) creaturePose(v, 3); });          // risen: the stomp (0.85 s to the crash)
+  later(35, () => {
+    if (!v?.isValid || !e.isValid) return;
+    const c = V.add(v.location, V.mul(dir, 3));
+    if (alive(t) && V.dist(t.location, c) < 6) {
+      explosion(e, t.location, { radius: 4, dmg: 22 * powerOf(e) / 100, color: DUST, knock: 1.6 });
+      stunFor(t, 10);
+    }
+    shake(dim, c, 0.6, 0.5); sound(dim, "random.explode", c, 0.6, 0.6);
+  });
+  later(44, () => { if (v?.isValid && e.isValid) elephantFlood(e, v, t); });
+  later(16, () => { if (e.isValid) setPose(e, 0); });
+};
+// Mahoraga rises out of the summoner's shadow behind him (the shikigami's appear: tools/mahoraga.py)
+summonMahoraga = function (e, t) {  // eslint-disable-line no-func-assign
+  for (const p of petsOf(e)) if (p.type !== CR.mahoraga && p.type !== CR.agito) petGone(p);  // the others make way (Agito fights beside it)
+  const dir = alive(t) ? flatDir(e.location, t.location) : flatDir({ x: 0, y: 0, z: 0 }, e.getViewDirection());
+  let at = V.add(e.location, V.mul(dir, -3));
+  const g = groundUnder(e.dimension, V.up(at, 2.5));
+  if (g !== undefined) at = { ...at, y: g };
+  const p = summonPet(e, CR.mahoraga, at, V.add(at, V.mul(dir, 10)), { wait: 22 });  // nothing until it has risen
+  shadowPool(e.dimension, at, 16);
+  return p;
+};
+
+// --- Divine Dog: Totality, as in the manga: when one of the Divine Dogs is destroyed, its twin inherits its power and
+// becomes Totality. The fallen one can never be summoned again (no more pair of dogs for that summoner).
+function r1DogFallen(p) {
+  const o = p.owner;
+  if (!o?.isValid) return;
+  state(o).dogFallen = true;
+  const twin = petsOf(o).find((q) => (q.type === CR.dogBlack || q.type === CR.dogWhite) && q.id !== p.id);
+  if (!twin) return;
+  later(10, () => {
+    if (!petOk(twin) || !alive(o) || petsOf(o, CR.dogTotality).length) return;
+    const at = { ...twin.v.location }, t = nearestEnemy(o, teamOf(o), 40);
+    petGone(twin);   // it sinks into the shadow ...
+    const v = shadowShiki(o, CR.dogTotality, at, t ? t.location : V.add(at, { x: 0, y: 0, z: 1 }), 0, { fallback: CR.dogBlack });  // ... and rises as Totality
+    if (v && t) petOpen(v, t, 4, 18);   // its howl
+  });
+}
+for (const ab of MEGUMI.abilities) {
+  if (ab.id === "dogs") { const c0 = ab.cond; ab.cond = (e, s, c) => !state(e).dogFallen && (c0 ? c0(e, s, c) : true); }
+  if (ab.id === "totality") {   // only once a Divine Dog has fallen (and its twin did not already become Totality)
+    ab.cond = (e) => !!state(e).dogFallen && !petsOf(e, CR.dogTotality).length && !petsOf(e, CR.dogBlack).length &&
+      !petsOf(e, CR.dogWhite).length && petRoom(e, 2);
+  }
+}
+
+// --- Sung Jinwoo's shadows: a destroyed shadow re-forms out of his shadow after a while, as long as he has the mana for
+// it; keeping the army out drains mana; with little mana left they stop coming back.
+const R1_JW_RETURN = { [CR.shadowSoldier]: [100, 60], [CR.igris]: [160, 140], [CR.beru]: [160, 140], [CR.tank]: [160, 120] };  // [delay ticks, mana]
+const R1_JW_UPKEEP = { [CR.shadowSoldier]: 0.5, [CR.igris]: 1.2, [CR.beru]: 1.2, [CR.tank]: 1.0 };   // mana per 5 ticks each
+function r1ShadowReturn(p) {
+  const o = p.owner, rt = R1_JW_RETURN[p.type];
+  if (!rt || !o?.isValid || o.typeId !== "ab:jinwoo") return;
+  later(rt[0], () => {
+    if (!alive(o)) return;
+    const s = state(o);
+    if (s.energy - rt[1] < JINWOO.energy * 0.25) return;            // not enough mana: it stays in his shadow
+    const t = nearestEnemy(o, teamOf(o), 48);
+    if (!t) return;
+    const elite = p.type !== CR.shadowSoldier;
+    if (elite ? !petRoom(o, 1, p.type) : !petRoom(o, 1)) return;
+    s.energy -= rt[1];
+    const dir = flatDir(o.location, t.location), side = { x: -dir.z, y: 0, z: dir.x };
+    let at = V.add(V.add(o.location, V.mul(dir, -1.5)), V.mul(side, (Math.random() - 0.5) * 4));
+    const g = groundUnder(o.dimension, V.up(at, 2.5));
+    if (g !== undefined) at = { ...at, y: g };
+    const v = ariseShadow(o, p.type, at, t.location);
+    if (v) petOpen(v, t, 3, PET_RISE);
+  });
+}
+system.runInterval(() => {   // the upkeep of the shadow army
+  try {
+    const cost = new Map();
+    for (const p of PETS.values()) {
+      if (p.gone || !p.def.jw || !R1_JW_UPKEEP[p.type]) continue;
+      cost.set(p.ownerId, (cost.get(p.ownerId) ?? 0) + R1_JW_UPKEEP[p.type]);
+    }
+    for (const p of PETS.values()) {
+      const c = cost.get(p.ownerId);
+      if (c === undefined || !p.owner?.isValid) continue;
+      cost.delete(p.ownerId);
+      const s = state(p.owner);
+      s.energy = Math.max(0, s.energy - c);
+    }
+  } catch (err) { warn("jwUpkeep", err); }
+}, 5);
+
+const _petGoneR1 = petGone;
+petGone = function (p, killed = false) {  // eslint-disable-line no-func-assign
+  const was = !!p && !p.gone;
+  _petGoneR1(p, killed);
+  if (!was || !killed) return;
+  try {
+    if (p.type === CR.dogBlack || p.type === CR.dogWhite) r1DogFallen(p);
+    if (p.def?.jw) r1ShadowReturn(p);
+  } catch (err) { warn("petGoneR1", err); }
+};
+
+// --- Nue: Totality - Merged Beast Agito (Sukuna, in Megumi's body, vs Gojo: ch. 233-234): Nue merged with the Great
+// Serpent, Tiger Funeral and Round Deer (tools/agito.py). It fights beside Mahoraga: it grabs and rakes with Nue's claws,
+// throws electrified punches, runs Nue's current between its palms, and regenerates with Round Deer's reverse cursed
+// technique.
+PET_CAP["ab:sukuna"] = 5;   // Mahoraga (3) and Agito (2) together, as against Gojo
+function agitoPunch(p, t, m) {
+  later(m.hit - 3, () => { if (petOk(p)) fx(p.v.dimension, "flash", V.up(p.v.location, 3.2), C.nue, 1.2, 0.15); });
+  later(m.hit, () => {
+    if (!petOk(p) || !alive(t) || petDist(p.v, t) > p.def.reach + 1.6) return;
+    pinkArc(t.dimension, V.up(p.v.location, 3.4), aim(t));
+    sound(t.dimension, "ambient.weather.lightning.impact", aim(t), 0.25, 1.8);
+    petHit(p, t, m.dmg, { big: true, launch: 0.6 });
+    stunFor(t, 6);
+  });
+}
+function agitoCurrent(p, t, m) {
+  every(4, Math.floor((m.hit - 6) / 4), () => {
+    if (!petOk(p)) return false;
+    const f = flatDir(p.v.location, alive(t) ? t.location : V.add(p.v.location, { x: 0, y: 0, z: 1 }));
+    fx(p.v.dimension, "flash", V.add(V.up(p.v.location, 3.6), V.mul(f, 1.6)), C.nue, 1.0, 0.12);
+  });
+  sound(p.v.dimension, "ambient.weather.lightning.impact", p.v.location, 0.2, 1.9);
+  later(m.hit, () => {
+    if (!petOk(p) || !alive(t)) return;
+    pinkArc(t.dimension, V.up(p.v.location, 3.6), aim(t));
+    fx(t.dimension, "flash", aim(t), C.nue, 1.8, 0.15);
+    petHit(p, t, m.dmg, { big: true });
+    stunFor(t, 10);
+  });
+}
+PET[CR.agito] = { life: 640, speed: 0.34, reach: 3.0, gap: 14, slots: 2, col: C.nue, heavy: true, moves: [
+  { pose: 1, hit: 12, len: 20, dmg: 9, w: 3 },                                   // the grab, then the claws rake across
+  { pose: 2, hit: 10, len: 20, dmg: 12, w: 3, run: agitoPunch },                  // the electrified punch
+  { pose: 3, hit: 26, len: 36, dmg: 14, w: 2, max: 12, cd: 120, run: agitoCurrent }] };  // the current between its palms
+const _petHurtR1 = petHurt;
+petHurt = function (ev, p, src, cause) {  // eslint-disable-line no-func-assign
+  _petHurtR1(ev, p, src, cause);
+  if (p.type !== CR.agito || ev.cancel || p.gone || now() < p.busyUntil || ev.damage < 4) return;
+  p.busyUntil = now() + 10; p.nextAt = Math.max(p.nextAt, now() + 10);
+  system.run(() => { if (petOk(p)) { setMove(p, false); creaturePose(p.v, 4); } });
+  later(14, () => { if (petOk(p) && now() >= p.busyUntil) creaturePose(p.v, 0); });
+};
+system.runInterval(() => {   // Round Deer's reverse cursed technique: Agito's wounds close
+  try {
+    for (const p of PETS.values()) {
+      if (p.gone || p.type !== CR.agito || !p.v.isValid) continue;
+      const h = health(p.v);
+      if (!h || h.currentValue >= h.effectiveMax) continue;
+      h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + h.effectiveMax * 0.02));
+      fx(p.v.dimension, "aura", V.up(p.v.location, 2.5), C.heal, 0.8, 0.4, { count: 4, speed: 0.6 });
+      petTag(p);
+    }
+  } catch (err) { warn("agitoHeal", err); }
+}, 20);
+SUKUNA.abilities.push({ id: "agito", label: "Ten Shadows: Nue: Totality - Merged Beast Agito", cd: 900, cost: 420, min: 0, max: 30, weight: 6,
+  cond: (e, s, c) => formOf(e) === 1 && c.hp < 0.6 && !petsOf(e, CR.agito).length && petRoom(e, 2),
+  run(e, s, t) {  // Nue, the Great Serpent, Tiger Funeral and Round Deer merged into one: it rises out of his shadow
+    busy(s, 20); setPose(e, 21); announce(e, "§5§lNue: Totality — Merged Beast Agito");
+    for (const p of [...petsOf(e, CR.deer), ...petsOf(e, CR.nue), ...petsOf(e, CR.tigerFuneral)]) petGone(p);   // merged into it
+    const dir = alive(t) ? flatDir(e.location, t.location) : { x: 0, y: 0, z: 1 };
+    const at = V.add(e.location, V.mul({ x: -dir.z, y: 0, z: dir.x }, -3));
+    const v = shadowShiki(e, CR.agito, at, alive(t) ? t.location : V.add(at, dir), 0, { wait: 22 });
+    if (v && alive(t)) petOpen(v, t, 1, 22);
+    later(16, () => { if (e.isValid) setPose(e, 0); });
+  } });
+// --- Job 4, canon abilities (docs/rebuild/r1/CANON_ABILITIES.md): nothing a character does not have in the anime/manga.
+// Mahoraga never throws its cuts through the air (it fights with the blade in hand and adapts): the flying
+// "Severing Slash" goes; the Sword of Extermination, its barrage and the wheel stay.
+{ const i = MAHORAGA_GEN.abilities.findIndex((a) => a.id === "swordwave"); if (i >= 0) MAHORAGA_GEN.abilities.splice(i, 1); }
+// The charged heavy strike keeps its wind-up for everyone, but the energy gathering on the fist / blade only shows on
+// fighters who have an energy to show (ki, chakra, cursed energy, reiatsu, Nen, haki, mana...). These have none:
+// Toji (no cursed energy at all), Saitama (plain strength), Eren in human form, the Chainsaw Man devil hunters and
+// fiends, and the Demon Slayer swordsmen (Breathing is no glowing aura).
+const R1_NO_AURA = new Set(["ab:toji", "ab:saitama", "ab:denji", "ab:power", "ab:aki", "ab:reze", "ab:makima",
+  "ab:tanjiro", "ab:giyu", "ab:shinobu", "ab:rengoku", "ab:tengen", "ab:mitsuri", "ab:muichiro", "ab:gyomei",
+  "ab:obanai", "ab:sanemi", "ab:yoriichi"]);
+const _mcHandGlowR1 = mcHandGlow;
+mcHandGlow = function (e, kind) {  // eslint-disable-line no-func-assign
+  if (R1_NO_AURA.has(e.typeId) || (e.typeId === "ab:eren" && formOf(e) === 0)) return [];
+  return _mcHandGlowR1(e, kind);
+};
+// ==== R1 end ====

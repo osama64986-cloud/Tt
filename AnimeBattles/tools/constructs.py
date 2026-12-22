@@ -22,7 +22,7 @@ from PIL import Image
 import models as M
 import summons as SM
 import susanoo
-import maho_anims
+import mahoraga as MG  # Mahoraga: the shikigami built like the Ten Shadows (tools/mahoraga.py)
 
 GHOST = 0.75   # Susanoo opacity: clearly there (alpha ~0.6 on the shell, brighter edges) while the fighter still shows
 
@@ -483,9 +483,9 @@ CREATURES = {  # name -> spec. size: blocks per model unit x16 (the old summon s
     "ofa_fist": dict(fn=SM.ofa_fist, size=1.4, glow=True, loops=["flicker"], appear=0.5, start=0.36, label="Smash"),
     "nen_fist": dict(fn=SM.nen_fist, size=1.4, glow=True, loops=["flicker"], appear=0.5, start=0.36, label="Rock"),
     "yoyo": dict(fn=SM.yoyo, size=0.9, loops=["roll"], appear=0.1, label="Yo-yo"),
-    # Mahoraga: its own walk, idle, punches and sword (tools/maho_anims.py): ab:pose 1 jab-cross-hook, 2 hammer and
-    # uppercut, 3 the sword drawn and brought down, 7 a storm of blows
-    "mahoraga": dict(fn=SM.mahoraga, size=2.1, blade=True, label="Mahoraga", **maho_anims.creature_spec()),
+    # Mahoraga (tools/mahoraga.py): rises out of its shadow; ab:pose 1 jab-cross-hook, 2 hammer and uppercut, 3 the
+    # sword out and brought down, 4 hit, 7 a storm of blows
+    "mahoraga": MG.creature_spec(),
     "muzan_infant": dict(fn=SM.muzan_infant, size=2.4, poses={3: "leap", 4: "bite"}, label="Muzan (Infant Form)"),
     "kaido_dragon": dict(fn=SM.kaido_dragon, size=2.4, loops=["coil"], label="Azure Dragon"),
     "guanyin": dict(fn=ghost(SM.guanyin, 0.85), size=2.25, glow=True, loops=["palms"], label="Guanyin Bodhisattva"),
@@ -504,10 +504,14 @@ CREATURES = {  # name -> spec. size: blocks per model unit x16 (the old summon s
 import summons_v21b  # noqa: E402
 CREATURES.update(summons_v21b.CREATURES)
 OWN_FILE = {n: "jinwoo_shadows" for n in summons_v21b.OWN_FILE}  # creature -> its own animation / controller files
+OWN_FILE["mahoraga"] = "mahoraga_shiki"
 # ===== end v2.1 batch B =====
 # Megumi's Ten Shadows, redesigned (ten_shadows.py): own models, idle / walk / attack animations, the shadow pool
 import ten_shadows  # noqa: E402
 CREATURES.update(ten_shadows.CREATURES)
+import agito  # noqa: E402  (R1: Sukuna's Merged Beast Agito, files of its own)
+CREATURES.update(agito.CREATURES)
+OWN_FILE.update(agito.OWN_FILE)
 import rika  # noqa: E402  (Yuta Okkotsu's Rika: her full and partial manifestation, files of their own)
 CREATURES.update(rika.CREATURES)
 OWN_FILE.update({n: "yuta_rika" for n in rika.OWN_FILE})
@@ -522,6 +526,7 @@ COMPANIONS = {
     "great_serpent": 160, "max_elephant": 240, "rabbit_escape": 12,  # the technique-like ones: a few seconds each
     "igris": 300, "beru": 280, "tank": 340, "shadow_soldier": 80,
     "rika": 900,
+    "agito": 700,
 }
 PET_IMMUNE = ("fall", "suffocation", "drowning", "fire", "fire_tick", "lava", "magma", "freezing", "fly_into_wall", "contact")
 
@@ -576,8 +581,6 @@ def creature_animations(name):
         A["base"] = {"loop": True, "bones": {b: v for b, v in base.items() if b in bones}}
     s0, t1 = spec.get("start", 0.1), spec.get("appear", 0.45)
     A["appear"] = {"loop": "hold_on_last_frame", "animation_length": t1, "bones": {"root": {"scale": {"0.0": [s0] * 3, str(t1): [1, 1, 1]}}}}
-    if spec.get("blade"):  # Mahoraga: the Sword of Extermination slides out of its forearm as it appears (then back in)
-        A["appear"]["bones"]["sword"], A["appear"]["animation_length"] = maho_anims.creature_appear(t1)
     A["vanish"] = {"loop": "hold_on_last_frame", "animation_length": 0.4, "bones": {"root": {"scale": {"0.0": [1, 1, 1], "0.4": [0.05, 0.05, 0.05]}}}}
     f = round(0.5 * k, 3)
     if "flap" in loops:  # crow: full wingbeats - the tip lags and folds

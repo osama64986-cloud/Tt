@@ -169,10 +169,10 @@ V2 = {}
 V2_POSES = {
     "nue": {1: "atk1", 2: "special", 3: "dive", 4: "soar"},                         # talons, lightning, the dive, the climb
     "great_serpent": {1: "atk1", 3: "grab"},                                        # bite, the grab from below and throw
-    "max_elephant": {1: "flood", 3: "atk2", 4: "atk1", 5: "fall"},                  # flood, stomp, gore, the drop
+    "max_elephant": {1: "flood", 3: "atk2", 4: "atk1"},                             # flood, stomp, gore (R1: no drop from the sky)
     "piercing_ox": {1: "atk1", 2: "stomp", 3: "atk2", 4: "glare"},                  # horns, stomp, charge, the stare
 }
-V2_REMAP = {"great_serpent": {"appear": "rise"}, "max_elephant": {"appear": "rise", "vanish": "sink"}}
+V2_REMAP = {"great_serpent": {"appear": "rise"}}   # (R1: Max Elephant rises out of its shadow like the others)
 
 
 def shadow_rise(height, pool, t=0.9):
@@ -1074,22 +1074,6 @@ def elephant_anims(k):
         "earL": {"rotation": K((0, 0, 0, 0), (0.3, 0, -60, 0), (1.75, 0, -55, 0), (2.1, 0, 0, 0))},
         "body": {"rotation": K((0, 0, 0, 0), (0.25, -6, 0, 0), (0.46, 2, 0, 0), (1.75, 2, 0, 0), (2.1, 0, 0, 0)),
                  "position": K((0, 0, 0, 0), (0.46, 0, 0, p(1.0)), (1.75, 0, 0, p(1.4)), (2.1, 0, 0, 0))}})
-    # fall: dropped out of the sky onto the enemy — legs braced out, ears up, trunk flung up, a crash and a squash
-    A2["fall"] = clip(0.8, {
-        "body": {"rotation": K((0, 0, 0, 0), (0.15, 8, 0, 0), (0.5, 8, 0, 0), (0.6, 0, 0, 0)),
-                 "scale": K((0, 1, 1, 1), (0.5, 1, 1, 1), (0.56, 1.08, 0.88, 1.08), (0.7, 1, 1, 1))},
-        "rightArm": {"rotation": K((0, 0, 0, 0), (0.15, -16, 0, 10), (0.5, -16, 0, 10), (0.6, 0, 0, 0))},
-        "leftArm": {"rotation": K((0, 0, 0, 0), (0.15, -16, 0, -10), (0.5, -16, 0, -10), (0.6, 0, 0, 0))},
-        "rightLeg": {"rotation": K((0, 0, 0, 0), (0.15, 16, 0, 10), (0.5, 16, 0, 10), (0.6, 0, 0, 0))},
-        "leftLeg": {"rotation": K((0, 0, 0, 0), (0.15, 16, 0, -10), (0.5, 16, 0, -10), (0.6, 0, 0, 0))},
-        "jaw": {"rotation": K((0, 0, 0, 0), (0.15, -100, 0, 0), (0.5, -100, 0, 0), (0.6, -20, 0, 0), (0.8, 0, 0, 0))},
-        "trunk2": {"rotation": K((0, 0, 0, 0), (0.15, -30, 0, 0), (0.5, -30, 0, 0), (0.8, 0, 0, 0))},
-        "earR": {"rotation": K((0, 0, 0, 0), (0.15, 0, 50, -30), (0.5, 0, 50, -30), (0.6, 0, 0, 0))},
-        "earL": {"rotation": K((0, 0, 0, 0), (0.15, 0, -50, 30), (0.5, 0, -50, 30), (0.6, 0, 0, 0))},
-        "tail": {"rotation": K((0, 0, 0, 0), (0.15, -60, 0, 0), (0.5, -60, 0, 0), (0.8, 0, 0, 0))}})
-    # out of the sky (no pool on the ground) and back into the shadow
-    A2["rise"] = shadow_rise(12, 0.01, 0.5)
-    A2["sink"] = shadow_sink(12, 0.01)
     V2["max_elephant"] = A2
     return A
 
@@ -1535,7 +1519,7 @@ def extra_anims(k):
 def creatures():
     """Pose numbers follow the companions' brains in main.js (PET moves and the techniques), per shikigami."""
     out = {}
-    out["nue"] = spec_for(nue, 1.4, "Nue", nue_anims(1.4), height=30 * 1.4, pool=0.01,   # it flies: no pool in the air
+    out["nue"] = spec_for(nue, 1.4, "Nue", nue_anims(1.4), height=30 * 1.4, pool=0.01,   # it flies: its pool is the shadow on the ground (main.js shadowPool)
                           poses={1: "atk1", 2: "special", 3: "atk2"})                     # talons, lightning bolt, dive
     toad_a = dict(toad_anims(1.8), **{k: v for k, v in extra_anims(1.8).items() if k in ("slap", "grab")})
     out["toad"] = spec_for(toad, 1.8, "Toad", toad_a, height=18 * 1.8, pool=26,
