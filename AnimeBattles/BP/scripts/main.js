@@ -427,7 +427,7 @@ const PET = {
   [CR.tigerFuneral]: { life: 440, speed: 0.32, reach: 2.4, gap: 14, slots: 1, col: C.white, heavy: true, moves: [
     { pose: 1, hit: 6, len: 12, dmg: 9, w: 3 }, { pose: 2, hit: 5, len: 11, dmg: 7, w: 2 },
     { pose: 3, hit: 9, len: 16, dmg: 16, w: 2, min: 3.5, max: 9, cd: 90, run: petPounce }] },
-  [CR.mahoraga]: { life: 600, speed: 0.24, reach: 3.6, gap: 16, slots: 3, col: C.white, heavy: true, moves: [
+  [CR.mahoraga]: { life: 1200, speed: 0.24, reach: 3.6, gap: 16, slots: 3, col: C.white, heavy: true, moves: [
     { pose: 1, hits: [10, 19, 29], len: 39, dmg: 6, w: 4, run: petCombo },          // jab, cross, hook
     { pose: 2, hits: [14, 29], len: 40, dmg: 9, w: 3, run: petCombo },              // hammer fist, uppercut
     { pose: 7, hit: 3, len: 22, dmg: 4, w: 2, run: petBarrage },                    // a storm of punches
@@ -5969,7 +5969,7 @@ const MEGUMI = {
         }
       });
     } }))(SIG.wave("garden", "Domain Expansion: Chimera Shadow Garden", { say: "§8§lDomain Expansion: Chimera Shadow Garden", color: C.black, radius: 7, dmg: 30, cd: 900, cost: 400, cond: G(1) })),
-    abFrom(SUKUNA, "mahoraga", { cond: (e, s, c) => c.hp < 0.3 && !petsOf(e, CR.mahoraga).length, weight: 12 }),  // his last resort, as in the anime: only when he is about to lose
+    // the user (2.9.14): only Sukuna summons Mahoraga; Megumi does not have it (MEGUMI_MAHO is then undefined: its handler does nothing)
   ],
 };
 

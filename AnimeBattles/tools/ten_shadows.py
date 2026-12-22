@@ -463,7 +463,7 @@ def nue():
     collar, huge fingered wings with grey feather lines, a fan tail and long yellow legs with black talons."""
     m = M.Model()
     m.bones = bones(NUE_BONES, NUE_PARENTS)
-    BLK, BLK2, LINE, MASK, LEG = (30, 30, 38), (44, 44, 56), (92, 94, 116), (238, 236, 228), (70, 70, 80)
+    BLK, BLK2, LINE, MASK, LEG = (150, 28, 40), (118, 20, 32), (196, 70, 80), (238, 236, 228), (70, 40, 46)  # the anime's crimson Nue (2.9.14)
 
     def breast(face, u, v):   # rows of small feather chevrons down the breast
         if face != "north" or v < 0.12:
@@ -645,7 +645,7 @@ def toad():
     with black bar pupils, a wide mouth and a long pink tongue that shoots out. Faces -z."""
     m = M.Model()
     m.bones = bones(TOAD_BONES, TOAD_PARENTS)
-    SK, SK2, BEL, MARK, EYE, PINK = (40, 40, 46), (28, 28, 34), (214, 214, 220), (236, 236, 240), (236, 236, 240), (226, 112, 140)
+    SK, SK2, BEL, MARK, EYE, PINK = (92, 168, 64), (66, 128, 48), (226, 234, 206), (236, 240, 226), (206, 226, 240), (150, 88, 172)  # the anime's green Toad, purple tongue (2.9.14)
 
     def back(face, u, v):   # the white marks: a chevron down the back and spots
         if face == "up":
@@ -774,7 +774,7 @@ def great_serpent():
     m = M.Model()
     piv, par = _serpent_bones()
     m.bones = bones(piv, par)
-    WH, BLK_, BEL, HORN, EYE = (236, 236, 236), (26, 26, 32), (220, 220, 222), (40, 38, 46), (60, 56, 64)
+    WH, BLK_, BEL, HORN, EYE = (236, 236, 236), (26, 26, 32), (220, 220, 222), (40, 38, 46), (226, 196, 60)  # yellow eyes, as in the anime (2.9.14)
 
     def scales(seed):
         def f(face, u, v):
@@ -938,7 +938,7 @@ def max_elephant():
     m.bones = quad_rig(6.6, -9.5, 9.5, 17, 8, neck=[0, 26, -13], head=[0, 28, -15], jaw=[0, 24.5, -23.5], tail=[0, 28, 15],
                        extra={"trunk2": ([0, 16.5, -24.5], "jaw"), "trunk3": ([0, 9.5, -24.6], "trunk2"),
                               "earR": ([6.2, 32, -16.5], "head"), "earL": ([-6.2, 32, -16.5], "head")})
-    GR, GR2, MARK, TUSK = (124, 132, 148), (98, 106, 122), (238, 238, 234), (246, 240, 220)
+    GR, GR2, MARK, TUSK = (234, 166, 190), (206, 134, 162), (214, 168, 66), (246, 240, 220)  # the anime's pink Max Elephant with gold marks (2.9.14)
 
     def back_mark(face, u, v):
         if face == "up":   # a chain of diamonds down the spine with a line through it

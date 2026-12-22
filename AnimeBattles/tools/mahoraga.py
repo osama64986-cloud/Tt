@@ -71,7 +71,9 @@ def sword_visibility():
 
 def patch_render_controller(rc):
     r = rc["render_controllers"]["controller.render.ab.mahoraga_general"]
-    r["part_visibility"] = [{"*": True}, {"sword": sword_visibility()}]
+    # the user (2.9.14): the Sword of Extermination is part of Mahoraga's right forearm, as in the anime - it is always
+    # there; its hands stay free, so it punches with its fists and cuts with the blade on its arm
+    r["part_visibility"] = [{"*": True}]
 
 
 def write_files(RP):
