@@ -14673,4 +14673,20 @@ SUKUNA.abilities.push({ id: "agito", label: "Ten Shadows: Nue: Totality - Merged
     if (v && alive(t)) petOpen(v, t, 1, 22);
     later(16, () => { if (e.isValid) setPose(e, 0); });
   } });
+// --- Job 4, canon abilities (docs/rebuild/r1/CANON_ABILITIES.md): nothing a character does not have in the anime/manga.
+// Mahoraga never throws its cuts through the air (it fights with the blade in hand and adapts): the flying
+// "Severing Slash" goes; the Sword of Extermination, its barrage and the wheel stay.
+{ const i = MAHORAGA_GEN.abilities.findIndex((a) => a.id === "swordwave"); if (i >= 0) MAHORAGA_GEN.abilities.splice(i, 1); }
+// The charged heavy strike keeps its wind-up for everyone, but the energy gathering on the fist / blade only shows on
+// fighters who have an energy to show (ki, chakra, cursed energy, reiatsu, Nen, haki, mana...). These have none:
+// Toji (no cursed energy at all), Saitama (plain strength), Eren in human form, the Chainsaw Man devil hunters and
+// fiends, and the Demon Slayer swordsmen (Breathing is no glowing aura).
+const R1_NO_AURA = new Set(["ab:toji", "ab:saitama", "ab:denji", "ab:power", "ab:aki", "ab:reze", "ab:makima",
+  "ab:tanjiro", "ab:giyu", "ab:shinobu", "ab:rengoku", "ab:tengen", "ab:mitsuri", "ab:muichiro", "ab:gyomei",
+  "ab:obanai", "ab:sanemi", "ab:yoriichi"]);
+const _mcHandGlowR1 = mcHandGlow;
+mcHandGlow = function (e, kind) {  // eslint-disable-line no-func-assign
+  if (R1_NO_AURA.has(e.typeId) || (e.typeId === "ab:eren" && formOf(e) === 0)) return [];
+  return _mcHandGlowR1(e, kind);
+};
 // ==== R1 end ====
