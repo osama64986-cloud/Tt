@@ -12,7 +12,7 @@ names = sys.argv[2].split(',')
 
 def old(n):
     for e in ('.png', '.tga'):
-        r = subprocess.run(['git', 'show', 'HEAD:' + SUB + n + e], capture_output=True, cwd=ROOT)
+        r = subprocess.run(['git', 'show', os.environ.get('BEFORE_REF', 'HEAD') + ':' + SUB + n + e], capture_output=True, cwd=ROOT)
         if r.returncode == 0:
             return Image.open(io.BytesIO(r.stdout)).convert('RGBA')
 
