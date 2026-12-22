@@ -219,7 +219,7 @@ DOG_PARENTS = {"body": "root", "neck": "body", "head": "neck", "jaw": "head", "e
                "rightLeg": "body", "rightShin": "rightLeg", "leftLeg": "body", "leftShin": "leftLeg"}
 
 
-def _dog(furc, mark, eye, light_side=False, big=1.0, feral=False, brow="magatama", ear_in=(150, 140, 150)):
+def _dog(furc, mark, eye, light_side=False, big=1.0, feral=False, brow="magatama", ear_in=(150, 140, 150), curl=True):
     """A Divine Dog: a lean, deep-chested wolf with a neck ruff, a long muzzle, tall pointed ears and a bushy tail, in
     one plain colour like the anime (no invented body marks); its own mark on the forehead (`brow`: Shiro's
     magatama, Kuro's ringed mark) in `mark`. Faces -z."""
@@ -246,16 +246,16 @@ def _dog(furc, mark, eye, light_side=False, big=1.0, feral=False, brow="magatama
 
     # head: skull, long muzzle, nose, eyes and the markings
     def skull_paint(face, u, v):
-        if feral and face == "north":   # Totality: a white mask over the brow and round the eyes
+        if feral and face == "north":   # Totality (anime): a black head, fierce yellow eyes, white round the mouth
             for ex in (0.17, 0.83):
                 dx, dy = (u - ex), (v - 0.36)
                 if abs(dx) < 0.1 and abs(dy + dx * (0.45 if ex < 0.5 else -0.45)) < 0.06:
                     return INK if abs(dx) < 0.03 else eye
-                if abs(dx) < 0.17 and abs(dy) < 0.15:
-                    return INK
-            if v < 0.3 or (abs(u - 0.5) < 0.18 and v < 0.55):
-                return mark if not (abs(u - 0.5) < 0.05 and 0.06 < v < 0.24) else INK
+            if v > 0.62 and abs(u - 0.5) < 0.3:
+                return mark
             return None
+        if feral and face in ("east", "west") and v > 0.62:
+            return mark
         if face == "north":
             # eyes: almond, slanted, dark-rimmed, set either side above the muzzle
             for ex in (0.17, 0.83):
@@ -271,7 +271,18 @@ def _dog(furc, mark, eye, light_side=False, big=1.0, feral=False, brow="magatama
                     return mark
                 if 0 < y < 0.16 and abs(x + 0.06 * math.sin(y / 0.16 * math.pi * 0.5) * 1.2 - 0.02 + y * 0.15) < 0.035 * (1 - y / 0.18):
                     return mark
-            else:                        # Kuro: a ringed mark with a dot
+            elif brow == "dots":         # Kuro (anime): three red dots in a triangle, joined by thin lines
+                pts = ((0.0, -0.05), (-0.07, 0.07), (0.07, 0.07))
+                for px_, py_ in pts:
+                    if math.hypot(x - px_, y - py_) < 0.035:
+                        return mark
+                if abs(y - 0.07) < 0.012 and abs(x) < 0.07:
+                    return M.dark(mark, 0.7)
+                for sx_ in (-1, 1):
+                    t_ = (y + 0.05) / 0.12
+                    if 0 < t_ < 1 and abs(x - sx_ * 0.07 * t_) < 0.012:
+                        return M.dark(mark, 0.7)
+            else:                        # a ringed mark with a dot
                 r = math.hypot(x, y * 1.1)
                 if abs(r - 0.075) < 0.022 or r < 0.025:
                     return mark
@@ -293,11 +304,14 @@ def _dog(furc, mark, eye, light_side=False, big=1.0, feral=False, brow="magatama
         if face == "up" and abs(u - 0.5) < 0.05:
             return M.dark(furc, 0.85) if sum(furc) > 300 else M.light(furc, 0.15)
         return None
-    bx(m, "head", [0, 19.5, -18.4], [3.8, 3.2, 5.0], P(furc, decal(("north", "east", "west", "up"), muzzle_paint)), hires=2)
+    muz = pale if feral else furc   # Totality: the white muzzle
+    bx(m, "head", [0, 19.5, -18.4], [3.8, 3.2, 5.0], P(muz, decal(("north", "east", "west") if feral else ("north", "east", "west", "up"), muzzle_paint)), hires=2)
+    if feral:
+        bx(m, "head", [0, 21.15, -18.4], [3.9, 0.3, 5.0], P(furc))   # the black bridge of the nose
     bx(m, "head", [0, 20.5, -21.0], [2.0, 1.4, 0.8], P((24, 22, 26)))           # nose
     for sx in (1, -1):
         bx(m, "head", [sx * 1.4, 18.0, -20.4], [0.5, 0.9, 0.5], P((248, 246, 238)))   # fangs
-    bx(m, "jaw", [0, 17.6, -18.0], [3.2, 1.2, 4.8], P(shade))
+    bx(m, "jaw", [0, 17.6, -18.0], [3.2, 1.2, 4.8], P(pale if feral else shade))
     bx(m, "jaw", [0, 18.3, -17.8], [2.4, 0.25, 4.2], P((170, 60, 70)))         # inside of the mouth
 
     # tall pointed ears: base and tip, dark inside
@@ -329,11 +343,12 @@ def _dog(furc, mark, eye, light_side=False, big=1.0, feral=False, brow="magatama
             bx(m, shin, [x + k * 0.9, 0.4, 8.9], [0.5, 0.6, 0.8], P((30, 28, 32)))
     # a long bushy tail hanging in a gentle curve, its tip in the marking colour
     tailp = P(furc, fur(stroke, every=4))
-    pts = [[0, 16.4, 11.2], [0, 15.2, 14.6], [0, 12.6, 17.2], [0, 9.6, 18.4], [0, 7.0, 18.6]]
+    pts = ([[0, 16.4, 11.2], [0, 18.6, 14.2], [0, 22.4, 15.6], [0, 25.4, 14.2], [0, 26.0, 11.4]] if curl else
+           [[0, 16.4, 11.2], [0, 15.6, 15.0], [0, 13.6, 18.6], [0, 11.0, 21.6], [0, 8.6, 23.6]])
     for i, (a, b) in enumerate(zip(pts, pts[1:])):
         d = [b[j] - a[j] for j in range(3)]
         L = math.sqrt(sum(x * x for x in d))
-        w = 2.6 + 0.6 * math.sin(math.pi * (i + 0.5) / 4)
+        w = (3.4 if not feral else 3.8) + 1.2 * math.sin(math.pi * (i + 0.5) / 4)
         S.obox(m, "tail", [(a[j] + b[j]) / 2 for j in range(3)], [w, L + 1.0, w], tailp, d)
     if feral:
         _totality_extras(m, furc, mark, pale)
@@ -350,12 +365,16 @@ def _dog(furc, mark, eye, light_side=False, big=1.0, feral=False, brow="magatama
 def _totality_extras(m, furc, mark, pale):
     """Divine Dog: Totality — a mane of white flame-like spikes over the head, neck and back, a white collar of fur
     and long white claws."""
-    spike = P(pale, fur(M.dark(pale, 0.88), every=4))
-    for sx in (1, -1, 0):  # the white collar of fur round the neck
-        if sx:
-            bxp(m, "neck", [sx * 3.8, 17.4, -8.4], [2.2, 8.0, 6.4], spike, [0, sx * 8, sx * -18], [sx * 3.0, 20, -8.4])
-        else:
-            bx(m, "neck", [0, 21.6, -8.0], [7.6, 2.6, 6.6], spike, rot=[-28, 0, 0])
+    spike = P(furc, fur(M.light(furc, 0.12), every=4))       # the shaggy black mane (anime)
+    white = P(pale, fur(M.dark(pale, 0.88), every=4))
+    bx(m, "neck", [0, 14.0, -10.0], [6.4, 6.4, 3.0], white, rot=[20, 0, 0])   # the white throat and chest
+    bx(m, "body", [0, 12.0, -8.4], [6.6, 4.4, 1.2], white)
+    for sx in (1, -1):
+        bxp(m, "neck", [sx * 3.8, 17.4, -8.4], [2.2, 8.0, 6.4], spike, [0, sx * 8, sx * -18], [sx * 3.0, 20, -8.4])
+        fore = "rightFore" if sx > 0 else "leftFore"         # the white forelegs
+        bx(m, fore, [sx * 3.2, 4.2, -6.1], [2.6, 6.4, 2.8], white)
+        bx(m, fore, [sx * 3.2, 0.8, -6.9], [3.2, 1.7, 4.0], P(pale))
+    bx(m, "leftShin", [-3.2, 0.8, 11.0], [3.2, 1.7, 4.0], P(pale))       # one white hind sock
     for i in range(8):   # spikes of the mane: from the crown down the neck and along the back
         z = -12.5 + i * 2.7
         y = 24.4 - i * 1.3 if i < 3 else 20.4 - (i - 3) * 0.5
@@ -367,7 +386,7 @@ def _totality_extras(m, furc, mark, pale):
     for sx in (1, -1):    # long white claws
         for k in (-1, 0, 1):
             for bone_, z in (("rightFore" if sx > 0 else "leftFore", -9.6), ("rightShin" if sx > 0 else "leftShin", 8.6)):
-                bx(m, bone_, [sx * 3.2 + k * 0.9, 0.5, z], [0.5, 0.7, 2.0], P(pale))
+                bx(m, bone_, [sx * 3.2 + k * 0.9, 0.5, z - 0.6], [0.5, 0.7, 2.0], P((40, 40, 46)))
 
 
 def divine_dog_white():
@@ -377,12 +396,12 @@ def divine_dog_white():
 
 def divine_dog_black():
     """Kuro: the black Divine Dog with white shikigami markings."""
-    return _dog((32, 32, 38), (236, 236, 240), (214, 214, 224), light_side=True, brow="ring", ear_in=(20, 20, 24))
+    return _dog((32, 32, 38), (196, 28, 36), (206, 214, 96), light_side=True, brow="dots", ear_in=(20, 20, 24))   # anime: red mark, yellow-green eyes
 
 
 def divine_dog_totality():
     """Divine Dog: Totality — the two dogs merged into one huge, feral black wolf with a white mane."""
-    return _dog((30, 30, 36), (236, 236, 240), (224, 224, 232), light_side=True, feral=True, ear_in=(20, 20, 24))
+    return _dog((30, 30, 36), (236, 236, 240), (240, 196, 50), light_side=True, feral=True, ear_in=(20, 20, 24), curl=False)   # anime: yellow eyes
 
 
 def dog_anims(k, howl=False):
@@ -452,100 +471,106 @@ def dog_anims(k, howl=False):
 
 # ------------------------------------------------------------------ Nue
 NUE_BONES = {"root": [0, 0, 0], "pool": [0, 0, 0], "body": [0, 15, 0], "head": [0, 20, -2], "tail": [0, 14, 5.5],
-             "rightWing": [4, 18.5, -1], "rightWingTip": [17, 19.8, -1], "leftWing": [-4, 18.5, -1], "leftWingTip": [-17, 19.8, -1],
+             "rightWing": [4, 18.5, -1], "rightWingTip": [20, 19.9, -1], "leftWing": [-4, 18.5, -1], "leftWingTip": [-20, 19.9, -1],
              "rightLeg": [2.2, 11.5, 0], "leftLeg": [-2.2, 11.5, 0]}
 NUE_PARENTS = {"body": "root", "head": "body", "tail": "body", "rightWing": "body", "rightWingTip": "rightWing",
                "leftWing": "body", "leftWingTip": "leftWing", "rightLeg": "body", "leftLeg": "body"}
 
 
 def nue():
-    """Nue: a great black owl with a pale, mask-like face (heart-shaped disc, dark eyes, tufted 'horns'), a light
-    collar, huge fingered wings with grey feather lines, a fan tail and long yellow legs with black talons."""
+    """Nue (anime): a big, shaggy owl-like bird in rust-red feathers with a white skull-like mask (two round eye
+    sockets with yellow eyes, a nose hollow, a grin of square teeth), a spiky mane of feathers round the mask, very
+    wide ragged wings, a short shaggy tail and black legs with big black talons. Its forehead carries its shikigami
+    mark. Lightning runs over it when it strikes (main.js nueBolts)."""
     m = M.Model()
     m.bones = bones(NUE_BONES, NUE_PARENTS)
-    BLK, BLK2, LINE, MASK, LEG = (150, 28, 40), (118, 20, 32), (196, 70, 80), (238, 236, 228), (70, 40, 46)  # the anime's crimson Nue (2.9.14)
+    RED, RED2, LINE, MASK, LEG = (166, 56, 44), (124, 38, 34), (206, 104, 80), (240, 238, 230), (30, 26, 28)
 
-    def breast(face, u, v):   # rows of small feather chevrons down the breast
-        if face != "north" or v < 0.12:
+    def shag(face, u, v):   # ragged feather strokes over the whole plumage
+        if face in ("up", "down"):
             return None
-        row = int(v * 7)
-        fu = (u * 4 + (row % 2) * 0.5) % 1
-        if abs((v * 7) % 1 - (0.3 + abs(fu - 0.5) * 0.8)) < 0.09 and 0.1 < fu < 0.9:
-            return LINE
+        row = int(v * 6)
+        fu = (u * 5 + (row % 2) * 0.5) % 1
+        if abs((v * 6) % 1 - (0.25 + abs(fu - 0.5) * 1.1)) < 0.08:
+            return LINE if row % 2 else RED2
         return None
-    plum = P(BLK, decal(("north", "east", "west"), breast))
-    bx(m, "body", [0, 16.0, -1.0], [8.4, 8.6, 7.4], plum)                       # chest
-    bx(m, "body", [0, 12.4, 0.0], [7.0, 3.6, 6.2], P(BLK))                      # belly
-    bx(m, "body", [0, 17.0, 4.0], [7.2, 6.4, 5.4], P(BLK2))                    # back
-    bx(m, "body", [0, 19.6, -2.6], [7.0, 2.2, 3.6], P((214, 214, 224)))       # the pale throat under the mask
-    # the head: a dark skull, the white heart-shaped mask, deep black eyes with a gold glint, a small hooked beak
-    bx(m, "head", [0, 23.4, -2.0], [8.2, 7.0, 7.0], P(BLK))
+    plum = P(RED, decal(("north", "south", "east", "west"), shag))
+    plum2 = P(RED2, decal(("north", "south", "east", "west"), shag))
+    bx(m, "body", [0, 15.6, -0.6], [9.6, 10.0, 8.4], plum)                     # the big shaggy chest
+    bx(m, "body", [0, 11.6, 0.2], [8.0, 3.4, 7.0], plum2)                      # belly
+    bx(m, "body", [0, 17.2, 4.0], [8.2, 7.0, 5.6], plum2)                      # back
+    for k in range(5):                                                         # shaggy feathers hanging off the breast
+        x = -3.6 + k * 1.8
+        bxp(m, "body", [x, 10.4, -3.6], [1.6, 3.2, 0.6], plum, [10, 0, (k - 2) * 6], [x, 11.8, -3.6])
+    # the head: a ruff of spiky red feathers framing the white skull mask
+    bx(m, "head", [0, 23.6, -1.6], [8.6, 7.6, 7.2], plum)
+    for k in range(11):   # the mane: spikes all round the face
+        a = math.radians(-150 + k * 30)
+        cx, cy = math.sin(a) * 4.9, 23.6 + math.cos(a) * 4.4
+        bxp(m, "head", [cx, cy, -3.4], [1.8, 3.4, 1.2], plum2 if k % 2 else plum, [0, 0, -math.degrees(a)], [cx, cy, -3.4])
 
-    def mask(face, u, v):
+    def mask(face, u, v):   # the skull mask: round eye sockets, yellow eyes, the nose hollow, rows of teeth
         if face != "north":
             return None
         cx = abs(u - 0.5)
-        top = 0.08 + 0.18 * math.cos(cx * math.pi * 2) if cx < 0.5 else 1      # the heart: dipped in the middle
-        if v < top or v > 0.98 - cx * 0.6:
-            return BLK
-        for ex in (0.27, 0.73):
-            d = math.hypot((u - ex) * 1.2, v - 0.45)
-            if d < 0.08:
-                return (230, 230, 236) if d < 0.025 else INK
-            if d < 0.14:
-                return INK if v < 0.42 else (60, 60, 70)
-        if cx < 0.03 and v < 0.6:
-            return (150, 150, 160)
-        if 0.7 < v < 0.9 and cx < 0.3:   # the eerie row of humanoid teeth across the bottom of the mask
-            if abs(v - 0.8) < 0.012 or (abs((u * 10) % 1 - 0.5) > 0.42):
-                return (120, 116, 110)
-            return (252, 250, 244)
-        return None
-    bx(m, "head", [0, 23.2, -5.8], [7.8, 6.8, 0.6], P(MASK, decal(("north",), mask)), hires=4)
-    bx(m, "head", [0, 21.6, -6.3], [1.2, 1.8, 1.2], P((70, 70, 80)), rot=[20, 0, 0])   # beak
-    for sx in (1, -1):   # the tufts, like horns
-        bxp(m, "head", [sx * 3.2, 28.0, -2.8], [1.8, 3.8, 1.6], P(BLK2), [0, 0, sx * -24], [sx * 3.0, 26.4, -2.8])
-    # legs: a feathered thigh, a long yellow shank, three talons forward and one back
-    for sx, leg in ((1, "rightLeg"), (-1, "leftLeg")):
-        x = sx * 2.2
-        bx(m, leg, [x, 10.4, 0.0], [2.8, 3.2, 3.2], P(BLK2))
-        bx(m, leg, [x, 6.6, -0.2], [1.1, 5.0, 1.1], P(LEG, decal(("north", "east", "west"), lambda f, u, v: M.dark(LEG, 0.8) if int(v * 6) % 2 else None)))
-        for k in (-1, 0, 1):
-            bxp(m, leg, [x + k * 0.8, 3.9, -1.4], [0.5, 0.6, 2.0], P((24, 24, 28)), [-30, k * 20, 0], [x, 4.2, -0.4])
-        bxp(m, leg, [x, 3.9, 1.0], [0.5, 0.6, 1.6], P((24, 24, 28)), [30, 0, 0], [x, 4.2, 0])
-    # a fan tail
-    for k in (-2, -1, 0, 1, 2):
-        S.obox(m, "tail", [k * 1.1, 12.8, 9.0], [1.6, 8.0, 0.4], P(BLK2, decal(SIDES_ALL, lambda f, u, v: LINE if abs(u - 0.5) < 0.12 else None)),
-               [k * 0.15, -0.35, 1], 0, [1, 0, 0])
-
-    # the wings: an inner wing (coverts and secondaries) and a fingered wingtip (primaries), extruded pictures
-    def inner(xf, u):
-        k = (u * 6) % 1
-        te = 0.86 - 0.1 * k
-        if xf < 0.03 or xf > te:
+        if v > 0.98 or cx > 0.48 - max(0, v - 0.75) * 0.5:
             return None
-        if xf < 0.36:
-            return BLK2 if (xf * 6 + u * 3) % 1 > 0.12 else LINE      # coverts in rows
-        return LINE if k < 0.1 else BLK
+        for ex in (0.28, 0.72):
+            d = math.hypot(u - ex, (v - 0.36) * 1.05)
+            if d < 0.075:
+                return INK if d < 0.03 else (246, 196, 40)
+            if d < 0.12:
+                return INK
+            if d < 0.15:
+                return (150, 146, 140)
+        if cx < 0.055 and 0.48 < v < 0.62:   # the nose hollow
+            return INK
+        if 0.68 < v < 0.95 and cx < 0.32:     # the grin: two rows of square teeth
+            if abs(v - 0.815) < 0.02 or (abs((u * 9) % 1 - 0.5) > 0.42):
+                return (96, 90, 86)
+            return (252, 250, 244)
+        if cx < 0.05 and v < 0.14:            # the shikigami mark on the forehead
+            return (40, 36, 44)
+        return None
+    bx(m, "head", [0, 23.4, -5.6], [7.0, 6.6, 0.6], P(MASK, decal(("north",), mask)), hires=4)
+    # legs: black, scaly, with big black talons
+    for sx, leg in ((1, "rightLeg"), (-1, "leftLeg")):
+        x = sx * 2.4
+        bx(m, leg, [x, 10.2, 0.0], [3.2, 3.4, 3.6], plum2)
+        bx(m, leg, [x, 6.6, -0.2], [1.5, 5.0, 1.5], P(LEG, decal(("north", "east", "west"), lambda f, u, v: (60, 54, 56) if int(v * 7) % 2 else None)))
+        for k in (-1, 0, 1):
+            bxp(m, leg, [x + k * 1.0, 3.8, -1.8], [0.7, 0.8, 2.8], P(LEG), [-28, k * 22, 0], [x, 4.2, -0.4])
+            bxp(m, leg, [x + k * 1.4, 2.9, -3.3], [0.5, 1.2, 0.5], P((14, 12, 14)), [30, 0, 0], [x + k * 1.4, 3.4, -3.2])
+        bxp(m, leg, [x, 3.8, 1.2], [0.7, 0.8, 2.0], P(LEG), [30, 0, 0], [x, 4.2, 0])
+    # a short shaggy tail
+    for k in (-2, -1, 0, 1, 2):
+        S.obox(m, "tail", [k * 1.3, 12.4, 8.6], [1.9, 8.0, 0.5], P(RED2, decal(SIDES_ALL, lambda f, u, v: LINE if abs(u - 0.5) < 0.1 else None)),
+               [k * 0.18, -0.4, 1], 0, [1, 0, 0])
+
+    # the wings: very wide and ragged, inner wing (coverts in rows) and the wingtip with long ragged primaries
+    def inner(xf, u):
+        k = (u * 7) % 1
+        te = 0.84 - 0.14 * k                       # the trailing edge cut into points
+        if xf < 0.02 or xf > te:
+            return None
+        if xf < 0.4:
+            return RED2 if (xf * 7 + u * 3) % 1 > 0.14 else LINE
+        return LINE if k < 0.1 else RED
 
     def tip(xf, u):
-        lead = 0.03 + 0.18 * u
-        te = 0.88 - 0.35 * u * u
-        if xf < lead or xf > te or u > 0.98:
+        lead = 0.02 + 0.12 * u
+        te = 0.9 - 0.3 * u * u
+        if xf < lead or xf > te or u > 0.99:
             return None
-        if u > 0.45:   # the primaries part into fingers
-            f = ((xf - lead) / max(0.01, te - lead) * 5) % 1
-            if f > 0.82:
-                return None
-            if u > 0.86:
-                return (210, 210, 222)
-            return LINE if f < 0.08 else BLK
-        if xf < 0.3:
-            return BLK2 if (xf * 6 + u * 3) % 1 > 0.12 else LINE
-        return LINE if ((u * 6) % 1) < 0.1 else BLK
+        f = ((xf - lead) / max(0.01, te - lead) * 6) % 1
+        if u > 0.35 and f > 0.8 and u > 0.35 + 0.4 * (1 - f):   # the primaries part into ragged points
+            return None
+        if xf < 0.3 and u < 0.4:
+            return RED2 if (xf * 7 + u * 3) % 1 > 0.14 else LINE
+        return LINE if f < 0.1 else (RED if u < 0.8 else RED2)
     for sx, w, t in ((1, "rightWing", "rightWingTip"), (-1, "leftWing", "leftWingTip")):
-        WP.extruded(m, w, [sx * 4, 18.5, -0.6], [sx, 0.1, 0], [0, 0, -1], 13.2, 10.0, inner, BLK, t=0.7, step=1.1, res=2)
-        WP.extruded(m, t, [sx * 17, 19.8, -0.6], [sx, 0.05, 0.12], [0, 0, -1], 15.0, 10.0, tip, BLK, t=0.6, step=1.25, res=2)
+        WP.extruded(m, w, [sx * 4, 19.6, -2.4], [sx, 0.1, 0], [0, 0.7, -0.72], 16.2, 12.0, inner, RED, t=0.8, step=1.1, res=2)   # tilted: the feathers face forward
+        WP.extruded(m, t, [sx * 20, 21.2, -2.4], [sx, 0.06, 0.1], [0, 0.7, -0.72], 19.0, 12.0, tip, RED, t=0.6, step=1.25, res=2)
     pool_parts(m)
     return m
 
@@ -811,31 +836,41 @@ def great_serpent():
     # the head
     hy, hz = 42.4, -6.4
 
-    def skull(face, u, v):
-        if face == "up":     # the black mask over the brow, swept back to the horns
-            if v > 0.25 and abs(u - 0.5) < 0.12 + 0.3 * v:
-                return BLK_ if not (abs(u - 0.5) < 0.04 and v > 0.4) else WH
+    def skull(face, u, v):   # (anime) a long white head, its shikigami mark on the brow, black lines back from the eyes
+        if face == "up":
+            x, y = u - 0.5, v - 0.3                     # the mark: a black ring with a dot, two small ticks under it
+            r = math.hypot(x, y)
+            if abs(r - 0.1) < 0.03 or r < 0.035:
+                return BLK_
+            if 0.16 < y < 0.24 and 0.03 < abs(x) < 0.09:
+                return BLK_
+            for sx_ in (-1, 1):                         # the black lines running back along the head
+                if abs(abs(x) - (0.36 - 0.1 * v)) < 0.025 and v > 0.25:
+                    return BLK_
         if face in ("east", "west"):
             uu = u if face == "west" else 1 - u
-            if abs(v - 0.45) < 0.16 and abs(uu - 0.36) < 0.1:
-                return INK if abs(uu - 0.36) < 0.025 else EYE        # gold slit eye
-            if abs(v - 0.3) < 0.07 and 0.2 < uu < 0.8:
-                return BLK_                                          # the dark brow line back from the eye
+            if abs(v - 0.42) < 0.13 and abs(uu - 0.3) < 0.08:
+                return INK if abs(uu - 0.3) < 0.02 else EYE        # the yellow eye
+            if abs(v - 0.42 - (uu - 0.38) * 0.4) < 0.035 and 0.38 < uu < 0.95:
+                return BLK_                                          # the black line back from the eye
+            if abs(v - 0.2) < 0.03 and 0.1 < uu < 0.7:
+                return BLK_
             if v > 0.86:
                 return INK
         if face == "north" and v > 0.82:
             return INK
         return None
-    bx(m, "head", [0, hy, hz], [9.4, 5.4, 10.6], P(WH, decal(("up", "east", "west", "north"), skull)), hires=3)
-    bx(m, "head", [0, hy - 0.4, hz - 7.0], [7.0, 4.2, 4.2], P(WH, decal(("north", "up"), lambda f, u, v: INK if (f == "north" and (v > 0.85 or (abs(u - 0.5) > 0.15 and abs(u - 0.5) < 0.24 and v < 0.35))) else None)), hires=2)
+    bx(m, "head", [0, hy, hz], [8.6, 5.2, 10.6], P(WH, decal(("up", "east", "west", "north"), skull)), hires=3)
+    bx(m, "head", [0, hy - 0.6, hz - 7.4], [6.0, 3.8, 5.0], P(WH, decal(("north", "up", "east", "west"), lambda f, u, v: INK if (f == "north" and (v > 0.85 or (abs(u - 0.5) > 0.14 and abs(u - 0.5) < 0.22 and v < 0.3))) or (f in ("east", "west") and v > 0.86) else None)), hires=2)
+    bx(m, "head", [0, hy - 0.9, hz - 10.6], [4.4, 3.0, 2.2], P(WH, decal(("north",), lambda f, u, v: INK if v > 0.8 or (abs(u - 0.5) > 0.16 and abs(u - 0.5) < 0.26 and v < 0.35) else None)))  # the long, tapered snout
     for sx in (1, -1):
-        for k in range(4):   # swept-back horns curving up at the tips, in four tapering pieces
-            bx(m, "head", [sx * (3.2 + k * 0.8), hy + 3.2 + k * 0.9 + max(0, k - 2) * 1.6, hz + 3.6 + k * 3.0], [2.8 - k * 0.5, 2.6 - k * 0.45, 4.2],
-               P(HORN, decal(SIDES_ALL, lambda f, u, v: M.light(HORN, 0.25) if (v * 3) % 1 < 0.15 else None)), rot=[-14 - k * 16, sx * -14, 0])
-        bx(m, "head", [sx * 2.4, hy - 3.6, hz - 7.8], [0.7, 2.6, 0.7], P((250, 250, 244)))   # long fangs
-        bx(m, "head", [sx * 4.8, hy + 0.6, hz + 1.0], [1.0, 3.6, 7.0], P(WH, decal(SIDES_ALL, scales(9))))  # jowls
-    bx(m, "jaw", [0, 39.0, -10.6], [7.6, 1.8, 13.0], P(BEL))
-    bx(m, "jaw", [0, 40.0, -10.6], [6.6, 0.25, 12.0], P((150, 40, 60)))        # inside of the mouth
+        for k in range(3):   # white fins swept back from the back of the head (anime), no horns
+            bxp(m, "head", [sx * (4.0 + k * 0.5), hy + 1.2 - k * 0.6, hz + 5.6 + k * 2.2], [0.6, 3.4 - k * 0.8, 3.0],
+                P(WH, decal(SIDES_ALL, lambda f, u, v: BLK_ if u > 0.86 else None)), [0, sx * -20, sx * -30], [sx * 4.0, hy, hz + 5.0])
+        bx(m, "head", [sx * 1.8, hy - 3.4, hz - 10.4], [0.6, 2.2, 0.6], P((250, 250, 244)))   # fangs
+        bx(m, "head", [sx * 4.4, hy + 0.4, hz + 1.0], [1.0, 3.4, 7.0], P(WH, decal(SIDES_ALL, scales(9))))  # jowls
+    bx(m, "jaw", [0, 39.0, -11.6], [6.8, 1.8, 15.0], P(BEL))
+    bx(m, "jaw", [0, 40.0, -11.6], [5.8, 0.25, 14.0], P((150, 40, 60)))        # inside of the mouth
     for sx in (1, -1):
         bx(m, "jaw", [sx * 2.0, 40.6, -15.4], [0.6, 1.6, 0.6], P((250, 250, 244)))
     pool_parts(m)
@@ -940,15 +975,19 @@ def max_elephant():
                               "earR": ([6.2, 32, -16.5], "head"), "earL": ([-6.2, 32, -16.5], "head")})
     GR, GR2, MARK, TUSK = (234, 166, 190), (206, 134, 162), (214, 168, 66), (246, 240, 220)  # the anime's pink Max Elephant with gold marks (2.9.14)
 
-    def back_mark(face, u, v):
-        if face == "up":   # a chain of diamonds down the spine with a line through it
-            dd = abs(u - 0.5) + abs(((v * 4) % 1) - 0.5) * 0.5
-            if abs(dd - 0.13) < 0.025 or (abs(u - 0.5) < 0.015):
+    RED = (204, 40, 44)
+
+    def back_mark(face, u, v):   # (anime) a great gold oval over the back, a ring round it and a border of gold dots
+        if face == "up":
+            d = math.hypot((u - 0.5) / 0.36, (v - 0.5) / 0.4)
+            if d < 0.5 or abs(d - 0.72) < 0.07:
+                return MARK
+            if abs(d - 0.95) < 0.06 and (math.atan2(v - 0.5, u - 0.5) * 3.2) % 1 < 0.35:
                 return MARK
         if face in ("east", "west"):
             uu = u if face == "west" else 1 - u
-            if abs(v - 0.18) < 0.025 and 0.1 < uu < 0.9:
-                return MARK                                         # the line along the top of the flank
+            if v < 0.3 and abs(math.hypot((uu - 0.5) / 0.5, v / 0.3) - 0.9) < 0.07:
+                return MARK                                         # the edge of the oval coming down the flank
             if (uu * 30) % 1 < 0.08 and v > 0.55 and int(uu * 30) % 3 == 0:
                 return GR2                                          # wrinkles
         return None
@@ -958,19 +997,30 @@ def max_elephant():
     bx(m, "neck", [0, 26.0, -15.0], [12.6, 13.0, 3.2], P(GR2))
 
     def head_paint(face, u, v):
-        if face == "north":    # the forehead mark: a diamond in a ring of lines, over the trunk
-            dd = abs(u - 0.5) + abs(v - 0.32) * 1.1
-            if abs(dd - 0.17) < 0.03 or dd < 0.05 or (abs(v - 0.1) < 0.025 and abs(u - 0.5) < 0.3):
+        if face == "north":    # (anime) the gold headdress: a plate over the crown, lines down the face, its symbol
+            x, y = u - 0.5, v
+            if y < 0.2 and abs(x) < 0.4 - y:
                 return MARK
-            if v > 0.78 and abs(u - 0.5) > 0.22:
+            if abs(abs(x) - (0.3 - y * 0.15)) < 0.025 and y < 0.75:
+                return MARK
+            r = math.hypot(x, y - 0.4)                 # the symbol: a ring with a stem and a crossbar under it
+            if abs(r - 0.06) < 0.02 or (abs(x) < 0.018 and 0.46 < y < 0.64) or (abs(y - 0.56) < 0.018 and abs(x) < 0.08):
+                return MARK
+            if abs(abs(x) - 0.36) < 0.03 and 0.4 < y < 0.62:
+                return RED                                          # the red marks by the eyes
+            if v > 0.78 and abs(x) > 0.22:
                 return GR2
+        if face == "up" and v > 0.4:
+            return MARK
         if face in ("east", "west"):
             uu = u if face == "west" else 1 - u
             if math.hypot(uu - 0.22, (v - 0.45) * 1.1) < 0.07:
-                return INK if math.hypot(uu - 0.22, (v - 0.45) * 1.1) < 0.045 else MARK   # a small eye, a pale ring
+                return INK if math.hypot(uu - 0.22, (v - 0.45) * 1.1) < 0.045 else (240, 236, 226)   # a small eye
+            if abs(uu - 0.22) < 0.03 and 0.52 < v < 0.66:
+                return RED
         return None
-    bx(m, "head", [0, 29.0, -20.0], [12.4, 12.6, 8.0], P(GR, decal(("north", "east", "west"), head_paint)), hires=3)
-    bx(m, "head", [0, 35.6, -19.0], [10.6, 1.4, 6.6], P(GR))                       # the domed crown
+    bx(m, "head", [0, 29.0, -20.0], [12.4, 12.6, 8.0], P(GR, decal(("north", "east", "west", "up"), head_paint)), hires=3)
+    bx(m, "head", [0, 35.6, -19.0], [10.6, 1.4, 6.6], P(MARK, decal(("up",), lambda f, u, v: GR if abs(math.hypot(u - 0.5, v - 0.5) - 0.3) < 0.05 else None)))  # the gold cap on the crown
     bx(m, "head", [0, 22.4, -23.6], [4.4, 1.6, 2.4], P(GR2))                       # lower lip
     # trunk: three parts, ringed with wrinkles, the tip curling forward
     ring = decal(("north", "south", "east", "west"), lambda f, u, v: GR2 if (v * 6) % 1 < 0.14 else None)
@@ -985,27 +1035,26 @@ def max_elephant():
 
         def ear_paint(face, u, v, sx=sx):
             if face in ("east", "west"):
-                if u < 0.06 or u > 0.94 or v > 0.94:
-                    return GR2                                      # the darker, worn rim of the ear
-                if abs(v - 0.5 - 0.15 * math.sin(u * 6)) < 0.03 and 0.15 < u < 0.85:
-                    return MARK                                     # the mark across each ear
+                if u < 0.14 or u > 0.86 or v > 0.86:
+                    return RED                                      # (anime) the red band round the edge of the ear
                 if (u * 9 + v * 2) % 1 < 0.06 and v > 0.6:
                     return GR2                                      # wrinkles
             return None
         bxp(m, ear, [sx * 8.6, 26.0, -14.6], [1.2, 15.0, 12.0], P(GR, decal(("east", "west"), ear_paint)), [0, sx * 20, sx * 8], [sx * 6.2, 32, -16.5], hires=2)
 
-    def knee(face, u, v):
-        if face == "north" and abs(v - 0.32) < 0.05:
-            return MARK
-        if face == "north" and abs(u - 0.5) + abs(v - 0.32) < 0.18 and abs(abs(u - 0.5) + abs(v - 0.32) - 0.14) < 0.04:
-            return MARK
-        if face in ("east", "west", "south") and abs(v - 0.32) < 0.05:
-            return MARK
+    def knee(face, u, v):   # (anime) gold rings on the legs: concentric circles ringed with dots, a band below
+        if face in ("north", "east", "west"):
+            r = math.hypot(u - 0.5, (v - 0.64) * 0.75)
+            if r < 0.08 or abs(r - 0.16) < 0.035:
+                return MARK
+            if abs(r - 0.26) < 0.03 and (math.atan2(v - 0.64, u - 0.5) * 2.5) % 1 < 0.4:
+                return MARK
         return None
-    foot = P(GR2, decal(("north",), lambda f, u, v: TUSK if v > 0.45 and int(u * 4) % 2 == 1 and (u * 4) % 1 > 0.2 else None))
-    quad_legs(m, 6.6, -9.5, 9.5, 17, 8, 6.6, 6.2, P(GR), P(GR, decal(("north", "south", "east", "west"), knee)), foot, [7.0, 2.2, 7.0], hind_up_w=7.0)
+    foot = P(GR, decal(("north", "east", "west", "south"), lambda f, u, v: (54, 50, 62) if v > 0.45 and f == "north" and int(u * 4) % 2 == 1 and (u * 4) % 1 > 0.15 else (MARK if v < 0.22 else None)))   # dark toenails, a gold anklet
+    band = decal(("north", "south", "east", "west"), lambda f, u, v: MARK if abs(v - 0.12) < 0.07 else None)
+    quad_legs(m, 6.6, -9.5, 9.5, 17, 8, 6.6, 6.2, P(GR, decal(("north", "east", "west"), knee)), P(GR, band), foot, [7.0, 2.2, 7.0], hind_up_w=7.0)
     bx(m, "tail", [0, 22.0, 15.8], [1.0, 12.0, 1.0], P(GR2))
-    bx(m, "tail", [0, 15.6, 15.8], [1.8, 2.4, 1.8], P((40, 40, 46)))
+    bx(m, "tail", [0, 15.6, 15.8], [1.8, 2.4, 1.8], P(GR2))
     pool_parts(m)
     return m
 

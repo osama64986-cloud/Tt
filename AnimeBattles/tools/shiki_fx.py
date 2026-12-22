@@ -171,7 +171,7 @@ def droplet(n):
 
 
 # lightning: Nue's pink electricity — a white-hot core, a magenta stroke and a soft pink glow
-PINK_CORE, PINK, PINK_GLOW = (255, 244, 252), (255, 70, 200), (255, 120, 220)
+PINK_CORE, PINK, PINK_GLOW = (250, 246, 255), (168, 84, 255), (186, 134, 255)   # R1B: violet, as the anime draws Nue's lightning
 
 
 def bolt(w, h, seed, branches=2):
@@ -418,7 +418,7 @@ def nue_bolts():
         g.bone(f"b{k}", pivot=(0, 0, 0), rotation=tilt)
         b = g.bone(f"b{k}p", parent=f"b{k}", pivot=(0, 0, 0))
         L = rnd.uniform(36, 52) if not wing else rnd.uniform(44, 60)
-        off = rnd.uniform(5, 12) if not wing else rnd.uniform(16, 26) * (1 if k % 2 else -1)
+        off = rnd.uniform(5, 12) if not wing else rnd.uniform(20, 44) * (1 if k % 2 else -1)   # R1B: out along its wider wings
         g.plane(b, (0, off if wing else 0, -off if not wing else 0), (L * 0.25, L), bolts[k % 5], "z")
         ph = rnd.uniform(0, 10)
         # each bolt flashes on two frames in five and jumps to a new angle every time it does

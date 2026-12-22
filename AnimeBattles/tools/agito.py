@@ -28,7 +28,7 @@ PAR = {"body": "root", "head": "body", "rightArm": "body", "leftArm": "body", "r
 
 WHITE, STRIPE, BLACK, FEATHER, LINE = (238, 236, 232), (26, 24, 30), (28, 28, 36), (40, 40, 52), (92, 94, 116)
 HAKAMA, HAK2, CLAW, ANTLER, MASK = (24, 24, 30), (40, 40, 48), (30, 28, 34), (30, 28, 32), (238, 236, 228)
-SPARK = (255, 196, 244)   # Nue's pink-white lightning
+SPARK = (200, 160, 255)   # Nue's violet-white lightning
 
 
 def stripes(faces=("north", "east", "west", "south"), n=4, slant=0.25, w=0.1):
@@ -85,66 +85,106 @@ def nue_mask(face, u, v):   # the heart-shaped white mask of Nue: deep black eye
     return None
 
 
+def fluff(base=WHITE, line=(196, 194, 202)):
+    """The cloud-like white feathers of the manga: rounded scallops drawn in grey line."""
+    def f(face, u, v):
+        if face == "down":
+            return None
+        row = int(v * 4)
+        fu = (u * 3 + (row % 2) * 0.5) % 1
+        if abs((v * 4) % 1 - (0.6 - 0.45 * math.sqrt(max(0.0, 0.25 - (fu - 0.5) ** 2)) * 2)) < 0.07:
+            return line
+        return None
+    return P(base, decal(("north", "south", "east", "west", "up"), f))
+
+
+def helm(face, u, v):
+    """The domed mask (manga ch. 233-234): concentric rings over the crown, two ringed eyes at the sides and one
+    round eye in the middle of the brow; the lower face is open over a row of teeth."""
+    if face == "up":
+        d = math.hypot(u - 0.5, v - 0.5)
+        if d < 0.07:
+            return INK
+        return (150, 148, 156) if abs((d * 12) % 1 - 0.5) < 0.12 and d < 0.5 else None
+    if face != "north":
+        return None
+    for ex in (0.2, 0.8):                    # the ringed eyes at the sides
+        d = math.hypot(u - ex, (v - 0.42) * 1.2)
+        if d < 0.04:
+            return INK
+        if d < 0.15 and abs((d * 16) % 1 - 0.5) < 0.18:
+            return (120, 118, 128)
+    d = math.hypot(u - 0.5, (v - 0.3) * 1.2)  # the round eye in the middle
+    if d < 0.06:
+        return INK
+    if d < 0.11:
+        return (90, 88, 96)
+    if v > 0.7:                              # the open lower face: the teeth
+        if abs((u * 8) % 1 - 0.5) > 0.4 or abs(v - 0.84) < 0.02:
+            return (80, 76, 74)
+        return (250, 248, 240) if 0.2 < u < 0.8 else INK
+    return None
+
+
 def model():
+    """Merged Beast Agito as the manga draws it (ch. 233-234, uncoloured, so white): a towering muscular body
+    under a great cloud of white feathers over the shoulders and back, black tiger stripes on the flanks and arms,
+    a domed white mask (concentric rings, ringed eyes, one round eye, teeth below) with two black branching
+    antlers, black hakama, bare clawed tiger feet, and a white serpent's tail ending in a snake's head."""
     m = M.Model()
     m.bones = S.bones_from(PIV, PAR)
-    skin = P(WHITE, decal(("north", "east", "west", "south"), stripes()))
-    # tiger feet (white, black stripes, black claws) under black hakama that flare toward the hem
+    skin = P(WHITE, decal(("north", "east", "west", "south"), stripes(n=3, w=0.09)))
+    plain = P(WHITE)
+    # bare clawed tiger feet under black hakama that flare toward the hem
+    hak = P(HAKAMA, decal(("north", "south", "east", "west"), lambda f, u, v: HAK2 if abs((u * 3) % 1 - 0.5) < 0.05 else None))
     for sx, leg in ((1, "rightLeg"), (-1, "leftLeg")):
         x = sx * 3.3
-        bx(m, leg, [x, 12.6, 0], [6.4, 9.2, 6.4], P(HAKAMA, decal(("north", "south", "east", "west"), lambda f, u, v: HAK2 if abs((u * 3) % 1 - 0.5) < 0.05 else None)))
-        bx(m, leg, [x, 5.4, 0], [7.4, 6.0, 7.2], P(HAKAMA, decal(("north", "south", "east", "west"), lambda f, u, v: HAK2 if abs((u * 3) % 1 - 0.5) < 0.05 else None)))
-        bx(m, leg, [x, 1.3, -0.6], [5.6, 2.6, 7.6], P(WHITE, decal(("north", "east", "west", "up"), stripes(("north", "east", "west", "up"), n=2, w=0.14))))
+        bx(m, leg, [x, 12.4, 0], [7.0, 10.0, 7.0], hak)
+        bx(m, leg, [x, 5.6, 0], [8.4, 6.0, 8.0], hak)
+        bx(m, leg, [x, 1.3, -0.6], [5.4, 2.6, 7.4], P(WHITE, decal(("north", "east", "west", "up"), stripes(("north", "east", "west", "up"), n=2, w=0.12))))
         for k in (-1, 0, 1):
             bxp(m, leg, [x + k * 1.6, 0.6, -4.8], [0.9, 0.9, 1.8], P(CLAW), [24, 0, 0], [x + k * 1.6, 0.8, -4.2])
-    # the waist of the hakama and its ties
-    bx(m, "body", [0, 18.4, 0], [13.6, 5.6, 7.8], P(HAKAMA, decal(("north", "south"), lambda f, u, v: HAK2 if abs((u * 4) % 1 - 0.5) < 0.04 else None)))
-    bx(m, "body", [0, 21.4, 0], [13.8, 1.4, 8.0], P((54, 54, 62)))
-    bx(m, "body", [-2.4, 19.0, -4.1], [1.0, 3.6, 0.4], P((54, 54, 62)))
-    # the striped torso: narrow waist, broad chest, traps, neck
-    bx(m, "body", [0, 23.6, 0], [10.4, 4.6, 6.0], skin)
-    bx(m, "body", [0, 31.4, 0], [15.0, 11.6, 7.2], skin)
-    bx(m, "body", [0, 38.0, 0], [10.0, 2.0, 5.8], P(WHITE))
-    bx(m, "body", [0, 39.6, 0], [5.0, 3.0, 5.0], P(BLACK))
-    # the feathered mane: dark feathers fanning out round the neck and over the shoulders
-    for k in range(13):
-        a = math.radians(-150 + k * 25)
-        cx, cz = math.sin(a) * 4.6, -math.cos(a) * 3.6
-        bxp(m, "body", [cx, 41.0, cz], [2.6, 7.4, 1.0], feathers(), [-28 * math.cos(a), math.degrees(-a), 0], [cx, 38.0, cz])
+    # the waist of the hakama and its knot
+    bx(m, "body", [0, 18.6, 0], [14.0, 5.6, 8.2], hak)
+    bx(m, "body", [0, 21.6, 0], [14.2, 1.4, 8.4], P((54, 54, 62)))
+    bx(m, "body", [-2.4, 19.0, -4.3], [1.0, 3.6, 0.4], P((54, 54, 62)))
+    # the white, striped, heavily muscled torso
+    bx(m, "body", [0, 24.0, 0], [11.0, 5.0, 6.4], skin)
+    bx(m, "body", [0, 31.6, -0.2], [16.0, 11.6, 7.8], skin)
+    bx(m, "body", [0, 30.6, -4.2], [12.8, 3.0, 0.4], P(WHITE, decal(("north",), lambda f, u, v: (196, 194, 202) if abs(u - 0.5) < 0.02 or abs(v - 0.5) < 0.04 else None)))  # the abs
+    # the great cloud of feathers over the shoulders, the back and round the neck (the merged Nue)
+    for cx, cy, cz, sz in ((0, 39.0, 2.4, [18, 8, 10]), (9.0, 38.4, 1.0, [8, 9, 10]), (-9.0, 38.4, 1.0, [8, 9, 10]),
+                           (0, 34.0, 5.6, [16, 12, 5]), (6.4, 42.6, 2.4, [7, 6, 7]), (-6.4, 42.6, 2.4, [7, 6, 7]),
+                           (0, 28.0, 5.2, [12, 8, 4]), (12.0, 33.0, 3.0, [5, 9, 7]), (-12.0, 33.0, 3.0, [5, 9, 7])):
+        bx(m, "body", [cx, cy, cz], sz, fluff())
+    # the head: a domed white mask, the jaw beneath, two black branching antlers
+    bx(m, "head", [0, 45.6, -0.4], [8.6, 9.0, 8.4], P(MASK, decal(("north", "up"), helm)), hires=4)
+    bx(m, "head", [0, 50.8, -0.4], [6.6, 1.6, 6.6], P(MASK, decal(("up",), helm)), hires=2)   # the top of the dome
     for sx in (1, -1):
-        for k in range(3):
-            bxp(m, "body", [sx * (5.2 + k * 1.6), 38.4, 0.4 + k * 0.6], [2.4, 5.0, 1.0], feathers(), [0, 0, sx * (60 + k * 10)], [sx * (4.4 + k * 1.6), 37.6, 0.4 + k * 0.6])
-    # the head: dark, with Nue's white mask, a small beak and two black branching antlers
-    bx(m, "head", [0, 44.4, 0], [7.4, 8.4, 7.2], P(BLACK))
-    bx(m, "head", [0, 44.2, -3.9], [7.2, 7.4, 0.6], P(MASK, decal(("north",), nue_mask)), hires=4)
-    bx(m, "head", [0, 43.0, -4.5], [1.1, 1.7, 1.1], P((70, 70, 80)), rot=[20, 0, 0])
-    for sx in (1, -1):
-        S.obox(m, "head", [sx * 4.2, 51.0, -0.4], [1.2, 7.0, 1.2], P(ANTLER), [sx * 0.55, 1, 0.1])        # beam
-        S.obox(m, "head", [sx * 7.4, 56.0, 0.0], [1.0, 5.2, 1.0], P(ANTLER), [sx * 0.35, 1, 0.15])        # beam, upper
-        S.obox(m, "head", [sx * 4.6, 55.4, -1.2], [0.8, 4.0, 0.8], P(ANTLER), [-sx * 0.15, 1, -0.3])      # brow tine
-        S.obox(m, "head", [sx * 9.6, 54.6, 0.6], [0.8, 3.6, 0.8], P(ANTLER), [sx * 1, 0.6, 0.1])          # outer tine
-        S.obox(m, "head", [sx * 8.4, 59.4, 0.2], [0.7, 3.0, 0.7], P(ANTLER), [sx * 0.1, 1, 0.2])          # crown tine
-    # feathered arms ending in claws (Nue's), white skin at the shoulder
+        S.obox(m, "head", [sx * 4.0, 53.6, -0.2], [1.3, 8.0, 1.3], P(ANTLER), [sx * 0.35, 1, 0.05])        # beam
+        S.obox(m, "head", [sx * 6.0, 60.6, 0.0], [1.1, 7.0, 1.1], P(ANTLER), [sx * 0.2, 1, 0.1])           # beam, upper
+        S.obox(m, "head", [sx * 7.6, 57.0, -0.4], [0.9, 4.6, 0.9], P(ANTLER), [sx * 1, 0.55, 0])           # outer tine
+        S.obox(m, "head", [sx * 4.0, 60.0, -0.6], [0.8, 4.0, 0.8], P(ANTLER), [-sx * 0.4, 1, -0.1])        # inner tine
+        S.obox(m, "head", [sx * 8.8, 64.0, 0.2], [0.8, 3.6, 0.8], P(ANTLER), [sx * 0.6, 1, 0.1])           # crown tine
+    # huge white arms: fluffy shoulders, striped forearms, big clawed fists
     for sx, arm in ((1, "rightArm"), (-1, "leftArm")):
-        cx = sx * 10.6
-        bx(m, arm, [cx, 35.4, 0], [6.4, 4.8, 6.4], P(WHITE, decal(("north", "east", "west", "south"), stripes(n=2, w=0.12))))
-        bx(m, arm, [cx, 29.6, 0], [5.6, 7.0, 5.6], feathers())
-        bx(m, arm, [cx, 22.6, 0], [5.2, 7.2, 5.2], feathers())
-        for k in range(4):   # long feathers trailing off the back of the forearm
-            bxp(m, arm, [cx + sx * 1.6 - sx * k * 1.0, 21.6, 3.0], [1.4, 6.4, 0.5], feathers(BLACK), [14, 0, 0], [cx, 25.0, 2.6])
-        bx(m, arm, [cx, 17.4, -0.2], [4.6, 3.4, 4.8], P(BLACK))                                           # the hand
-        for k in (-1, 0, 1):   # three hooked claws
-            bxp(m, arm, [cx + k * 1.4, 14.0, -1.6], [0.8, 3.6, 0.8], P(CLAW, decal(("north",), lambda f, u, v: (90, 88, 100) if u < 0.3 else None)), [-18, 0, 0], [cx + k * 1.4, 15.8, -1.2])
-    # the tail: the Great Serpent's white body with black bands, ending in a snake's head
-    band = P((236, 236, 236), decal(("north", "south", "east", "west", "up"), lambda f, u, v: STRIPE if (v * 3) % 1 < 0.22 else None))
-    S.obox(m, "tail", [0, 13.4, 7.6], [3.2, 11.0, 3.2], band, [0, -0.55, 0.85])
-    S.obox(m, "tail2", [0, 8.6, 16.6], [2.8, 9.0, 2.8], band, [0, 0.12, 1])
-    bx(m, "snake", [0, 10.0, 22.4], [3.6, 3.0, 4.6], P((236, 236, 236), decal(("up",), lambda f, u, v: STRIPE if abs(v - 0.5) < 0.12 else None)))
-    bx(m, "snake", [0, 9.2, 25.4], [3.0, 1.6, 2.4], P((236, 236, 236)))                                # the snout
-    bx(m, "snake", [0, 8.2, 24.0], [2.8, 1.0, 4.4], P((220, 220, 222)))                                # the lower jaw
+        cx = sx * 11.2
+        bx(m, arm, [cx, 34.6, 0], [7.4, 6.4, 7.4], fluff())
+        bx(m, arm, [cx, 28.6, 0], [6.2, 7.0, 6.2], skin)
+        bx(m, arm, [cx, 21.8, 0], [6.0, 7.0, 6.0], P(WHITE, decal(("north", "east", "west", "south"), stripes(n=2, w=0.12))))
+        bx(m, arm, [cx, 16.6, -0.2], [5.2, 3.8, 5.4], plain)                                                 # the fist
+        for k in (-1, 0, 1):
+            bxp(m, arm, [cx + k * 1.5, 13.6, -1.6], [0.8, 3.0, 0.8], P(CLAW), [-18, 0, 0], [cx + k * 1.5, 15.0, -1.2])
+    # the tail: the Great Serpent's white body ending in a snake's head
+    sb = P((236, 236, 236), decal(("north", "south", "east", "west", "up"), lambda f, u, v: (176, 176, 184) if (v * 3) % 1 < 0.12 else None))
+    S.obox(m, "tail", [0, 13.4, 7.6], [3.4, 11.0, 3.4], sb, [0, -0.55, 0.85])
+    S.obox(m, "tail2", [0, 8.6, 16.6], [3.0, 9.0, 3.0], sb, [0, 0.12, 1])
+    bx(m, "snake", [0, 10.0, 22.4], [3.8, 3.0, 4.8], P((236, 236, 236), decal(("up",), lambda f, u, v: INK if math.hypot(u - 0.5, v - 0.4) < 0.12 else None)))
+    bx(m, "snake", [0, 9.2, 25.6], [3.0, 1.6, 2.6], P((236, 236, 236)))                                # the snout
+    bx(m, "snake", [0, 8.2, 24.2], [2.8, 1.0, 4.4], P((220, 220, 222)))                                # the lower jaw
     for sx in (1, -1):
-        bx(m, "snake", [sx * 1.5, 10.8, 24.0], [0.6, 0.8, 0.8], P((150, 20, 30)))                      # red eyes
-    # Nue's lightning: a small knot of light hidden inside the chest; the special draws it out between the palms
+        bx(m, "snake", [sx * 1.6, 10.8, 24.0], [0.6, 0.8, 0.8], P((246, 196, 40)))                     # yellow eyes
+    # Nue's lightning: a knot of light hidden inside the chest; the special draws it out between the palms
     bx(m, "spark", [0, 30, -1.0], [3.0, 3.0, 0.4], P(SPARK))
     S.obox(m, "spark", [0, 30, -1.0], [0.6, 4.6, 0.4], P((255, 255, 255)), [1, 0.4, 0], 0)
     TS.pool_parts(m)
@@ -209,7 +249,7 @@ def anims(k):
 
 
 def spec():
-    return TS.spec_for(model, SIZE, "Merged Beast Agito", anims(SIZE), height=62 * SIZE, pool=34,
+    return TS.spec_for(model, SIZE, "Merged Beast Agito", anims(SIZE), height=66 * SIZE, pool=34,
                        poses={1: "atk1", 2: "atk2", 3: "special", 4: "hurt"})
 
 
