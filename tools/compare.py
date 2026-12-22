@@ -2,14 +2,15 @@
 Before = git HEAD, After = pack/, Game = the game's own texture (vanilla reference)."""
 from PIL import Image, ImageDraw, ImageFont
 import sys, os, subprocess, io
-P = '/home/user/Tt/pack/textures/blocks/'
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+P = ROOT + '/pack/textures/blocks/'
 V = '/home/user/mojang/bedrock-samples/resource_pack/textures/blocks/'
 names = sys.argv[2].split(',')
 
 
 def old(n):
     for e in ('.png', '.tga'):
-        r = subprocess.run(['git', 'show', 'HEAD:pack/textures/blocks/' + n + e], capture_output=True, cwd='/home/user/Tt')
+        r = subprocess.run(['git', 'show', 'HEAD:pack/textures/blocks/' + n + e], capture_output=True, cwd=ROOT)
         if r.returncode == 0:
             return Image.open(io.BytesIO(r.stdout)).convert('RGBA')
 
