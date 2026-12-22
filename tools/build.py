@@ -259,6 +259,8 @@ def main():
     items.build(item_out)
     from nabd import items_fix
     items_fix.build(item_out)
+    from nabd import items_agent
+    items_agent.build(item_out)
     # dyeable items (leather armour, dyed wolf armour, firework star) are
     # coloured by the game at run time from a grey base: leave them to the game
     for name in [n for n in item_out if "tga" in items.ISTATS[n]["ext"]]:

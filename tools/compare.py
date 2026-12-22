@@ -1,16 +1,18 @@
-"""Before / After / Game sheet.  python3 tools/compare.py out.png name1,name2,...
+"""Before / After / Game sheet.  python3 tools/compare.py out.png name1,name2,... [items]
 Before = git HEAD, After = pack/, Game = the game's own texture (vanilla reference)."""
 from PIL import Image, ImageDraw, ImageFont
 import sys, os, subprocess, io
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-P = ROOT + '/pack/textures/blocks/'
-V = '/home/user/mojang/bedrock-samples/resource_pack/textures/blocks/'
+ITEMS = len(sys.argv) > 3 and sys.argv[3] == 'items'      # add 'items' as a third argument for item icons
+SUB = 'pack/subpacks/nabd_items/textures/items/' if ITEMS else 'pack/textures/blocks/'
+P = ROOT + '/' + SUB
+V = '/home/user/mojang/bedrock-samples/resource_pack/textures/' + ('items/' if ITEMS else 'blocks/')
 names = sys.argv[2].split(',')
 
 
 def old(n):
     for e in ('.png', '.tga'):
-        r = subprocess.run(['git', 'show', 'HEAD:pack/textures/blocks/' + n + e], capture_output=True, cwd=ROOT)
+        r = subprocess.run(['git', 'show', 'HEAD:' + SUB + n + e], capture_output=True, cwd=ROOT)
         if r.returncode == 0:
             return Image.open(io.BytesIO(r.stdout)).convert('RGBA')
 
